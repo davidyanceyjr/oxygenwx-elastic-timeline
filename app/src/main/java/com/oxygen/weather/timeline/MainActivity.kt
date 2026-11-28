@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
 import android.content.Intent
 import java.util.concurrent.atomic.AtomicLong
 
-/** Standalone experiment. Does not replace Oxygen Weather's production Home pager. */
+/** Successor OxygenWX activity; separate from the deprecated application's Home pager. */
 class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
     private lateinit var catalogDatabase: CatalogStorageDatabase
     override lateinit var savedLocations: SavedLocationRepository

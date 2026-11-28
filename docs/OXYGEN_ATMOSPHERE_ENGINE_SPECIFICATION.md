@@ -32,11 +32,11 @@ The work happens in two strictly ordered tracks:
 - At least two interchangeable environment packs using one unchanged UI/gesture surface, **after** the engine is stable.
 - Installed visual, gesture, accessibility, lifecycle and performance evidence per bounded slice; actual results must be recorded, not presumed.
 
-## 2. Non-negotiable behaviors — DO NOT REGRESS
+## 2. Historical prototype behavior baseline
 
-The following are the current prototype's interaction contract, not redesign targets:
+The following table records the interaction contract at this proposal's 2026-10-24 intake. Later approved changes in `docs/SPECIFICATION.md` supersede its tap, hold, scale, and selection details; use that controlling specification for current behavior.
 
-| Surface | Behavior to preserve |
+| Surface | Behavior at proposal intake |
 |---|---|
 | Bottom timeline shuttle | Thin, unobtrusive tape with abbreviated day labels and fine ticks; fixed central reading position and tiny center marker. |
 | Daily tape gesture | Immediate horizontal drag moves the **tape under the fixed playhead**; tap selects a representative day; daily release resolves to the documented overview. |
@@ -407,7 +407,7 @@ Each new layer should have a controlled on/off or static fallback in developer c
 
 ## 9. Test and verification matrix
 
-**Keep existing acceptance evidence as a baseline, do not claim new acceptance from prior screenshots.** The repository's P.1/P.2 records include Pixel 3 XL gesture, high/low landscape, TalkBack custom-action, accessible browser, reduced motion and RTL evidence. Each changed slice should rerun the relevant checks because new drawings can reintroduce contrast or performance regressions. **Current `AGENTS.md` says not to add or run tests unless the owner asks; obtain explicit authorization for test creation/execution in the relevant bounded slice or record those checks as not run.**
+**Historical acceptance matrix:** The scenarios below belonged to this proposal's ATM intake and do not define current gesture acceptance. For current behavior and scoped verification, use `docs/SPECIFICATION.md`, `AGENTS.md`, and the applicable roadmap slice. Prior screenshots remain baseline evidence only. The repository's P.1/P.2 records include Pixel 3 XL gesture, high/low landscape, TalkBack custom-action, accessible browser, reduced motion and RTL evidence.
 
 | ID | Required scenario and expected result | Evidence type |
 |---|---|---|

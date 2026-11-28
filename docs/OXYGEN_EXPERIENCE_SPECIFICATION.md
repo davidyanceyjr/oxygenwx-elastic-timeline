@@ -28,7 +28,7 @@ Every gesture and visual effect must preserve readable forecast facts, predictab
 
 ### 2.1 Source-of-truth boundary
 
-This is the experience specification for the **successor OxygenWX app** in this repository. The current app remains an isolated synthetic-data prototype while the approved WX roadmap stages successor capabilities. The deprecated oxygenWX application and its production files are outside this repository's change boundary; its four-page navigation is not the successor app's navigation contract.
+This is the experience specification for the **successor OxygenWX app** in this repository. Completed WX cycles added live catalog loading, manual location selection, location-scoped storage and refresh, and separate synthetic development routes. The deprecated oxygenWX application and its production files are outside this repository's change boundary; its four-page navigation is not the successor app's navigation contract.
 
 - The new project's `AGENTS.md`, `docs/SPECIFICATION.md`, `docs/ROADMAP.md`, `docs/UI_DEVELOPMENT_WORKFLOW.md`, and `.codex/` lifecycle remain binding during review.
 - This document supplies **adopted experience-level acceptance criteria** and future product direction. The adoption and baseline reconciliation are recorded in `.codex/history/022-experience-spec-adoption.md`.
@@ -43,9 +43,9 @@ This is the experience specification for the **successor OxygenWX app** in this 
 - **Candidate enhancement:** an interesting direction but not committed scope.
 - **Production gate:** a prerequisite for removing demo limitations or claiming release readiness.
 
-### 2.3 Current prototype limits and successor scope
+### 2.3 Current successor capabilities and limits
 
-The current prototype still has synthetic data and no live forecast integration, location selection, real-data cache, or official alerts. The WX roadmap stages live data, manual location search, persistence, and source switching as separate bounded successor slices; those capabilities are not implied to exist today. Official alerts remain a separate future subsystem. Background GPS tracking, social features, advertising, accounts, and unbounded screen/navigation redesign remain outside the approved successor direction.
+The current app has a live Open-Meteo catalog source, manual location search and selection, location-scoped catalog storage and refresh, and distinct simulated and replay development routes. These capabilities were added through completed WX slices; their exact verification and limits remain in the cycle evidence. Official alerts remain a separate future subsystem. Background GPS tracking, social features, advertising, accounts, and unbounded screen/navigation redesign remain outside the approved successor direction.
 
 The successor's target catalog uses 44 local calendar dates: D-30 through D-1 as historical dates and D through D+13 as forecast dates, with D derived from `asOf` in the selected location's IANA timezone. Live, simulated, and replay data share one canonical schema. Missing fields remain missing, and official alerts are not catalog conditions. The immersive timeline and its selected-time, gesture, accessibility, RTL, reduced-motion, and readability invariants remain binding as data capabilities are added.
 
@@ -65,7 +65,7 @@ The app's scene and text presentation faithfully map supported supplied values a
 
 ## 4. Interaction contract: current preferred model
 
-**Important design decision:** The adopted prototype in the inspected repository uses a **uniform hourly time axis after long-press**, *not* the older local fisheye/day-only expansion. Preserve the shipped interaction until an intentional, evidence-backed revision is approved.
+**Interaction history:** The original prototype used long press to enter a uniform hourly time axis. The approved P.2.17 and P.2.22 revisions below replaced that entry gesture with a timeline double tap. The current hourly axis remains uniform; the controlling current gesture rules are in `docs/SPECIFICATION.md`.
 
 **Bounded owner-approved revision — P.2.17 (cycle 110, 2026-11-05):** For the active-catalog and fixture/debug timeline surfaces, double-tap toggles daily/hourly scale without selecting the touched date/hour; single taps on either timeline scale do nothing; and stationary hold or hold-then-drag does not activate hourly scale. Immediate daily dragging remains available; daily drag-release selection follows the bounded TL-01f update below. Hourly scrubbing, hourly-mode retention after release, main-area single-tap collapse, main-display double-tap fixture realignment, and the screen-reader scale action keep their existing meanings. This approved revision supersedes the timeline tap/hold rules below for these surfaces only. The remaining interaction and data invariants continue to apply.
 
@@ -209,7 +209,7 @@ Typed time-aware forecast projection  --->  accessible text + semantic state
 
 Suggested explicit state categories (conceptual, not a required rename of current code):
 
-- `selectedForecastMoment`: absolute, location-aware forecast time for future production; currently `selectedHour: Double` in the fixture.
+- `selectedForecastMoment`: absolute, location-aware forecast time on the catalog route; the separate fixture timeline retains its fractional-hour selection.
 - `timeScale`: daily versus hourly. Neither scale nor zoom may rewrite the selected moment.
 - `gesturePhase`: idle, candidate tap/hold, day drag, hour drag, settling, or canceled.
 - `animatedScaleFraction`: presentation-only animation state.
@@ -265,8 +265,8 @@ The TalkBack, broad layout/font, RTL, and reduced-motion scenario rows below are
 | T11 | Larger text / small screens | Key temperature/date/facts remain readable, not clipped or covered by the tape. |
 | T12 | TalkBack / non-gesture operation | A user can select time, switch granularity, and return to now with accessible actions. |
 | T13 | Reduced motion | Time navigation remains correct with transitions suppressed. |
-| T14 | Real-data integration (future) | Supplied forecast values map to the intended presentation; missing values remain unavailable. Without an alert subsystem, empty alert display makes no absence claim; offered alerts are separate from catalog weather values. |
-| T15 | DST/timezone boundary (future) | Adjacent-date swipes preserve wall time, choose the prior offset in overlaps when possible (otherwise earlier), and first valid time in a gap. |
+| T14 | Real-data presentation | Supplied forecast values map to the intended presentation; missing values remain unavailable. Without an alert subsystem, empty alert display makes no absence claim; offered alerts are separate from catalog weather values. |
+| T15 | DST/timezone boundary | Adjacent-date swipes preserve wall time, choose the prior offset in overlaps when possible (otherwise earlier), and first valid time in a gap. |
 
 **Evidence rule:** Do not mark a scenario complete based on design intent, README claims, a successful compile, or a unit test for only part of the interaction. Record which device, build, viewport, input method, test command, and screenshot/video established the result.
 

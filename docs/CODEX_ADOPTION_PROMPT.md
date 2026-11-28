@@ -1,6 +1,8 @@
-# Codex intake — do not implement until approvals
+# Historical Codex intake prompt — superseded
 
-You are reconciling an owner-directed **proposal** with the current OxygenWX repository workflow. Read `AGENTS.md`, `.codex/current.md`, `docs/ROADMAP_SPECIFICATION.md`, `docs/ROADMAP.md`, `docs/OXYGEN_SCENE_GENERATION_SPECIFICATION.md`, `docs/SCENE_PACK_MANIFEST_V2.md`, and the current scene implementation, as well as `docs/ID_RECONCILIATION.md` and `docs/PARK_LAYER_CONTRACT_DRAFT.md` in this package.
+This 2026-11-24 prompt is a preserved proposal record, not an instruction to run today. Its OX-99 reuse conflicts with the current canonical roadmap, which records OX-99 as DONE under a different approved scope. Do not run the proposed roadmap generator or use the numbered steps below as current workflow instructions. Consult `docs/ROADMAP.md` and closed cycle evidence for current scope and status.
+
+At intake, the proposal asked Codex to reconcile it against `AGENTS.md`, `.codex/current.md`, `docs/ROADMAP_SPECIFICATION.md`, `docs/ROADMAP.md`, `docs/OXYGEN_SCENE_GENERATION_SPECIFICATION.md`, `docs/SCENE_PACK_MANIFEST_V2.md`, the scene implementation, `docs/ID_RECONCILIATION.md`, and `docs/PARK_LAYER_CONTRACT_DRAFT.md`.
 
 1. Compare the repository's authoritative current roadmap against the package. Do **not** reassign historical IDs or change an active cycle without owner approval.
 2. Check for IDs OX-99 and OX-100..107 already present or claimed. Resolve collisions before running the generator.

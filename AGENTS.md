@@ -91,7 +91,7 @@ Verification stays within the bounded slice. Design and implementation slices ch
 - Zoom is not forecast time. The selected timestamp is authoritative and must not jump because of a zoom animation.
 - Preserve honest DEMO DATA labels and distinguish supplied observations from interpolated visual values.
 - Treat supplied supported weather values and categorical conditions as presentation inputs. The presentation and rendering layers visualize them faithfully and do not independently reject or correct them based on meteorological plausibility.
-- The current prototype has no live network, location selection, official alerts, or real-data cache. Future successor capabilities require their own bounded WX plan and verification.
+- The successor app now has an Open-Meteo live source, manual location selection, and location-scoped catalog storage and refresh through completed WX slices. Synthetic debug and fixture routes remain distinct. New capabilities still require their own bounded roadmap plan and verification; official alerts are not implemented.
 - Official alerts remain a separate future subsystem, outside catalog weather conditions.
 - Keep the immersive timeline as the successor app's primary experience. Do not insert it into the deprecated oxygenWX application's outer pager.
 - Important forecast facts remain visible as text; decorative weather rendering is not a substitute for meteorological data or accessible semantics.

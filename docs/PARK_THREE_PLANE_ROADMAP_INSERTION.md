@@ -1,6 +1,6 @@
-## Proposed Park three-plane foundation — artwork-first insertion (owner approval pending)
+## Historical Park three-plane insertion proposal — superseded
 
-This section is an unadopted roadmap proposal, not evidence that its boards are approved or code is implemented. It proposes a world-independent three-plane contract while keeping the Park image integration Park-specific. The former OX-99 proposal and boards in `prior-drafts/` are superseded, unapproved references; they are not inputs to this revised scope. No additional `NEXT` is assigned.
+This 2026-11-24 proposal is retained for audit only. It cannot be inserted into the current roadmap: OX-99 is already DONE under a different approved scope, and subsequent Urban Park and shared scene-core work is recorded there. All `PLANNED` statuses, dependencies, and future evidence targets below describe the proposal at intake, not current work. The boards in `prior-drafts/` remain superseded, unapproved references. No additional `NEXT` is assigned by this document.
 
 ### OX-100 — Inventory and register the supplied Urban Park artwork sources — PLANNED
 

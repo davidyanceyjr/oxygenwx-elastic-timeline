@@ -281,23 +281,13 @@ The completed WX entries below record the successor catalog, location, startup, 
 **Evidence:** Cycle 072 (`072-wx26-production-startup`): `.codex/test-artifacts/072-wx26-production-startup/README.md`; closeout `.codex/history/072-wx26-production-startup.md`; archived plan `.codex/history/plans/072-wx26-production-startup.md`.
 **Closeout evidence:** `.codex/test-artifacts/072-wx26-production-startup/README.md` records first launch, saved/offline restore, cached and uncached location switches, refresh success/failure, and retry recovery on Pixel 3 XL. Automated tests and selector-dismissal/stale-callback runtime checks were not performed; see cycle history for exact limits. These omissions do not alter the focused roadmap exit flows.
 
-### WX.29 — Refactor the location search experience — SUPERSEDED
-
-**Decision:** The owner split this unstarted outcome on 2026-11-07 into WX.29.1, WX.29.2, and WX.29.3 for bounded execution. The approved WX.29 behavior and UI board package governs all three scoped outcomes. The original exit is distributed across their exits and retained in cycle 118's before-split plan record.
-
-**Objective/scope:** Refactor the main-screen location picker’s UI and interaction flow to match the owner-approved artwork. Preserve manual search without device-location access, saved-location management, query/loading/match/no-match/failure/retry states, explicit selection and location-scoped catalog loading, removal confirmation, attribution, and exit without selection. Do not expand into provider, startup/source policy, geolocation, or other-screen changes.
-**Depends on:** WX.19 and WX.26.
-**Exit:** On the installed Pixel 3 XL portrait view, the location picker matches the approved artwork and keeps result identity/context, saved/current-location distinction, and visible actions readable. Focused installed states and interactions cover opening from the main-screen location control; saved-list loading/empty/populated/unavailable states; query submission and match/no-match/failure/retry states; selecting a result and a saved location; removal confirmation/cancel; and system Back or an approved visible exit. A selected place is saved and its matching catalog is activated; dismissing without selection retains the current location and selected forecast time. Search remains manual and does not request device location. Screenshots and exact scoped interaction results are recorded.
-**Slice board(s) — OWNER APPROVED 2026-11-07:** Behavior board `.codex/concepts/WX.29-location-search-behavior-board.svg` (PNG and `.md` companion) and UI artwork `design_draft/location_search_ui_board.png` with replacement affected-state board `.codex/concepts/WX.29-location-search-ui-states-v2.svg` (PNG and `.md` companion). Approval was coupled: the owner rejected the original boxed state-extension board, then approved the behavior board together with v2 artwork. Preserve the supplied city scene and timeline-rail navigation without boxed states or solid screen backgrounds. During search loading/no-match/failure, saved locations remain on the rail and status appears above it. Removal confirmation is a full-screen state on the same scene. The approved behavior board governs explicit search, selection, catalog handoff, confirmation, and dismissal. Board approval does not replace installed acceptance evidence.
-**Evidence:** Planned targets: `.codex/test-artifacts/118-wx29-location-search-refactor/README.md`; `.codex/history/118-wx29-location-search-refactor.md`; archived plan `.codex/history/plans/118-wx29-location-search-refactor.md`.
-
 ### WX.29.1 — Build the location scene and saved-location rail — DONE
 
 **Objective/scope:** Replace the boxed main-screen selector with the approved full-screen city scene, search field, lower saved-location rail, readable current/saved distinction, and saved snapshot loading/empty/populated/unavailable/retry states. Preserve the existing selection handoff until WX.29.3 completes it; do not change search provider, catalog policy, or device-location access.
 **Depends on:** WX.19 and WX.26.
 **Exit:** Installed Pixel 3 XL portrait captures show the approved scene, search field, lower rail, place context, current accent, and saved loading/empty/populated/unavailable states. Saved retry remains usable; touching a saved place activates it in the existing handoff while the picker remains open and its label turns green, with no visible Select action. Timeline responsiveness, gesture ownership, and readability are checked in the affected view. Actual evidence is recorded.
 **Slice board(s):** Owner-approved 2026-11-07 WX.29 behavior board `.codex/concepts/WX.29-location-search-behavior-board.svg` and artwork `design_draft/location_search_ui_board.png` plus `.codex/concepts/WX.29-location-search-ui-states-v2.svg`, applied to the scene and saved-location states. Cycle 118 records fingerprints and this slice's exact board relationship.
-**Evidence:** `.codex/test-artifacts/118-wx29-location-search-refactor/README.md`; cycle 118 closeout and archived plan.
+**Evidence:** `.codex/test-artifacts/118-wx29-location-search-refactor/README.md`; closeout `.codex/history/118-wx29-location-search-refactor.md`; archived plan `.codex/history/plans/118-wx29-location-search-refactor.md`.
 
 ### WX.29.2 — Build explicit search and results rail — DONE
 
@@ -305,7 +295,7 @@ The completed WX entries below record the successor catalog, location, startup, 
 **Depends on:** WX.29.1.
 **Exit:** Installed Pixel 3 XL portrait captures and scoped interaction results show query submission, loading, matches, no-match, failure, retry, upper result identity/context and attribution, and the persistent lower saved rail. Result selection remains explicit and uses the existing handoff, with final handoff verification in WX.29.3. Timeline responsiveness, gesture ownership, and readability are checked in changed states.
 **Slice board(s):** Same owner-approved 2026-11-07 WX.29 behavior and UI package, applied to search flow, upper result row, status placement, and attribution; cycle 118 records fingerprints and exact relationship.
-**Evidence:** `.codex/test-artifacts/118-wx29-location-search-refactor/README.md`; cycle 118 closeout and archived plan.
+**Evidence:** `.codex/test-artifacts/118-wx29-location-search-refactor/README.md`; closeout `.codex/history/118-wx29-location-search-refactor.md`; archived plan `.codex/history/plans/118-wx29-location-search-refactor.md`.
 
 ### WX.29.3 — Complete confirmation, handoff, and dismissal — DONE
 
@@ -313,11 +303,7 @@ The completed WX entries below record the successor catalog, location, startup, 
 **Depends on:** WX.29.2.
 **Exit:** Installed Pixel 3 XL portrait captures and scoped interaction results cover confirmation/cancel/remove, result and saved selection, matching catalog activation without cross-location weather, and Back after opening or searching retaining location and selected instant. Search remains manual without device-location permission. Complete the original WX.29 installed visual and interaction exit, record exact screenshots and results, and check timeline responsiveness, gesture ownership, and readability.
 **Slice board(s):** Same owner-approved 2026-11-07 WX.29 behavior and UI package, applied to removal, selection, catalog handoff, and dismissal; cycle 118 records fingerprints and exact relationship.
-**Evidence:** `.codex/test-artifacts/118-wx29-location-search-refactor/README.md`; cycle 118 closeout and archived plan.
-
-### WX.30 — One location timeline — SUPERSEDED
-
-**Decision:** The owner split the approved, unstarted WX.30 outcome on 2026-11-08 into WX.30.1 and WX.30.2 at the transient LIVE handoff boundary. The approved revision 5 behavior/UI package governs both narrower outcomes; the original exit is distributed across their exits. Cycle 119 was replanned for WX.30.1 before activation.
+**Evidence:** `.codex/test-artifacts/118-wx29-location-search-refactor/README.md`; closeout `.codex/history/118-wx29-location-search-refactor.md`; archived plan `.codex/history/plans/118-wx29-location-search-refactor.md`.
 
 ### WX.30.1 — Transient result View catalog handoff — DONE
 
@@ -333,7 +319,7 @@ The completed WX entries below record the successor catalog, location, startup, 
 **Depends on:** WX.30.1.
 **Exit:** Installed Pixel 3 XL portrait main, saved-focused, and result-focused captures and scoped interactions show one rail matching the main controller, correct mode transitions and focus without activation, available/unavailable exact-instant saved temperatures, Save/temporary View and saved Remove/View behavior, no temporary View writes, query states, identity, attribution, Back dismissal, responsiveness, gesture ownership, and readable labels.
 **Slice board(s):** Product-owner-approved 2026-11-08 revision 5 combined behavior and UI artwork package at `.codex/concepts/WX.30-location-timeline-board-v5.svg`, with PNG and Markdown. Its controller artwork and one-set behavior govern this slice. The package and approvals are inherited from the original WX.30 review; the future cycle plan must record their fingerprints and its own final review before activation.
-**Evidence:** Planned for cycle 120 (`120-wx30-one-location-rail`): `.codex/test-artifacts/120-wx30-one-location-rail/README.md`; `.codex/history/120-wx30-one-location-rail.md`; archived plan `.codex/history/plans/120-wx30-one-location-rail.md`.
+**Evidence:** Cycle 120 (`120-wx30-one-location-rail`): `.codex/test-artifacts/120-wx30-one-location-rail/README.md`; closeout `.codex/history/120-wx30-one-location-rail.md`; archived plan `.codex/history/plans/120-wx30-one-location-rail.md`.
 
 ## P.1 — Standalone elastic time tape
 
@@ -1016,14 +1002,6 @@ The SG workstream follows the owner-directed pivot recorded above and is grounde
 **Evidence:** `.codex/test-artifacts/131-se1-first-slice-wording/README.md`, `.codex/history/131-se1-first-slice-wording.md`, and archived plan `.codex/history/plans/131-se1-first-slice-wording.md`.
 **Slice board(s):** The product owner's explicit two-passage instruction on 2026-11-12 approves the matching documentation behavior board `.codex/concepts/SE.1-first-slice-wording-behavior-board.md`, fingerprinted in cycle 131. No UI artwork applies.
 
-### SE.2 — Audit remaining Scene Engine draft gaps and ambiguity — CANCELLED
-
-**Objective/scope:** Documentation-only audit proposal for `docs/Oxygen_Scene_Engine_Refactor_Spec.md`; no spec or app change was made in this slice.
-**Depends on:** SE.0, SE.1, SG.1, SG.4a, SG.9.
-**Exit:** Cancelled by the product owner on 2026-11-12 before board approval or spec edits. No audit acceptance or implementation is claimed.
-**Evidence:** Cancellation record `.codex/history/132-se2-scene-spec-gap-audit.md` and `.codex/test-artifacts/132-se2-scene-spec-gap-audit/README.md`; archived draft plan `.codex/history/plans/132-se2-scene-spec-gap-audit.md`.
-**Slice board(s):** The unapproved SE.2 behavior board and its review images were removed at the product owner's request. No UI artwork board applied.
-
 ### SE.3 — Align proposed Scene Engine roadmap with candidate spec — DONE
 
 **Objective/scope:** Align `docs/Oxygen_Scene_Engine_Refactor_Roadmap.md` with the SE.1 candidate wording and approved SG.4a cloud boundary. Make OX-10 conditional, map §36's scene-graph/keyframe/event-expansion candidates without silently committing to them, and add the cloud boundary to OX-07's exit. Documentation only; do not adopt OX slices or implement the engine.
@@ -1235,7 +1213,7 @@ The SG workstream follows the owner-directed pivot recorded above and is grounde
 **Objective/scope:** Apply the same minimum authored identity/geometry/input contract to one existing Minimal Open Landscape object. Do not require the Park, a generalized executor or artwork parity beyond the chosen object.
 **Depends on:** OX-38, OX-18.
 **Exit:** First City and Minimal Open Landscape each consume the same declaration shape for at least one comparable capability, with shared selected-instant weather decisions and unmodified critical forecast access.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; exact paths assigned when a cycle is planned.
+**Evidence:** `.codex/test-artifacts/153-ox92-second-world-adapter/README.md`; closeout `.codex/history/153-ox92-second-world-adapter.md`; archived plan `.codex/history/plans/153-ox92-second-world-adapter.md`.
 **Slice board(s):** Product-owner-approved 2026-11-18 objective-specific behavior package `.codex/concepts/OX-92-second-world-adapter-behavior-board.dot`, `.svg`, and `.png`; cycle 153 records its fingerprints. The board proposes one existing Open Landscape tree group as the adapter target while preserving baseline appearance and shared weather decisions. UI artwork does not apply because visible output remains unchanged. Approval does not activate implementation.
 
 **Owner sequencing decision (2026-11-18):** The owner selected OX-41 for `oxygen-plan-next-slice` after OX-92 closed. OX-41 is the sole global `NEXT`; OX-23 and OX-35 are `DONE`. Focused slice-specific tests are authorized; system and device tests are out of scope. Selection does not approve boards or authorize implementation.
@@ -1648,7 +1626,7 @@ These groupings do not merge slice acceptance. Cycle 171 is complete. The owner 
 **Depends on:** OX-32.
 **Exit:** An installed focused scrub/switch sequence produces one coherent final selected instant and one active scene with no stale selection or gesture theft; the same contract already holds on ordinary OX-32 swaps.
 **Outcome:** PASS for one owner-selected installed overlap: hold the timeline scrub while a second touch selects the installed OX29 baseline, then release the scrub pointer. The installed scene committed and retained the exact scrub instant after release. This is one Pixel 3 XL interaction only.
-**Evidence:** `.codex/test-artifacts/175-pack-platform-readiness/OX-59-scrub-switch.md`, `OX-59-event-order.txt`, before/scrub-held/installed-while-held/after screenshots and hierarchies, and `OX-59-world-probe.log` under that evidence directory.
+**Evidence:** `.codex/test-artifacts/175-pack-platform-readiness/OX-59-scrub-switch.md`, `OX-59-event-order.txt`, before/scrub-held/installed-while-held/after screenshots and hierarchies, and `OX-59-world-probe.log` under that evidence directory; closeout `.codex/history/175-pack-platform-readiness.md`.
 **Slice board(s):** Cycle 175's owner-approved shared behavior package .codex/concepts/OX-175-pack-platform-readiness-behavior-board.dot, .codex/concepts/OX-175-pack-platform-readiness-behavior-board.svg, .codex/concepts/OX-175-pack-platform-readiness-behavior-board.png, and .codex/concepts/OX-175-pack-platform-readiness-behavior-board.md; its companion contract makes OX-59's behavior and exit independently reviewable. Product-owner approval is recorded for this slice in cycle 175's roster manifest. UI artwork package .codex/concepts/OX-175-pack-platform-readiness-ui-artwork-board.svg with PNG review render .codex/concepts/OX-175-pack-platform-readiness-ui-artwork-board.png and companion .codex/concepts/OX-175-pack-platform-readiness-ui-artwork-board.md covers OX-59's affected states; Product-owner approval is recorded for this slice in cycle 175's roster manifest.
 ### OX-60 — Manage theme-specific visual resources across swaps — DONE
 
@@ -1656,7 +1634,7 @@ These groupings do not merge slice acceptance. Cycle 171 is complete. The owner 
 **Depends on:** OX-32.
 **Exit:** Repeated free ↔ alternate switching leaves no stale visual layers or old-theme interactive targets; affected resource ownership is inspectable on device.
 **Outcome:** PASS on the owner-selected five Living Urban Park ↔ installed OX29-baseline-test round trips (10 transitions) on one Pixel 3 XL. Ten screenshot/hierarchy pairs show only the active scene and retain the exact OX-05 forecast and shared controls. The inspected scene path has no scene-owned hit target, recorded as not applicable under the owner's decision. Resource ownership is documented. Heap/cache release is not measured; the planned MP4 is a screenshot montage, and the original 117.72-second partial recording is preserved.
-**Evidence:** `.codex/test-artifacts/175-pack-platform-readiness/OX-60-resource-lifecycle.md`, `OX-60-resource-ownership.txt`, `OX-60-target-audit.txt`, `OX-60-event-order.txt`, `OX-60-transition-contact-sheet.png`, ten transition screenshots/hierarchies, `OX-60-free-alternate-free.mp4` (still-image montage), `OX-60-screenrecord-partial-117s.mp4`, and `OX-60-final-state.png`.
+**Evidence:** `.codex/test-artifacts/175-pack-platform-readiness/OX-60-resource-lifecycle.md`, `OX-60-resource-ownership.txt`, `OX-60-target-audit.txt`, `OX-60-event-order.txt`, `OX-60-transition-contact-sheet.png`, ten transition screenshots/hierarchies, `OX-60-free-alternate-free.mp4` (still-image montage), `OX-60-screenrecord-partial-117s.mp4`, and `OX-60-final-state.png`; closeout `.codex/history/175-pack-platform-readiness.md`.
 **Slice board(s):** Cycle 175's owner-approved shared behavior package .codex/concepts/OX-175-pack-platform-readiness-behavior-board.dot, .codex/concepts/OX-175-pack-platform-readiness-behavior-board.svg, .codex/concepts/OX-175-pack-platform-readiness-behavior-board.png, and .codex/concepts/OX-175-pack-platform-readiness-behavior-board.md; its companion contract makes OX-60's behavior and exit independently reviewable. Product-owner approval is recorded for this slice in cycle 175's roster manifest. UI artwork package .codex/concepts/OX-175-pack-platform-readiness-ui-artwork-board.svg with PNG review render .codex/concepts/OX-175-pack-platform-readiness-ui-artwork-board.png and companion .codex/concepts/OX-175-pack-platform-readiness-ui-artwork-board.md covers OX-60's affected states; Product-owner approval is recorded for this slice in cycle 175's roster manifest.
 ### OX-99 — Add a selectable Urban Park theme from the baseline proof — DONE
 
@@ -1715,13 +1693,6 @@ These groupings do not merge slice acceptance. Cycle 171 is complete. The owner 
 **Owner follow-up (2026-11-25):** The base Middleground tree stays above every background element, including the clouds. Preserve the order Background/stars → Sun → Moon → Clouds → base Middleground/tree → Foreground/banner. Revise the UI board to show the Middleground masking the cloud edge where their silhouettes meet and the banner visibly in front of clouds.
 
 **Owner follow-up (2026-11-25):** The Park photo contains the sky; do not draw a separate sky band above the top of the viewport. Scale and center-crop the Background, Middleground, and Foreground planes together to fill the viewport. Keep the weather-sky underlay only beneath transparent pixels in the Park Background, so its alpha defines where that underlay shows. Revise both OX-110 board packages and record renewed approvals and fingerprints before resuming implementation.
-
-### OX-111 — Build shared scene core and paint location onto Urban Park tower — SUPERSEDED
-
-**Outcome:** Before execution, the product owner approved decomposing the integrated scope into OX-111A through OX-111E. This leaf is superseded before implementation and has no acceptance evidence.
-**Evidence:** Cycle 180 plan and checkpoint: .codex/plans/180-ox111-urban-park-location-inscription.md.
-**Replacement slices:** OX-111A (ordered core and First City), OX-111B (Living Urban Park), OX-111C (Open Landscape), OX-111D (Urban Park composition), and OX-111E (Urban Park painted location).
-**Board disposition:** The product owner confirmed the same complete revised behavior and UI artwork packages are approved for all five replacement slices. Per-slice approval and fingerprints are in the cycle 180 manifest.
 
 ### OX-111A — Create shared ordered scene core and migrate First City — DONE
 
@@ -1790,323 +1761,3 @@ These groupings do not merge slice acceptance. Cycle 171 is complete. The owner 
 **Slice board(s):** Product owner approved the complete behavior and UI artwork package on 2026-11-26. Behavior board: `.codex/concepts/OX-112-park-wall-reading-behavior-board.dot` with SVG/PNG renders and Markdown contract. UI artwork board: `.codex/concepts/OX-112-park-wall-reading-ui-artwork-board.svg` with PNG render and Markdown contract; package fingerprints also include the projected mural source/surface and scene reference assets. Approval and SHA-256 fingerprints are recorded on the OX-112 roster entry in `.codex/plans/181-ox112-park-wall-reading.md`.
 
 **Owner sequencing and scope decision (2026-11-26):** The owner requests a Park-facing function that accepts selected-time Meteo-backed presentation values and renders the mural as scene artwork through projection, crop, pigment expansion, and wall-texture treatment. The current mural contents are the weather forecast icon, forecast description, and Current Temp; Wind chill remains in its existing presentation position. The prior flatly tilted mock is superseded by a four-corner perspective-mapped composition that follows the visual reference: oversized weathered temperature, a large rain icon slightly overlapping its right edge, then expressive forecast lettering beneath. The tower location code and placement remain untouched. The mural is a separate Park layer after Foreground and reuses scene-core's generic text and surface mechanics. The owner approved both boards and their complete package on 2026-11-26.
-
-### OX-48 — Polish mural source-time and carried-state disclosure — PLANNED
-
-**Objective/scope:** Refine wall-integrated source-valid-time, carried-state and demo/unavailable disclosure typography and placement without changing the truthful binding already implemented by OX-12A.
-**Depends on:** OX-12A.
-**Exit:** Installed focused cases show readable, accurately labeled carried/source-time disclosure and explicit unavailability without changing weather meaning or obscuring primary readout.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-86 — Make mural typography and materials theme-replaceable — PLANNED
-
-**Objective/scope:** Author one legible wall-integrated typography/material treatment and a declared visual variant without changing the bound measurement or weather meaning.
-**Depends on:** OX-12A, OX-39.
-**Exit:** Installed before/after murals demonstrate theme-defined visual treatment and unchanged selected-time value, unit, support state and accessible equivalent.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-21 — Fit the portrait park camera and mural legibility — PLANNED
-
-**Objective/scope:** Measure and refine the portrait Park camera after the mural displays real text. Preserve the adopted at-least-16-sp-equivalent main mural reading and protected timeline/central readout. OX-85 was placeholder composition; this is typography-and-camera evidence.
-**Depends on:** OX-85, OX-12A.
-**Exit:** Installed portrait evidence records viewport, font scale, camera scale and measured actual mural text size of at least 16 sp equivalent, or fails explicitly; optional world area crops before critical content.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-49 — Adapt park camera to landscape phone — PLANNED
-
-**Objective/scope:** Add landscape-phone camera and safe-area handling to the same logical park definition, revealing optional world area rather than creating a second layout/world.
-**Depends on:** OX-21.
-**Exit:** Installed landscape capture records actual viewport and shows timeline/readout/mural within insets with main mural reading at least 16 sp equivalent.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-50 — Adapt park camera to unfolded fold posture — PLANNED
-
-**Objective/scope:** Adapt the same Park world to the adopted unfolded-fold posture, respecting hinges, safe areas and the at-least-16-sp-equivalent mural main reading. An actual configured fold emulator or device may supply installed evidence; do not claim unavailable hardware was tested or silently weaken the viewport contract.
-**Depends on:** OX-21.
-**Exit:** Recorded unfolded viewport, hinge/insets, camera scale and installed measured mural text prove the approved posture on a real fold device or verified fold emulator. If neither is available, record NOT RUN / evidence unavailable and keep the obligation open for owner disposition; do not claim DONE from a portrait capture.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-22 — Polish the Park daylight entrance and curved-path materials — PLANNED
-
-**Objective/scope:** Author the approved daylight material, perspective and visual hierarchy for entrance and curved path only. Do not combine skyline, mural painting, shelter, trees, weather states or multi-viewport sign-off.
-**Depends on:** OX-25, OX-85.
-**Exit:** Installed daylight portrait before/after compared with approved concept shows readable, recognizable entrance/path materials and correct depth, with essential central weather and timeline protected.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-87 — Finish the Park distant skyline visual treatment — PLANNED
-
-**Objective/scope:** Replace coarse distant background silhouette with approved skyline geometry, scale and daytime treatment using reusable scene assets and correct depth; do not retouch the path or mural.
-**Depends on:** OX-25, OX-22.
-**Exit:** Installed daytime Park capture demonstrates approved skyline relationship to path and protected essential weather content, with no unintended foreground occlusion.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; exact paths assigned when a cycle is planned.
-**Slice board(s):** Objective-specific behavior board pending; UI artwork board pending. No board approval or activation is claimed.
-
-### OX-88 — Finish Park mural-wall materials and paint surface — PLANNED
-
-**Objective/scope:** Finalize the wall and surface look surrounding the already truthful and readable mural data binding; isolate artwork/material integration from forecast selection and exact-value conversion.
-**Depends on:** OX-42, OX-12A, OX-22.
-**Exit:** Installed portrait capture matches the approved wall/mural material direction while supplied/carried/unavailable text and units remain correct and legible.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; exact paths assigned when a cycle is planned.
-**Slice board(s):** Objective-specific behavior board pending; UI artwork board pending. No board approval or activation is claimed.
-
-### OX-63 — Finish the Park streetcar shelter artwork — PLANNED
-
-**Objective/scope:** Replace the coarse historic streetcar shelter placeholder with approved architectural details, surface and lighting-neutral artwork. Leave vegetation/benches for OX-89 and weather lighting for state slices.
-**Depends on:** OX-44, OX-22.
-**Exit:** Installed Park before/after art review shows recognizable approved shelter and clean depth/occlusion without hiding mural or central forecast content.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-89 — Finish Park vegetation, benches and approved props — PLANNED
-
-**Objective/scope:** Replace coarse trees, benches and any owner-approved small props with authored replaceable art, preserving wind/season constraints and depth where supported. Do not rewrite the shelter or skyline.
-**Depends on:** OX-43, OX-22.
-**Exit:** Installed daylight capture shows approved foreground vegetation/props and natural occlusion with no newly blocked mural/readout/timeline.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; exact paths assigned when a cycle is planned.
-**Slice board(s):** Objective-specific behavior board pending; UI artwork board pending. No board approval or activation is claimed.
-
-### OX-64 — Author the park golden-hour lighting treatment — PLANNED
-
-**Objective/scope:** Add the owner-approved golden-hour visual treatment through scene style inputs, preserving factual source-time and supported sky decisions; do not fabricate sunset astronomy.
-**Depends on:** OX-22, OX-36.
-**Exit:** Installed approved golden-hour capture demonstrates the authored light treatment without changing exact weather values or timeline behavior.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-65 — Author the park night and moonlit visual treatment — PLANNED
-
-**Objective/scope:** Add the approved nighttime composition and available celestial treatment, including shelter/mural readability. Do not claim unsupported lunar position or illumination measurements.
-**Depends on:** OX-22, OX-36.
-**Exit:** Installed night capture matches the approved night artwork direction and keeps mural/central selected-time facts readable.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-66 — Author the park rain visual treatment — PLANNED
-
-**Objective/scope:** Apply the shared rain capability to approved park surfaces and atmosphere, including any evidence-supported wetness treatment; avoid introducing false accumulation or rate measurements.
-**Depends on:** OX-22, OX-47.
-**Exit:** Installed supported-rain capture shows correct cloud/precipitation ordering and readable mural while remaining faithful to selected-time evidence.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-67 — Author the park snow visual treatment — PLANNED
-
-**Objective/scope:** Apply the shared snow capability and owner-approved illustrative winter surface assets to the park. Treat accumulation as an artistic state unless backed by supported facts and labeled accordingly.
-**Depends on:** OX-22, OX-47.
-**Exit:** Installed supported-snow capture shows approved winter visual state, correct precipitation truth and unobscured essential forecast access.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-68 — Verify the Park missing/unavailable visual state — PLANNED
-
-**Objective/scope:** Author and verify the Park-specific appearance when one weather field or mural reading is unavailable, using the established evidence semantics rather than implying clear weather or zero. Do not combine this with acceptance of every finished art state.
-**Depends on:** OX-22, OX-12A, OX-04.
-**Exit:** Installed focused unavailable-evidence capture demonstrates explicit unavailability and appropriate scene fallback while the central exact forecast access remains truthful.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-90 — Integrate and review the complete Park visual states — PLANNED
-
-**Objective/scope:** Compare the authored Park daylight, golden-hour, night, rain, snow and unavailable appearances against the approved references as one composed free-world experience. This is a bounded cohesion review, not a new full system/device/accessibility matrix.
-**Depends on:** OX-87, OX-88, OX-63, OX-89, OX-64, OX-65, OX-66, OX-67, OX-68, OX-21.
-**Exit:** Installed review set identifies all approved states and documented intentional deviations; no unresolved artwork seams block the owner-approved free Park baseline, and source truth/readability remain intact.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; exact paths assigned when a cycle is planned.
-**Slice board(s):** Objective-specific behavior board pending; UI artwork board pending. No board approval or activation is claimed.
-
-### OX-84 — Declare optional inspect actions and hit metadata — PLANNED
-
-**Objective/scope:** Declare optional interactive identity, transformed hit-region intent and accessible action for an existing inspectable object. Keep timeline gesture arbitration with its current owner.
-**Depends on:** OX-35.
-**Exit:** One inspectable object and one decorative object have correctly distinct interaction declarations; no full inspection UI or mandatory global hit registry.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior/contract board pending; UI artwork board only if approved scope changes visible output. Owner approval required.
-
-### OX-10 — Give a visible Moon a scene-declared inspect target — PLANNED
-
-**Objective/scope:** Give the already existing First City Moon rendering a declared visible, transformed inspect hit target without requiring Park night art, temperature binding or a full facts interface.
-**Depends on:** OX-84, OX-38.
-**Exit:** An installed supported First City night state exposes a Moon target only while visible and enabled; offscreen/occluded Moon does not claim taps, and timeline gestures remain owned by the timeline.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-70 — Complete Moon inspection lifecycle and accessible action — PLANNED
-
-**Objective/scope:** Implement open, Back/outside-dismiss and selected-time update for Moon inspection using the declared semantic object. Keep unavailable facts explicit and add an equivalent accessible inspect action.
-**Depends on:** OX-10, OX-04.
-**Exit:** Installed focused interactions verify opening, update on scrub, dismissal when the object vanishes and accessible activation without breaking established gestures.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-11 — Show only supported facts in Moon inspection — PLANNED
-
-**Objective/scope:** Bind the current supported lunar fact inventory and source times to Moon inspection; omit or mark unavailable any phase, rise/set, illumination or path data not backed by the adopted model.
-**Depends on:** OX-70, OX-04.
-**Exit:** Installed supported/unavailable content matches canonical source evidence and updates with selected instant; unsupported numbers are never implied.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-13 — Prove one progressive weather-information path — PLANNED
-
-**Objective/scope:** Implement one approved progressive-information experience using the Moon as the concrete Observe → Inspect → Understand → Nerd Out path; do not demand mural readiness as another independent information route.
-**Depends on:** OX-11.
-**Exit:** One installed Moon-led drill-down and return retains exact time, essential central/readout and forecast-browser access, with supported source facts only.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-14 — Defer overlay reduction until actual obstruction evidence — DEFERRED
-
-**Objective/scope:** DEFERRED: no confirmed overlay obstruction currently justifies reducing essential forecast UI. Re-entry: installed Park evidence identifies a specific obstruction and the owner approves an equivalent exact and accessible access path.
-**Depends on:** OX-90, OX-13.
-**Exit:** Upon re-entry, installed before/after shows an owner-approved reduction of the evidenced obstruction without changing source truth, timeline gestures or essential accessible facts.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-15 — Add Time Lab replay of weather-state transitions — PLANNED
-
-**Objective/scope:** Expose a small replayable fixture set for clear→cloudy and cloudy→rain/snow without constructing a second meteorological interpreter.
-**Depends on:** OX-09, OX-47.
-**Exit:** Time Lab reproduces each declared selected-time transition with recorded source/evidence inputs and a visible resulting world state.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-71 — Add a reproducible Time Lab theme-swap scenario — PLANNED
-
-**Objective/scope:** Add one debug-only reproducible installed-theme change scenario with selected instant, catalog revision and active scene logged. Do not couple it to Park night artwork or a finished consumer Settings screen.
-**Depends on:** OX-15, OX-32.
-**Exit:** Time Lab reproduces one active-theme switch with both world identities and preserved selected weather state, using the existing validated switch path.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-97 — Add a reproducible Time Lab day-to-night scenario — PLANNED
-
-**Objective/scope:** Provide one selected-time day→night lighting-state fixture in Time Lab using existing weather decisions; no Moon facts, Park artwork or pack commerce are required.
-**Depends on:** OX-15, OX-36.
-**Exit:** Time Lab replays and identifies two selected instant/lighting states with their evidence and visible world result; no new meteorological interpreter.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; exact paths assigned when a cycle is planned.
-**Slice board(s):** Objective-specific behavior board pending; UI artwork board only if the approved scope changes visible output. No board approval or activation is claimed.
-
-### OX-16 — List scene elements and source metadata in Time Lab — PLANNED
-
-**Objective/scope:** List current First City scene element identity, role, depth/local order, draw pass, renderer/asset reference in a debug-only read-only inspector. Do not require a Park object which this slice does not create.
-**Depends on:** OX-38.
-**Exit:** A reviewer can trace a First City cloud, Moon cue and foreground city/canopy element to the declaration/render pass currently used; no Park evidence is falsely claimed.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-72 — Overlay declared bounds, occlusion and hit regions in Time Lab — PLANNED
-
-**Objective/scope:** Overlay transformed bounds and optional hit regions for an already available First City inspectable object and one foreground object in Time Lab; no dependence on the completed Moon inspection dialogue or Park art.
-**Depends on:** OX-16, OX-84, OX-35.
-**Exit:** Installed debug evidence shows correct bounds and target occlusion for an existing Moon/foreground scene pair, with no change when overlay is disabled.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-17 — Measure finished Park catalog and scrub costs — PLANNED
-
-**Objective/scope:** Measure semantic-plan evaluation and repeated scrubbing across the supported catalog for the finished Park and a packed world. Compare with OX-96 first-loaded-pack baseline; do not invent day compilation or caching without measurement.
-**Depends on:** OX-90, OX-15, OX-96.
-**Exit:** Repeatable reference-device measurements distinguish catalog semantic evaluation, cross-day scrubbing and visible frame work; the report documents observed bottlenecks or explicit retain-current-design disposition.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior/contract board pending; UI artwork board only if approved scope changes visible output. Owner approval required.
-
-### OX-81 — TEST: verify scene viewports and font readability — PLANNED
-
-**Objective/scope:** Run a dedicated installed Park/theme viewport and typography matrix across approved portrait, landscape and unfolded-fold postures with actual viewport/inset/font metrics. Unsupported fold evidence stays NOT RUN and becomes an explicit owner release decision, never silently accepted.
-**Depends on:** OX-50, OX-90, OX-69.
-**Exit:** Recorded device/emulator configurations, measured mural >=16 sp-equivalent on each verified posture, and per-state pass/fail/not-run results; missing required fold posture remains an explicit open gate unless an owner-approved authority change occurs.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific TEST/coverage behavior board pending; UI artwork board only if the approved work changes visual presentation. Owner approval required.
-
-### OX-82 — TEST: verify accessible access and reduced-motion behavior — PLANNED
-
-**Objective/scope:** Run dedicated expanded scene/inspect accessibility and reduced-motion acceptance for supported world variants including completed Park and Moon interactions. Keep platform-local Settings accessibility separately in OX-98.
-**Depends on:** OX-69, OX-70, OX-09, OX-90.
-**Exit:** Scoped device matrix documents accessible essential forecast routes, inspect actions, focus and reduced-motion states across completed worlds, recording each pass/fail/not-run without inferred coverage.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific TEST/coverage behavior board pending; UI artwork board only if the approved work changes visual presentation. Owner approval required.
-
-### OX-80 — TEST: record free Park product readiness and blockers — PLANNED
-
-**Objective/scope:** Prepare a separate release recommendation for the bundled free Living Urban Park weather experience using approved visual, viewport, interaction, factual and scoped performance evidence. Do not import payment-provider readiness or infer an owner signature.
-**Depends on:** OX-90, OX-79, OX-81, OX-82, OX-17, OX-93.
-**Exit:** A pass/fail/not-run matrix identifies required free-Park states, viewport/fold evidence, source truth, accessibility and measured performance, and records an explicit owner release decision or unresolved gate.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific TEST/coverage behavior board pending; UI artwork board only if the approved work changes visual presentation. Owner approval required.
-
-### OX-27 — Select scene-pack distribution and entitlement policy — PLANNED
-
-**Objective/scope:** Choose a paid distribution/entitlement channel based on the proven local versioned package. Provider choice must not block free/local pack build, installation, hot swapping or Settings.
-**Depends on:** OX-55, OX-53.
-**Exit:** Owner decision names a feasible provider/channel and entitlement boundary (or records unresolved external choice), with the free bundled world and local platform explicitly independent.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior/contract board pending; UI artwork board only if approved scope changes visible output. Owner approval required.
-
-### OX-74 — Specify offline, restoration and revocation semantics — PLANNED
-
-**Objective/scope:** Decide the paid pack offline-use, restore, update and revocation behaviors with the selected provider and existing local catalog. Keep weather data and bundled free world outside entitlement control.
-**Depends on:** OX-27, OX-57.
-**Exit:** Approved contract gives accept/reject/restore outcomes for already-installed packs and missing entitlements without inventing an account system.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior/contract board pending; UI artwork board only if approved scope changes visible output. Owner approval required.
-
-### OX-28 — Integrate a first entitlement-read boundary — PLANNED
-
-**Objective/scope:** Implement only the selected provider entitlement query/representation as a boundary consumed by pack delivery, not renderer code. Acquisition, Settings presentation and restoration follow later slices.
-**Depends on:** OX-74.
-**Exit:** An approved controlled scenario distinguishes entitled, not-entitled and unavailable-provider states without affecting core weather operations.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior/contract board pending; UI artwork board only if approved scope changes visible output. Owner approval required.
-
-### OX-75 — Acquire one entitled pack artifact through the chosen channel — PLANNED
-
-**Objective/scope:** Acquire one legitimately entitled, versioned pack through the chosen provider and hand it to the SAME safe validated local installer used by developer-local packs. Trust/asset validation must precede activation; no alternate path bypasses OX-91.
-**Depends on:** OX-28, OX-57.
-**Exit:** An entitled controlled acquisition yields the canonical OX-30 artifact and validated OX-57 install; unauthorized or invalid artifacts never activate; free weather remains usable.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior/contract board pending; UI artwork board only if approved scope changes visible output. Owner approval required.
-
-### OX-76 — Gate paid activation and restore permitted offline use — PLANNED
-
-**Objective/scope:** Connect entitlement results to paid-pack availability and implement the approved offline/restoration behavior, reusing catalog and hot-swap. Free-world activation must never depend on the provider.
-**Depends on:** OX-75, OX-74, OX-32.
-**Exit:** Controlled on-device entitled, denied and approved offline/restoration cases preserve the free scene and essential weather information.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior/contract board pending; UI artwork board only if approved scope changes visible output. Owner approval required.
-
-### OX-77 — Expose bounded paid-pack status and recovery UI — PLANNED
-
-**Objective/scope:** Present one approved purchased/available/unavailable/retry state flow in the existing theme-selection experience. Do not build an independent storefront or arbitrary commerce catalog.
-**Depends on:** OX-76, OX-69.
-**Exit:** Installed user-facing states distinguish owned, unavailable and failed acquisition, allow return to free scene and retain accessible theme choices.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior board and UI artwork board pending for the affected installed states. Owner approval required.
-
-### OX-94 — TEST: verify commercial pack acquisition and entitlement — PLANNED
-
-**Objective/scope:** Exercise controlled legitimate acquisition, denied/unavailable entitlement, offline/restore behavior and paid status UI through the existing validated installer and selector. This is separate from core/local-theme acceptance.
-**Depends on:** OX-75, OX-76, OX-77, OX-57, OX-62.
-**Exit:** Controlled on-device commercial matrix records permitted/denied/restore/revoke cases, failed/invalid artifact handling and free-world access with actual pass/fail/not-run results; no payment-provider truth is invented.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; exact paths assigned when a cycle is planned.
-**Slice board(s):** Objective-specific behavior board pending; UI artwork board only if the approved scope changes visible output. No board approval or activation is claimed.
-
-### OX-95 — TEST: record separate paid-channel launch decision — PLANNED
-
-**Objective/scope:** Report whether the selected commercial channel is ready after its own entitlement/acquisition/restore QA, independently identifying free-platform and free-Park release decisions. Do not assume launch or claim store approval.
-**Depends on:** OX-94, OX-93, OX-80.
-**Exit:** Owner-facing paid-launch report records actual tested provider behavior, release blockers and explicit owner decision; free weather remains usable regardless of provider outcome.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; exact paths assigned when a cycle is planned.
-**Slice board(s):** Objective-specific behavior board pending; UI artwork board only if the approved scope changes visible output. No board approval or activation is claimed.
-
-### OX-83 — Defer routine installed-pack update and removal management — DEFERRED
-
-**Objective/scope:** DEFERRED: version replacement, explicit removal and routine package-upgrade UI are not required for the first build/install/hot-swap proof. Re-entry: a concrete pack update/removal requirement or distribution-channel evidence is approved by the owner. Preserve staged replacement safety in OX-57.
-**Depends on:** OX-58, OX-57.
-**Exit:** Upon re-entry, one approved update or removal operation preserves the bundled free theme and leaves an existing compatible version intact after a failed replacement, with installed proof.
-**Evidence:** Future cycle-specific `.codex/test-artifacts/<cycle-id>/` and `.codex/history/<cycle-id>.md`; assign exact paths only when the slice is planned. Do not claim unperformed checks.
-**Slice board(s):** Objective-specific behavior/contract board pending; UI artwork board only if approved scope changes visible output. Owner approval required.

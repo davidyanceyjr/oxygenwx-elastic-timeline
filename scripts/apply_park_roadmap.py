@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Generate a full drop-in ROADMAP.md by patching the canonical file safely.
-Run from repository root. No repo mutation unless --in-place is supplied.
+"""Historical Park roadmap proposal generator; superseded by completed OX-99.
+
+The current roadmap already claims OX-99, so the collision guard rejects it.
+Retained for audit of the unadopted proposal, not for current roadmap updates.
 """
 from __future__ import annotations
 import argparse, pathlib, re, sys

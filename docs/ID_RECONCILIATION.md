@@ -1,6 +1,6 @@
-# Stable-ID reconciliation / rescheduling proposal
+# Historical stable-ID reconciliation proposal — superseded
 
-The canonical roadmap, current pointer, plans, and closed history contain no OX-99 claim; OX-100–OX-107 likewise have no authoritative existing claims. The earlier OX-99 roadmap proposal and boards in `prior-drafts/` are **superseded and unapproved**. This proposal reuses OX-99 with a narrower Park-specific image-integration scope after source and contract prerequisites. The old files remain preserved for audit and cannot be copied as approved inputs.
+This document records a 2026-11-24 intake proposal, not the current roadmap state or an implementation instruction. Its proposed reuse of OX-99 and OX-100–OX-107 sequence was not adopted. The canonical `docs/ROADMAP.md` now records OX-99 as DONE under a different approved scope, followed by later Urban Park and shared scene-core outcomes. The generator and dependency edits described below are obsolete for the current roadmap. The earlier boards in `prior-drafts/` remain superseded, unapproved references. Retain the owner-supplied source and content directions below as dated proposal context; use the current roadmap and cycle evidence for implementation status.
 
 **Owner source disposition (2026-11-24):** Preserve all three supplied PNGs byte-for-byte, including the middleground alpha profile. The owner identified `design_draft/OxygenWX_Living_Urban_Park_Concept_01_Visual_Reference.png` as the full-scene public-Park placement mockup with mock visual data. It is available and establishes intended visual-data placement; OX-41 limits its sample values to conceptual reference, not literal forecast/UI. The owner confirmed ownership of the three transparent PNGs and authorized review-board reproduction, asset derivation, in-app display, and distribution. Creator/source and any separate terms or attribution requirements for those PNGs were not provided. The three source layers share the mockup's 1024×1536 canvas, but exact layer-to-mockup registration has not been measured and no layer-separated original or exact source lineage is identified. Composition approval still gates source derivation and app integration.
 
@@ -8,7 +8,7 @@ The canonical roadmap, current pointer, plans, and closed history contain no OX-
 
 **Owner composition direction (2026-11-24):** The owner selected the recommended gated path: keep OX-99/OX-102 gated until the owner mapping and state matrix are completed and approved on the draft boards. This does not approve a board or supply element-to-plane assignments, reading placement, or fixed-art state choices.
 
-## New roadmap IDs
+## Proposed roadmap IDs at intake — not adopted as this sequence
 
 | ID | Outcome | Position |
 |---|---|---|
@@ -23,7 +23,7 @@ The canonical roadmap, current pointer, plans, and closed history contain no OX-
 | OX-107 | Reconcile existing Park polish slices with the artwork-first architecture | 9 |
 
 
-## Preserve existing IDs, defer their execution by prerequisite
+## Proposed dependency changes at intake — not adopted
 
 The following already-planned IDs retain their historical identity, names and original acceptance intent, but receive explicit reconciliation dependencies and notes: `OX-21`, `OX-22`, `OX-48`, `OX-63`, `OX-64`, `OX-65`, `OX-66`, `OX-67`, `OX-68`, `OX-86`, `OX-87`, `OX-88`, `OX-89`, `OX-90`. OX-48 and OX-86 are included because the supplied artwork overlaps the wall/signage and mural-material surface their outcomes address.
 

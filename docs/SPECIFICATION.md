@@ -1,12 +1,12 @@
 # Oxygen Time Lab — prototype specification
 
-Experience-level principles and acceptance criteria are maintained in the adopted companion [`OXYGEN_EXPERIENCE_SPECIFICATION.md`](OXYGEN_EXPERIENCE_SPECIFICATION.md). This document remains controlling for the current prototype's behavior and hard semantic/architecture constraints. The owner-approved product direction makes this repository the successor OxygenWX app; staged successor work is authorized only through the bounded WX roadmap and its active cycle plan. This authority update authorizes future work to be planned and implemented in this repository, but does not itself authorize implementation outside an active bounded plan.
+Experience-level principles and acceptance criteria are maintained in the adopted companion [`OXYGEN_EXPERIENCE_SPECIFICATION.md`](OXYGEN_EXPERIENCE_SPECIFICATION.md). This document remains controlling for the successor app's behavior and hard semantic/architecture constraints. The owner-approved product direction makes this repository the successor OxygenWX app; further work is authorized only through the bounded roadmap and its active cycle plan. This authority update does not itself authorize implementation outside an active bounded plan.
 
 The adopted [`OXYGEN_ATMOSPHERE_ENGINE_SPECIFICATION.md`](OXYGEN_ATMOSPHERE_ENGINE_SPECIFICATION.md) remains historical architecture context for completed ATM work and shared invariants. Its unstarted ATM/ENV roadmap sequence was superseded by the owner-directed Scene Generation draft below. The prior proposal cannot override this document or the experience contract, or authorize application changes by itself. Its adoption boundary and current-tree review are recorded in `.codex/history/023-atmosphere-spec-intake.md`.
 
-The owner-directed draft [`OXYGEN_SCENE_GENERATION_SPECIFICATION.md`](OXYGEN_SCENE_GENERATION_SPECIFICATION.md) is the planning basis for the proposed SG workstream. It reframes the unstarted ATM/ENV roadmap around deterministic forecast-event tracks and theme-specific scene composition. It remains subordinate to this document and the adopted experience contract, and does not authorize implementation by itself. The dated source-to-destination handoff and current sequencing are recorded in `docs/ROADMAP.md`.
+The owner-directed [`OXYGEN_SCENE_GENERATION_SPECIFICATION.md`](OXYGEN_SCENE_GENERATION_SPECIFICATION.md) supplied the planning basis for the SG workstream, whose completed outcomes are recorded in `docs/ROADMAP.md`. It reframed the unstarted ATM/ENV roadmap around deterministic forecast-event tracks and theme-specific scene composition. It remains subordinate to this document and the adopted experience contract, and does not authorize further implementation by itself.
 
-Status: successor OxygenWX app in staged development. The current installed application remains an isolated synthetic-data prototype; future catalog, live-data, location, cache, and source-switching capabilities require their own approved roadmap cycles. This repository is the successor product boundary. The deprecated oxygenWX application and its production files are not modified by this roadmap.
+Status: successor OxygenWX app in staged development. Completed WX cycles added a canonical catalog, an Open-Meteo live source, manual location selection, location-scoped storage and refresh, and debug source switching. Synthetic fixture and debug routes remain available with distinct provenance. Further capabilities require their own approved roadmap cycles. This repository is the successor product boundary. The deprecated oxygenWX application and its production files are not modified by this roadmap.
 Reference: oxygenWX commit `ec3f93976f037fbb206089d8b9d9fa1f6f93918b`.
 
 ## Goal
@@ -56,7 +56,7 @@ Cloud artwork is restricted to the top 40% of the atmospheric scene viewport, me
 - **Predecessor boundary:** the deprecated oxygenWX application's files and four-page navigation are not changed by this successor roadmap. This app keeps its immersive timeline as the primary experience; no timeline is inserted into the predecessor's outer pager.
 - **Explicit exclusions:** no official-alert implementation, background GPS tracking, production changes to the deprecated oxygenWX repository, or unbounded integration/release redesign. Each future capability remains gated by its own WX plan and verification.
 
-The current prototype still has no live provider, location selection, real-data cache, or official alerts. Those are future roadmap outcomes, not current capabilities.
+The current app has a live provider, manual location selection, and location-scoped catalog storage and refresh through completed WX cycles. Official alerts remain a separate future subsystem.
 
 ## Production-release presentation requirements
 

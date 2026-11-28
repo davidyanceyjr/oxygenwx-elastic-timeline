@@ -3,8 +3,8 @@
 **Document ID:** OXY-SG-001  
 **Version:** 0.1 — owner-directed draft  
 **Prepared:** 2026-10-29 20:47:50 America/Chicago / 2026-10-30 01:47:50 UTC  
-**Status:** Drafted as the planning basis for the proposed SG roadmap. It is subordinate to `docs/SPECIFICATION.md`, `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md`, `docs/ROADMAP_SPECIFICATION.md`, and bounded active cycle plans. This draft does not authorize application implementation.  
-**Roadmap jump point:** See the dated handoff and current sequencing in `docs/ROADMAP.md`. Source: the WX → ATM → ENV roadmap. Destination: SG.0 proposal review followed by SG.1–SG.7, independent of deferred WX.27/WX.28 release-readiness slices.
+**Status:** Original owner-directed planning draft for the SG workstream. Multiple SG slices have since been completed; `docs/ROADMAP.md` and their cycle evidence record current status and implemented scope. This document remains subordinate to `docs/SPECIFICATION.md`, `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md`, `docs/ROADMAP_SPECIFICATION.md`, and bounded active cycle plans. It does not authorize further application implementation.
+**Roadmap jump point:** The dated WX → ATM/ENV → SG handoff is recorded in `docs/ROADMAP.md`. The original destination was SG.0 proposal review followed by SG slices; consult the current roadmap for their completed outcomes and any remaining work.
 **Prior architecture context:** `docs/OXYGEN_ATMOSPHERE_ENGINE_SPECIFICATION.md` remains a record of the earlier layered-atmosphere proposal and completed ATM history; its unstarted ATM/ENV sequence is superseded by the SG roadmap.
 
 > **The scene is a visual forecast across time. A theme gives that forecast a world to inhabit.**
