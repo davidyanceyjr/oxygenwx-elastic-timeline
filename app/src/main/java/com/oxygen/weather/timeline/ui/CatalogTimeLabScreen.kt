@@ -181,7 +181,6 @@ private fun CatalogTimeLabScreenContent(
     var settingsOpen by remember { mutableStateOf(false) }
     BackHandler(enabled = settingsOpen) { settingsOpen = false }
     val worldChoice = remember { CatalogWorldChoice<FirstCityCanopyCandidate>() }
-    var worldChooserOpen by remember { mutableStateOf(false) }
     val committedWorld = worldChoice.committed
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -237,6 +236,25 @@ private fun CatalogTimeLabScreenContent(
                     }
                 }
             }
+        }
+    }
+    val selectBuiltInWorld: (CatalogWorld) -> Unit = { world ->
+        if (world == CatalogWorld.OLIVE_PACK) {
+            scope.launch {
+                val committed = worldChoice.chooseLoaded(
+                    world,
+                    { FirstCityCanopyCandidateLoader.loadBundledOlive(context) },
+                    FirstCityCanopyCandidateLoader::withinBudget,
+                )
+                if (committed) {
+                    onInstalledThemeSelectionChanged?.invoke(null)
+                    onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
+                }
+            }
+        } else {
+            worldChoice.choose(world)
+            onInstalledThemeSelectionChanged?.invoke(null)
+            onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
         }
     }
     LaunchedEffect(selectedInstalledThemeId, selectableInstalledThemes) {
@@ -353,40 +371,30 @@ private fun CatalogTimeLabScreenContent(
             }
         }
         if (sceneReading != null) {
-            Row(
-                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
-                    .padding(top = if (worldControlBelowDebugBanner) 90.dp else 30.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                TextButton(
-                    onClick = { onWorldObservation?.invoke("open:${committedWorld.observationId}"); worldChooserOpen = true },
-                    modifier = Modifier
-                        .background(Color(0xDD173044), RoundedCornerShape(24.dp))
-                        .border(1.dp, Color(0xFF9ECBD8), RoundedCornerShape(24.dp))
-                        .testTag("catalogWorldControl"),
-                ) {
-                    Text("World: ${committedWorld.label} ▾", color = Color.White,
-                        style = TextStyle(shadow = readoutShadow))
-                }
-                IconButton(
-                    onClick = { settingsOpen = true },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(Color(0xDD173044), RoundedCornerShape(18.dp))
-                        .border(1.dp, Color(0xFF9ECBD8), RoundedCornerShape(18.dp))
-                        .clearAndSetSemantics {
-                            contentDescription = "Settings"
-                            role = Role.Button
-                            onClick(label = "Open Settings") {
-                                settingsOpen = true
-                                true
-                            }
+            IconButton(
+                onClick = {
+                    onWorldObservation?.invoke("open:${committedWorld.observationId}")
+                    settingsOpen = true
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = if (worldControlBelowDebugBanner) 90.dp else 30.dp, end = 16.dp)
+                    .size(48.dp)
+                    .background(Color(0xDD173044), RoundedCornerShape(18.dp))
+                    .border(1.dp, Color(0xFF9ECBD8), RoundedCornerShape(18.dp))
+                    .clearAndSetSemantics {
+                        contentDescription = "Settings"
+                        role = Role.Button
+                        onClick(label = "Open Settings") {
+                            onWorldObservation?.invoke("open:${committedWorld.observationId}")
+                            settingsOpen = true
+                            true
                         }
-                        .testTag("catalogSettingsControl"),
-                ) {
-                    Text("⚙", color = Color.White, fontSize = 21.sp)
-                }
+                    }
+                    .testTag("catalogSettingsControl"),
+            ) {
+                Text("⚙", color = Color.White, fontSize = 21.sp)
             }
         }
         Column(
@@ -568,83 +576,6 @@ private fun CatalogTimeLabScreenContent(
                 onDismiss = { browserOpen = false },
             )
         }
-        if (worldChooserOpen) {
-            AlertDialog(
-                onDismissRequest = { worldChooserOpen = false },
-                title = { Text("Choose world") },
-                text = {
-                    Column {
-                        CatalogWorld.entries.filter { option ->
-                            option != CatalogWorld.INSTALLED_PACK && option != CatalogWorld.URBAN_PARK &&
-                                (BuildConfig.DEBUG || option !in setOf(CatalogWorld.OLIVE_PACK, CatalogWorld.BASELINE_PROOF))
-                        }.forEach { option ->
-                            TextButton(
-                                onClick = {
-                                    worldChooserOpen = false
-                                    if (option == CatalogWorld.OLIVE_PACK) {
-                                        scope.launch {
-                                            val committed = worldChoice.chooseLoaded(option, {
-                                                FirstCityCanopyCandidateLoader.loadBundledOlive(context)
-                                            }, FirstCityCanopyCandidateLoader::withinBudget)
-                                            if (committed) {
-                                                onInstalledThemeSelectionChanged?.invoke(null)
-                                                onWorldObservation?.invoke(
-                                                    "selected:${worldChoice.committed.observationId}",
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                        worldChoice.choose(option)
-                                        onInstalledThemeSelectionChanged?.invoke(null)
-                                        onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth().testTag("catalogWorld${option.name}")
-                                    .semantics {
-                                        stateDescription = if (committedWorld.world == option && committedWorld.installedTheme == null)
-                                            "Selected" else "Not selected"
-                                    },
-                            ) {
-                                Column {
-                                    Text("${if (committedWorld.world == option && committedWorld.installedTheme == null) "✓ " else ""}${option.chooserLabel}")
-                                    committedWorld.detailFor(option)?.let { Text(it, fontSize = 12.sp) }
-                                }
-                            }
-                        }
-                        selectableInstalledThemes.forEach { entry ->
-                            val isSelected = committedWorld.installedTheme?.id == entry.id
-                            TextButton(
-                                onClick = {
-                                    worldChooserOpen = false
-                                    scope.launch {
-                                        val committed = worldChoice.chooseInstalled(entry, { selected ->
-                                            FirstCityCanopyCandidateLoader.loadInstalledBaseline(selected) { candidateEntry ->
-                                                resolveInstalledScenePack?.invoke(candidateEntry)
-                                            }
-                                        }, FirstCityCanopyCandidateLoader::withinBudget,
-                                            onCommitted = onInstalledThemeCommitted)
-                                        if (committed) onWorldObservation?.invoke(
-                                            "selected:${worldChoice.committed.observationId}:${worldChoice.committed.candidate?.contentIdentity}",
-                                        )
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                                    .testTag("catalogWorldInstalled${entry.id.value}")
-                                    .semantics { stateDescription = if (isSelected) "Selected" else "Not selected" },
-                            ) {
-                                Column {
-                                    Text("${if (isSelected) "✓ " else ""}${entry.displayName}")
-                                    Text("Installed · Compatible", fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { worldChooserOpen = false }) { Text("Dismiss") }
-                },
-            )
-        }
         if (settingsOpen) {
             CatalogSettingsScreen(
                 catalogEntries = themeCatalogEntries,
@@ -655,8 +586,13 @@ private fun CatalogTimeLabScreenContent(
                 },
                 bundledFreeThemeActive = committedWorld.world == CatalogWorld.LIVING_URBAN_PARK &&
                     committedWorld.installedTheme == null,
+                selectedWorld = committedWorld.world,
+                debugWorldChoices = if (BuildConfig.DEBUG) {
+                    listOf(CatalogWorld.OLIVE_PACK, CatalogWorld.BASELINE_PROOF)
+                } else emptyList(),
                 onBack = { settingsOpen = false },
                 onSelectTheme = selectCatalogTheme,
+                onSelectWorld = selectBuiltInWorld,
             )
         }
     }

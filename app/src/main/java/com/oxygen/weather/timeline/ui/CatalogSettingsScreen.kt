@@ -47,8 +47,11 @@ internal fun CatalogSettingsScreen(
     catalogEntries: List<InstalledThemeCatalogEntry>,
     activeThemeId: String?,
     bundledFreeThemeActive: Boolean,
+    selectedWorld: CatalogWorld,
+    debugWorldChoices: List<CatalogWorld>,
     onBack: () -> Unit,
     onSelectTheme: (InstalledThemeCatalogEntry) -> Unit,
+    onSelectWorld: (CatalogWorld) -> Unit,
 ) {
     Box(
         Modifier
@@ -104,11 +107,13 @@ internal fun CatalogSettingsScreen(
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
             )
+            val bundledEntries = catalogEntries.filter { it.origin != InstalledThemeOrigin.APP_OWNED }
+            val appOwnedEntries = catalogEntries.filter { it.origin == InstalledThemeOrigin.APP_OWNED }
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(catalogEntries, key = { it.id.value }) { entry ->
+                items(bundledEntries, key = { "theme-${it.id.value}" }) { entry ->
                     val active = when (entry.origin) {
                         InstalledThemeOrigin.BUNDLED_FREE -> bundledFreeThemeActive
                         InstalledThemeOrigin.BUNDLED_SELECTABLE,
@@ -116,7 +121,107 @@ internal fun CatalogSettingsScreen(
                     }
                     CatalogSettingsThemeRow(entry, active, onSelectTheme)
                 }
+                items(
+                    listOf(CatalogWorld.FIRST_CITY, CatalogWorld.OPEN_LANDSCAPE),
+                    key = { "world-${it.name}" },
+                ) { world ->
+                    CatalogSettingsWorldRow(
+                        world = world,
+                        active = selectedWorld == world,
+                        onSelect = onSelectWorld,
+                    )
+                }
+                if (debugWorldChoices.isNotEmpty()) {
+                    item(key = "debug-worlds-heading") {
+                        Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp)) {
+                            Text(
+                                "Development worlds",
+                                color = Color(0xFF55717D),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.testTag("catalogSettingsDebugWorldsHeading"),
+                            )
+                            Text(
+                                "Debug build only",
+                                color = Color(0xFF55717D),
+                                fontSize = 13.sp,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+                    items(debugWorldChoices, key = { "world-${it.name}" }) { world ->
+                        CatalogSettingsWorldRow(
+                            world = world,
+                            active = selectedWorld == world,
+                            onSelect = onSelectWorld,
+                        )
+                    }
+                }
+                items(appOwnedEntries, key = { "theme-${it.id.value}" }) { entry ->
+                    val active = activeThemeId == entry.id.value
+                    CatalogSettingsThemeRow(entry, active, onSelectTheme)
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun CatalogSettingsWorldRow(
+    world: CatalogWorld,
+    active: Boolean,
+    onSelect: (CatalogWorld) -> Unit,
+) {
+    val detail = when (world) {
+        CatalogWorld.FIRST_CITY, CatalogWorld.OPEN_LANDSCAPE -> "Bundled scene"
+        CatalogWorld.OLIVE_PACK -> "Debug-only scene"
+        CatalogWorld.BASELINE_PROOF -> "Debug-only proof world"
+        else -> null
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 108.dp)
+            .selectable(
+                selected = active,
+                role = Role.RadioButton,
+                onClick = { onSelect(world) },
+            )
+            .background(Color.White, RoundedCornerShape(20.dp))
+            .border(
+                1.dp,
+                if (active) Color(0xFF75A892) else Color(0xFFC7D4D8),
+                RoundedCornerShape(20.dp),
+            )
+            .padding(horizontal = 18.dp, vertical = 18.dp)
+            .testTag("catalogSettingsWorldRow-${world.name}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                world.chooserLabel,
+                color = Color(0xFF173044),
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            detail?.let {
+                Text(
+                    it,
+                    modifier = Modifier.padding(top = 7.dp),
+                    color = Color(0xFF55717D),
+                    fontSize = 15.sp,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        if (active) {
+            CatalogSettingsStatusChip(
+                text = "Active",
+                color = Color(0xFF2B6D53),
+                contentColor = Color.White,
+            )
+        } else {
+            Text("Available", color = Color(0xFF55717D), fontSize = 13.sp)
         }
     }
 }

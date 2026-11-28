@@ -1,0 +1,37 @@
+digraph OX113WorldSettings {
+  graph [
+    rankdir=TB,
+    bgcolor="#F4F8F7",
+    pad="0.28",
+    nodesep="0.35",
+    ranksep="0.48",
+    fontname="DejaVu Sans",
+    fontsize=20,
+    labelloc=t,
+    label="OX-113 · Put world selection inside Settings\nBehavior proposal"
+  ];
+  node [shape=box, style="rounded,filled", color="#9BB2B8", fillcolor="#FFFFFF", fontname="DejaVu Sans", fontsize=12, margin="0.18,0.12"];
+  edge [color="#54727C", penwidth=1.5, arrowsize=0.8, fontname="DejaVu Sans", fontsize=10];
+
+  forecast [label="FORECAST\nShow the selected world and forecast.\nKeep Settings gear; remove separate World control.", fillcolor="#173044", fontcolor="#FFFFFF", color="#173044"];
+  settings [label="SETTINGS · Weather world\nOne scrollable list. Existing Living Urban Park and Urban Park catalog rows stay.\nAdd First City and Minimal Open Landscape. Keep installed catalog rows and statuses.\nDebug builds add a Development worlds section before installed rows.", fillcolor="#E7F1F0"];
+  active [label="CURRENT SELECTION\nExactly one world/theme is marked Active.\nSettings stays open while the selection updates."];
+  back [label="BACK TO FORECAST\nThe chosen scene is visible.\nKeep selected location, forecast instant, and timeline context.", fillcolor="#173044", fontcolor="#FFFFFF", color="#173044"];
+
+  bundled [label="Living Urban Park / Urban Park\nUse existing catalog-theme selection callbacks."];
+  added [label="First City / Minimal Open Landscape\nUse existing CatalogWorld choice path.\nClear any installed-theme selection as today."];
+  installed [label="Installed catalog entries\nKeep existing status, eligibility, loading, and persistence behavior.\nDo not add a second loader or change which entries are selectable."];
+  debug [label="DEVELOPMENT WORLDS · DEBUG ONLY\nFirst City · Olive pack / First City · Baseline proof\nReuse existing CatalogWorldChoice paths; Olive Pack keeps its bundled loader.\nSelecting either clears the installed-theme key and updates the same Active marker.", fillcolor="#FFF7E8", color="#C39A58"];
+
+  forecast -> settings [label="Tap gear"];
+  settings -> bundled [label="Select bundled theme"];
+  settings -> added [label="Select added world row"];
+  settings -> installed [label="Select an existing catalog row"];
+  settings -> debug [style=dashed, label="Visible only when BuildConfig.DEBUG is true"];
+  { rank=same; bundled; added; installed; debug; }
+  bundled -> active;
+  added -> active;
+  installed -> active;
+  debug -> active [label="Select a debug-only built-in world"];
+  active -> back [label="Tap Back"];
+}
