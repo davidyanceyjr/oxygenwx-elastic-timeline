@@ -1,0 +1,1 @@
+I found the reconnect issue: this GIMP setup’s MCP plug-in tries to bind localhost, but the system only resolves that name to IPv6 while the plug-in uses an IPv4 socket. I’m adjusting the plug-in’s local bind address to 127.0.0.1 and restarting GIMP; then I’ll continue through MCP.
