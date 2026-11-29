@@ -1,0 +1,56 @@
+digraph OX114 {
+  graph [
+    rankdir=TB,
+    bgcolor="#F5F2EA",
+    pad="0.28",
+    nodesep="0.34",
+    ranksep="0.48",
+    splines=ortho,
+    fontname="DejaVu Sans",
+    label="OX-114 · URBAN PARK THREE-PLANE ARTWORK\nBEHAVIOR BOARD",
+    labelloc=t,
+    fontsize=22,
+    fontcolor="#142C3A"
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=12,
+    margin="0.18,0.12",
+    color="#577181",
+    penwidth=1.3,
+    fontcolor="#183342",
+    fillcolor="#FFFFFF"
+  ];
+  edge [color="#547484", penwidth=1.45, arrowsize=0.8, fontname="DejaVu Sans", fontsize=10, fontcolor="#385668"];
+
+  subgraph cluster_inputs {
+    label="Owner-supplied replacement inputs · 1024 × 1535 RGBA";
+    fontname="DejaVu Sans";
+    fontsize=13;
+    fontcolor="#405D6C";
+    style="rounded,filled";
+    color="#B7C6C7";
+    fillcolor="#E9EFEC";
+    { rank=same;
+      input_bg [label="Background-Layer-Alpha.png\n→ urban_park_background"];
+      input_mg [label="Middle-Ground-Layer-Alpha.png\n→ urban_park_middleground"];
+      input_fg [label="Foreground-Layer-Alpha.png\n→ urban_park_foreground"];
+    }
+  }
+
+  resources [label="CatalogUrbanParkScene loads the three existing drawable names\nThe supplied PNGs replace only those Urban Park plane resources"];
+  transform [label="ScenePlaneStack\nOne viewport-covering center-crop transform is computed from Background\nThe same destination is used for Background, Middleground, and Foreground\nEach source keeps its alpha; the 1 px source-height difference needs visual review", fillcolor="#E7F1F6"];
+  composition [label="Existing Urban Park back-to-front composition\nSky underlay → Background → stars → selected-time Sun → supported Moon → active clouds\n→ Middleground → location inscription → Foreground/banner → wall reader → precipitation", fillcolor="#EAF1E9"];
+  preservation [label="Preserve existing behavior\nWeather values and selected-time meaning; celestial visibility; cloud and precipitation passes;\nChicago/San Francisco location value on the Middleground tower; selected-time weather reader\non the Foreground wall; timeline selection and gesture ownership; other themes unchanged"];
+  acceptance [label="Installed acceptance evidence\nSun-visible and supported Moon-visible Park states; plane alpha, alignment, shared crop,\ntower inscription, wall reader, Foreground banner; focused scrub updates mural values\nwithout changing selected-time or timeline behavior", fillcolor="#F8EBD9"];
+
+  banner_issue [label="LEGACY BANNER REDRAW RULE\nAfter Foreground, a fixed mask redraws the Background image inside x=779–956, y=257–555.\nOX-110 used it to lift the old Background-sourced banner above clouds.\nThe new Foreground contains the banner; new Background is mostly transparent inside the mask,\nwith sparse opaque pixels near its lower edge. Those pixels are still drawn above Foreground.\nKeep the supplied banner above clouds. Adapt or bypass only this redraw if installed review\nshows visible interference; keep the broader layer and cloud order.", fillcolor="#FFF0D5", color="#BE8742", fontcolor="#5A3E1B", penwidth=1.8];
+
+  input_bg -> resources;
+  input_mg -> resources;
+  input_fg -> resources;
+  resources -> transform -> composition -> preservation -> acceptance;
+  composition -> banner_issue [style=dashed, color="#BE8742", label="review compatibility"];
+}
