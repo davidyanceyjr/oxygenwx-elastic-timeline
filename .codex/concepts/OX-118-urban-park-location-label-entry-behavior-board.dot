@@ -1,0 +1,51 @@
+digraph OX118LocationEntry {
+  graph [
+    rankdir=TB,
+    bgcolor="#0b1726",
+    pad="0.35",
+    nodesep="0.45",
+    ranksep="0.65",
+    fontname="Inter,Arial,sans-serif",
+    fontsize=22,
+    fontcolor="#f4f7fb",
+    label="PROPOSED BEHAVIOR · OX-118\nOpen location selection from the Urban Park inscription",
+    labelloc=t,
+    labeljust=l
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    color="#6c8798",
+    fillcolor="#162b3c",
+    fontname="Inter,Arial,sans-serif",
+    fontsize=13,
+    fontcolor="#f4f7fb",
+    margin="0.20,0.14"
+  ];
+  edge [
+    color="#86d6cb",
+    fontname="Inter,Arial,sans-serif",
+    fontsize=11,
+    fontcolor="#b5c9d7",
+    arrowsize=0.8
+  ];
+
+  park [label="Urban Park forecast\nCurrent place is shown dynamically\non the water-tower inscription\n\nCurrent entry: lower-right pin icon"];
+  action [label="Tap the visible inscription\n\nProposed hit target: transparent,\nminimum 48 dp, centered on label\nAccessible action includes current place"];
+  selector [label="Existing location selector opens\n\nKeep current place and selected\nforecast instant until commitment\nDo not submit a search automatically"];
+  back [label="System Back / existing dismissal\n\nReturn to the same Urban Park state\nwith place and selected instant intact"];
+  choose [label="Explicit saved-place choice\nor submitted search-result choice\n\nExisting selector actions unchanged"];
+  commit [label="Existing selection handoff\n\nCommit the selected place and retain\nthe app's existing destination route"];
+  updated [label="Selected-place value updates\n\nWhen Urban Park is shown, the tower\ninscription reflects the current place"];
+  boundary [shape=note, fillcolor="#1e3745", color="#59a99e", label="Slice boundary\nUrban Park entry point only\nSelector internals, search provider, selection flow, weather, other worlds, wall reader, and timeline ownership remain unchanged"];
+
+  park -> action [label="Replace pin entry point"];
+  action -> selector [label="Activate current-place label"];
+  selector -> back [label="No location committed"];
+  back -> park [label="Restore unchanged view"];
+  selector -> choose [label="User chooses explicitly"];
+  choose -> commit [label="Existing flow"];
+  commit -> updated [label="Location state changes"];
+  updated -> park [label="Urban Park is shown again"];
+  selector -> boundary [style=dashed, arrowhead=none, label="Scope limits"];
+}

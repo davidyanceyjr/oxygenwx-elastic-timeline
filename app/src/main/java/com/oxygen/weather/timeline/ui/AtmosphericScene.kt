@@ -3,11 +3,17 @@ package com.oxygen.weather.timeline.ui
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -22,16 +28,22 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.oxygen.weather.scenecore.SceneDescription
 import com.oxygen.weather.scenecore.SceneEntry
 import com.oxygen.weather.scenecore.ScenePaintedDataSurface
 import com.oxygen.weather.scenecore.ScenePaintedDataSurfaceStyle
 import com.oxygen.weather.scenecore.ScenePlane
 import com.oxygen.weather.scenecore.ScenePlaneStack
+import com.oxygen.weather.scenecore.ScenePlaneTransform
 import com.oxygen.weather.scenecore.drawScene
 import com.oxygen.weather.scenecore.drawScenePaintedDataSurface
 import com.oxygen.weather.scenecore.drawScenePaintedPathSurface
@@ -266,6 +278,7 @@ fun CatalogAtmosphericScene(
 internal fun CatalogUrbanParkScene(
     composition: UrbanParkComposition,
     selectedLocationName: String?,
+    onChooseLocation: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val background = ImageBitmap.imageResource(R.drawable.urban_park_background)
@@ -302,93 +315,147 @@ internal fun CatalogUrbanParkScene(
     val muralReader = remember(composition.wallReader, foreground) {
         createUrbanParkWallReaderSurface(composition.wallReader, foreground)
     }
-    Canvas(
-        modifier.fillMaxSize().semantics {
-            contentDescription = composition.wallReader.accessibleDescription
-        },
-    ) {
-        check(composition.wallReader.selectedInstant == composition.selectedInstant)
-        val planeTransform = planes.centerCropTransform(size)
-        val sceneDescription = SceneDescription(
-            entries = composition.layerOrder
-                .sortedBy(UrbanParkLayer::backToFrontPosition)
-                .map { layer ->
-                    SceneEntry {
-                        when (layer) {
-                            UrbanParkLayer.SKY_UNDERLAY -> {
-                                val sky = firstCity.sky
-                                if (sky == null) {
-                                    drawCityWorld(firstCity.treatment)
-                                } else {
-                                    val cloudiness = firstCity.clouds.coverFraction
-                                    val storm = firstCity.precipitation == CityPrecipitation.STORM
-                                    drawSkyPalette(sky.condition, sky.daylight, cloudiness, storm)
-                                    if (firstCity.precipitation == CityPrecipitation.RAIN) {
-                                        drawRect(Brush.verticalGradient(
-                                            0f to Color(0xFF4B6072), .55f to Color(0xFF5F7385),
-                                            1f to Color.Transparent,
-                                        ))
+    val viewportSize = remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current
+    Box(modifier.fillMaxSize()) {
+        Canvas(
+            modifier = Modifier.fillMaxSize()
+                .onSizeChanged { viewportSize.value = it }
+                .semantics {
+                    contentDescription = composition.wallReader.accessibleDescription
+                },
+        ) {
+            check(composition.wallReader.selectedInstant == composition.selectedInstant)
+            val planeTransform = planes.centerCropTransform(size)
+            val sceneDescription = SceneDescription(
+                entries = composition.layerOrder
+                    .sortedBy(UrbanParkLayer::backToFrontPosition)
+                    .map { layer ->
+                        SceneEntry {
+                            when (layer) {
+                                UrbanParkLayer.SKY_UNDERLAY -> {
+                                    val sky = firstCity.sky
+                                    if (sky == null) {
+                                        drawCityWorld(firstCity.treatment)
+                                    } else {
+                                        val cloudiness = firstCity.clouds.coverFraction
+                                        val storm = firstCity.precipitation == CityPrecipitation.STORM
+                                        drawSkyPalette(sky.condition, sky.daylight, cloudiness, storm)
+                                        if (firstCity.precipitation == CityPrecipitation.RAIN) {
+                                            drawRect(Brush.verticalGradient(
+                                                0f to Color(0xFF4B6072), .55f to Color(0xFF5F7385),
+                                                1f to Color.Transparent,
+                                            ))
+                                        }
                                     }
                                 }
-                            }
-                            UrbanParkLayer.BACKGROUND -> drawScenePlane(
-                                planes, ScenePlane.BACKGROUND, planeTransform,
-                            )
-                            UrbanParkLayer.STARS -> drawCityStars(firstCity.treatment)
-                            UrbanParkLayer.SUN -> drawCityTimeCue(firstCity.cue, firstCity.treatment)
-                            UrbanParkLayer.MOON -> drawCityTimeCue(firstCity.moonCue, firstCity.treatment)
-                            UrbanParkLayer.CLOUD_LAYER_1 -> drawUrbanParkCloudLayer(
-                                UrbanParkCloudLayer.LAYER_1, firstCity.clouds.daylight, composition.selectedInstant,
-                            )
-                            UrbanParkLayer.CLOUD_LAYER_2 -> drawUrbanParkCloudLayer(
-                                UrbanParkCloudLayer.LAYER_2, firstCity.clouds.daylight, composition.selectedInstant,
-                            )
-                            UrbanParkLayer.CLOUD_LAYER_3 -> drawUrbanParkCloudLayer(
-                                UrbanParkCloudLayer.LAYER_3, firstCity.clouds.daylight, composition.selectedInstant,
-                            )
-                            UrbanParkLayer.MIDDLEGROUND -> drawScenePlane(
-                                planes, ScenePlane.MIDDLEGROUND, planeTransform,
-                            )
-                            UrbanParkLayer.LOCATION_INSCRIPTION -> drawScenePaintedDataSurface(
-                                planes, planeTransform, locationInscription,
-                            )
-                            UrbanParkLayer.FOREGROUND -> {
-                                drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
-                                drawUrbanParkBannerForeground(planes, planeTransform)
-                            }
-                            UrbanParkLayer.MURAL_READER -> drawScenePaintedPathSurface(
-                                planes, planeTransform, muralReader,
-                            )
-                            UrbanParkLayer.PRECIPITATION -> {
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        0f to Color.Transparent,
-                                        .5f to Color(0x09091828),
-                                        1f to Color(0xDD081626),
-                                    ),
+                                UrbanParkLayer.BACKGROUND -> drawScenePlane(
+                                    planes, ScenePlane.BACKGROUND, planeTransform,
                                 )
-                                when (firstCity.precipitation) {
-                                    CityPrecipitation.RAIN -> {
-                                        val input = firstCity.rainRenderInput()
-                                        check(input.selectedInstant == composition.selectedInstant)
-                                        check(input.pass.layer == FirstCityLayer.PRECIPITATION)
-                                        drawRainRenderer(input)
+                                UrbanParkLayer.STARS -> drawCityStars(firstCity.treatment)
+                                UrbanParkLayer.SUN -> drawCityTimeCue(firstCity.cue, firstCity.treatment)
+                                UrbanParkLayer.MOON -> drawCityTimeCue(firstCity.moonCue, firstCity.treatment)
+                                UrbanParkLayer.CLOUD_LAYER_1 -> drawUrbanParkCloudLayer(
+                                    UrbanParkCloudLayer.LAYER_1, firstCity.clouds.daylight, composition.selectedInstant,
+                                )
+                                UrbanParkLayer.CLOUD_LAYER_2 -> drawUrbanParkCloudLayer(
+                                    UrbanParkCloudLayer.LAYER_2, firstCity.clouds.daylight, composition.selectedInstant,
+                                )
+                                UrbanParkLayer.CLOUD_LAYER_3 -> drawUrbanParkCloudLayer(
+                                    UrbanParkCloudLayer.LAYER_3, firstCity.clouds.daylight, composition.selectedInstant,
+                                )
+                                UrbanParkLayer.MIDDLEGROUND -> drawScenePlane(
+                                    planes, ScenePlane.MIDDLEGROUND, planeTransform,
+                                )
+                                UrbanParkLayer.LOCATION_INSCRIPTION -> drawScenePaintedDataSurface(
+                                    planes, planeTransform, locationInscription,
+                                )
+                                UrbanParkLayer.FOREGROUND -> {
+                                    drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
+                                    drawUrbanParkBannerForeground(planes, planeTransform)
+                                }
+                                UrbanParkLayer.MURAL_READER -> drawScenePaintedPathSurface(
+                                    planes, planeTransform, muralReader,
+                                )
+                                UrbanParkLayer.PRECIPITATION -> {
+                                    drawRect(
+                                        brush = Brush.verticalGradient(
+                                            0f to Color.Transparent,
+                                            .5f to Color(0x09091828),
+                                            1f to Color(0xDD081626),
+                                        ),
+                                    )
+                                    when (firstCity.precipitation) {
+                                        CityPrecipitation.RAIN -> {
+                                            val input = firstCity.rainRenderInput()
+                                            check(input.selectedInstant == composition.selectedInstant)
+                                            check(input.pass.layer == FirstCityLayer.PRECIPITATION)
+                                            drawRainRenderer(input)
+                                        }
+                                        CityPrecipitation.SNOW -> {
+                                            val input = firstCity.snowRenderInput()
+                                            check(input.selectedInstant == composition.selectedInstant)
+                                            check(input.pass.layer == FirstCityLayer.PRECIPITATION)
+                                            drawSnowRenderer(input)
+                                        }
+                                        CityPrecipitation.NONE, CityPrecipitation.STORM -> Unit
                                     }
-                                    CityPrecipitation.SNOW -> {
-                                        val input = firstCity.snowRenderInput()
-                                        check(input.selectedInstant == composition.selectedInstant)
-                                        check(input.pass.layer == FirstCityLayer.PRECIPITATION)
-                                        drawSnowRenderer(input)
-                                    }
-                                    CityPrecipitation.NONE, CityPrecipitation.STORM -> Unit
                                 }
                             }
                         }
                     }
-                }
-        )
-        drawScene(sceneDescription)
+            )
+            drawScene(sceneDescription)
+        }
+
+        val viewport = viewportSize.value
+        if (onChooseLocation != null && viewport.width > 0 && viewport.height > 0) {
+            val planeTransform = planes.centerCropTransform(
+                Size(viewport.width.toFloat(), viewport.height.toFloat()),
+            )
+            val bounds = UrbanParkLocationSurface.geometry.textRegion.projectedBounds(planeTransform)
+            val minimumTargetPx = with(density) { 48.dp.toPx() }
+            val targetWidthPx = maxOf(bounds.width, minimumTargetPx)
+            val targetHeightPx = maxOf(bounds.height, minimumTargetPx)
+            val targetOffset = IntOffset(
+                (bounds.center.x - targetWidthPx / 2f).roundToInt(),
+                (bounds.center.y - targetHeightPx / 2f).roundToInt(),
+            )
+            val locationLabel = selectedLocationName?.takeIf(String::isNotBlank) ?: "selected location"
+            Box(
+                modifier = Modifier.offset { targetOffset }
+                    .size(
+                        width = with(density) { targetWidthPx.toDp() },
+                        height = with(density) { targetHeightPx.toDp() },
+                    )
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "Choose location for $locationLabel"
+                    }
+                    .clickable(
+                        role = Role.Button,
+                        indication = null,
+                        interactionSource = null,
+                    ) { onChooseLocation() },
+            )
+        }
     }
+}
+
+private fun com.oxygen.weather.scenecore.ScenePlaneQuadrilateral.projectedBounds(
+    transform: ScenePlaneTransform,
+): Rect {
+    val points = listOf(topLeft, topRight, bottomRight, bottomLeft).map { point ->
+        Offset(
+            x = transform.destinationOffset.x + point.x * transform.destinationSize.width,
+            y = transform.destinationOffset.y + point.y * transform.destinationSize.height,
+        )
+    }
+    return Rect(
+        left = points.minOf { it.x },
+        top = points.minOf { it.y },
+        right = points.maxOf { it.x },
+        bottom = points.maxOf { it.y },
+    )
 }
 
 /** Draw one stable Park cloud identity on its independent selected-time track. */

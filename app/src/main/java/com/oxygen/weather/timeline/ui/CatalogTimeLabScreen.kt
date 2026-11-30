@@ -333,6 +333,7 @@ private fun CatalogTimeLabScreenContent(
                     ),
                 ),
                 selectedLocationName = view.selectedLocationName,
+                onChooseLocation = onChooseLocation,
             )
         } else if (sceneReading != null && worldChoice.selected == CatalogWorld.LIVING_URBAN_PARK) {
             CatalogLivingUrbanParkScene(
@@ -442,7 +443,14 @@ private fun CatalogTimeLabScreenContent(
                     } else {
                         TextStyle(shadow = readoutShadow)
                     },
-                    modifier = Modifier.testTag("catalogSelectedLocation"),
+                    modifier = Modifier.testTag("catalogSelectedLocation")
+                        .then(
+                            if (isUrbanPark && onChooseLocation != null) {
+                                Modifier.semantics { hideFromAccessibility() }
+                            } else {
+                                Modifier
+                            },
+                        ),
                 )
                 if (onChooseLocation != null && !isUrbanPark) {
                     CatalogLocationPickerControl(onChooseLocation, responsiveScale)
@@ -549,14 +557,6 @@ private fun CatalogTimeLabScreenContent(
             }
         }
         Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).navigationBarsPadding()) {
-            if (isUrbanPark && onChooseLocation != null) {
-                Box(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp * responsiveScale),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    CatalogLocationPickerControl(onChooseLocation, responsiveScale)
-                }
-            }
             Spacer(Modifier.height(19.dp * responsiveScale))
             CatalogForecastTimeline(
                 view = view,
