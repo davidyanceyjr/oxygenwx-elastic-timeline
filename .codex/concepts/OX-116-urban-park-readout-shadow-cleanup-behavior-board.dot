@@ -1,0 +1,48 @@
+digraph OX116Behavior {
+  graph [
+    label="OX-116 · Urban Park duplicate readout shadows",
+    labelloc=t,
+    labeljust=l,
+    fontsize=22,
+    fontname="Arial",
+    bgcolor="#f4f7fb",
+    pad=0.35,
+    nodesep=0.34,
+    ranksep=0.58,
+    splines=polyline
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12,
+        color="#53657b", penwidth=1.2, margin="0.18,0.12"];
+  edge [fontname="Arial", fontsize=10, color="#62748b", arrowsize=0.75];
+
+  input [label="Typed presentation values\nselected location · selected-time temperature\napparent temperature · condition", fillcolor="#e5efff"];
+
+  subgraph cluster_existing {
+    label="Current Urban Park composition";
+    color="#9aabc0";
+    style="rounded,dashed";
+    fontname="Arial";
+    fontsize=14;
+
+    location [label="Scene surface paints selected location\nonce on the tower", fillcolor="#e3f4e9"];
+    wall [label="Park wall reader paints current temperature\nand condition once on the wall", fillcolor="#e3f4e9"];
+    hidden [label="Compose readout Texts remain for semantics\nlocation and current temperature glyphs are transparent", fillcolor="#f0ecff"];
+    shadow [label="Those transparent Texts still use readoutShadow\nblack 32% · 1 dp offset · 2 dp blur", fillcolor="#fff0e4", color="#c86e27"];
+    ghost [label="Visible displaced shadow copies\nlocation echo + current-temperature echo", fillcolor="#ffe4e2", color="#bb4444", penwidth=1.8];
+    input -> location;
+    input -> wall;
+    input -> hidden -> shadow -> ghost;
+  }
+
+  proposal [label="Proposed bounded change\nFor Urban Park only, clear the shadow on the two transparent Compose Texts.\nKeep their existing semantics and all other styling.", fillcolor="#fff4c9", color="#ad8b22", penwidth=1.8];
+  result [label="Target Urban Park view\nOne location inscription on the tower\nOne current temperature on the wall\nCentral apparent temperature remains visible\nNo displaced shadow echoes", fillcolor="#dff3e8", color="#36845a", penwidth=1.8];
+  other [label="Other worlds\nExisting visible readout shadows remain unchanged", fillcolor="#e8eef5"];
+  semantics [label="Semantics preserved\nSelected location remains in the Compose tree\nTemperature remains in the Park canvas description", fillcolor="#e5efff"];
+  evidence [label="Review evidence\nPRE: installed Pixel 3 XL capture\nPOST TARGET: artwork mock only\nFuture exit: matched installed post-capture + focused scrub", shape=note, fillcolor="#ffffff"];
+
+  ghost -> proposal [label="disable only these echoes"];
+  proposal -> result;
+  hidden -> semantics [label="keep"];
+  proposal -> other [label="conditional on Urban Park"];
+  result -> evidence;
+}

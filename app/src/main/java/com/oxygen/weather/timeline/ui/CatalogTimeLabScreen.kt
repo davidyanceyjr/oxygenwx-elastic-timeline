@@ -437,7 +437,11 @@ private fun CatalogTimeLabScreenContent(
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(shadow = readoutShadow),
+                    style = if (worldChoice.selected == CatalogWorld.URBAN_PARK) {
+                        TextStyle()
+                    } else {
+                        TextStyle(shadow = readoutShadow)
+                    },
                     modifier = Modifier.testTag("catalogSelectedLocation"),
                 )
                 if (onChooseLocation != null) {
@@ -479,7 +483,7 @@ private fun CatalogTimeLabScreenContent(
                     Text(view.temperature ?: "—", color = if (isUrbanPark) Color.Transparent else Color.White,
                         fontSize = (if (compactLayout) 78.sp else 102.sp) * responsiveScale,
                         fontWeight = FontWeight.Light,
-                        style = TextStyle(shadow = readoutShadow),
+                        style = if (isUrbanPark) TextStyle() else TextStyle(shadow = readoutShadow),
                         modifier = Modifier.alignByBaseline().testTag("forecastTemperature")
                             .then(if (isUrbanPark) Modifier.semantics { hideFromAccessibility() } else Modifier))
                     Spacer(Modifier.width(18.dp * responsiveScale))
