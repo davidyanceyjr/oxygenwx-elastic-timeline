@@ -1,0 +1,7 @@
+# OX-115 UI Artwork Board
+
+The board embeds the three supplied PNGs unchanged. It shows each plane over a transparency checker and a representative composite in the existing Background → Middleground → Foreground order. The composite crop is a centered 0.705:1 viewport illustration using the same width/height cover rule as the shared transform; the installed device viewport remains the acceptance target.
+
+The preview is source artwork, not an installed screenshot. The renderer continues to place stars, selected-time Sun/Moon, and active clouds between Background and Middleground, the location inscription after Middleground, the wall reader on the Foreground wall, and precipitation above the scene. These existing overlays and their geometry are constraints; the board does not propose moving or redrawing them. The new tower artwork does not align with the fixed location inscription. The owner accepts that visible misregistration for separate label work; OX-115 leaves the existing overlay geometry unchanged and excludes label alignment from its exit.
+
+Approval covers these exact inputs and the proposed image-plane appearance. It does not establish crop/overlay acceptance on device. Installed review must confirm transparency, plane registration, supported Sun/Moon states, the banner above clouds, precipitation, wall-reader behavior, and the focused selected-time scrub. Tower-label alignment is explicitly deferred by the owner.

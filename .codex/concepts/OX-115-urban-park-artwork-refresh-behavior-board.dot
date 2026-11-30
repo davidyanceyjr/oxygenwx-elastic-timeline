@@ -1,0 +1,48 @@
+digraph OX115 {
+  graph [
+    label="OX-115 · Replace Urban Park's three plane images",
+    labelloc=t,
+    fontsize=22,
+    fontname="Arial",
+    rankdir=LR,
+    nodesep=0.45,
+    ranksep=0.65,
+    pad=0.3,
+    bgcolor="white"
+  ];
+  node [shape=box, style="rounded,filled", fillcolor="#f5f8fb", color="#35536d", fontname="Arial", fontsize=12, margin="0.18,0.14"];
+  edge [color="#466984", penwidth=1.6, arrowsize=0.85, fontname="Arial", fontsize=10];
+
+  assets [
+    label="SUPPLIED ARTWORK\nBackground-Layer.png\nMiddleGround-Layer.png\nForeground-Layer.png\nAll 887 × 1774 RGBA",
+    fillcolor="#e8f2f8",
+    width=2.5
+  ];
+  mapping [
+    label="BYTE-FOR-BYTE MAPPING\nBackground → urban_park_background.png\nMiddleground → urban_park_middleground.png\nForeground → urban_park_foreground.png\nKeep all existing drawable names",
+    fillcolor="#f1f5ed",
+    width=3.6
+  ];
+  stack [
+    label="EXISTING URBAN PARK STACK · back to front\nWeather-sky under transparent Background pixels\nBackground → stars, selected Sun/Moon, active clouds\nMiddleground → location inscription pass (registration deferred)\nForeground + banner → selected-time wall reader\nExisting precipitation pass\nOne shared ScenePlaneStack center-crop transform",
+    fillcolor="#f8f4e9",
+    width=4.1
+  ];
+  instant [
+    label="EXISTING SELECTED-TIME INPUT\nSelected instant remains authoritative\nForecast and timeline behavior unchanged",
+    shape=ellipse,
+    fillcolor="#fff8d9",
+    width=2.7
+  ];
+  acceptance [
+    label="INSTALLED EXIT REVIEW\nExact asset byte comparisons\nCrop, alpha, and plane registration\nSun/Moon, clouds, banner, precipitation\nWall reader and focused selected-time scrub\nTower-label alignment deferred by owner",
+    fillcolor="#f3ecf8",
+    color="#77518d",
+    width=3.1
+  ];
+
+  assets -> mapping [label="replace only these images"];
+  mapping -> stack [label="same names and composition"];
+  instant -> stack [label="existing projection inputs"];
+  stack -> acceptance;
+}
