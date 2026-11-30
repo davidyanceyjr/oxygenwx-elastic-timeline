@@ -1,0 +1,91 @@
+digraph OX117_Behavior {
+  graph [
+    rankdir=TB,
+    bgcolor="#101a24",
+    pad="0.32",
+    nodesep="0.52",
+    ranksep="0.56",
+    splines=ortho,
+    labelloc=t,
+    label="OX-117  |  Urban Park location layout\nBehavior proposal for owner review — no implementation authorization",
+    fontname="DejaVu Sans",
+    fontsize=22,
+    fontcolor="#f3f7fa"
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    color="#5c7891",
+    fillcolor="#1b2b39",
+    fontname="DejaVu Sans",
+    fontsize=14,
+    fontcolor="#f3f7fa",
+    margin="0.20,0.14",
+    penwidth=1.4
+  ];
+  edge [
+    color="#91a9bb",
+    fontname="DejaVu Sans",
+    fontsize=10,
+    fontcolor="#dbe7ee",
+    arrowsize=0.8,
+    penwidth=1.35
+  ];
+
+  selected [
+    label="Selected location state\nExisting location data supplies the display name\nExample in reference capture: Chicago",
+    fillcolor="#21394a",
+    color="#60c9e8"
+  ];
+  current [
+    label="Current Urban Park composition\nLocation inscription is above the tower\nPicker action appears over the tower\nPixel capture is the before reference",
+    fillcolor="#382d2a",
+    color="#e5a671"
+  ];
+  proposed [
+    label="Proposed Urban Park composition\nSame selected-location value centered\nhorizontally and vertically on tower face\nSame picker action at lower-right,\nimmediately above the timeline",
+    fillcolor="#203e3e",
+    color="#73d2b9",
+    penwidth=2.2
+  ];
+  selector [
+    label="Existing location selector\nOpen through the current Choose location action\nSearch, result, saved-location, and selection\nbehavior stay outside this slice",
+    fillcolor="#21394a",
+    color="#60c9e8"
+  ];
+  new_selection [
+    label="Selected location changes\nThe existing selected-location value updates\nThe tower inscription displays that value;\nit is not hard-coded to Chicago",
+    fillcolor="#21394a",
+    color="#60c9e8"
+  ];
+  timeline [
+    label="Timeline scrub\nSelected instant continues to change\nThe wall reader follows that instant\nLocation control stays clear of the timeline",
+    fillcolor="#253447",
+    color="#91a9bb"
+  ];
+  boundaries [
+    shape=note,
+    label="Preserved contract\n• Choose location semantics and 48 dp target\n• Existing selector callback and flow\n• Selected-location accessibility value\n• Weather, wall reader, and timeline behavior\n• Every non-Urban-Park view",
+    fillcolor="#17232e",
+    color="#657c8f",
+    fontsize=11,
+    margin="0.18,0.12"
+  ];
+
+  selected -> current [label="current placement"];
+  current -> proposed [
+    label="owner-directed placement change",
+    color="#73d2b9",
+    fontcolor="#a6ead8",
+    penwidth=2.0
+  ];
+  { rank=same; selector; timeline; boundaries; }
+  proposed -> selector [label="tap Choose location"];
+  selector -> new_selection [label="existing selection action"];
+  new_selection -> proposed [label="return with updated value", constraint=false];
+  proposed -> timeline [
+    label="scrub remains independent",
+    color="#91a9bb"
+  ];
+  proposed -> boundaries [style=dashed, arrowhead=none, color="#657c8f"];
+}

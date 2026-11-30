@@ -444,17 +444,8 @@ private fun CatalogTimeLabScreenContent(
                     },
                     modifier = Modifier.testTag("catalogSelectedLocation"),
                 )
-                if (onChooseLocation != null) {
-                    Box(
-                        modifier = Modifier.size(48.dp)
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = "Choose location"
-                            }
-                            .clickable(role = Role.Button) { onChooseLocation() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CatalogLocationPickerIcon(responsiveScale)
-                    }
+                if (onChooseLocation != null && !isUrbanPark) {
+                    CatalogLocationPickerControl(onChooseLocation, responsiveScale)
                 }
             }
             Spacer(Modifier.height(7.dp))
@@ -558,6 +549,14 @@ private fun CatalogTimeLabScreenContent(
             }
         }
         Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).navigationBarsPadding()) {
+            if (isUrbanPark && onChooseLocation != null) {
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp * responsiveScale),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    CatalogLocationPickerControl(onChooseLocation, responsiveScale)
+                }
+            }
             Spacer(Modifier.height(19.dp * responsiveScale))
             CatalogForecastTimeline(
                 view = view,
@@ -675,6 +674,23 @@ internal class CatalogWorldChoice<T>(initialWorld: CatalogWorld = CatalogWorld.L
             return true
         }
         return false
+    }
+}
+
+@Composable
+private fun CatalogLocationPickerControl(
+    onChooseLocation: () -> Unit,
+    scale: Float,
+) {
+    Box(
+        modifier = Modifier.size(48.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Choose location"
+            }
+            .clickable(role = Role.Button) { onChooseLocation() },
+        contentAlignment = Alignment.Center,
+    ) {
+        CatalogLocationPickerIcon(scale)
     }
 }
 
