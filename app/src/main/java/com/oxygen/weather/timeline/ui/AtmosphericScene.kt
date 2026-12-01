@@ -77,6 +77,7 @@ import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSurface
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLayer
 import com.oxygen.weather.timeline.presentation.scene.createUrbanParkWallReaderSurface
+import com.oxygen.weather.timeline.presentation.scene.urbanParkParchmentTextStyle
 import com.oxygen.weather.timeline.presentation.scene.FirstCityWorldBounds
 import com.oxygen.weather.timeline.presentation.scene.LivingUrbanParkComposition
 import com.oxygen.weather.timeline.presentation.scene.LivingUrbanParkDataSurfaceDeclaration
@@ -286,28 +287,22 @@ internal fun CatalogUrbanParkScene(
     val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground_matte)
     val firstCity = composition.firstCity
     val planes = ScenePlaneStack(background, middleground, foreground)
-    val inscriptionStyle = remember(middleground) {
-        ScenePaintedDataSurfaceStyle(
-            typeface = Typeface.create("cursive", Typeface.BOLD),
-            maxTextSize = 52f,
-            minTextSize = 24f,
+    val inscriptionStyle = remember(foreground) {
+        urbanParkParchmentTextStyle(
+            foreground = foreground,
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
+            maxTextSize = 176f,
+            minTextSize = 25f,
             maxLines = 2,
             lineSpacingMultiplier = 1.1f,
-            pigmentStrokeWidth = 1.6f,
-            pigmentTexture = middleground,
-            pigmentTint = Color(0xFF264F73),
-            pigmentAlpha = 1f,
-            shadowColor = Color(0x66040D18),
-            shadowOffset = Offset(1f, 1.4f),
-            highlightColor = Color(0x2B293F59),
-            highlightOffset = Offset(-.6f, -.8f),
-            highlightWidth = .35f,
+            pigmentTint = Color(0xFF17384F),
+            textScaleX = .72f,
         )
     }
-    val locationInscription = remember(selectedLocationName, inscriptionStyle, middleground) {
+    val locationInscription = remember(selectedLocationName, inscriptionStyle, foreground) {
         ScenePaintedDataSurface(
             value = selectedLocationName,
-            sourcePlaneSize = IntSize(middleground.width, middleground.height),
+            sourcePlaneSize = IntSize(foreground.width, foreground.height),
             geometry = UrbanParkLocationSurface.geometry,
             style = inscriptionStyle,
         )
@@ -416,10 +411,12 @@ internal fun CatalogUrbanParkScene(
             val bounds = UrbanParkLocationSurface.geometry.textRegion.projectedBounds(planeTransform)
             val minimumTargetPx = with(density) { 48.dp.toPx() }
             val targetWidthPx = maxOf(bounds.width, minimumTargetPx)
-            val targetHeightPx = maxOf(bounds.height, minimumTargetPx)
+            val targetHeightPx = minimumTargetPx
+            // Keep the expanded location button above the adjacent temperature reader.
+            val targetUpwardBiasPx = with(density) { 16.dp.roundToPx() }
             val targetOffset = IntOffset(
                 (bounds.center.x - targetWidthPx / 2f).roundToInt(),
-                (bounds.center.y - targetHeightPx / 2f).roundToInt(),
+                (bounds.center.y - targetHeightPx / 2f).roundToInt() - targetUpwardBiasPx,
             )
             val locationLabel = selectedLocationName?.takeIf(String::isNotBlank) ?: "selected location"
             Box(

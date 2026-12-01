@@ -14,8 +14,8 @@ internal enum class UrbanParkLayer(val backToFrontPosition: Int) {
     CLOUD_LAYER_2(6),
     CLOUD_LAYER_3(7),
     MIDDLEGROUND(8),
-    LOCATION_INSCRIPTION(9),
-    FOREGROUND(10),
+    FOREGROUND(9),
+    LOCATION_INSCRIPTION(10),
     MURAL_READER(11),
     PRECIPITATION(12),
 }
@@ -61,8 +61,8 @@ internal data class UrbanParkComposition(
         if (firstCity.moonCue.visible) add(UrbanParkLayer.MOON)
         cloudLayers.forEach { add(it.sceneLayer) }
         add(UrbanParkLayer.MIDDLEGROUND)
-        add(UrbanParkLayer.LOCATION_INSCRIPTION)
         add(UrbanParkLayer.FOREGROUND)
+        add(UrbanParkLayer.LOCATION_INSCRIPTION)
         add(UrbanParkLayer.MURAL_READER)
         if (FirstCityLayer.PRECIPITATION in firstCity.layerOrder) {
             add(UrbanParkLayer.PRECIPITATION)

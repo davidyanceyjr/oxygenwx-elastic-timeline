@@ -95,6 +95,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 @Composable
 fun LocationSelectorPanel(
     controller: LocationSelectorController,
+    focusSearchOnOpen: Boolean = false,
     selectedInstant: Instant? = null,
     currentLocationName: String? = null,
     forecastError: String? = null,
@@ -113,6 +114,7 @@ fun LocationSelectorPanel(
         if (pendingRemoval != null) controller.cancelRemoval() else dismiss()
     }
     BackHandler(onBack = handleBack)
+    val queryFocusRequester = remember { FocusRequester() }
     LaunchedEffect(controller) { controller.open() }
 
     var temperatureByLocation by remember { mutableStateOf<Map<LocationId, PresentedMeasurement?>>(emptyMap()) }
@@ -199,6 +201,12 @@ fun LocationSelectorPanel(
     ) {
         MaterialTheme(colorScheme = selectorColorScheme()) {
             val keyboard = LocalSoftwareKeyboardController.current
+            LaunchedEffect(focusSearchOnOpen) {
+                if (focusSearchOnOpen) {
+                    queryFocusRequester.requestFocus()
+                    keyboard?.show()
+                }
+            }
             val searchActionFocusRequester = remember { FocusRequester() }
             val submitSearch = {
                 controller.submitSearch()
@@ -370,7 +378,9 @@ fun LocationSelectorPanel(
                         OutlinedTextField(
                             value = state.query,
                             onValueChange = controller::editQuery,
-                            modifier = Modifier.weight(1f).testTag("locationSelectorQuery"),
+                            modifier = Modifier.weight(1f)
+                                .focusRequester(queryFocusRequester)
+                                .testTag("locationSelectorQuery"),
                             placeholder = { Text("Search places") },
                             singleLine = true,
                             enabled = pendingRemoval == null,

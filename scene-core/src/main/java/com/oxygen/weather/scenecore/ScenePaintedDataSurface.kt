@@ -63,6 +63,8 @@ public class ScenePaintedDataSurfaceStyle(
     public val highlightOffset: Offset,
     /** Surface-local stroke width in source-plane pixels. */
     public val highlightWidth: Float,
+    /** Horizontal glyph scale applied before measuring and fitting the text. */
+    public val textScaleX: Float = 1f,
 ) {
     init {
         require(maxTextSize.isFinite() && maxTextSize > 0f)
@@ -74,6 +76,7 @@ public class ScenePaintedDataSurfaceStyle(
         require(shadowOffset.x.isFinite() && shadowOffset.y.isFinite())
         require(highlightOffset.x.isFinite() && highlightOffset.y.isFinite())
         require(highlightWidth.isFinite() && highlightWidth >= 0f)
+        require(textScaleX.isFinite() && textScaleX > 0f)
     }
 }
 
@@ -358,6 +361,7 @@ private fun createGlyphPath(
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = style.typeface
             this.textSize = sizeForPaint
+            textScaleX = style.textScaleX
             textAlign = Paint.Align.LEFT
             isSubpixelText = true
         }

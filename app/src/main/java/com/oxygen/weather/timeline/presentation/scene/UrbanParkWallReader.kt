@@ -52,6 +52,34 @@ internal object UrbanParkWallReaderSurface {
     )
 }
 
+/** Shared painted-text treatment for the Urban Park wall reader and location inscription. */
+internal fun urbanParkParchmentTextStyle(
+    foreground: androidx.compose.ui.graphics.ImageBitmap,
+    typeface: Typeface,
+    maxTextSize: Float,
+    minTextSize: Float,
+    maxLines: Int,
+    lineSpacingMultiplier: Float = 1f,
+    pigmentTint: Color = PARK_PARCHMENT,
+    textScaleX: Float = 1f,
+): ScenePaintedDataSurfaceStyle = ScenePaintedDataSurfaceStyle(
+    typeface = typeface,
+    maxTextSize = maxTextSize,
+    minTextSize = minTextSize,
+    maxLines = maxLines,
+    lineSpacingMultiplier = lineSpacingMultiplier,
+    pigmentStrokeWidth = 4.5f,
+    pigmentTexture = foreground,
+    pigmentTint = pigmentTint,
+    pigmentAlpha = .76f,
+    shadowColor = Color.Transparent,
+    shadowOffset = Offset.Zero,
+    highlightColor = Color.Transparent,
+    highlightOffset = Offset.Zero,
+    highlightWidth = 0f,
+    textScaleX = textScaleX,
+)
+
 /**
  * Builds one Park-owned vector/glyph group. The scene-core surface applies one projection and the
  * same clip, texture, and pigment pipeline to every path in this local coordinate space.
@@ -60,37 +88,19 @@ internal fun createUrbanParkWallReaderSurface(
     reader: UrbanParkWallReader,
     foreground: androidx.compose.ui.graphics.ImageBitmap,
 ): ScenePaintedPathSurface {
-    val heroStyle = ScenePaintedDataSurfaceStyle(
+    val heroStyle = urbanParkParchmentTextStyle(
+        foreground = foreground,
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
         maxTextSize = 420f,
         minTextSize = 65f,
         maxLines = 1,
-        lineSpacingMultiplier = 1f,
-        pigmentStrokeWidth = 4.5f,
-        pigmentTexture = foreground,
-        pigmentTint = PARK_PARCHMENT,
-        pigmentAlpha = .76f,
-        shadowColor = Color.Transparent,
-        shadowOffset = Offset.Zero,
-        highlightColor = Color.Transparent,
-        highlightOffset = Offset.Zero,
-        highlightWidth = 0f,
     )
-    val descriptionStyle = ScenePaintedDataSurfaceStyle(
+    val descriptionStyle = urbanParkParchmentTextStyle(
+        foreground = foreground,
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL),
         maxTextSize = 112f,
         minTextSize = 70f,
         maxLines = 2,
-        lineSpacingMultiplier = 1f,
-        pigmentStrokeWidth = heroStyle.pigmentStrokeWidth,
-        pigmentTexture = foreground,
-        pigmentTint = PARK_PARCHMENT,
-        pigmentAlpha = heroStyle.pigmentAlpha,
-        shadowColor = Color.Transparent,
-        shadowOffset = Offset.Zero,
-        highlightColor = Color.Transparent,
-        highlightOffset = Offset.Zero,
-        highlightWidth = 0f,
     )
 
     val localWidth = 760f

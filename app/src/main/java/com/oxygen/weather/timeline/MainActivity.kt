@@ -213,13 +213,20 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
             val matchingActive = active?.takeIf { it.location == activation.selectedLocation }
             val presenter = remember(matchingActive?.viewGeneration) { matchingActive?.let(::CatalogTimelinePresenter) }
             var catalogLocationSelectorOpen by remember { mutableStateOf(openLocationSelector) }
-            closeLocationSelectorAction = { catalogLocationSelectorOpen = false }
+            var locationSelectorFocusSearch by remember { mutableStateOf(false) }
+            closeLocationSelectorAction = {
+                catalogLocationSelectorOpen = false
+                locationSelectorFocusSearch = false
+            }
             val selectorScope = rememberCoroutineScope()
             val catalogSelector = remember(placeSearcher, selectorStore, selectorScope) {
                 LocationSelectorController(selectorScope, placeSearcher, selectorStore,
                     onSearchSubmission = { variantDelegate?.onSearchSubmission(this@MainActivity, it) == true },
                     beforeSelection = { variantDelegate?.beforeOrdinaryAction(this@MainActivity) },
-                    onSelectionCompleted = { catalogLocationSelectorOpen = false },
+                    onSelectionCompleted = {
+                        catalogLocationSelectorOpen = false
+                        locationSelectorFocusSearch = false
+                    },
                     onTransientView = { location, name ->
                         lifecycleScope.launch {
                             variantDelegate?.beforeOrdinaryAction(this@MainActivity)
@@ -229,6 +236,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                             val result = activationCoordinator.requestTransientLive(location, name).await()
                             if (result is com.oxygen.weather.timeline.data.catalog.DebugActivationResult.Success) {
                                 catalogLocationSelectorOpen = false
+                                locationSelectorFocusSearch = false
                             }
                         }
                     },
@@ -289,7 +297,14 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                             onBrowseCatalogs = if (isDebuggable) {
                                 { variantDelegate?.openCatalogPicker(this@MainActivity) }
                             } else null,
-                            onChooseLocation = { catalogLocationSelectorOpen = true },
+                            onChooseLocation = {
+                                locationSelectorFocusSearch = false
+                                catalogLocationSelectorOpen = true
+                            },
+                            onSearchForLocation = {
+                                locationSelectorFocusSearch = true
+                                catalogLocationSelectorOpen = true
+                            },
                             onRefresh = { lifecycleScope.launch {
                                 variantDelegate?.beforeOrdinaryAction(this@MainActivity)
                                 pendingForegroundUpdate = if (activationCoordinator.isTransientSelection()) null
@@ -362,6 +377,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                     if (!fixturePreview && catalogLocationSelectorOpen) {
                         LocationSelectorPanel(
                             controller = catalogSelector,
+                            focusSearchOnOpen = locationSelectorFocusSearch,
                             selectedInstant = matchingActive?.selectedInstant,
                             currentLocationName = activation.selectedLocationName,
                             forecastError = pendingForegroundError,
@@ -390,7 +406,10 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                                     selectedInstant,
                                 )
                             },
-                            onDismiss = { catalogLocationSelectorOpen = false },
+                            onDismiss = {
+                                catalogLocationSelectorOpen = false
+                                locationSelectorFocusSearch = false
+                            },
                         )
                     }
                     if (sessionMenuVisible) variantDelegate?.DebugSessionMenu(this@MainActivity)

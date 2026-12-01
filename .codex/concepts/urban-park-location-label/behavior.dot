@@ -1,0 +1,34 @@
+digraph UrbanParkLocationLabel {
+  graph [
+    rankdir=LR,
+    bgcolor="#F3F6F7",
+    pad="0.38",
+    nodesep="0.42",
+    ranksep="0.52",
+    splines=polyline,
+    fontname="Arial,sans-serif",
+    label="URBAN PARK · LOCATION INSCRIPTION & SEARCH FLOW",
+    labelloc=t,
+    fontsize=22,
+    fontcolor="#17384F"
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial,sans-serif",
+    fontsize=14, margin="0.21,0.18", width=2.55, color="#678092", penwidth=1.3,
+    fillcolor="#FFFFFF", fontcolor="#17384F"];
+  edge [fontname="Arial,sans-serif", fontsize=11, color="#456579",
+    fontcolor="#294D63", penwidth=1.5, arrowsize=0.85];
+
+  tap [label="1 · TAP THE NAME\n48 dp target beneath the lamp\nopens Locations with Search\nfocused and keyboard visible", fillcolor="#E2EEF4"];
+  type [label="2 · TYPE A QUERY\nThe focused Search places field\nreceives the query", fillcolor="#FFFFFF"];
+  submit [label="3 · SUBMIT SEARCH\nKeyboard Search action or button;\nfirst result becomes focused", fillcolor="#FFF0CD", color="#CB9451"];
+  save [label="4 · SAVE\nSave is ready without an extra\nresult tap; adds and selects place", fillcolor="#D7F0EA", color="#4A9A88"];
+  updated [label="UPDATED TIMELINE\nPanel closes; selected place and\nlocation-scoped forecast update", fillcolor="#D7F0EA", color="#4A9A88"];
+  retry [label="NO MATCH / SEARCH FAILURE\nPanel stays open; edit the query\nor retry. Save is unavailable.", fillcolor="#FBE1DC", color="#C97869"];
+
+  tap -> type [label="field ready"];
+  type -> submit [label="query"];
+  submit -> save [label="matches"];
+  save -> updated [label="selection complete"];
+  submit -> retry [label="no results / failure", style=dashed, color="#C97869", fontcolor="#A9574A"];
+  retry -> type [label="edit and resubmit", style=dashed, color="#C97869", fontcolor="#A9574A", constraint=false];
+}

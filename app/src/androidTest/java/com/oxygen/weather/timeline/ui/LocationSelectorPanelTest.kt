@@ -2,6 +2,7 @@ package com.oxygen.weather.timeline.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -124,6 +125,27 @@ class LocationSelectorPanelTest {
                 controller.state.value.search == LocationSearchState.Idle && controller.state.value.query.isEmpty()
         }
         assertEquals(portland.canonicalPlaceId!!.value, committed.single().location.id.value)
+    }
+
+    @Test
+    fun focusedEntryOpensReadyForLocationSearch() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        controllerScope = scope
+        val controller = LocationSelectorController(
+            scope = scope,
+            searcher = PlaceSearcher { PlaceSearchResult.NoMatches },
+            store = RecordingStore(mutableListOf(), null),
+        )
+
+        compose.setContent {
+            LocationSelectorPanel(
+                controller = controller,
+                focusSearchOnOpen = true,
+                onDismiss = {},
+            )
+        }
+
+        compose.onNodeWithTag("locationSelectorQuery").assertIsFocused()
     }
 
     private fun candidate(

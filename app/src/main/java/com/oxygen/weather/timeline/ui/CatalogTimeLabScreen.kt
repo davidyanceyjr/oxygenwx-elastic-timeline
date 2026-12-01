@@ -123,7 +123,7 @@ fun CatalogTimeLabScreen(
     onChooseLocation: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
 ) = CatalogTimeLabScreenContent(
-    view, null, null, onSelectInstant, onReturnToNow, onBrowseCatalogs, onChooseLocation, onRefresh,
+    view, null, null, onSelectInstant, onReturnToNow, onBrowseCatalogs, onChooseLocation, onRefresh, null,
 )
 
 @Composable
@@ -134,6 +134,7 @@ fun CatalogTimeLabScreen(
     onBrowseCatalogs: (() -> Unit)? = null,
     onChooseLocation: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
+    onSearchForLocation: (() -> Unit)? = null,
     omitOptionalCityLayers: Boolean = false,
     diagnosticOverlay: (@Composable () -> Unit)? = null,
     onWorldObservation: ((String) -> Unit)? = null,
@@ -146,7 +147,7 @@ fun CatalogTimeLabScreen(
     presentation.timeline,
     presentation.reading,
     presentation.composition.takeIf { !it.hasWeatherState || presentation.timeline.scene != null },
-    onSelectInstant, onReturnToNow, onBrowseCatalogs, onChooseLocation, onRefresh,
+    onSelectInstant, onReturnToNow, onBrowseCatalogs, onChooseLocation, onRefresh, onSearchForLocation,
     omitOptionalCityLayers,
     diagnosticOverlay,
     onWorldObservation,
@@ -167,6 +168,7 @@ private fun CatalogTimeLabScreenContent(
     onBrowseCatalogs: (() -> Unit)?,
     onChooseLocation: (() -> Unit)?,
     onRefresh: (() -> Unit)?,
+    onSearchForLocation: (() -> Unit)?,
     omitOptionalCityLayers: Boolean = false,
     diagnosticOverlay: (@Composable () -> Unit)? = null,
     onWorldObservation: ((String) -> Unit)? = null,
@@ -333,7 +335,7 @@ private fun CatalogTimeLabScreenContent(
                     ),
                 ),
                 selectedLocationName = view.selectedLocationName,
-                onChooseLocation = onChooseLocation,
+                onChooseLocation = onSearchForLocation ?: onChooseLocation,
             )
         } else if (sceneReading != null && worldChoice.selected == CatalogWorld.LIVING_URBAN_PARK) {
             CatalogLivingUrbanParkScene(
@@ -406,7 +408,7 @@ private fun CatalogTimeLabScreenContent(
             Box(
                 modifier = Modifier.fillMaxWidth()
                     .height((if (compactLayout) 56.dp else 72.dp) * responsiveScale)
-                    .then(readoutGestures),
+                    .then(if (isUrbanPark) Modifier else readoutGestures),
                 contentAlignment = Alignment.Center,
             ) {
                 if (!isUrbanPark) {
@@ -459,7 +461,7 @@ private fun CatalogTimeLabScreenContent(
             Spacer(Modifier.height(7.dp))
             Column(
                 Modifier.fillMaxWidth()
-                    .then(readoutGestures),
+                    .then(if (isUrbanPark) Modifier else readoutGestures),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (!isUrbanPark) {
