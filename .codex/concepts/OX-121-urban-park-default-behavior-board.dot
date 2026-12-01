@@ -1,0 +1,48 @@
+digraph OX121 {
+  graph [
+    label="OX-121 · Urban Park default and Settings return",
+    labelloc=t,
+    labeljust=l,
+    fontsize=22,
+    fontname="Arial",
+    rankdir=TB,
+    bgcolor="#F4F7F6",
+    pad=0.3,
+    nodesep=0.48,
+    ranksep=0.62,
+    splines=polyline
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=15, color="#9BB0B4", fillcolor="#FFFFFF", fontcolor="#173044", margin="0.22,0.16"];
+  edge [fontname="Arial", fontsize=12, color="#397C72", fontcolor="#315E5A", arrowsize=0.8];
+
+  cold [shape=oval, label="Cold launch", fillcolor="#D9ECE7", color="#75A892"];
+  default [label="Bundled free/default role\nUrban Park · urban-park\nCatalogWorldChoice starts at URBAN_PARK", fillcolor="#D9ECE7", color="#75A892"];
+  forecast [label="Forecast screen\nUrban Park visible\nLocation, catalog, selected time, and facts stay authoritative"];
+  settings [label="Settings · Weather world\nUrban Park: Bundled free · Active\nLiving Urban Park: Bundled · Available", fillcolor="#EAF1F3"];
+
+  choose_park [label="Select Urban Park\nBUNDLED_FREE selection commits"];
+  choose_living [label="Select Living Urban Park\nBUNDLED_SELECTABLE selection commits"];
+  return_park [label="Settings closes\nReturn to Urban Park forecast", fillcolor="#D9ECE7", color="#75A892"];
+  return_living [label="Settings closes\nReturn to Living Urban Park forecast", fillcolor="#D9ECE7", color="#75A892"];
+
+  installed [label="Select app-owned theme\nResolve candidate asynchronously"];
+  installed_ok [label="Candidate commits\nSettings closes; show selected theme", fillcolor="#D9ECE7", color="#75A892"];
+  installed_no [label="No new candidate commits\nKeep Settings open for another choice", fillcolor="#FFF2DA", color="#C59B58"];
+
+  invariants [shape=note, label="For bundled world changes:\n• no catalog request or process restart\n• selected location, catalog, exact instant, and facts remain unchanged\n• a later cold launch again defaults to Urban Park\n• a user's alternate bundled choice is not persisted", fillcolor="#F2F5F5", color="#AABABD"];
+
+  cold -> default -> forecast;
+  forecast -> settings [label="Open Settings"];
+  settings -> choose_park [label="Tap Urban Park row"];
+  settings -> choose_living [label="Tap Living Urban Park row"];
+  choose_park -> return_park;
+  choose_living -> return_living;
+  return_park -> forecast;
+  return_living -> forecast;
+  settings -> installed [label="Tap compatible app-owned row"];
+  installed -> installed_ok [label="Commit succeeds"];
+  installed -> installed_no [label="New selection does not commit"];
+  installed_ok -> forecast;
+  installed_no -> settings;
+  settings -> invariants [style=dashed, arrowhead=none, label="Selection invariants"];
+}

@@ -205,18 +205,20 @@ private fun CatalogTimeLabScreenContent(
         when (entry.origin) {
             InstalledThemeOrigin.BUNDLED_FREE -> {
                 if (entry.validity == InstalledThemeValidity.ALWAYS_AVAILABLE) {
-                    worldChoice.choose(CatalogWorld.LIVING_URBAN_PARK)
+                    worldChoice.choose(CatalogWorld.URBAN_PARK)
                     onInstalledThemeSelectionChanged?.invoke(null)
                     onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
+                    settingsOpen = false
                 }
             }
             InstalledThemeOrigin.BUNDLED_SELECTABLE -> {
                 if (entry.id == InstalledThemeCatalog.BUNDLED_SELECTABLE_THEME_ID &&
                     entry.validity == InstalledThemeValidity.ALWAYS_AVAILABLE
                 ) {
-                    worldChoice.choose(CatalogWorld.URBAN_PARK)
+                    worldChoice.choose(CatalogWorld.LIVING_URBAN_PARK)
                     onInstalledThemeSelectionChanged?.invoke(null)
                     onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
+                    settingsOpen = false
                 }
             }
             InstalledThemeOrigin.APP_OWNED -> {
@@ -235,6 +237,7 @@ private fun CatalogTimeLabScreenContent(
                         if (committed) onWorldObservation?.invoke(
                             "selected:${worldChoice.committed.observationId}:${worldChoice.committed.candidate?.contentIdentity}",
                         )
+                        if (committed) settingsOpen = false
                     }
                 }
             }
@@ -251,12 +254,14 @@ private fun CatalogTimeLabScreenContent(
                 if (committed) {
                     onInstalledThemeSelectionChanged?.invoke(null)
                     onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
+                    settingsOpen = false
                 }
             }
         } else {
             worldChoice.choose(world)
             onInstalledThemeSelectionChanged?.invoke(null)
             onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
+            settingsOpen = false
         }
     }
     LaunchedEffect(selectedInstalledThemeId, selectableInstalledThemes) {
@@ -585,11 +590,11 @@ private fun CatalogTimeLabScreenContent(
             CatalogSettingsScreen(
                 catalogEntries = themeCatalogEntries,
                 activeThemeId = when {
-                    committedWorld.world == CatalogWorld.URBAN_PARK ->
+                    committedWorld.world == CatalogWorld.LIVING_URBAN_PARK ->
                         InstalledThemeCatalog.BUNDLED_SELECTABLE_THEME_ID.value
                     else -> committedWorld.installedTheme?.id?.value
                 },
-                bundledFreeThemeActive = committedWorld.world == CatalogWorld.LIVING_URBAN_PARK &&
+                bundledFreeThemeActive = committedWorld.world == CatalogWorld.URBAN_PARK &&
                     committedWorld.installedTheme == null,
                 selectedWorld = committedWorld.world,
                 debugWorldChoices = if (BuildConfig.DEBUG) {
@@ -622,14 +627,14 @@ internal data class CatalogWorldCommittedSelection<T>(
     val observationId: String get() = installedTheme?.let { "${world.name}:${it.id.value}" } ?: world.name
 
     fun detailFor(option: CatalogWorld): String? = when {
-        option == CatalogWorld.LIVING_URBAN_PARK -> "Bundled free · selected default"
+        option == CatalogWorld.URBAN_PARK -> "Bundled free · selected default"
         option == CatalogWorld.FIRST_CITY -> "Bundled free"
         else -> null
     }
 }
 
 /** Owns one committed world and rejects completions superseded by a later World choice. */
-internal class CatalogWorldChoice<T>(initialWorld: CatalogWorld = CatalogWorld.LIVING_URBAN_PARK) {
+internal class CatalogWorldChoice<T>(initialWorld: CatalogWorld = CatalogWorld.URBAN_PARK) {
     var committed by mutableStateOf(CatalogWorldCommittedSelection<T>(initialWorld))
         private set
 

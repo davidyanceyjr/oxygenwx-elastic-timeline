@@ -24,6 +24,26 @@ class ScenePackInstallerTest {
     val temporaryFolder = TemporaryFolder()
 
     @Test
+    fun urbanParkIsTheBundledFreeDefaultAndLivingUrbanParkRemainsSelectable() {
+        val catalog = InstalledThemeCatalog.query(
+            InstalledThemeCatalog.BUNDLED_FREE_ROLE_METADATA,
+            emptyList(),
+        )
+
+        val bundledFree = catalog.single { it.id == InstalledThemeCatalog.BUNDLED_FREE_THEME_ID }
+        assertEquals("urban-park", bundledFree.id.value)
+        assertEquals("Urban Park", bundledFree.displayName)
+        assertEquals(InstalledThemeOrigin.BUNDLED_FREE, bundledFree.origin)
+        assertEquals("urban-park-content-v1", bundledFree.version?.value)
+
+        val selectable = catalog.single { it.id == InstalledThemeCatalog.BUNDLED_SELECTABLE_THEME_ID }
+        assertEquals("living-urban-park", selectable.id.value)
+        assertEquals("Living Urban Park", selectable.displayName)
+        assertEquals(InstalledThemeOrigin.BUNDLED_SELECTABLE, selectable.origin)
+        assertEquals("living-urban-park-content-v1", selectable.version?.value)
+    }
+
+    @Test
     fun commitsAcceptedBytesAndComposesTheAppOwnedCompatibleEntry() {
         val appFiles = temporaryFolder.newFolder("app-files")
         val archive = writePack("pack-atomic", smallPng())

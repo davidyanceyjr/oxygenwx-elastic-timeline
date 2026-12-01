@@ -80,16 +80,16 @@ data class InstalledThemeCatalogEntry(
 
 /** Composes a catalog from explicit app-managed metadata without reading storage or the filesystem. */
 object InstalledThemeCatalog {
-    val BUNDLED_FREE_THEME_ID = InstalledThemeId("living-urban-park")
+    val BUNDLED_FREE_THEME_ID = InstalledThemeId("urban-park")
     val BUNDLED_FREE_ROLE_METADATA = BundledFreeThemeMetadata(
-        displayName = "Living Urban Park",
-        version = null,
-    )
-    val BUNDLED_SELECTABLE_THEME_ID = InstalledThemeId("urban-park")
-    val BUNDLED_SELECTABLE_ROLE_METADATA = BundledSelectableThemeMetadata(
-        id = BUNDLED_SELECTABLE_THEME_ID,
         displayName = "Urban Park",
         version = InstalledThemeVersion("urban-park-content-v1"),
+    )
+    val BUNDLED_SELECTABLE_THEME_ID = InstalledThemeId("living-urban-park")
+    val BUNDLED_SELECTABLE_ROLE_METADATA = BundledSelectableThemeMetadata(
+        id = BUNDLED_SELECTABLE_THEME_ID,
+        displayName = "Living Urban Park",
+        version = InstalledThemeVersion("living-urban-park-content-v1"),
     )
 
     /**

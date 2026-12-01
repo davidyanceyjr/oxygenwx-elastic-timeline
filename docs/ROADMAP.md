@@ -1937,3 +1937,33 @@ Approved supplementary UI artwork package fingerprints (SHA-256):
 
 - `.codex/concepts/mural-painted-forecast-reader/ui-artwork.svg` — `1f3c2ba0be705ac2145b590a87de48d2de618a10df569ba5375a6d1d47ee524b`
 - `.codex/concepts/mural-painted-forecast-reader/ui-artwork.png` — `9870796f1b4396be04dc48220bb70b3807aba9ccc160a0942064593d53852bfc`
+
+### OX-121 — Make Urban Park the default and return after theme selection — DONE
+
+**Objective/scope:** Make the existing `Urban Park` the app's bundled free default on launch, while keeping `Living Urban Park` available as a bundled selectable theme. When a theme selection commits from Settings, close Settings and return to the forecast screen. Preserve the selected location, catalog, exact forecast instant, facts, and existing selection semantics. A failed asynchronous installed-theme selection remains in Settings. Do not change artwork, weather interpretation, forecast data, or persistence of a user-selected bundled alternative.
+**Depends on:** OX-41, OX-33, OX-69, OX-99.
+**Exit:** A cold launch shows Urban Park and Settings marks it as bundled free and active, with Living Urban Park available. Selecting either bundled park theme closes Settings and shows that theme on the forecast screen. The selection does not change the selected location, catalog, exact selected instant, or forecast facts and does not trigger a catalog request. Existing installed-theme selection returns after a successful commit and keeps Settings open on an unsuccessful load.
+**Evidence:** `.codex/test-artifacts/190-urban-park-default-and-settings-return/README.md`; cycle closeout `.codex/history/190-urban-park-default-and-settings-return.md`; archived plan `.codex/history/plans/190-urban-park-default-and-settings-return.md`.
+**In-scope installed states:** Cold launch on Urban Park; Settings with Urban Park active and Living Urban Park available; choosing Living Urban Park and returning to the forecast; choosing Urban Park and returning; a cold launch after a bundled selection.
+**Visual objective:** Keep the current forecast screen appearance and show Urban Park as the launch world. In Settings, display Urban Park as the active bundled-free entry and Living Urban Park as an available bundled entry; after either selection, show the chosen world on the forecast screen with Settings closed.
+**Verification:** Focused catalog/world unit tests; debug build/install; installed cold-launch capture; installed Settings capture; direct selection of both bundled park themes and captures confirming each returns to the forecast. No broad RTL, TalkBack, or system/environment matrix.
+**Slice board(s):** Product owner approved both complete board packages on 2026-12-01. The behavior package `.codex/concepts/OX-121-urban-park-default-behavior-board.dot` governs the cold-launch default, theme-role mapping, commit/return semantics, and preserved forecast state. The UI artwork package `.codex/concepts/OX-121-urban-park-default-ui-artwork-board.svg` shows the cold-launch screen, Settings roles, and the forecast after each bundled selection. The packages constrain this slice to theme/catalog roles and Settings visibility; scene artwork, weather semantics, forecast data, and bundled-choice persistence remain unchanged.
+
+Approved behavior board package file fingerprints (SHA-256):
+
+- `.codex/concepts/OX-121-urban-park-default-behavior-board.dot` — `3a0e0b9ed9587e497a53479c92036b11d3d3b9f134dd045bbbeb186be566cb82`
+- `.codex/concepts/OX-121-urban-park-default-behavior-board.svg` — `64192d890d28848a3d8266318264135bcdd93516f523f2273f26b63df2d644d9`
+- `.codex/concepts/OX-121-urban-park-default-behavior-board.png` — `cad9ed6868cc29568295be215de302e3c8bbd09943b5ba8b048041b676de3798`
+- `.codex/concepts/OX-121-urban-park-default-behavior-board.md` — `3c9a230cfb00575f6fee8ed5c1edbaaa7e4f76a4979d3295b000841624539b4d`
+
+Approved UI artwork board package file fingerprints (SHA-256):
+
+- `.codex/concepts/OX-121-urban-park-default-ui-artwork-board.svg` — `9ce3c018ee528fce5f6998509f8ca54d8a59f7afa5f62b4de2b68638f21f36a6`
+- `.codex/concepts/OX-121-urban-park-default-ui-artwork-board.png` — `917cb430240c5793a729373f5f107f509c536c52da7cd742b836cc4b2e1d2fde`
+- `.codex/concepts/OX-121-urban-park-default-ui-artwork-board.md` — `ffd508cef25d77b86fc63fee6d1625d322ba808e98f9ccd94018387cdf85c3a6`
+
+The UI board contract's stale pending-approval line was corrected to match the recorded owner approval; its approved SVG and PNG renders are unchanged.
+
+**Verification result:** Focused `CatalogWorldChoiceTest` and `ScenePackInstallerTest` passed. The full suite completed with 266 tests, 6 failures, and 2 skipped. The six failures are in `SimulatedCatalogSourceTest` (three assertions), `DebugOx05AstronomySidecarTest`, `OpenMeteoCatalogMapperTest`, and `ScenePackResourceValidatorTest`; none is in a changed path. Installed Pixel 3 XL captures show the default and both selection-return states. The app-owned installed-theme branch was not exercised on-device; the code closes Settings only after a successful commit. See the evidence README for exact failure messages and capture names.
+
+**Owner direction (2026-12-01):** The owner superseded OX-41's previous default-role choice: Urban Park takes the bundled free/default role, and Living Urban Park remains selectable. The owner authorized an experimental reverse sequence for this slice: implement and test first, then prepare and review behavior/UI boards, record evidence, close, commit, and push. The approval and fingerprints above identify the complete reviewed packages.
