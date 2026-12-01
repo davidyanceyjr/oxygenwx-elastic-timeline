@@ -1,0 +1,54 @@
+digraph OX119MuralReaderLayout {
+  graph [
+    rankdir=TB,
+    bgcolor="#fbfaf7",
+    pad="0.35",
+    nodesep="0.32",
+    ranksep="0.42",
+    splines=polyline,
+    fontname="DejaVu Sans",
+    label="OX-119 | Recompose the selected-time reader on the Urban Park mural",
+    labelloc=t,
+    fontsize=20,
+    fontcolor="#183342"
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11,
+        color="#73909b", fontcolor="#17313e", fillcolor="#eef4f5", margin="0.16,0.11"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#486875", fontcolor="#35545f", arrowsize=0.75];
+
+  owner [shape=note, style="filled", fillcolor="#fff1d8", color="#bd914e",
+    label="OWNER-DIRECTED\nOne mural-layout slice\nKeep the current selected-time icon mechanics\nNo data-source or weather-meaning change"];
+
+  selected [label="AUTHORITATIVE TIME\nThe timeline's selected forecast instant\nremains the only time input"];
+  projection [label="EXISTING TYPED PRESENTATION\nCurrent Temp + matching weather icon\n+ forecast description from that instant"];
+  availability [shape=diamond, style="filled", fillcolor="#edf1fc", color="#8791b1",
+    label="Supported\nvalue state?"];
+  supplied [label="SUPPORTED INPUTS\nUse the supplied temperature, symbol,\nand description as presented"];
+  unavailable [label="UNAVAILABLE INPUTS\nKeep existing explicit unavailable\ntext/icon treatment; never invent a value"];
+
+  compose [label="ONE PARK MURAL READER\nTemperature at blue-square top edge,\nleft-justified in its upper-left quarter\nMatching icon immediately left, smaller\nDescription along bottom edge across width\nLong text uses the full bottom band"];
+  projectionSurface [label="EXISTING SCENE SURFACE\nOne Foreground four-corner projection\nMasonry-face clip + weathered pigment\nBrick texture remains visible through paint"];
+  mural [shape=component, style="filled", fillcolor="#dcecf0", color="#587d89",
+    label="MURAL_READER\nRendered after Foreground\nNo card, guide, shadow, or keyline"];
+
+  scrub [label="FOCUSED TIMELINE SCRUB\nAll three values update together\nfrom the newly selected instant"];
+  preserved [shape=note, style="filled", fillcolor="#eaf2e8", color="#7a9a78",
+    label="PRESERVED\nAccessible reading and explicit source semantics\nCentral apparent temperature + Wind chill\nOther facts, tower inscription, timeline, other themes"];
+  acceptance [shape=note, style="filled", fillcolor="#e8eef7", color="#7185a2",
+    label="REVIEW / EXIT\nInstalled normal + long-description + unavailable states\nDirect scrub shows synchronized mural updates\nInspect anchors, wall clipping, paint texture, and readability"];
+
+  selected -> projection [label="same selected instant"];
+  projection -> availability;
+  availability -> supplied [label="yes"];
+  availability -> unavailable [label="no / partial"];
+  supplied -> compose;
+  unavailable -> compose;
+  compose -> projectionSurface;
+  projectionSurface -> mural;
+  mural -> scrub;
+  owner -> compose [style=dashed, label="layout direction"];
+  owner -> selected [style=dashed, label="mechanics unchanged"];
+  mural -> preserved [style=dashed, arrowhead=none, label="keep alongside"];
+  scrub -> acceptance;
+  preserved -> acceptance [style=dashed];
+}

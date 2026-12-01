@@ -1,6 +1,7 @@
 package com.oxygen.weather.timeline.presentation.scene
 
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import androidx.compose.ui.geometry.Offset
@@ -13,7 +14,6 @@ import com.oxygen.weather.scenecore.ScenePaintedSurfaceGeometry
 import com.oxygen.weather.scenecore.ScenePlane
 import com.oxygen.weather.scenecore.ScenePlanePoint
 import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
-import com.oxygen.weather.scenecore.createScenePaintedGlyphPath
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolArtwork
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolCatalog
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
@@ -44,10 +44,10 @@ internal object UrbanParkWallReaderSurface {
             bottomLeft = ScenePlanePoint(.00f, .700f),
         ),
         textRegion = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.180f, .345f),
-            topRight = ScenePlanePoint(.425f, .390f),
-            bottomRight = ScenePlanePoint(.410f, .515f),
-            bottomLeft = ScenePlanePoint(.170f, .475f),
+            topLeft = ScenePlanePoint(.070f, .435f),
+            topRight = ScenePlanePoint(.360f, .475f),
+            bottomRight = ScenePlanePoint(.360f, .610f),
+            bottomLeft = ScenePlanePoint(.070f, .600f),
         ),
     )
 }
@@ -62,8 +62,8 @@ internal fun createUrbanParkWallReaderSurface(
 ): ScenePaintedPathSurface {
     val heroStyle = ScenePaintedDataSurfaceStyle(
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-        maxTextSize = 330f,
-        minTextSize = 190f,
+        maxTextSize = 250f,
+        minTextSize = 65f,
         maxLines = 1,
         lineSpacingMultiplier = 1f,
         pigmentStrokeWidth = 4.5f,
@@ -78,7 +78,7 @@ internal fun createUrbanParkWallReaderSurface(
     )
     val descriptionStyle = ScenePaintedDataSurfaceStyle(
         typeface = Typeface.create("cursive", Typeface.BOLD_ITALIC),
-        maxTextSize = 148f,
+        maxTextSize = 96f,
         minTextSize = 64f,
         maxLines = 2,
         lineSpacingMultiplier = 1f,
@@ -96,22 +96,24 @@ internal fun createUrbanParkWallReaderSurface(
     val localWidth = 760f
     val localHeight = 600f
     val parchmentPaths = Path()
-    createScenePaintedGlyphPath(
+    createParkReaderTextPath(
         value = reader.currentTemperature ?: "—",
-        width = 550f,
-        height = 345f,
+        width = 145f,
+        height = 170f,
         style = heroStyle,
-    )?.addAt(parchmentPaths, 0f, 12f)
-    createScenePaintedGlyphPath(
+        verticalAlignment = ReaderTextVerticalAlignment.CENTER,
+    )?.addAt(parchmentPaths, 78f, 20f)
+    createParkReaderTextPath(
         value = reader.visibleDescription.uppercase(Locale.US),
-        width = 720f,
+        width = localWidth - 30f,
         height = 180f,
         style = descriptionStyle,
-    )?.addAt(parchmentPaths, 0f, 394f)
+        verticalAlignment = ReaderTextVerticalAlignment.BOTTOM,
+    )?.addAt(parchmentPaths, 15f, localHeight - 420f)
 
     val symbol = reader.weatherSymbolId ?: WeatherSymbolId.CONDITION_UNAVAILABLE
     val symbolLayers = ParkWeatherArtworkPaths.create(symbol)
-        .map { layer -> layer.scaledAndTranslated(scale = .88f, x = 460f, y = 145f) }
+        .map { layer -> layer.scaledAndTranslated(scale = .38f, x = 0f, y = 65f) }
     val pathLayers = buildList {
         if (!parchmentPaths.isEmpty) add(ScenePaintedPathLayer(parchmentPaths, PARK_PARCHMENT))
         symbolLayers.forEach { layer ->
@@ -127,6 +129,71 @@ internal fun createUrbanParkWallReaderSurface(
         style = heroStyle,
         layers = pathLayers,
     )
+}
+
+private enum class ReaderTextVerticalAlignment { TOP, CENTER, BOTTOM }
+
+/** Park-local glyph placement keeps reader lines left-aligned inside the projected wall bands. */
+private fun createParkReaderTextPath(
+    value: String?,
+    width: Float,
+    height: Float,
+    style: ScenePaintedDataSurfaceStyle,
+    verticalAlignment: ReaderTextVerticalAlignment,
+): Path? {
+    val normalized = value?.trim()?.replace(Regex("\\s+"), " ")?.takeIf(String::isNotEmpty)
+        ?: return null
+    var textSize = style.maxTextSize
+    while (true) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = style.typeface
+            this.textSize = textSize
+            textAlign = Paint.Align.LEFT
+            isSubpixelText = true
+        }
+        val lines = wrapReaderWords(normalized, width, paint)
+        val lineHeight = textSize * style.lineSpacingMultiplier
+        if (lines.size <= style.maxLines && lines.all { paint.measureText(it) <= width } &&
+            lineHeight * lines.size <= height
+        ) {
+            val blockTop = when (verticalAlignment) {
+                ReaderTextVerticalAlignment.TOP -> 0f
+                ReaderTextVerticalAlignment.CENTER -> (height - lineHeight * lines.size) / 2f
+                ReaderTextVerticalAlignment.BOTTOM -> height - lineHeight * lines.size
+            }
+            val result = Path()
+            lines.forEachIndexed { index, line ->
+                val linePath = Path()
+                paint.getTextPath(line, 0, line.length, 0f, 0f, linePath)
+                val bounds = android.graphics.RectF()
+                linePath.computeBounds(bounds, true)
+                val baseline = blockTop + index * lineHeight +
+                    (lineHeight - bounds.height()) / 2f - bounds.top
+                val translated = Path()
+                linePath.transform(Matrix().apply { setTranslate(0f, baseline) }, translated)
+                result.addPath(translated)
+            }
+            return if (result.isEmpty) null else result
+        }
+        if (textSize <= style.minTextSize) return null
+        textSize = maxOf(style.minTextSize, textSize - 1f)
+    }
+}
+
+private fun wrapReaderWords(value: String, width: Float, paint: Paint): List<String> {
+    val lines = mutableListOf<String>()
+    var current = ""
+    value.split(' ').forEach { word ->
+        val candidate = if (current.isEmpty()) word else "$current $word"
+        if (current.isNotEmpty() && paint.measureText(candidate) > width) {
+            lines += current
+            current = word
+        } else {
+            current = candidate
+        }
+    }
+    if (current.isNotEmpty()) lines += current
+    return lines
 }
 
 private fun Path.addAt(destination: Path, x: Float, y: Float) {
