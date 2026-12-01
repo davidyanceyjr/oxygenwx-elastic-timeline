@@ -1,0 +1,48 @@
+digraph mural_behavior {
+  graph [
+    rankdir=TB,
+    bgcolor="#101820",
+    pad="0.35",
+    nodesep="0.36",
+    ranksep="0.48",
+    splines=polyline,
+    fontname="DejaVu Sans",
+    fontsize=22,
+    fontcolor="#F2F0E8",
+    labelloc="t",
+    label="URBAN PARK · PAINTED FORECAST READER\nBehavior board · one-off result · pending owner review"
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    color="#5C7282",
+    fillcolor="#1D2B37",
+    fontcolor="#F2F0E8",
+    fontname="DejaVu Sans",
+    fontsize=13,
+    margin="0.20,0.15",
+    penwidth=1.5
+  ];
+  edge [color="#91A9B9", penwidth=1.5, arrowsize=0.8, fontname="DejaVu Sans", fontsize=10, fontcolor="#CCD5DC"];
+
+  inputs [label="WEATHER INPUTS · UNCHANGED\nCurrent temperature · visible description · weather symbol ID", fillcolor="#263847"];
+
+  text_path [label="DESCRIPTION PATH\nUppercase · sans-serif medium · auto-fit 112–70 source-plane units\nUp to 2 lines · centered below temperature/icon · 3° CCW around lower-line start", color="#D8B96B", fillcolor="#3A3427"];
+  icon_paths [label="ICON PATHS\nKeep symbol geometry · restore native palette per path\nGold · cream · cloud · aqua · ice · layer alpha 0.82", color="#55D8FF", fillcolor="#1B3540"];
+
+  texture [label="SHARED WALL-PIGMENT TREATMENT\nSample the foreground image in wall-plane coordinates\nParchment tint for text · native tints for icon\nApply shared wall projection and clipping", color="#9EAA8A", fillcolor="#29352C"];
+  composite [label="COMPOSITING CHOICE\nDefault source-over (SRC_OVER)\nPreserve readable text/icon color and visible brick grain", color="#D8B96B", fillcolor="#3A3427"];
+  output [shape=doubleoctagon, label="INSTALLED VISUAL RESULT\nCentered forecast below the temperature/icon pair\nText and icon follow the brick texture", color="#73B89A", fillcolor="#1F3B32", penwidth=2.2];
+
+  trials [shape=note, label="BLEND TRIALS · NOT SELECTED\nMULTIPLY — too dark\nOVERLAY — dulled icon\nSCREEN — washed out", color="#B78A8A", fillcolor="#38272A", fontsize=11];
+  evidence [shape=note, label="EVIDENCE\nBefore: urban-park-current-screen.png\nResult capture: paint-texture-results-evidence.png\nCode: UrbanParkWallReader.kt\nCaptures show different forecast moments.", color="#768B98", fillcolor="#26313A", fontsize=10];
+
+  inputs -> text_path;
+  inputs -> icon_paths;
+  { rank=same; text_path; icon_paths; }
+  text_path -> texture;
+  icon_paths -> texture;
+  texture -> composite -> output;
+  trials -> composite [style=dashed, xlabel="comparison informed choice"];
+  output -> evidence [style=dashed, arrowhead=none];
+}

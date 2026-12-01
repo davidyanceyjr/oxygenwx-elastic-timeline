@@ -1924,3 +1924,16 @@ Approved retrospective UI artwork package file fingerprints (SHA-256):
 - `.codex/concepts/urban-park-wall-reader-finish-before-detail.png` — `b723b6a2ed840d766cb924268245dcecf74d53d17ed5c19319f56ee796b9adde`
 - `.codex/concepts/urban-park-wall-reader-finish-after.png` — `f740d261a315b639f084d51dcbe3d8beaadab74eb8c4197811908bd570757109`
 - `.codex/concepts/urban-park-wall-reader-finish-after-detail.png` — `7c29719fdbd82ea545bbfa89ca4d491414875b58030a0280863b522e4ba47bbf`
+
+**Owner-approved post-completion description/icon and blending experiment (2026-12-01):** The owner requested a follow-on one-off experiment for forecast-description legibility and brick-texture blending, approved the complete behavior and UI packages after display on X `:0`, and asked that the result be reported here. The experiment uses a centered sans-serif medium description, 3° counter-clockwise alignment around the lower-line start, native per-path weather-icon colors, and textured pigment at 0.82 icon-layer alpha. MULTIPLY darkened the artwork, OVERLAY dulled the icon, and SCREEN washed it out; default source-over was retained for readable color with visible brick grain. The installed result screenshot and the board's before/result comparison show different forecast moments. See `docs/reports/ox120-urban-park-mural-reader.md` for the change details, evidence, results, verification, and limits. This is an approved supplement to the existing OX-120 record; it does not create another slice, reopen cycle 189, alter OX-120's DONE status or acceptance, or assert additional selected-time interaction checks.
+
+Approved supplementary behavior package fingerprints (SHA-256):
+
+- `.codex/concepts/mural-painted-forecast-reader/behavior.dot` — `0d803f0f475077bf86892ac88cfc4cdcd0994fceb06c8ef194dc5412499368e7`
+- `.codex/concepts/mural-painted-forecast-reader/behavior.svg` — `43fe818a0be65739dc4675d7c3a8e01d95125c4eb29caa8d422eb0a49b99b45c`
+- `.codex/concepts/mural-painted-forecast-reader/behavior.png` — `641d14074ded0daf839a69618b5a51fb288e91a4fc3877b0731278700558d821`
+
+Approved supplementary UI artwork package fingerprints (SHA-256):
+
+- `.codex/concepts/mural-painted-forecast-reader/ui-artwork.svg` — `1f3c2ba0be705ac2145b590a87de48d2de618a10df569ba5375a6d1d47ee524b`
+- `.codex/concepts/mural-painted-forecast-reader/ui-artwork.png` — `9870796f1b4396be04dc48220bb70b3807aba9ccc160a0942064593d53852bfc`

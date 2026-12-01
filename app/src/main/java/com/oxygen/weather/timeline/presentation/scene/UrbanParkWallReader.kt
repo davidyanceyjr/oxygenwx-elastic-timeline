@@ -77,9 +77,9 @@ internal fun createUrbanParkWallReaderSurface(
         highlightWidth = 0f,
     )
     val descriptionStyle = ScenePaintedDataSurfaceStyle(
-        typeface = Typeface.create("cursive", Typeface.BOLD_ITALIC),
-        maxTextSize = 72f,
-        minTextSize = 54f,
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL),
+        maxTextSize = 112f,
+        minTextSize = 70f,
         maxLines = 2,
         lineSpacingMultiplier = 1f,
         pigmentStrokeWidth = heroStyle.pigmentStrokeWidth,
@@ -108,10 +108,12 @@ internal fun createUrbanParkWallReaderSurface(
         createParkReaderTextPath(
             value = reader.visibleDescription.uppercase(Locale.US),
             width = localWidth - 30f,
-            height = 150f,
+            height = 170f,
             style = descriptionStyle,
             verticalAlignment = ReaderTextVerticalAlignment.BOTTOM,
-        )?.addAt(path, 15f, 280f)
+            horizontalAlignment = ReaderTextHorizontalAlignment.CENTER,
+            counterClockwiseRotationDegrees = 3f,
+        )?.addAt(path, 15f, 260f)
     }
 
     val symbol = reader.weatherSymbolId ?: WeatherSymbolId.CONDITION_UNAVAILABLE
@@ -126,12 +128,20 @@ internal fun createUrbanParkWallReaderSurface(
                 ),
             )
         }
-        if (!descriptionPath.isEmpty) add(ScenePaintedPathLayer(descriptionPath, PARK_PARCHMENT))
+        if (!descriptionPath.isEmpty) {
+            add(
+                ScenePaintedPathLayer(
+                    descriptionPath,
+                    PARK_PARCHMENT,
+                ),
+            )
+        }
         symbolLayers.forEach { layer ->
             add(
                 ScenePaintedPathLayer(
                     layer.path,
-                    PARK_PARCHMENT,
+                    layer.tint,
+                    alpha = .82f,
                     strokeOnly = layer.strokeOnly,
                     usesPigmentTexture = true,
                 ),
@@ -150,14 +160,17 @@ internal fun createUrbanParkWallReaderSurface(
 }
 
 private enum class ReaderTextVerticalAlignment { TOP, CENTER, BOTTOM }
+private enum class ReaderTextHorizontalAlignment { LEFT, CENTER }
 
-/** Park-local glyph placement keeps reader lines left-aligned inside the projected wall bands. */
+/** Park-local glyph placement aligns reader text inside the projected wall bands. */
 private fun createParkReaderTextPath(
     value: String?,
     width: Float,
     height: Float,
     style: ScenePaintedDataSurfaceStyle,
     verticalAlignment: ReaderTextVerticalAlignment,
+    horizontalAlignment: ReaderTextHorizontalAlignment = ReaderTextHorizontalAlignment.LEFT,
+    counterClockwiseRotationDegrees: Float = 0f,
 ): Path? {
     val normalized = value?.trim()?.replace(Regex("\\s+"), " ")?.takeIf(String::isNotEmpty)
         ?: return null
@@ -180,6 +193,8 @@ private fun createParkReaderTextPath(
                 ReaderTextVerticalAlignment.BOTTOM -> height - lineHeight * lines.size
             }
             val result = Path()
+            var rotationAnchorX = 0f
+            var rotationAnchorY = 0f
             lines.forEachIndexed { index, line ->
                 val linePath = Path()
                 paint.getTextPath(line, 0, line.length, 0f, 0f, linePath)
@@ -188,10 +203,27 @@ private fun createParkReaderTextPath(
                 val baseline = blockTop + index * lineHeight +
                     (lineHeight - bounds.height()) / 2f - bounds.top
                 val translated = Path()
-                linePath.transform(Matrix().apply { setTranslate(0f, baseline) }, translated)
+                val lineLeft = when (horizontalAlignment) {
+                    ReaderTextHorizontalAlignment.LEFT -> 0f
+                    ReaderTextHorizontalAlignment.CENTER -> (width - paint.measureText(line)) / 2f
+                }
+                if (index == lines.lastIndex) {
+                    rotationAnchorX = lineLeft
+                    rotationAnchorY = baseline
+                }
+                linePath.transform(Matrix().apply { setTranslate(lineLeft, baseline) }, translated)
                 result.addPath(translated)
             }
-            return if (result.isEmpty) null else result
+            if (result.isEmpty) return null
+            if (counterClockwiseRotationDegrees == 0f) return result
+            return Path().also { rotated ->
+                result.transform(
+                    Matrix().apply {
+                        setRotate(-counterClockwiseRotationDegrees, rotationAnchorX, rotationAnchorY)
+                    },
+                    rotated,
+                )
+            }
         }
         if (textSize <= style.minTextSize) return null
         textSize = maxOf(style.minTextSize, textSize - 1f)
@@ -238,6 +270,7 @@ private fun ParkWeatherPath.scaledAndTranslated(scale: Float, x: Float, y: Float
 
 private data class ParkWeatherPath(
     val path: Path,
+    val tint: Color,
     val strokeOnly: Boolean = false,
 )
 
@@ -418,12 +451,14 @@ private object ParkWeatherArtworkPaths {
         }
 
         return buildList {
-            if (!gold.isEmpty) add(ParkWeatherPath(gold))
-            if (!cream.isEmpty) add(ParkWeatherPath(cream))
-            if (!cloud.isEmpty) add(ParkWeatherPath(cloud))
-            if (!aquaOutline.isEmpty) add(ParkWeatherPath(aquaOutline, strokeOnly = true))
-            if (!aquaFill.isEmpty) add(ParkWeatherPath(aquaFill))
-            if (!ice.isEmpty) add(ParkWeatherPath(ice))
+            if (!gold.isEmpty) add(ParkWeatherPath(gold, PARK_WEATHER_GOLD))
+            if (!cream.isEmpty) add(ParkWeatherPath(cream, PARK_WEATHER_CREAM))
+            if (!cloud.isEmpty) add(ParkWeatherPath(cloud, PARK_WEATHER_CLOUD))
+            if (!aquaOutline.isEmpty) {
+                add(ParkWeatherPath(aquaOutline, PARK_WEATHER_AQUA, strokeOnly = true))
+            }
+            if (!aquaFill.isEmpty) add(ParkWeatherPath(aquaFill, PARK_WEATHER_AQUA))
+            if (!ice.isEmpty) add(ParkWeatherPath(ice, PARK_WEATHER_ICE))
         }
     }
 
@@ -560,3 +595,8 @@ private object ParkWeatherArtworkPaths {
 }
 
 private val PARK_PARCHMENT = Color(0xFFF0E7CB)
+private val PARK_WEATHER_GOLD = Color(0xFFFFB735)
+private val PARK_WEATHER_CREAM = Color(0xFFFFDC8E)
+private val PARK_WEATHER_CLOUD = Color(0xFFD2E1EA)
+private val PARK_WEATHER_AQUA = Color(0xFF55D8FF)
+private val PARK_WEATHER_ICE = Color(0xFFE6F8FF)

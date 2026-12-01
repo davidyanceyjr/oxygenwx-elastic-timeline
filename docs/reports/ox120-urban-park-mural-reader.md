@@ -2,7 +2,7 @@
 
 **Roadmap slice:** OX-120 — DONE
 **Cycle:** 189-ox120-park-mural-reader-hierarchy — closed 2026-12-01
-**Report type:** implementation summary with owner-approved post-completion paint-finish review
+**Report type:** implementation summary with owner-approved post-completion paint-finish and description/icon-treatment reviews
 
 ## Purpose
 
@@ -40,3 +40,38 @@ No automated tests were added or run. No broad RTL, TalkBack, font-scale, reduce
 ## Approved review package and source records
 
 The owner approved the complete retrospective behavior and UI board packages on 2026-12-01. The package paths and file fingerprints are recorded on the OX-120 roadmap entry. The closed cycle report and evidence remain at `.codex/history/189-ox120-park-mural-reader-hierarchy.md` and `.codex/test-artifacts/189-ox120-park-mural-reader-hierarchy/README.md`; this report supplements them without rewriting the closed cycle record.
+
+## Owner-approved description, icon, and blend experiment — 2026-12-01
+
+This one-off experiment continues the OX-120 mural-reader outcome after cycle 189 closed. It improves forecast-description legibility and alignment, restores the weather icon's per-layer colors, and explores how the text and icon can read as painted into the brick. The owner approved the behavior and UI artwork boards on 2026-12-01. This addendum records the experiment without reopening OX-120, changing its exit, or creating a new cycle.
+
+### Source changes
+
+In `app/src/main/java/com/oxygen/weather/timeline/presentation/scene/UrbanParkWallReader.kt`:
+
+- Replaced the small cursive bold-italic description with a larger sans-serif-medium regular path. The source-plane text-size range changed from 72/54 to 112/70, the layout permits two lines, and the description is horizontally centered in the open wall area below the temperature/icon pair.
+- Increased the description path region height from 150 to 170 source-plane units and moved its wall-local origin upward from 280 to 260. Applied a 3° counter-clockwise rotation around the start of the lower line so its glyphs follow the wall's brick course while keeping the `O` anchor in place.
+- Restored per-path weather-symbol palette colors (gold, cream, cloud, aqua, and ice) instead of tinting every icon path parchment. The symbol paths sample the same wall pigment texture at a layer alpha of 0.82.
+- Kept the default source-over compositing. The textured text and icon share the foreground pigment source and the existing wall projection/clipping pipeline.
+
+### Results and evidence
+
+The current installed capture shows the larger centered description beneath the temperature/icon pair, with the rotated line following the brick direction. The weather symbol is drawn with its native path palette, and the textured treatment leaves brick detail visible through the reader. The result capture shows a Clear Night moment; the saved before capture and blend trials show other selected moments, so their numeric values and symbols are not a controlled before/after weather comparison.
+
+- Installed result capture: `.codex/test-artifacts/mural-description-discussion/paint-texture-results-evidence.png`
+- Saved before capture: `.codex/test-artifacts/mural-description-discussion/urban-park-current-screen.png`
+- Blend comparisons: `paint-texture-multiply.png`, `paint-texture-overlay.png`, and `paint-texture-screen.png` in the same local evidence directory.
+- Approved review boards: `.codex/concepts/mural-painted-forecast-reader/behavior.dot` with its SVG/PNG renders, and `.codex/concepts/mural-painted-forecast-reader/ui-artwork.svg` with its PNG render. The UI board embeds crops from the before and result captures.
+
+MULTIPLY made the textured paths too dark; OVERLAY dulled the icon; SCREEN washed it out. Source-over kept the icon color and text readable while retaining visible brick grain, so it remains the selected method.
+
+### Verification and limits
+
+- `python scripts/dev.py workflow` — `Workflow scaffold: OK`; current state remains `IDLE`.
+- `python scripts/dev.py build` — `BUILD SUCCESSFUL`.
+- `python scripts/dev.py run --serial 8AKY0M32X` — build and install succeeded for the final source state before this report update.
+- `python scripts/dev.py screenshot --serial 8AKY0M32X --output .codex/test-artifacts/mural-description-discussion/paint-texture-results-evidence.png` — captured the installed screen.
+- `dot -Tsvg`, `dot -Tpng`, and `rsvg-convert` generated the approved board renders; both boards were displayed with `DISPLAY=:0 feh --auto-zoom` before approval.
+- `git diff --check` — passed after this report and roadmap update.
+
+No automated tests or focused selected-time scrub/unavailable-state checks were run specifically for this one-off. Existing cycle 189 evidence remains the source for those OX-120 checks. The device screenshots under `.codex/test-artifacts/mural-description-discussion/` are local ignored evidence; the committed UI artwork board preserves the visual comparison crops.
