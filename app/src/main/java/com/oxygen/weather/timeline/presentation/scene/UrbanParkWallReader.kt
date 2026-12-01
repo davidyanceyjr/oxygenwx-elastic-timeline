@@ -62,7 +62,7 @@ internal fun createUrbanParkWallReaderSurface(
 ): ScenePaintedPathSurface {
     val heroStyle = ScenePaintedDataSurfaceStyle(
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-        maxTextSize = 250f,
+        maxTextSize = 420f,
         minTextSize = 65f,
         maxLines = 1,
         lineSpacingMultiplier = 1f,
@@ -78,8 +78,8 @@ internal fun createUrbanParkWallReaderSurface(
     )
     val descriptionStyle = ScenePaintedDataSurfaceStyle(
         typeface = Typeface.create("cursive", Typeface.BOLD_ITALIC),
-        maxTextSize = 96f,
-        minTextSize = 64f,
+        maxTextSize = 72f,
+        minTextSize = 54f,
         maxLines = 2,
         lineSpacingMultiplier = 1f,
         pigmentStrokeWidth = heroStyle.pigmentStrokeWidth,
@@ -95,29 +95,47 @@ internal fun createUrbanParkWallReaderSurface(
 
     val localWidth = 760f
     val localHeight = 600f
-    val parchmentPaths = Path()
-    createParkReaderTextPath(
-        value = reader.currentTemperature ?: "—",
-        width = 145f,
-        height = 170f,
-        style = heroStyle,
-        verticalAlignment = ReaderTextVerticalAlignment.CENTER,
-    )?.addAt(parchmentPaths, 78f, 20f)
-    createParkReaderTextPath(
-        value = reader.visibleDescription.uppercase(Locale.US),
-        width = localWidth - 30f,
-        height = 180f,
-        style = descriptionStyle,
-        verticalAlignment = ReaderTextVerticalAlignment.BOTTOM,
-    )?.addAt(parchmentPaths, 15f, localHeight - 420f)
+    val temperaturePath = Path().also { path ->
+        createParkReaderTextPath(
+            value = reader.currentTemperature ?: "—",
+            width = 435f,
+            height = 310f,
+            style = heroStyle,
+            verticalAlignment = ReaderTextVerticalAlignment.CENTER,
+        )?.addAt(path, 35f, -55f)
+    }
+    val descriptionPath = Path().also { path ->
+        createParkReaderTextPath(
+            value = reader.visibleDescription.uppercase(Locale.US),
+            width = localWidth - 30f,
+            height = 150f,
+            style = descriptionStyle,
+            verticalAlignment = ReaderTextVerticalAlignment.BOTTOM,
+        )?.addAt(path, 15f, 280f)
+    }
 
     val symbol = reader.weatherSymbolId ?: WeatherSymbolId.CONDITION_UNAVAILABLE
     val symbolLayers = ParkWeatherArtworkPaths.create(symbol)
-        .map { layer -> layer.scaledAndTranslated(scale = .38f, x = 0f, y = 65f) }
+        .map { layer -> layer.scaledAndTranslated(scale = .864f, x = 480f, y = 30f) }
     val pathLayers = buildList {
-        if (!parchmentPaths.isEmpty) add(ScenePaintedPathLayer(parchmentPaths, PARK_PARCHMENT))
+        if (!temperaturePath.isEmpty) {
+            add(
+                ScenePaintedPathLayer(
+                    temperaturePath,
+                    PARK_PARCHMENT,
+                ),
+            )
+        }
+        if (!descriptionPath.isEmpty) add(ScenePaintedPathLayer(descriptionPath, PARK_PARCHMENT))
         symbolLayers.forEach { layer ->
-            add(ScenePaintedPathLayer(layer.path, layer.tint, strokeOnly = layer.strokeOnly))
+            add(
+                ScenePaintedPathLayer(
+                    layer.path,
+                    PARK_PARCHMENT,
+                    strokeOnly = layer.strokeOnly,
+                    usesPigmentTexture = true,
+                ),
+            )
         }
     }
 
@@ -220,7 +238,6 @@ private fun ParkWeatherPath.scaledAndTranslated(scale: Float, x: Float, y: Float
 
 private data class ParkWeatherPath(
     val path: Path,
-    val tint: Color,
     val strokeOnly: Boolean = false,
 )
 
@@ -401,12 +418,12 @@ private object ParkWeatherArtworkPaths {
         }
 
         return buildList {
-            if (!gold.isEmpty) add(ParkWeatherPath(gold, PARK_GOLD))
-            if (!cream.isEmpty) add(ParkWeatherPath(cream, PARK_PARCHMENT))
-            if (!cloud.isEmpty) add(ParkWeatherPath(cloud, PARK_PARCHMENT))
-            if (!aquaOutline.isEmpty) add(ParkWeatherPath(aquaOutline, PARK_AQUA, strokeOnly = true))
-            if (!aquaFill.isEmpty) add(ParkWeatherPath(aquaFill, PARK_AQUA))
-            if (!ice.isEmpty) add(ParkWeatherPath(ice, PARK_ICE))
+            if (!gold.isEmpty) add(ParkWeatherPath(gold))
+            if (!cream.isEmpty) add(ParkWeatherPath(cream))
+            if (!cloud.isEmpty) add(ParkWeatherPath(cloud))
+            if (!aquaOutline.isEmpty) add(ParkWeatherPath(aquaOutline, strokeOnly = true))
+            if (!aquaFill.isEmpty) add(ParkWeatherPath(aquaFill))
+            if (!ice.isEmpty) add(ParkWeatherPath(ice))
         }
     }
 
@@ -543,6 +560,3 @@ private object ParkWeatherArtworkPaths {
 }
 
 private val PARK_PARCHMENT = Color(0xFFF0E7CB)
-private val PARK_AQUA = Color(0xFF70D5E4)
-private val PARK_GOLD = Color(0xFFF3C773)
-private val PARK_ICE = Color(0xFFE2F1F2)

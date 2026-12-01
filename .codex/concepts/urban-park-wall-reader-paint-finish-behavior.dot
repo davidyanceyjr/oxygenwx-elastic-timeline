@@ -1,0 +1,64 @@
+digraph WallReaderPaintFinish {
+  graph [
+    label="Urban Park wall-reader paint finish\nRETROSPECTIVE REVIEW • COMPLETED IMPLEMENTATION • OWNER APPROVAL PENDING",
+    labelloc=t,
+    labeljust=l,
+    fontname="DejaVu Sans",
+    fontsize=22,
+    fontcolor="#14263D",
+    bgcolor="#F4F1E8",
+    rankdir=TB,
+    splines=ortho,
+    nodesep=0.42,
+    ranksep=0.58,
+    pad=0.28
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12,
+        color="#64788A", fontcolor="#14263D", penwidth=1.3, margin="0.18,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#48647A", fontcolor="#35536C",
+        arrowsize=0.8, penwidth=1.4];
+
+  subgraph cluster_inputs {
+    label="Selected-time inputs (unchanged)";
+    style="rounded,filled";
+    color="#C6D4DC";
+    fillcolor="#E8EFF2";
+    fontsize=13;
+    fontcolor="#27465E";
+    rank=same;
+    temperature [label="Current temperature\nselected-time value\nfallback: —", fillcolor="#FFFFFF"];
+    condition [label="Weather symbol ID and description\nCatalog-resolved Park vector artwork\nfallback: unavailable symbol and text", fillcolor="#FFFFFF"];
+  }
+
+  subgraph cluster_reader_paths {
+    label="Park-owned reader paths";
+    style="rounded,filled";
+    color="#D5C6A4";
+    fillcolor="#F2EBDD";
+    fontsize=13;
+    fontcolor="#5C4B2E";
+    rank=same;
+    temp_path [label="Temperature glyph", fillcolor="#FFFFFF"];
+    icon_path [label="Weather-icon vectors", fillcolor="#FFFFFF"];
+    desc_path [label="Condition description\nfallback: Condition unavailable", fillcolor="#FFFFFF"];
+  }
+
+  treatment [label="One weathered-paint treatment\nTint: parchment #F0E7CB\nSample foreground pigment texture\nConfigured pigmentAlpha = 0.76\nSource-over compositing; no shadow or highlight", fillcolor="#E9DDBE", color="#AA9164"];
+  wall [label="Matte blue-brick foreground asset\nBlue masonry gloss reduced\nMural composition and transparent canvas retained", fillcolor="#D5E4EC", color="#61839A"];
+  projection [label="Shared wall surface\nOne perspective projection and clip\nSame masonry face for all reader paths", fillcolor="#E2EBE9", color="#65877C"];
+  result [label="Installed result\nTemperature + icon + description read as painted\non the matte blue brick wall", shape=oval, fillcolor="#F0E7CB", color="#A98F5D", penwidth=1.7];
+  evidence [label="Before / after evidence\nPixel 3 XL installed captures\nSame 33° and FOG reader state", shape=note, fillcolor="#FFFFFF", color="#8999A4"];
+  boundary [label="Preserved boundary\nSelected-time source, reader placement, forecast facts,\nprecipitation marker, and other scene planes are unchanged.", shape=note, fillcolor="#F7F5F0", color="#A5AFB5"];
+
+  temperature -> temp_path;
+  condition -> icon_path;
+  condition -> desc_path;
+  temp_path -> treatment;
+  icon_path -> treatment;
+  desc_path -> treatment;
+  treatment -> projection;
+  wall -> projection [xlabel="texture and mural surface"];
+  projection -> result;
+  result -> evidence;
+  result -> boundary [style=dashed, arrowhead=none, constraint=false];
+}

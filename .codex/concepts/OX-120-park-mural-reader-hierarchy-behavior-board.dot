@@ -1,0 +1,48 @@
+digraph OX120 {
+  graph [
+    rankdir=TB,
+    bgcolor="#ffffff",
+    pad="0.30",
+    nodesep="0.42",
+    ranksep="0.50",
+    fontname="Arial",
+    fontsize=20,
+    labelloc=t,
+    label="OX-120 | Urban Park mural reader hierarchy — approved behavior"
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    color="#476176",
+    fillcolor="#f4f8fb",
+    fontname="Arial",
+    fontsize=14,
+    margin="0.18,0.13"
+  ];
+  edge [color="#45677f", fontname="Arial", fontsize=10, arrowsize=0.8];
+
+  input [label="Existing typed mural inputs\nCurrent Temp · selected-time icon · description\nAll from the authoritative selected instant", fillcolor="#e7f3fb"];
+  availability [shape=diamond, style=filled, label="Existing supported /\nunavailable condition?", fillcolor="#fff6df"];
+  supported [label="Supported state\nUse the current selected-time values and icon", fillcolor="#eaf6eb"];
+  unavailable [label="Unavailable state\nKeep OX-119 disclosure and fallback behavior", fillcolor="#f9eded"];
+  compose [label="Approved visual hierarchy\nAll content inside the blue wall area\nTemperature 60 · icon 30 · description 10\nThese are visual prominence weights, not area shares", fillcolor="#e8f2ff"];
+  arrange [label="Approved wall-plane composition\nTemperature → icon on its right; description below\nProject all three with the wall perspective\nHorizontal direction follows masonry running lines", fillcolor="#e8f2ff"];
+  scale [shape=note, style=filled, label="Approved size targets\nTemperature ≈3× OX-119 displayed size\nIcon ≈34% of temperature display size\nSeparate from 60:30:10 prominence", fillcolor="#fff0cf", color="#b4822d"];
+  render [label="Keep existing scene treatment\nOne four-corner projection · masonry clip\nWeathered pigment · MURAL_READER layer\nNo weather meaning or data-source change", fillcolor="#edf0f8"];
+  review [label="Scoped installed review\nShort and long descriptions stay readable\nReader stays clear of fixed precipitation marker\nFocused scrub updates all three from one instant\nAccessible reading and unrelated facts remain", fillcolor="#eaf6eb"];
+  scrub [shape=ellipse, style=filled, label="Focused selected-time scrub", fillcolor="#f2edfb"];
+
+  { rank=same; supported; unavailable; }
+
+  input -> availability;
+  availability -> supported [label="supported"];
+  availability -> unavailable [label="unavailable"];
+  supported -> compose;
+  unavailable -> compose;
+  compose -> arrange;
+  scale -> arrange [style=dashed, label="sizes constrain layout"];
+  arrange -> render;
+  render -> review;
+  review -> scrub [label="observe update"];
+  scrub -> input [label="same three values refresh together"];
+}

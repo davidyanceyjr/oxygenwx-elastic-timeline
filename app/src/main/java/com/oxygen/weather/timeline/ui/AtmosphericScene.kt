@@ -283,7 +283,7 @@ internal fun CatalogUrbanParkScene(
 ) {
     val background = ImageBitmap.imageResource(R.drawable.urban_park_background)
     val middleground = ImageBitmap.imageResource(R.drawable.urban_park_middleground)
-    val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground)
+    val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground_matte)
     val firstCity = composition.firstCity
     val planes = ScenePlaneStack(background, middleground, foreground)
     val inscriptionStyle = remember(middleground) {

@@ -4,6 +4,8 @@ import android.graphics.BitmapShader
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -79,13 +81,23 @@ public class ScenePaintedDataSurfaceStyle(
 public class ScenePaintedPathLayer(
     path: Path,
     public val pigmentTint: Color,
+    /** Layer opacity; flat-tint layers use this value directly. */
     public val alpha: Float = 1f,
     public val strokeOnly: Boolean = false,
+    /** Draw glyph interiors with full alpha, independent of the surface and layer alpha. */
+    public val fullyOpaque: Boolean = false,
+    /** Use the source image as the pigment texture instead of drawing a flat tint. */
+    public val usesPigmentTexture: Boolean = true,
+    /** Optional Porter-Duff blend mode for compositing this layer over the scene. */
+    public val blendMode: PorterDuff.Mode? = null,
+    /** Optional local-space stroke width; null uses the surface-wide pigment stroke width. */
+    public val strokeWidth: Float? = null,
 ) {
     internal val path: Path = Path(path)
 
     init {
         require(alpha.isFinite() && alpha in 0f..1f)
+        require(strokeWidth == null || strokeWidth.isFinite() && strokeWidth >= 0f)
     }
 }
 
@@ -114,32 +126,54 @@ public class ScenePaintedPathSurface(
         val surfaceStyle = style
         val activeLayers = layers.filterNot { it.path.isEmpty }
         this.layers = activeLayers.map { layer ->
+            val layerXfermode = layer.blendMode?.let(::PorterDuffXfermode)
             PreparedPaintedPathLayer(
                 path = layer.path,
+                usesPigmentTexture = layer.usesPigmentTexture,
+                strokeWidth = layer.strokeWidth,
                 pigmentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    colorFilter = pigmentColorFilter(layer.pigmentTint)
-                    alpha = (surfaceStyle.pigmentAlpha * layer.alpha * .45f * 255f).roundToInt()
+                    color = if (layer.usesPigmentTexture) Color.White.toArgb() else {
+                        layer.pigmentTint.copy(alpha = if (layer.fullyOpaque) 1f else layer.pigmentTint.alpha)
+                            .toArgb()
+                    }
+                    colorFilter = if (layer.usesPigmentTexture) {
+                        pigmentColorFilter(layer.pigmentTint, layer.fullyOpaque)
+                    } else {
+                        null
+                    }
+                    xfermode = layerXfermode
+                    alpha = when {
+                        layer.fullyOpaque -> 255
+                        !layer.usesPigmentTexture -> (layer.alpha * 255f).roundToInt()
+                        else -> (surfaceStyle.pigmentAlpha * layer.alpha * .45f * 255f).roundToInt()
+                    }
                     this.style = if (layer.strokeOnly) Paint.Style.STROKE else Paint.Style.FILL_AND_STROKE
                     strokeJoin = Paint.Join.ROUND
                     strokeCap = Paint.Cap.ROUND
                 },
                 pigmentTintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = layer.pigmentTint.toArgb()
-                    alpha = (surfaceStyle.pigmentAlpha * layer.alpha * .86f * 255f).roundToInt()
+                    xfermode = layerXfermode
+                    alpha = if (layer.fullyOpaque || !layer.usesPigmentTexture) 0 else
+                        (surfaceStyle.pigmentAlpha * layer.alpha * .86f * 255f).roundToInt()
                     this.style = if (layer.strokeOnly) Paint.Style.STROKE else Paint.Style.FILL_AND_STROKE
                     strokeJoin = Paint.Join.ROUND
                     strokeCap = Paint.Cap.ROUND
                 },
             )
         }
-        pigmentShader = this.layers.takeIf { it.isNotEmpty() }?.let {
+        pigmentShader = this.layers.takeIf { preparedLayers ->
+            preparedLayers.any(PreparedPaintedPathLayer::usesPigmentTexture)
+        }?.let {
             BitmapShader(
                 surfaceStyle.pigmentTexture.asAndroidBitmap(),
                 Shader.TileMode.CLAMP,
                 Shader.TileMode.CLAMP,
             )
         }
-        this.layers.forEach { it.pigmentPaint.shader = pigmentShader }
+        this.layers.forEach { layer ->
+            if (layer.usesPigmentTexture) layer.pigmentPaint.shader = pigmentShader
+        }
         shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = surfaceStyle.shadowColor.toArgb()
             this.style = Paint.Style.FILL
@@ -155,6 +189,8 @@ public class ScenePaintedPathSurface(
 
 internal class PreparedPaintedPathLayer(
     val path: Path,
+    val usesPigmentTexture: Boolean,
+    val strokeWidth: Float?,
     val pigmentPaint: Paint,
     val pigmentTintPaint: Paint,
 )
@@ -282,8 +318,9 @@ public fun DrawScope.drawScenePaintedPathSurface(
     }
     shadowPath.transform(shadowMatrix)
     canvas.drawPath(shadowPath, surface.shadowPaint)
-    val pigmentStrokeWidth = surface.style.pigmentStrokeWidth * (scaleX + scaleY) / 2f
+    val strokeScale = (scaleX + scaleY) / 2f
     surface.layers.zip(screenPaths).forEach { (layer, screenPath) ->
+        val pigmentStrokeWidth = (layer.strokeWidth ?: surface.style.pigmentStrokeWidth) * strokeScale
         layer.pigmentPaint.strokeWidth = pigmentStrokeWidth
         layer.pigmentTintPaint.strokeWidth = pigmentStrokeWidth
         canvas.drawPath(screenPath, layer.pigmentPaint)
@@ -354,7 +391,7 @@ private fun createGlyphPath(
 }
 
 /** Tints the plane's luminance so the supplied pigment hue remains visible in textured lettering. */
-private fun pigmentColorFilter(tint: Color): ColorMatrixColorFilter {
+private fun pigmentColorFilter(tint: Color, forceOpaqueAlpha: Boolean): ColorMatrixColorFilter {
     val red = tint.red
     val green = tint.green
     val blue = tint.blue
@@ -363,7 +400,9 @@ private fun pigmentColorFilter(tint: Color): ColorMatrixColorFilter {
             .299f * red, .587f * red, .114f * red, 0f, 0f,
             .299f * green, .587f * green, .114f * green, 0f, 0f,
             .299f * blue, .587f * blue, .114f * blue, 0f, 0f,
-            0f, 0f, 0f, 1f, 0f,
+            0f, 0f, 0f,
+            if (forceOpaqueAlpha) 0f else 1f,
+            if (forceOpaqueAlpha) 255f else 0f,
         ),
     )
 }
