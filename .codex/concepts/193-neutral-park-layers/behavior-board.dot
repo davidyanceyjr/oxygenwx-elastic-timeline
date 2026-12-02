@@ -1,0 +1,114 @@
+digraph NeutralParkLayerExperiment {
+  graph [
+    rankdir=LR,
+    bgcolor="#f4f7fb",
+    pad="0.28",
+    nodesep="0.38",
+    ranksep="0.62",
+    labelloc="t",
+    label="Urban Park · neutral atmospheric base layers",
+    fontname="DejaVu Sans",
+    fontsize=22,
+    fontcolor="#122033"
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=12,
+    color="#8292a8",
+    penwidth=1.2,
+    margin="0.18,0.13",
+    fontcolor="#15263b"
+  ];
+  edge [
+    color="#53657d",
+    penwidth=1.6,
+    arrowsize=0.8,
+    fontname="DejaVu Sans",
+    fontsize=10,
+    fontcolor="#394b62"
+  ];
+
+  subgraph cluster_before {
+    label="Observed before the correction";
+    style="rounded,filled";
+    color="#cbd5e1";
+    fillcolor="#edf2f7";
+    fontsize=14;
+    fontcolor="#34465e";
+
+    old_grade [
+      label="Base art graded for a clear day\nstrong saturation and contrast\nstatic blue sky in the background plane",
+      fillcolor="#dbe7f2"
+    ];
+    lamp_gap [
+      label="Background sky cutout around lamp\nexposes renderer sky against baked sky",
+      fillcolor="#e8dff4"
+    ];
+    patch [
+      label="Pixel capture shows a blue\nlamp-shaped patch at the curved post",
+      fillcolor="#fee2e2",
+      color="#e28b8b"
+    ];
+    tower_old [
+      label="Tall, narrow tower reads\nin front of the park details",
+      fillcolor="#fff0d7"
+    ];
+    old_grade -> lamp_gap -> patch;
+    old_grade -> tower_old;
+  }
+
+  subgraph cluster_after {
+    label="Installed result after the artwork pass";
+    style="rounded,filled";
+    color="#a7c9b3";
+    fillcolor="#edf7f0";
+    fontsize=14;
+    fontcolor="#2d5d43";
+
+    renderer [
+      label="Renderer sky palette\nremains the source of sky color",
+      fillcolor="#dbeafe"
+    ];
+    background [
+      label="Background plane\nstatic sky pixels masked to alpha\n(upper sky region)",
+      fillcolor="#e7f0fa"
+    ];
+    middle [
+      label="Middleground\nneutral park + blank modern tank\n410 × 300 px at (325, 553)",
+      fillcolor="#f1f5e9"
+    ];
+    foreground [
+      label="Foreground matte\nmural greenery and banner cover tank edges\nlamp area no longer leaves a sky patch",
+      fillcolor="#f6eee5"
+    ];
+    installed [
+      label="Pixel 3 XL capture\ncontinuous renderer sky\ncity inscription and fixture placement unchanged",
+      fillcolor="#dff3e6",
+      color="#6baf80"
+    ];
+
+    renderer -> background -> middle -> foreground -> installed;
+  }
+
+  patch -> installed [
+    style=dashed,
+    color="#72907a",
+    label="visual defect removed"
+  ];
+  tower_old -> middle [
+    style=dashed,
+    color="#72907a",
+    label="wider tank sits behind foreground frame"
+  ];
+
+  note [
+    shape=note,
+    label="No Kotlin or renderer draw-order change.\nThe existing background → middleground → foreground stack is preserved.",
+    fillcolor="#fffdf2",
+    color="#c7b77e",
+    fontsize=11
+  ];
+  installed -> note [style=dotted, arrowhead=none, color="#8795a8"];
+}
