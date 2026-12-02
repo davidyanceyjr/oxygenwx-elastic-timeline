@@ -24,7 +24,7 @@ This draft records the bounded single-slice experiment. Per owner direction, imp
         "OX-115"
       ],
       "status": "PLANNED",
-      "exit": "On the installed Urban Park surface, the sign header shows the selected local weekday, month, and day in the two-line form TUE above JAN 28. Daily and hourly timeline scrubbing keep the header tied to the exact selected instant; crossing local midnight updates the date, including a month or year boundary. Focused tests verify local-date derivation and formatting. The date remains available in the scene's accessible description. Existing timeline selection, weather facts, sign artwork, and other worlds remain intact.",
+      "exit": "On the installed Urban Park surface, the sign header shows the selected local weekday, month, and day in the two-line form TUE above JAN 28, centered on and contained within the wooden arch. Daily and hourly timeline scrubbing keep the header tied to the exact selected instant; crossing local midnight updates the date, including a month or year boundary. Focused tests verify local-date derivation, formatting, and arch alignment. The date remains available in the scene's accessible description. Existing timeline selection, weather facts, sign artwork, and other worlds remain intact.",
       "boards": {
         "behavior": {
           "path": null,
@@ -66,7 +66,8 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   "accepted_boards": [],
   "completed_gates": [
     "OX-122 scoped implementation and focused verification recorded under the owner-authorized reverse sequence",
-    "Installed daily and hourly local-midnight date changes captured and reviewed"
+    "Installed daily and hourly local-midnight date changes captured and reviewed",
+    "Corrected both painted line centers to the wooden arch center and refreshed installed screenshots"
   ],
   "decisions": [
     "Owner authorized implementation and focused verification before board creation; plan finalization and activation remain pending board review.",
@@ -74,15 +75,17 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   ],
   "open_questions": [],
   "completed_outputs": [
-    "Implemented selected-local-date text on the Urban Park sign and added focused format, local-midnight, and year-boundary tests.",
-    "Built and installed the debug app on Pixel 3 XL; captured final same-date, daily-scrub, hourly-entry, and hourly-midnight screenshots plus the accessible UI hierarchy.",
+    "Implemented selected-local-date text on the Urban Park sign and added focused format, local-midnight, year-boundary, and arch-alignment tests.",
+    "Corrected both date text regions to align with the wooden arch center; built and installed the debug app on Pixel 3 XL and refreshed same-date, daily-scrub, hourly-entry, and hourly-midnight screenshots plus matching UI hierarchies.",
     "Documented the reference, interaction results, commands, and workflow hold in .codex/test-artifacts/191-park-selected-date-sign/README.md."
   ],
   "evidence": [
     ".codex/test-artifacts/191-park-selected-date-sign/before.png",
     ".codex/test-artifacts/191-park-selected-date-sign/after-selected-date.png",
+    ".codex/test-artifacts/191-park-selected-date-sign/after-selected-date.xml",
     ".codex/test-artifacts/191-park-selected-date-sign/after-daily-scrub.png",
     ".codex/test-artifacts/191-park-selected-date-sign/after-hourly-entry.png",
+    ".codex/test-artifacts/191-park-selected-date-sign/after-hourly-entry.xml",
     ".codex/test-artifacts/191-park-selected-date-sign/after-hourly-midnight.png",
     ".codex/test-artifacts/191-park-selected-date-sign/after-hourly-midnight.xml",
     ".codex/test-artifacts/191-park-selected-date-sign/README.md"
@@ -104,7 +107,7 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
 
 ## Scope
 
-In Urban Park only, paint the selected local weekday (`EEE`) and month/day (`MMM d`) in uppercase on the existing wooden sign's arched header. Derive both from `view.selectedInstant` in `view.zone`. The visible layout is two lines, matching the supplied reference: weekday above month/day. The scene's accessibility description will expose the same date. Keep the selected instant authoritative and preserve all timeline gestures, weather facts, existing sign art, and other worlds.
+In Urban Park only, paint the selected local weekday (`EEE`) and month/day (`MMM d`) in uppercase on the existing wooden sign's arched header. Center both lines on the arch and keep them within its wooden face. Derive both from `view.selectedInstant` in `view.zone`. The visible layout is two lines, matching the supplied reference: weekday above month/day. The scene's accessibility description will expose the same date. Keep the selected instant authoritative and preserve all timeline gestures, weather facts, existing sign art, and other worlds.
 
 ## Exclusions
 
@@ -116,7 +119,7 @@ Authorized: add and run the focused local-date formatting test; run the debug bu
 
 ## Implementation and verification checkpoint
 
-Implementation and focused verification completed before board creation, as authorized. `UrbanParkDateSign` formats the selected instant in the selected view zone; separate one-line painted surfaces display the weekday and month/day in the existing arch. The accessible scene description includes the full date. Installed review found and corrected an apparent-temperature overlap; final captures show the complete date at the same selected day, after daily scrubbing, and after hourly scrubbing across local midnight. The focused tests cover the reference format, local-midnight change, and December-to-January year boundary.
+Implementation and focused verification completed before board creation, as authorized. `UrbanParkDateSign` formats the selected instant in the selected view zone; separate one-line painted surfaces display the weekday and month/day centered on the existing arch. The accessible scene description includes the full date. Installed review exposed and corrected wrapping, apparent-temperature overlap, and right-shifted placement; final captures show the centered full date at the same selected day, after daily scrubbing, and after hourly scrubbing across local midnight. The focused tests cover the reference format, local-midnight change, December-to-January year boundary, and geometry alignment.
 
 Exact results and captures are recorded in `.codex/test-artifacts/191-park-selected-date-sign/README.md`. The focused unit test passed, the debug build/install/launch succeeded, `python scripts/dev.py workflow` passed, and `git diff --check` passed. No full suite, lint, TalkBack session, or broad accessibility/system matrix was run.
 

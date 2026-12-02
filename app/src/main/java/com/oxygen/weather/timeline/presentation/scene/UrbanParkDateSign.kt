@@ -42,10 +42,10 @@ internal object UrbanParkDateSignSurface {
         plane = ScenePlane.FOREGROUND,
         face = face,
         textRegion = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.847f, .462f),
-            topRight = ScenePlanePoint(.950f, .473f),
-            bottomRight = ScenePlanePoint(.950f, .495f),
-            bottomLeft = ScenePlanePoint(.847f, .484f),
+            topLeft = ScenePlanePoint(.7995f, .462f),
+            topRight = ScenePlanePoint(.9025f, .473f),
+            bottomRight = ScenePlanePoint(.9025f, .495f),
+            bottomLeft = ScenePlanePoint(.7995f, .484f),
         ),
     )
 
@@ -53,10 +53,10 @@ internal object UrbanParkDateSignSurface {
         plane = ScenePlane.FOREGROUND,
         face = face,
         textRegion = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.847f, .487f),
-            topRight = ScenePlanePoint(.950f, .498f),
-            bottomRight = ScenePlanePoint(.950f, .520f),
-            bottomLeft = ScenePlanePoint(.847f, .509f),
+            topLeft = ScenePlanePoint(.7995f, .487f),
+            topRight = ScenePlanePoint(.9025f, .498f),
+            bottomRight = ScenePlanePoint(.9025f, .520f),
+            bottomLeft = ScenePlanePoint(.7995f, .509f),
         ),
     )
 }

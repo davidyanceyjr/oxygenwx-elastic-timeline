@@ -1,5 +1,6 @@
 package com.oxygen.weather.timeline.presentation.scene
 
+import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
@@ -52,4 +53,15 @@ internal class UrbanParkDateSignTest {
         assertEquals("WED DEC 31", beforeNewYear.displayText)
         assertEquals("THU JAN 1", afterNewYear.displayText)
     }
+
+    @Test
+    fun centersBothDateLinesOnTheWoodenArch() {
+        val signCenter = centerX(UrbanParkDateSignSurface.weekdayGeometry.face)
+
+        assertEquals(signCenter, centerX(UrbanParkDateSignSurface.weekdayGeometry.textRegion), 0.0001f)
+        assertEquals(signCenter, centerX(UrbanParkDateSignSurface.monthDayGeometry.textRegion), 0.0001f)
+    }
+
+    private fun centerX(quad: ScenePlaneQuadrilateral): Float =
+        (quad.topLeft.x + quad.topRight.x + quad.bottomRight.x + quad.bottomLeft.x) / 4f
 }
