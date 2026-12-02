@@ -29,34 +29,41 @@ internal data class UrbanParkDateSign(
     }
 }
 
-/** The wooden arch and its inset glyph region, in Foreground plane coordinates. */
+/** The date's two wooden faces and their inset glyph regions, in Foreground plane coordinates. */
 internal object UrbanParkDateSignSurface {
-    private val face = ScenePlaneQuadrilateral(
+    private val archFace = ScenePlaneQuadrilateral(
         topLeft = ScenePlanePoint(.744f, .455f),
         topRight = ScenePlanePoint(.958f, .474f),
         bottomRight = ScenePlanePoint(.958f, .526f),
         bottomLeft = ScenePlanePoint(.744f, .522f),
     )
 
+    private val monthDayBoardFace = ScenePlaneQuadrilateral(
+        topLeft = ScenePlanePoint(.737f, .504f),
+        topRight = ScenePlanePoint(.963f, .499f),
+        bottomRight = ScenePlanePoint(.963f, .521f),
+        bottomLeft = ScenePlanePoint(.737f, .524f),
+    )
+
     val weekdayGeometry = ScenePaintedSurfaceGeometry(
         plane = ScenePlane.FOREGROUND,
-        face = face,
+        face = archFace,
         textRegion = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.7995f, .462f),
-            topRight = ScenePlanePoint(.9025f, .473f),
-            bottomRight = ScenePlanePoint(.9025f, .495f),
-            bottomLeft = ScenePlanePoint(.7995f, .484f),
+            topLeft = ScenePlanePoint(.7995f, .4735f),
+            topRight = ScenePlanePoint(.9025f, .4705f),
+            bottomRight = ScenePlanePoint(.9025f, .4925f),
+            bottomLeft = ScenePlanePoint(.7995f, .4955f),
         ),
     )
 
     val monthDayGeometry = ScenePaintedSurfaceGeometry(
         plane = ScenePlane.FOREGROUND,
-        face = face,
+        face = monthDayBoardFace,
         textRegion = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.7995f, .487f),
-            topRight = ScenePlanePoint(.9025f, .498f),
-            bottomRight = ScenePlanePoint(.9025f, .520f),
-            bottomLeft = ScenePlanePoint(.7995f, .509f),
+            topLeft = ScenePlanePoint(.775f, .5062f),
+            topRight = ScenePlanePoint(.925f, .5022f),
+            bottomRight = ScenePlanePoint(.925f, .5192f),
+            bottomLeft = ScenePlanePoint(.775f, .5232f),
         ),
     )
 }

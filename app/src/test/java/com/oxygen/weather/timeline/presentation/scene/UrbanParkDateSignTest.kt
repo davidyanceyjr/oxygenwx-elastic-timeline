@@ -2,6 +2,7 @@ package com.oxygen.weather.timeline.presentation.scene
 
 import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -55,11 +56,23 @@ internal class UrbanParkDateSignTest {
     }
 
     @Test
-    fun centersBothDateLinesOnTheWoodenArch() {
-        val signCenter = centerX(UrbanParkDateSignSurface.weekdayGeometry.face)
+    fun alignsWeekdayToArchAndMonthDayToCounterclockwiseSlantedBoard() {
+        val weekday = UrbanParkDateSignSurface.weekdayGeometry
+        val monthDay = UrbanParkDateSignSurface.monthDayGeometry
+        val board = monthDay.face
 
-        assertEquals(signCenter, centerX(UrbanParkDateSignSurface.weekdayGeometry.textRegion), 0.0001f)
-        assertEquals(signCenter, centerX(UrbanParkDateSignSurface.monthDayGeometry.textRegion), 0.0001f)
+        assertEquals(centerX(weekday.face), centerX(weekday.textRegion), 0.0001f)
+        assertEquals(centerX(board), centerX(monthDay.textRegion), 0.0001f)
+        assertTrue(weekday.textRegion.topRight.y < weekday.textRegion.topLeft.y)
+        assertTrue(weekday.textRegion.bottomRight.y < weekday.textRegion.bottomLeft.y)
+        assertTrue(monthDay.textRegion.topRight.y < monthDay.textRegion.topLeft.y)
+        assertTrue(monthDay.textRegion.bottomRight.y < monthDay.textRegion.bottomLeft.y)
+        assertTrue(monthDay.textRegion.topLeft.x > board.topLeft.x)
+        assertTrue(monthDay.textRegion.topRight.x < board.topRight.x)
+        assertTrue(monthDay.textRegion.topLeft.y > board.topLeft.y)
+        assertTrue(monthDay.textRegion.topRight.y > board.topRight.y)
+        assertTrue(monthDay.textRegion.bottomLeft.y < board.bottomLeft.y)
+        assertTrue(monthDay.textRegion.bottomRight.y < board.bottomRight.y)
     }
 
     private fun centerX(quad: ScenePlaneQuadrilateral): Float =
