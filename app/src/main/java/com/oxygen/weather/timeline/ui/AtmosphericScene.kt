@@ -18,6 +18,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -41,9 +44,15 @@ import com.oxygen.weather.scenecore.SceneDescription
 import com.oxygen.weather.scenecore.SceneEntry
 import com.oxygen.weather.scenecore.ScenePaintedDataSurface
 import com.oxygen.weather.scenecore.ScenePaintedDataSurfaceStyle
+import com.oxygen.weather.scenecore.ScenePaintedPathLayer
+import com.oxygen.weather.scenecore.ScenePaintedPathSurface
+import com.oxygen.weather.scenecore.ScenePaintedSurfaceGeometry
 import com.oxygen.weather.scenecore.ScenePlane
+import com.oxygen.weather.scenecore.ScenePlanePoint
+import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
 import com.oxygen.weather.scenecore.ScenePlaneStack
 import com.oxygen.weather.scenecore.ScenePlaneTransform
+import com.oxygen.weather.scenecore.createScenePaintedGlyphPath
 import com.oxygen.weather.scenecore.drawScene
 import com.oxygen.weather.scenecore.drawScenePaintedDataSurface
 import com.oxygen.weather.scenecore.drawScenePaintedPathSurface
@@ -280,6 +289,7 @@ fun CatalogAtmosphericScene(
 internal fun CatalogUrbanParkScene(
     composition: UrbanParkComposition,
     selectedLocationName: String?,
+    windReading: UrbanParkWindBannerReading,
     onChooseLocation: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -395,6 +405,9 @@ internal fun CatalogUrbanParkScene(
     val muralReader = remember(composition.wallReader, foreground) {
         createUrbanParkWallReaderSurface(composition.wallReader, foreground)
     }
+    val windBanner = remember(windReading, foreground) {
+        createUrbanParkWindBannerSurface(windReading, foreground)
+    }
     val viewportSize = remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
     Box(modifier.fillMaxSize()) {
@@ -403,8 +416,10 @@ internal fun CatalogUrbanParkScene(
                 .onSizeChanged { viewportSize.value = it }
                 .semantics {
                     contentDescription = "${composition.dateSign.accessibleDescription} " +
-                        composition.wallReader.accessibleDescription
-                },
+                        composition.wallReader.accessibleDescription + " " +
+                        windReading.contentDescription
+                }
+                .testTag("catalogWindBanner"),
         ) {
             check(composition.wallReader.selectedInstant == composition.selectedInstant)
             val planeTransform = planes.centerCropTransform(size)
@@ -496,6 +511,7 @@ internal fun CatalogUrbanParkScene(
                     }
             )
             drawScene(sceneDescription)
+            drawScenePaintedPathSurface(planes, planeTransform, windBanner)
         }
 
         val viewport = viewportSize.value
@@ -716,6 +732,106 @@ private fun DrawScope.drawUrbanParkBannerForeground(
     clipPath(banner) {
         drawScenePlane(planes, ScenePlane.BACKGROUND, transform)
     }
+}
+
+/** Wind facts are projected and textured as print on the actual flag face. */
+private fun createUrbanParkWindBannerSurface(
+    reading: UrbanParkWindBannerReading,
+    foreground: ImageBitmap,
+): ScenePaintedPathSurface {
+    val geometry = ScenePaintedSurfaceGeometry(
+        plane = ScenePlane.FOREGROUND,
+        face = ScenePlaneQuadrilateral(
+            topLeft = ScenePlanePoint(.7678f, .3055f),
+            topRight = ScenePlanePoint(.9211f, .2942f),
+            bottomRight = ScenePlanePoint(.9211f, .4363f),
+            bottomLeft = ScenePlanePoint(.7666f, .4464f),
+        ),
+        textRegion = ScenePlaneQuadrilateral(
+            topLeft = ScenePlanePoint(.7813f, .3157f),
+            topRight = ScenePlanePoint(.9076f, .3072f),
+            bottomRight = ScenePlanePoint(.9064f, .4245f),
+            bottomLeft = ScenePlanePoint(.7813f, .4341f),
+        ),
+    )
+    val style = ScenePaintedDataSurfaceStyle(
+        typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
+        maxTextSize = 48f,
+        minTextSize = 20f,
+        maxLines = 1,
+        lineSpacingMultiplier = 1f,
+        pigmentStrokeWidth = 1.1f,
+        pigmentTexture = foreground,
+        pigmentTint = Color(0xFFEBD6A8),
+        pigmentAlpha = .84f,
+        shadowColor = Color.Transparent,
+        shadowOffset = Offset.Zero,
+        highlightColor = Color.Transparent,
+        highlightOffset = Offset.Zero,
+        highlightWidth = 0f,
+        textScaleX = .76f,
+    )
+
+    val localWidth = 135f
+    val localHeight = 220f
+    val icon = android.graphics.Path().apply {
+        moveTo(43f, 17f)
+        cubicTo(53f, 17f, 63f, 17f, 72f, 17f)
+        cubicTo(80f, 17f, 83f, 12f, 79f, 9f)
+        cubicTo(76f, 6f, 72f, 8f, 71f, 12f)
+        moveTo(39f, 27f)
+        cubicTo(51f, 27f, 62f, 27f, 72f, 27f)
+        cubicTo(80f, 27f, 83f, 22f, 79f, 19f)
+        cubicTo(76f, 16f, 72f, 18f, 71f, 22f)
+        moveTo(44f, 37f)
+        cubicTo(55f, 37f, 64f, 37f, 74f, 37f)
+        cubicTo(82f, 37f, 85f, 32f, 81f, 29f)
+        cubicTo(78f, 26f, 74f, 28f, 73f, 32f)
+    }
+    val directionTemperature = createScenePaintedGlyphPath(
+        value = reading.directionTemperatureLabel,
+        width = localWidth,
+        height = 52f,
+        style = style,
+    )
+    val directionTemperaturePath = android.graphics.Path().apply {
+        directionTemperature?.let { addPath(it, 0f, 63f) }
+    }
+    val speed = createScenePaintedGlyphPath(
+        value = reading.displaySpeed,
+        width = localWidth,
+        height = 52f,
+        style = style,
+    )
+    val speedPath = android.graphics.Path().apply { speed?.let { addPath(it, 0f, 130f) } }
+
+    return ScenePaintedPathSurface(
+        sourcePlaneSize = IntSize(foreground.width, foreground.height),
+        localWidth = localWidth,
+        localHeight = localHeight,
+        geometry = geometry,
+        style = style,
+        layers = listOf(
+            ScenePaintedPathLayer(
+                path = icon,
+                pigmentTint = Color(0xFF8FEAF4),
+                alpha = .84f,
+                strokeOnly = true,
+                usesPigmentTexture = false,
+                strokeWidth = 3.5f,
+            ),
+            ScenePaintedPathLayer(
+                path = directionTemperaturePath,
+                pigmentTint = Color(0xFFEBD6A8),
+                strokeWidth = .7f,
+            ),
+            ScenePaintedPathLayer(
+                path = speedPath,
+                pigmentTint = Color(0xFFEBD6A8),
+                strokeWidth = .7f,
+            ),
+        ),
+    )
 }
 
 /** Minimal open-landscape renderer; weather decisions remain owned by presentation. */

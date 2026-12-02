@@ -342,6 +342,11 @@ private fun CatalogTimeLabScreenContent(
                     ),
                 ),
                 selectedLocationName = view.selectedLocationName,
+                windReading = UrbanParkWindBannerReading.from(
+                    speedLabel = view.wind,
+                    directionDegrees = view.windDirectionDegrees,
+                    feelsLikeTemperatureLabel = view.apparentTemperature,
+                ),
                 onChooseLocation = onSearchForLocation ?: onChooseLocation,
             )
         } else if (sceneReading != null && worldChoice.selected == CatalogWorld.LIVING_URBAN_PARK) {
@@ -487,23 +492,24 @@ private fun CatalogTimeLabScreenContent(
                             .testTag("catalogConditionSourceDisclosure"))
                 }
                 Spacer(Modifier.height(7.dp))
-                Row(horizontalArrangement = Arrangement.Center) {
-                    Text(view.temperature ?: "—", color = if (isUrbanPark) Color.Transparent else Color.White,
-                        fontSize = (if (compactLayout) 78.sp else 102.sp) * responsiveScale,
-                        fontWeight = FontWeight.Light,
-                        style = if (isUrbanPark) TextStyle() else TextStyle(shadow = readoutShadow),
-                        modifier = Modifier.alignByBaseline().testTag("forecastTemperature")
-                            .then(if (isUrbanPark) Modifier.semantics { hideFromAccessibility() } else Modifier))
-                    Spacer(Modifier.width(18.dp * responsiveScale))
-                    Text("≈", color = Color(0xFF59DCEF),
-                        fontSize = (if (compactLayout) 34.sp else 42.sp) * responsiveScale,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.alignByBaseline())
-                    Spacer(Modifier.width(6.dp * responsiveScale))
-                    Text(view.apparentTemperature ?: "—", color = Color.White,
-                        fontSize = (if (compactLayout) 29.sp else 35.sp) * responsiveScale,
-                        modifier = Modifier.alignByBaseline().testTag("catalogApparentTemperature")
-                            .semantics { contentDescription = "Apparent temperature ${view.apparentTemperature ?: "unavailable"}" })
+                if (!isUrbanPark) {
+                    Row(horizontalArrangement = Arrangement.Center) {
+                        Text(view.temperature ?: "—", color = Color.White,
+                            fontSize = (if (compactLayout) 78.sp else 102.sp) * responsiveScale,
+                            fontWeight = FontWeight.Light,
+                            style = TextStyle(shadow = readoutShadow),
+                            modifier = Modifier.alignByBaseline().testTag("forecastTemperature"))
+                        Spacer(Modifier.width(18.dp * responsiveScale))
+                        Text("≈", color = Color(0xFF59DCEF),
+                            fontSize = (if (compactLayout) 34.sp else 42.sp) * responsiveScale,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.alignByBaseline())
+                        Spacer(Modifier.width(6.dp * responsiveScale))
+                        Text(view.apparentTemperature ?: "—", color = Color.White,
+                            fontSize = (if (compactLayout) 29.sp else 35.sp) * responsiveScale,
+                            modifier = Modifier.alignByBaseline().testTag("catalogApparentTemperature")
+                                .semantics { contentDescription = "Apparent temperature ${view.apparentTemperature ?: "unavailable"}" })
+                    }
                 }
             }
             Spacer(Modifier.height(20.dp))
@@ -528,24 +534,26 @@ private fun CatalogTimeLabScreenContent(
                             fontSize = 20.sp * responsiveScale, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.testTag("catalogPrecipitationChance"))
                     }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
-                            val direction = CompassDirection.fromBearing(view.windDirectionDegrees)
-                            contentDescription = buildString {
-                                append("Wind speed ${view.wind ?: "unavailable"}")
-                                direction?.let { append(", from ${it.spokenName}") }
+                    if (!isUrbanPark) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
+                                val direction = CompassDirection.fromBearing(view.windDirectionDegrees)
+                                contentDescription = buildString {
+                                    append("Wind speed ${view.wind ?: "unavailable"}")
+                                    direction?.let { append(", from ${it.spokenName}") }
+                                }
+                            },
+                        ) {
+                            Box(Modifier.size(32.dp * responsiveScale), contentAlignment = Alignment.Center) {
+                                CatalogWindDirectionIcon(view.windDirectionDegrees, responsiveScale)
                             }
-                        },
-                    ) {
-                        Box(Modifier.size(32.dp * responsiveScale), contentAlignment = Alignment.Center) {
-                            CatalogWindDirectionIcon(view.windDirectionDegrees, responsiveScale)
+                            Spacer(Modifier.height(7.dp))
+                            Text("Wind", color = Color(0xFFECF3F8), fontSize = 13.sp * responsiveScale)
+                            Text(view.wind ?: "—", color = Color.White,
+                                fontSize = 20.sp * responsiveScale, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.testTag("catalogWind"))
                         }
-                        Spacer(Modifier.height(7.dp))
-                        Text("Wind", color = Color(0xFFECF3F8), fontSize = 13.sp * responsiveScale)
-                        Text(view.wind ?: "—", color = Color.White,
-                            fontSize = 20.sp * responsiveScale, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.testTag("catalogWind"))
                     }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,

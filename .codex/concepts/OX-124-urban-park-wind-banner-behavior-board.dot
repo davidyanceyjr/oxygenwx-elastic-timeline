@@ -1,0 +1,33 @@
+digraph OX124UrbanParkWindBanner {
+  graph [
+    label="OX-124 · Selected-time wind facts on the Urban Park flag",
+    labelloc=t,
+    fontsize=22,
+    fontname="DejaVu Sans",
+    rankdir=LR,
+    bgcolor="#F5F7FA",
+    pad=0.35,
+    nodesep=0.45,
+    ranksep=0.7
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12,
+        color="#547087", fillcolor="#FFFFFF", fontcolor="#173044", margin="0.18,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#416A80", fontcolor="#294C60", arrowsize=0.8];
+
+  selected [label="Selected timeline instant\nHourly scrub updates the view", fillcolor="#E5F5F8"];
+  projection [label="CatalogTimelinePresenter\nview.wind is the formatted speed label\nwindDirectionDegrees supplies bearing\napparentTemperature supplies feels-like", fillcolor="#EAF1FF"];
+  reading [label="UrbanParkWindBannerReading\nBearing → N / NE / E / SE / S / SW / W / NW\nLine 1: direction + feels-like in parentheses\nLine 2: selected speed + configured unit\nMissing values stay explicitly unavailable", fillcolor="#EAF1FF"];
+  world [shape=diamond, style=filled, label="Urban Park?", fillcolor="#FFF3D8", margin="0.12,0.08"];
+  banner [label="Urban Park flag\nSmall wind glyph near top\nLarger direction (feels-like) line\nSpeed on its own line below\nNo WIND heading; fabric perspective retained", fillcolor="#D9F5F5"];
+  lower [label="Urban Park lower facts\nKeep precipitation and humidity\nRemove the floating wind column\nDo not duplicate feels-like temperature", fillcolor="#F0F7EC"];
+  semantics [label="Accessible scene description\nDirection, feels-like, and speed\nUnavailable values named explicitly", fillcolor="#F1EAFE"];
+  other [label="Other worlds\nKeep the existing wind row and\ndirection indicator unchanged", fillcolor="#F3F4F6"];
+
+  selected -> projection [label="selection recomposes"];
+  projection -> reading [label="typed selected-time values"];
+  reading -> world;
+  world -> banner [label="yes"];
+  world -> other [label="no"];
+  banner -> lower [label="same selected view"];
+  banner -> semantics [label="same reading"];
+}

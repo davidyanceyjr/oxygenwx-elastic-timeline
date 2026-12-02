@@ -1,15 +1,15 @@
 package com.oxygen.weather.timeline.presentation
 
 /** Eight-point compass sector for a reported wind-from bearing. */
-enum class CompassDirection(val spokenName: String) {
-    NORTH("north"),
-    NORTH_EAST("northeast"),
-    EAST("east"),
-    SOUTH_EAST("southeast"),
-    SOUTH("south"),
-    SOUTH_WEST("southwest"),
-    WEST("west"),
-    NORTH_WEST("northwest");
+enum class CompassDirection(val abbreviation: String, val spokenName: String) {
+    NORTH("N", "north"),
+    NORTH_EAST("NE", "northeast"),
+    EAST("E", "east"),
+    SOUTH_EAST("SE", "southeast"),
+    SOUTH("S", "south"),
+    SOUTH_WEST("SW", "southwest"),
+    WEST("W", "west"),
+    NORTH_WEST("NW", "northwest");
 
     companion object {
         /** Returns null when direction is not supplied. */
