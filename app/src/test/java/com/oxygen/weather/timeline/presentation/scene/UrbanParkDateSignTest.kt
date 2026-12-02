@@ -67,12 +67,13 @@ internal class UrbanParkDateSignTest {
     }
 
     @Test
-    fun alignsWeekdayOpticallyToArchAndMonthDayToCounterclockwiseSlantedBoard() {
+    fun positionsWeekdaySevenPixelsLeftOfPriorCenterAndMonthDayOnSlantedBoard() {
         val weekday = UrbanParkDateSignSurface.weekdayGeometry
         val monthDay = UrbanParkDateSignSurface.monthDayGeometry
         val board = monthDay.face
 
-        assertEquals(.004f, centerX(weekday.textRegion) - centerX(weekday.face), 0.0001f)
+        val currentOpticalOffset = centerX(weekday.textRegion) - centerX(weekday.face)
+        assertEquals(-7f, (currentOpticalOffset - .004f) * 1440f, 0.001f)
         assertEquals(centerX(board), centerX(monthDay.textRegion), 0.0001f)
         assertTrue(width(monthDay.textRegion) > width(board) * .9f)
         assertTrue(height(monthDay.textRegion) > height(board) * .8f)

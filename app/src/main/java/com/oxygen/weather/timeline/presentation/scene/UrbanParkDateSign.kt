@@ -31,7 +31,12 @@ internal data class UrbanParkDateSign(
 
 /** The date's two wooden faces and their inset glyph regions, in Foreground plane coordinates. */
 internal object UrbanParkDateSignSurface {
-    private const val WEEKDAY_OPTICAL_CENTER_OFFSET_X = .004f
+    private const val WEEKDAY_PREVIOUS_OPTICAL_CENTER_OFFSET_X = .004f
+    private const val WEEKDAY_REFERENCE_VIEWPORT_WIDTH_PX = 1440f
+    private const val WEEKDAY_LEFT_SHIFT_PX = 7f
+    private const val WEEKDAY_OPTICAL_CENTER_OFFSET_X =
+        WEEKDAY_PREVIOUS_OPTICAL_CENTER_OFFSET_X -
+            WEEKDAY_LEFT_SHIFT_PX / WEEKDAY_REFERENCE_VIEWPORT_WIDTH_PX
 
     private val archFace = ScenePlaneQuadrilateral(
         topLeft = ScenePlanePoint(.744f, .455f),
@@ -51,7 +56,7 @@ internal object UrbanParkDateSignSurface {
         plane = ScenePlane.FOREGROUND,
         face = archFace,
         textRegion = ScenePlaneQuadrilateral(
-            // The installed view needs a small rightward optical correction to center the glyphs.
+            // Keep the prior correction, then move the weekday 7 px left at the 1440 px reference width.
             topLeft = ScenePlanePoint(.7995f + WEEKDAY_OPTICAL_CENTER_OFFSET_X, .4735f),
             topRight = ScenePlanePoint(.9025f + WEEKDAY_OPTICAL_CENTER_OFFSET_X, .4705f),
             bottomRight = ScenePlanePoint(.9025f + WEEKDAY_OPTICAL_CENTER_OFFSET_X, .4925f),

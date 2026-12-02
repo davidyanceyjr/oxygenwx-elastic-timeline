@@ -33,7 +33,7 @@ Device: Pixel 3 XL (`8AKY0M32X`), portrait 1440×2960, 560 dpi.
 | `after-full-month-hourly-entry.png` | Saturday, December 5, 7:00 AM CST | Entered hourly precision; the sign reads `SAT` / `DECEMBER 5`; matching hierarchy: `after-full-month-hourly-entry.xml`. |
 | `after-full-month-hourly-midnight.png` | Sunday, December 6, 1:00 AM CST | Hourly scrubbing across local midnight changes the sign to `SUN` / `DECEMBER 6`; matching hierarchy: `after-full-month-hourly-midnight.xml`. |
 
-The focused geometry test verifies a small rightward weekday glyph correction relative to the arch-face quad, month/day centering on the lighter board, that the enlarged month/day region uses over 90% of the board width and remains inset, and that both text regions slope counterclockwise. The installed before/after comparison confirms the weekday is visually centered on the arch.
+The focused geometry test verifies the weekday's latest 7-pixel left adjustment from the prior optical center at the 1440-pixel reference width, month/day centering on the lighter board, that the enlarged month/day region uses over 90% of the board width and remains inset, and that both text regions slope counterclockwise.
 
 ### Weekday centering refinement
 
@@ -45,15 +45,25 @@ The focused geometry test verifies a small rightward weekday glyph correction re
 
 The weekday text region received a 0.004 source-plane x offset to correct the observed visual displacement. The daily swipe and hourly cross-midnight interaction were repeated with the updated build; the Saturday hourly-entry and Sunday after-midnight states are saved as `after-weekday-centering-hourly-entry.png` and `after-weekday-centering-midnight.png` with matching UI hierarchies.
 
+### 7-pixel weekday left adjustment
+
+| Capture | Selected state | Review |
+| --- | --- | --- |
+| `before-weekday-minus-7px.png` | Saturday, December 5, 6:12 PM CST | Immediate pre-change capture; `SAT` is at the previous optical center and `DECEMBER 5` remains on the crossboard. |
+| `after-weekday-minus-7px.png` | Saturday, December 5, 4:15 AM CST | Post-change capture; UI hierarchy `after-weekday-minus-7px.xml` confirms Saturday, December 5. The weekday moved 7 rendered pixels left on the 1440-pixel viewport; the full-month line is unchanged. |
+
+The paired sign crops were visually compared at full resolution. The selected times differ, but the weekday/date match, and the month/day label stayed in place.
+
 ## Verification
 
-- `./gradlew :app:testDebugUnitTest --tests com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSignTest` — passed. The focused tests cover the spelled-out `TUE / JANUARY 28` format, full `SEPTEMBER 30` spelling, a local-midnight weekday/date change, a December-to-January year boundary, text centering on the separate wood faces, expanded month/day board region, and counterclockwise text angle.
+- `./gradlew :app:testDebugUnitTest --tests com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSignTest` — passed. The focused tests cover the spelled-out `TUE / JANUARY 28` format, full `SEPTEMBER 30` spelling, a local-midnight weekday/date change, a December-to-January year boundary, the weekday's 7-pixel left shift from its prior centered position, month/day centering on the separate board, expanded board region, and counterclockwise text angle.
 - `python scripts/dev.py run --serial 8AKY0M32X` — debug build passed; streamed installation succeeded and MainActivity launched.
 - `adb -s 8AKY0M32X shell uiautomator dump /sdcard/date-sign-ui.xml` and `adb -s 8AKY0M32X pull /sdcard/date-sign-ui.xml .codex/test-artifacts/191-park-selected-date-sign/after-selected-date.xml` — hierarchy confirms `Date on sign: Tuesday, December 1.` at `6:49 PM CST`.
 - Equivalent `uiautomator dump`/`adb pull` captures at `/sdcard/date-sign-hourly.xml` and `/sdcard/date-sign-hourly-midnight.xml` confirm the hourly states shown in the table.
 - The refinement captures use `adb -s 8AKY0M32X exec-out screencap -p` and matching `uiautomator dump`/`adb pull` commands. Daily scrubbing used `adb -s 8AKY0M32X shell input swipe 1150 2550 950 2550 500`; two taps at `1300 2550` entered hourly mode; four leftward swipes at `1300 2550` to `450 2550` crossed local midnight. The hierarchies confirm Wednesday December 2, Saturday December 5, and Sunday December 6 respectively.
 - `python scripts/dev.py workflow` — passed with the OX-122 cycle still `PLANNED`, stage `SLICE`.
 - After the weekday-centering adjustment, `./gradlew :app:testDebugUnitTest --tests com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSignTest` passed again; `python scripts/dev.py run --serial 8AKY0M32X` rebuilt and installed the app successfully. The weekday centering and the unchanged lower date were visually inspected in the paired Sunday captures.
+- For the 7-pixel refinement, the same focused test passed; `python scripts/dev.py run --serial 8AKY0M32X` rebuilt, installed, and launched the app. Four daily leftward swipes selected Saturday, December 5; `uiautomator dump` confirms the after state. Pre/post 1440×2960 screenshots were inspected side by side at the sign crop.
 - `git diff --check` — passed.
 - Installed UI hierarchy inspection confirmed the full accessible date phrase. No TalkBack session, broad accessibility matrix, lint run, or full test suite is claimed.
 
