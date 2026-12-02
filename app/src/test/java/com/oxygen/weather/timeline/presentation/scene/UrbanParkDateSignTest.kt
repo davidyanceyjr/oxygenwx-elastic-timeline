@@ -18,9 +18,20 @@ internal class UrbanParkDateSignTest {
 
         assertEquals(LocalDate.parse("2025-01-28"), sign.selectedDate)
         assertEquals("TUE", sign.weekdayLabel)
-        assertEquals("JAN 28", sign.monthDayLabel)
-        assertEquals("TUE JAN 28", sign.displayText)
+        assertEquals("JANUARY 28", sign.monthDayLabel)
+        assertEquals("TUE JANUARY 28", sign.displayText)
         assertEquals("Date on sign: Tuesday, January 28.", sign.accessibleDescription)
+    }
+
+    @Test
+    fun spellsOutTheEntireMonthName() {
+        val sign = UrbanParkDateSign(
+            selectedInstant = Instant.parse("2025-09-30T12:00:00Z"),
+            zone = ZoneId.of("UTC"),
+        )
+
+        assertEquals("TUE", sign.weekdayLabel)
+        assertEquals("SEPTEMBER 30", sign.monthDayLabel)
     }
 
     @Test
@@ -35,8 +46,8 @@ internal class UrbanParkDateSignTest {
             zone = zone,
         )
 
-        assertEquals("TUE JAN 28", beforeMidnight.displayText)
-        assertEquals("WED JAN 29", afterMidnight.displayText)
+        assertEquals("TUE JANUARY 28", beforeMidnight.displayText)
+        assertEquals("WED JANUARY 29", afterMidnight.displayText)
     }
 
     @Test
@@ -51,8 +62,8 @@ internal class UrbanParkDateSignTest {
             zone = zone,
         )
 
-        assertEquals("WED DEC 31", beforeNewYear.displayText)
-        assertEquals("THU JAN 1", afterNewYear.displayText)
+        assertEquals("WED DECEMBER 31", beforeNewYear.displayText)
+        assertEquals("THU JANUARY 1", afterNewYear.displayText)
     }
 
     @Test
@@ -63,6 +74,8 @@ internal class UrbanParkDateSignTest {
 
         assertEquals(centerX(weekday.face), centerX(weekday.textRegion), 0.0001f)
         assertEquals(centerX(board), centerX(monthDay.textRegion), 0.0001f)
+        assertTrue(width(monthDay.textRegion) > width(board) * .9f)
+        assertTrue(height(monthDay.textRegion) > height(board) * .8f)
         assertTrue(weekday.textRegion.topRight.y < weekday.textRegion.topLeft.y)
         assertTrue(weekday.textRegion.bottomRight.y < weekday.textRegion.bottomLeft.y)
         assertTrue(monthDay.textRegion.topRight.y < monthDay.textRegion.topLeft.y)
@@ -77,4 +90,10 @@ internal class UrbanParkDateSignTest {
 
     private fun centerX(quad: ScenePlaneQuadrilateral): Float =
         (quad.topLeft.x + quad.topRight.x + quad.bottomRight.x + quad.bottomLeft.x) / 4f
+
+    private fun width(quad: ScenePlaneQuadrilateral): Float =
+        (quad.topRight.x - quad.topLeft.x + quad.bottomRight.x - quad.bottomLeft.x) / 2f
+
+    private fun height(quad: ScenePlaneQuadrilateral): Float =
+        (quad.bottomLeft.y - quad.topLeft.y + quad.bottomRight.y - quad.topRight.y) / 2f
 }

@@ -23,7 +23,7 @@ internal data class UrbanParkDateSign(
 
     private companion object {
         val WEEKDAY_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE", Locale.US)
-        val MONTH_DAY_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d", Locale.US)
+        val MONTH_DAY_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM d", Locale.US)
         val ACCESSIBLE_DATE_FORMAT: DateTimeFormatter =
             DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US)
     }
@@ -60,10 +60,10 @@ internal object UrbanParkDateSignSurface {
         plane = ScenePlane.FOREGROUND,
         face = monthDayBoardFace,
         textRegion = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.775f, .5062f),
-            topRight = ScenePlanePoint(.925f, .5022f),
-            bottomRight = ScenePlanePoint(.925f, .5192f),
-            bottomLeft = ScenePlanePoint(.775f, .5232f),
+            topLeft = ScenePlanePoint(.744f, .5048f),
+            topRight = ScenePlanePoint(.956f, .5001f),
+            bottomRight = ScenePlanePoint(.956f, .5201f),
+            bottomLeft = ScenePlanePoint(.744f, .523f),
         ),
     )
 }

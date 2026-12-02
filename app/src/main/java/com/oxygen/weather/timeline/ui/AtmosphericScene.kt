@@ -327,6 +327,25 @@ internal fun CatalogUrbanParkScene(
             textScaleX = .92f,
         )
     }
+    val dateSignMonthDayStyle = remember(foreground) {
+        ScenePaintedDataSurfaceStyle(
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
+            maxTextSize = 80f,
+            minTextSize = 32f,
+            maxLines = 1,
+            lineSpacingMultiplier = 1f,
+            pigmentStrokeWidth = 1.5f,
+            pigmentTexture = foreground,
+            pigmentTint = Color(0xFF50301A),
+            pigmentAlpha = .94f,
+            shadowColor = Color.Transparent,
+            shadowOffset = androidx.compose.ui.geometry.Offset.Zero,
+            highlightColor = Color.Transparent,
+            highlightOffset = androidx.compose.ui.geometry.Offset.Zero,
+            highlightWidth = 0f,
+            textScaleX = .72f,
+        )
+    }
     val dateSignWeekday = remember(composition.dateSign.weekdayLabel, dateSignStyle, foreground) {
         ScenePaintedDataSurface(
             value = composition.dateSign.weekdayLabel,
@@ -335,12 +354,16 @@ internal fun CatalogUrbanParkScene(
             style = dateSignStyle,
         )
     }
-    val dateSignMonthDay = remember(composition.dateSign.monthDayLabel, dateSignStyle, foreground) {
+    val dateSignMonthDay = remember(
+        composition.dateSign.monthDayLabel,
+        dateSignMonthDayStyle,
+        foreground,
+    ) {
         ScenePaintedDataSurface(
             value = composition.dateSign.monthDayLabel,
             sourcePlaneSize = IntSize(foreground.width, foreground.height),
             geometry = UrbanParkDateSignSurface.monthDayGeometry,
-            style = dateSignStyle,
+            style = dateSignMonthDayStyle,
         )
     }
     val muralReader = remember(composition.wallReader, foreground) {
