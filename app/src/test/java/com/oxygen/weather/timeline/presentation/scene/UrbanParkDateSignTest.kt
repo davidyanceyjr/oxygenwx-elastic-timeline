@@ -67,12 +67,12 @@ internal class UrbanParkDateSignTest {
     }
 
     @Test
-    fun alignsWeekdayToArchAndMonthDayToCounterclockwiseSlantedBoard() {
+    fun alignsWeekdayOpticallyToArchAndMonthDayToCounterclockwiseSlantedBoard() {
         val weekday = UrbanParkDateSignSurface.weekdayGeometry
         val monthDay = UrbanParkDateSignSurface.monthDayGeometry
         val board = monthDay.face
 
-        assertEquals(centerX(weekday.face), centerX(weekday.textRegion), 0.0001f)
+        assertEquals(.004f, centerX(weekday.textRegion) - centerX(weekday.face), 0.0001f)
         assertEquals(centerX(board), centerX(monthDay.textRegion), 0.0001f)
         assertTrue(width(monthDay.textRegion) > width(board) * .9f)
         assertTrue(height(monthDay.textRegion) > height(board) * .8f)
