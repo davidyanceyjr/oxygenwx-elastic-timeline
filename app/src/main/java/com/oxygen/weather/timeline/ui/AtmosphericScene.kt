@@ -296,7 +296,21 @@ internal fun CatalogUrbanParkScene(
             minTextSize = 25f,
             maxLines = 2,
             lineSpacingMultiplier = 1.1f,
+            pigmentAlpha = .84f,
+            textScaleX = .72f,
+        )
+    }
+    val inscriptionUnderpaintStyle = remember(foreground) {
+        urbanParkParchmentTextStyle(
+            foreground = foreground,
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
+            maxTextSize = 176f,
+            minTextSize = 25f,
+            maxLines = 2,
+            lineSpacingMultiplier = 1.1f,
             pigmentTint = Color(0xFF17384F),
+            pigmentStrokeWidth = 12f,
+            pigmentAlpha = .90f,
             textScaleX = .72f,
         )
     }
@@ -306,6 +320,18 @@ internal fun CatalogUrbanParkScene(
             sourcePlaneSize = IntSize(foreground.width, foreground.height),
             geometry = UrbanParkLocationSurface.geometry,
             style = inscriptionStyle,
+        )
+    }
+    val locationInscriptionUnderpaint = remember(
+        selectedLocationName,
+        inscriptionUnderpaintStyle,
+        foreground,
+    ) {
+        ScenePaintedDataSurface(
+            value = selectedLocationName,
+            sourcePlaneSize = IntSize(foreground.width, foreground.height),
+            geometry = UrbanParkLocationSurface.geometry,
+            style = inscriptionUnderpaintStyle,
         )
     }
     val dateSignStyle = remember(foreground) {
@@ -422,9 +448,14 @@ internal fun CatalogUrbanParkScene(
                                 UrbanParkLayer.MIDDLEGROUND -> drawScenePlane(
                                     planes, ScenePlane.MIDDLEGROUND, planeTransform,
                                 )
-                                UrbanParkLayer.LOCATION_INSCRIPTION -> drawScenePaintedDataSurface(
-                                    planes, planeTransform, locationInscription,
-                                )
+                                UrbanParkLayer.LOCATION_INSCRIPTION -> {
+                                    drawScenePaintedDataSurface(
+                                        planes, planeTransform, locationInscriptionUnderpaint,
+                                    )
+                                    drawScenePaintedDataSurface(
+                                        planes, planeTransform, locationInscription,
+                                    )
+                                }
                                 UrbanParkLayer.FOREGROUND -> {
                                     drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
                                     drawUrbanParkBannerForeground(planes, planeTransform)

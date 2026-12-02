@@ -1,0 +1,19 @@
+digraph OX123 {
+  graph [rankdir=LR, bgcolor="#f3f6fa", pad="0.35", nodesep="0.35", ranksep="0.55", fontname="Arial", label="OX-123 · Urban Park location inscription contrast", labelloc=t, fontsize=22, fontcolor="#142d43"];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, margin="0.17,0.12", color="#527087", penwidth=1.4, fillcolor="#ffffff", fontcolor="#152d40"];
+  edge [fontname="Arial", fontsize=10, color="#547286", penwidth=1.5, arrowsize=0.8];
+  selected [label="Selected location\n(current app state)", fillcolor="#e5f2ff"];
+  prepare [label="Use the same location name,\nsurface geometry, projection\nand clipping"];
+  under [label="Paint dark navy textured\nunderpaint first\n#17384F · 12.0 stroke width · 0.90 alpha", fillcolor="#d7e1e8"];
+  glyph [label="Paint existing parchment\ntext on top\n4.5 stroke width · 0.84 alpha", fillcolor="#fff3d7"];
+  visible [label="Readable location inscription\nwith brick grain still visible", fillcolor="#e3f4e8"];
+  tap [label="Existing inscription action\n48 dp target", fillcolor="#e5f2ff"];
+  selector [label="Existing location selector\nand explicit selection flow"];
+  commit [label="Committed location changes\nthe displayed inscription"];
+  timeline [label="Focused timeline scrub\ncontinues to update the\nselected-time wall reader", fillcolor="#e5f2ff"];
+  unchanged [label="Weather facts, time selection,\nother worlds and selector\nsemantics stay unchanged", shape=note, fillcolor="#fff8e9"];
+  selected -> prepare -> under -> glyph -> visible;
+  visible -> tap -> selector -> commit -> selected;
+  selected -> timeline [label="independent selected-time path", style=dashed];
+  visible -> unchanged [style=dashed, arrowhead=none];
+}
