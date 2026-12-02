@@ -1968,7 +1968,7 @@ The UI board contract's stale pending-approval line was corrected to match the r
 
 **Owner direction (2026-12-01):** The owner superseded OX-41's previous default-role choice: Urban Park takes the bundled free/default role, and Living Urban Park remains selectable. The owner authorized an experimental reverse sequence for this slice: implement and test first, then prepare and review behavior/UI boards, record evidence, close, commit, and push. The approval and fingerprints above identify the complete reviewed packages.
 
-### OX-122 — Show the selected local date on the Urban Park sign — NEXT
+### OX-122 — Show the selected local date on the Urban Park sign — DONE
 
 **Objective/scope:** In Urban Park only, show the selected forecast date on the existing wooden sign: the uppercase three-letter weekday (for example, `TUE`) on the arched header, and the spelled-out uppercase month and day number (for example, `JANUARY 28`) on the lighter crossboard below it. Enlarge the month/day line and center both it and the weekday on their respective boards. Derive the displayed date from the authoritative selected instant in the selected location's IANA timezone and update it as timeline scrubbing reaches another local date. Keep the existing sign artwork, timeline selection and gestures, weather facts, and all other worlds unchanged. Do not show a year or alter forecast data.
 **Depends on:** OX-115.
@@ -1977,8 +1977,25 @@ The UI board contract's stale pending-approval line was corrected to match the r
 **In-scope installed states:** Urban Park on the currently selected date; a selected date reached through daily scrubbing; and a selected date reached through hourly scrubbing across local midnight.
 **Visual objective:** Put a legible weekday on the wooden arch and a larger, spelled-out month/day on the lighter crossboard below. Center each label on its board and angle it a few degrees counterclockwise to follow the sign. Keep the blue sign face, surrounding forecast facts, and scene composition unchanged.
 **Verification:** Run the focused selected-date formatting test; build and install the debug app; capture the actual Pixel 3 XL screen before and after implementation; observe the spelled-out sign label while daily scrubbing to a different local date and hourly scrubbing across local midnight; inspect date readability and accessible scene description. No broad RTL, TalkBack, or system/environment matrix.
-**Slice board(s):** Pending under the owner-authorized experimental reverse sequence. Proposed behavior package: `.codex/concepts/OX-122-urban-park-selected-date-sign-behavior-board.dot` with SVG/PNG renders and Markdown contract. Proposed UI artwork package: `.codex/concepts/OX-122-urban-park-selected-date-sign-ui.svg` with PNG render and Markdown contract. The connected Pixel 3 XL before-capture is `.codex/test-artifacts/191-park-selected-date-sign/before.png`; it is reference evidence, not an acceptance result.
+**Slice board(s):** Product owner approved both complete packages as displayed on 2026-12-01. Behavior package: `.codex/concepts/OX-122-urban-park-selected-date-sign-behavior-board.dot` with SVG/PNG renders and Markdown contract. UI artwork package: `.codex/concepts/OX-122-urban-park-selected-date-sign-ui.svg` with PNG render and Markdown contract. The behavior package governs selected-instant/local-zone projection, formatting, date boundaries, accessibility, final sign geometry, and preserved scope. The UI package embeds the connected Pixel 3 XL before-capture, latest final-position capture, and selected-date transition captures. The transition captures predate the final 7-pixel weekday adjustment and demonstrate date behavior only; the latest Saturday detail governs final placement. Package review-stage labels remain exactly as submitted and approved; the approval record and fingerprints below resolve their status without changing those files.
+
+Approved behavior package file fingerprints (SHA-256):
+
+- `.codex/concepts/OX-122-urban-park-selected-date-sign-behavior-board.dot` — `6284f43b44ab54a2f450f22e633903ba461ca381ac73634148a3392c1b2379d8`
+- `.codex/concepts/OX-122-urban-park-selected-date-sign-behavior-board.svg` — `d43042ca027243c42b411e4f2cac90cdc33669fe51d68742b6eb4028a3a13fc2`
+- `.codex/concepts/OX-122-urban-park-selected-date-sign-behavior-board.png` — `2e6fca69306295dca6699e0f8bc97c6ed21763bf0ba4f3517b919942a0ac94ae`
+- `.codex/concepts/OX-122-urban-park-selected-date-sign-behavior-board.md` — `a1a98210ae0483e1d4e1002960b9a81d6628ef07df0549e1f3e9f2e3af1aa101`
+
+Approved UI artwork package file fingerprints (SHA-256):
+
+- `.codex/concepts/OX-122-urban-park-selected-date-sign-ui.svg` — `a46036b1c8bf49151963099d0acf36dd08b029e6baa44dc960016a797ac51d90`
+- `.codex/concepts/OX-122-urban-park-selected-date-sign-ui.png` — `3004cb991a0c42b46bb82a0e32f927dc5e10ae7acf5629415acad37e8c687812`
+- `.codex/concepts/OX-122-urban-park-selected-date-sign-ui.md` — `0bacd3e7adf09a67e199d58dfeeef7041c43096b8c2b17af403345bec07fed52`
 
 **Owner execution direction (2026-12-01):** The owner requests the implementation and focused verification before board creation, followed by evidence documentation, commit, and push. This is the explicitly authorized experimental sequence for OX-122; it does not broaden the behavior or visual scope above.
 
 **Owner steering (2026-12-01):** Do not create behavior or UI boards until the owner explicitly asks for board creation. Keep cycle 191 at `PLANNED` / `SLICE` and the plan at DRAFT; board preparation, plan finalization, activation, closeout, and next-cycle work are deferred.
+
+**Owner board-creation direction (2026-12-01):** The owner explicitly requested behavior and UI board creation using the screen captures and code diff, superseding the prior creation hold. This advances cycle 191 to `PLANNED` / `BOARDS`; approval remains pending review of the rendered artifacts.
+
+**Owner board approval (2026-12-01):** After both rendered packages were displayed on X `:0` and linked for review, the product owner approved the exact behavior and UI artwork files. Approval satisfies the board gate for the authorized reverse sequence; the installed captures retain the evidence limits stated above.

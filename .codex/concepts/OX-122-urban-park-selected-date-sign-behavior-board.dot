@@ -1,0 +1,94 @@
+digraph OX122 {
+  graph [
+    label="OX-122 · Selected local date on the Urban Park sign",
+    labelloc=t,
+    fontsize=22,
+    fontname="Arial",
+    rankdir=TB,
+    nodesep=0.42,
+    ranksep=0.62,
+    pad=0.35,
+    bgcolor="#fbf9f4",
+    compound=true
+  ];
+  node [shape=box, style="rounded,filled", fillcolor="#f4f7f9", color="#38556c", fontname="Arial", fontsize=12, margin="0.18,0.14"];
+  edge [color="#496b82", penwidth=1.6, arrowsize=0.85, fontname="Arial", fontsize=10];
+
+  timeline [
+    label="EXISTING TIMELINE\nDaily or hourly scrub selects\nan exact forecast instant",
+    shape=ellipse,
+    fillcolor="#fff3cf",
+    width=2.45
+  ];
+  input [
+    label="AUTHORITATIVE DATE INPUT\nselectedInstant: Instant\nselected location's IANA ZoneId",
+    fillcolor="#e8f2f8",
+    width=2.8
+  ];
+  local_date [
+    label="LOCAL DATE PROJECTION\nselectedInstant.atZone(zone)\n.toLocalDate()",
+    fillcolor="#e9f2e4",
+    width=2.65
+  ];
+  strings [
+    label="VISIBLE STRINGS · Locale.US\nweekday: EEE → uppercase\nmonth/day: MMMM d → uppercase\nNo year on the sign",
+    fillcolor="#f5ecf8",
+    width=3.0
+  ];
+  semantic [
+    label="ACCESSIBLE DATE\nFull weekday and month/day\nExample: Saturday, December 5",
+    fillcolor="#eef3eb",
+    width=2.75
+  ];
+  geometry [
+    label="URBAN PARK · FOREGROUND PLANE\nWeekday → wooden arch\nMonth/day → lighter crossboard\nBoth follow the sign's CCW angle\nLatest owner adjustment: weekday 7 px left\nat the 1440 px reference width",
+    fillcolor="#f7ead8",
+    color="#8c6845",
+    width=3.35
+  ];
+  installed [
+    label="INSTALLED SIGN\nSAT\nDECEMBER 5\nLabels stay tied to the selected local date",
+    fillcolor="#f4e2cf",
+    color="#895e3d",
+    width=2.7
+  ];
+  boundary [
+    label="LOCAL-DATE BOUNDARIES\nChicago: Tue Jan 28 → Wed Jan 29\nat 06:00Z local midnight\nChicago: Wed Dec 31 → Thu Jan 1\nVisible year remains omitted",
+    fillcolor="#eaf0f4",
+    width=3.2
+  ];
+  same_day [
+    label="Same local date\nThe selected instant and forecast move;\nweekday and month/day remain the same",
+    shape=note,
+    fillcolor="#f1f2ef",
+    width=2.9
+  ];
+  scope [
+    label="PRESERVED BOUNDARIES\nNo weather-data or timezone-rule changes\nNo timeline gesture or selection changes\nNo sign-artwork, other-theme, or other-world changes",
+    shape=note,
+    fillcolor="#f0f0ed",
+    color="#777b79",
+    width=3.5
+  ];
+  code [
+    label="IMPLEMENTATION DIFF BASIS\nUrbanParkDateSign.kt · local date, labels, geometry\nUrbanParkComposition.kt · selected-instant invariant\nAtmosphericScene.kt · two painted sign surfaces\nUrbanParkDateSignTest.kt · format, boundaries, placement",
+    shape=note,
+    fillcolor="#e7edf3",
+    color="#60788a",
+    width=3.75
+  ];
+
+  timeline -> input [label="selected instant changes"];
+  input -> local_date [label="use selected place's zone"];
+  local_date -> strings [label="derive one LocalDate"];
+  local_date -> semantic [label="same date source"];
+  strings -> geometry [label="paint separate one-line labels"];
+  geometry -> installed [label="retain exact text surfaces"];
+  local_date -> boundary [style=dashed, label="date changes only at local boundary"];
+  local_date -> same_day [style=dashed, label="otherwise"];
+  same_day -> geometry [style=dashed, label="same labels"];
+  boundary -> timeline [style=dashed, label="scrub continues; projection repeats", constraint=false];
+  scope -> installed [style=dotted, arrowhead=none, label="scope constraints"];
+  code -> local_date [style=dotted, arrowhead=none, label="implements", constraint=false];
+  code -> geometry [style=dotted, arrowhead=none, label="implements", constraint=false];
+}

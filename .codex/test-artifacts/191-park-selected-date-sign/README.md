@@ -71,6 +71,10 @@ The paired sign crops were visually compared at full resolution. The selected ti
 
 The daily capture followed a leftward timeline swipe (`adb -s 8AKY0M32X shell input swipe 1150 2550 950 2550 500`), changing the selected date from Tuesday to Wednesday. A double tap at `1300,2550` entered hourly precision at Saturday, December 5, 7:00 AM. Four leftward swipes (`adb -s 8AKY0M32X shell input swipe 1300 2550 450 2550 450`) crossed local midnight and selected Sunday, December 6, 1:06 AM. The saved screenshots and hierarchies record these device states.
 
-## Workflow status and limits
+## Board review and workflow record
 
-The owner explicitly directed that no boards be created until requested. Accordingly, no behavior or UI board has been created or approved, and the cycle remains a DRAFT plan at the `SLICE` stage. Plan finalization, activation, slice closeout, and next-cycle work remain pending the owner's explicit board-creation instruction and subsequent review.
+After the implementation evidence was complete, the owner explicitly requested boards built from the screen captures and code diff. The Graphviz behavior package and installed-screenshot UI artwork package were rendered, validated, displayed on X `:0`, and approved by the product owner on 2026-12-01. The cycle manifest records SHA-256 fingerprints for all seven approved files, and `docs/ROADMAP.md` records the same approval and evidence limits.
+
+Under the authorized reverse sequence, the approved package then supported bounded plan review and retrospective activation solely to record the already completed outcome. No additional application behavior was introduced during those workflow stages. Cycle closeout records the final archived plan, verification results, and limitations.
+
+Installed visual evidence remains scoped to the connected Pixel 3 XL portrait configuration. The daily and hourly transition captures predate the final 7-pixel weekday adjustment and demonstrate selected-date behavior; `after-weekday-minus-7px.png` is the final placement evidence. No TalkBack session, broad accessibility/device matrix, lint run, or full test suite is claimed.
