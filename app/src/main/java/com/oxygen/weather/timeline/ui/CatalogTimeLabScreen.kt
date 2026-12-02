@@ -97,6 +97,7 @@ import com.oxygen.weather.timeline.presentation.scene.LivingUrbanParkTheme
 import com.oxygen.weather.timeline.presentation.scene.MinimalOpenLandscapeTheme
 import com.oxygen.weather.timeline.presentation.scene.SceneReading
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
+import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkWallReader
 import com.oxygen.weather.timeline.presentation.scene.SceneWeatherDecision
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry
@@ -332,6 +333,7 @@ private fun CatalogTimeLabScreenContent(
                 composition = UrbanParkComposition(
                     firstCity = composition ?: FirstCityTheme.compose(sceneReading, view.zone),
                     selectedWeatherSymbolId = view.weatherSymbolId,
+                    dateSign = UrbanParkDateSign(view.selectedInstant, view.zone),
                     wallReader = UrbanParkWallReader(
                         selectedInstant = view.selectedInstant,
                         weatherSymbolId = view.weatherSymbolId,

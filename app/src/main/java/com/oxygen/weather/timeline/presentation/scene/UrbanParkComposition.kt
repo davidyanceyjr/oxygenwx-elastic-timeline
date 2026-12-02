@@ -15,9 +15,10 @@ internal enum class UrbanParkLayer(val backToFrontPosition: Int) {
     CLOUD_LAYER_3(7),
     MIDDLEGROUND(8),
     FOREGROUND(9),
-    LOCATION_INSCRIPTION(10),
-    MURAL_READER(11),
-    PRECIPITATION(12),
+    DATE_SIGN(10),
+    LOCATION_INSCRIPTION(11),
+    MURAL_READER(12),
+    PRECIPITATION(13),
 }
 
 /** Stable Park cloud identities with their independent selected-time tracks. */
@@ -34,11 +35,13 @@ internal enum class UrbanParkCloudLayer(
 internal data class UrbanParkComposition(
     val firstCity: FirstCityComposition,
     val selectedWeatherSymbolId: WeatherSymbolId?,
+    val dateSign: UrbanParkDateSign,
     val wallReader: UrbanParkWallReader,
 ) {
     val selectedInstant: Instant get() = firstCity.selectedInstant
 
     init {
+        require(dateSign.selectedInstant == selectedInstant)
         require(wallReader.selectedInstant == selectedInstant)
     }
 
@@ -62,6 +65,7 @@ internal data class UrbanParkComposition(
         cloudLayers.forEach { add(it.sceneLayer) }
         add(UrbanParkLayer.MIDDLEGROUND)
         add(UrbanParkLayer.FOREGROUND)
+        add(UrbanParkLayer.DATE_SIGN)
         add(UrbanParkLayer.LOCATION_INSCRIPTION)
         add(UrbanParkLayer.MURAL_READER)
         if (FirstCityLayer.PRECIPITATION in firstCity.layerOrder) {

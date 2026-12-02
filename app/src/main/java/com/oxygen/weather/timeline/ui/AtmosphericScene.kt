@@ -74,6 +74,7 @@ import com.oxygen.weather.timeline.presentation.scene.FirstCityPassReference
 import com.oxygen.weather.timeline.presentation.scene.FirstCityTheme
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkCloudLayer
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
+import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSignSurface
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSurface
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLayer
 import com.oxygen.weather.timeline.presentation.scene.createUrbanParkWallReaderSurface
@@ -307,6 +308,41 @@ internal fun CatalogUrbanParkScene(
             style = inscriptionStyle,
         )
     }
+    val dateSignStyle = remember(foreground) {
+        ScenePaintedDataSurfaceStyle(
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
+            maxTextSize = 64f,
+            minTextSize = 28f,
+            maxLines = 1,
+            lineSpacingMultiplier = 1f,
+            pigmentStrokeWidth = 1.5f,
+            pigmentTexture = foreground,
+            pigmentTint = Color(0xFF50301A),
+            pigmentAlpha = .94f,
+            shadowColor = Color.Transparent,
+            shadowOffset = androidx.compose.ui.geometry.Offset.Zero,
+            highlightColor = Color.Transparent,
+            highlightOffset = androidx.compose.ui.geometry.Offset.Zero,
+            highlightWidth = 0f,
+            textScaleX = .92f,
+        )
+    }
+    val dateSignWeekday = remember(composition.dateSign.weekdayLabel, dateSignStyle, foreground) {
+        ScenePaintedDataSurface(
+            value = composition.dateSign.weekdayLabel,
+            sourcePlaneSize = IntSize(foreground.width, foreground.height),
+            geometry = UrbanParkDateSignSurface.weekdayGeometry,
+            style = dateSignStyle,
+        )
+    }
+    val dateSignMonthDay = remember(composition.dateSign.monthDayLabel, dateSignStyle, foreground) {
+        ScenePaintedDataSurface(
+            value = composition.dateSign.monthDayLabel,
+            sourcePlaneSize = IntSize(foreground.width, foreground.height),
+            geometry = UrbanParkDateSignSurface.monthDayGeometry,
+            style = dateSignStyle,
+        )
+    }
     val muralReader = remember(composition.wallReader, foreground) {
         createUrbanParkWallReaderSurface(composition.wallReader, foreground)
     }
@@ -317,7 +353,8 @@ internal fun CatalogUrbanParkScene(
             modifier = Modifier.fillMaxSize()
                 .onSizeChanged { viewportSize.value = it }
                 .semantics {
-                    contentDescription = composition.wallReader.accessibleDescription
+                    contentDescription = "${composition.dateSign.accessibleDescription} " +
+                        composition.wallReader.accessibleDescription
                 },
         ) {
             check(composition.wallReader.selectedInstant == composition.selectedInstant)
@@ -368,6 +405,10 @@ internal fun CatalogUrbanParkScene(
                                 UrbanParkLayer.FOREGROUND -> {
                                     drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
                                     drawUrbanParkBannerForeground(planes, planeTransform)
+                                }
+                                UrbanParkLayer.DATE_SIGN -> {
+                                    drawScenePaintedDataSurface(planes, planeTransform, dateSignWeekday)
+                                    drawScenePaintedDataSurface(planes, planeTransform, dateSignMonthDay)
                                 }
                                 UrbanParkLayer.MURAL_READER -> drawScenePaintedPathSurface(
                                     planes, planeTransform, muralReader,
