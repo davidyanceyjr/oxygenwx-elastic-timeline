@@ -1,0 +1,15 @@
+digraph NeutralParkBaseLayerSwap {
+  graph [rankdir=LR, bgcolor="#f4f7fb", pad="0.3", nodesep="0.42", ranksep="0.65", labelloc="t", label="Urban Park · neutral base layer swap", fontname="DejaVu Sans", fontsize=22, fontcolor="#122033"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, color="#8292a8", penwidth=1.2, margin="0.18,0.13", fontcolor="#15263b"];
+  edge [color="#53657d", penwidth=1.6, arrowsize=0.8, fontname="DejaVu Sans", fontsize=10, fontcolor="#394b62"];
+
+  sky [label="Forecast renderer\ncontinues to draw sky, clouds,\nlight, and precipitation", fillcolor="#dbeafe"];
+  bg [label="Background resource\nurban_park_background.png\nnew neutral sky base", fillcolor="#e7f0fa"];
+  mid [label="Middleground resource\nurban_park_middleground.png\nupdated tank and park cutout", fillcolor="#f1f5e9"];
+  fg [label="Foreground matte resource\nurban_park_foreground_matte.png\nupdated mural, greenery, lamp, flag", fillcolor="#f6eee5"];
+  output [label="Urban Park scene\nexisting background → middleground → foreground order\nweather facts and selected location remain live", fillcolor="#dff3e6", color="#6baf80"];
+  code [shape=note, label="This experiment changes the three image resources only.\nNo layer order, data binding, or interaction change is introduced.", fillcolor="#fffdf2", color="#c7b77e", fontsize=11];
+
+  sky -> bg -> mid -> fg -> output;
+  code -> output [style=dotted, arrowhead=none, color="#8795a8"];
+}
