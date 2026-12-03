@@ -1,6 +1,7 @@
 package com.oxygen.weather.timeline.ui
 
 import android.graphics.Paint
+import android.graphics.PorterDuff
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -298,50 +299,28 @@ internal fun CatalogUrbanParkScene(
     val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground_matte)
     val firstCity = composition.firstCity
     val planes = ScenePlaneStack(background, middleground, foreground)
-    val inscriptionStyle = remember(foreground) {
+    val inscriptionStyle = remember(middleground) {
         urbanParkParchmentTextStyle(
-            foreground = foreground,
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-            maxTextSize = 176f,
-            minTextSize = 25f,
+            foreground = middleground,
+            typeface = Typeface.create("serif", Typeface.NORMAL),
+            maxTextSize = 108f,
+            minTextSize = 28f,
             maxLines = 2,
-            lineSpacingMultiplier = 1.1f,
-            pigmentAlpha = .84f,
-            textScaleX = .72f,
+            preferFewerLines = true,
+            lineSpacingMultiplier = 1f,
+            pigmentTint = Color.Black,
+            pigmentStrokeWidth = 0f,
+            pigmentAlpha = .78f,
+            textScaleX = .82f,
+            pigmentBlendMode = PorterDuff.Mode.MULTIPLY,
         )
     }
-    val inscriptionUnderpaintStyle = remember(foreground) {
-        urbanParkParchmentTextStyle(
-            foreground = foreground,
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-            maxTextSize = 176f,
-            minTextSize = 25f,
-            maxLines = 2,
-            lineSpacingMultiplier = 1.1f,
-            pigmentTint = Color(0xFF17384F),
-            pigmentStrokeWidth = 12f,
-            pigmentAlpha = .90f,
-            textScaleX = .72f,
-        )
-    }
-    val locationInscription = remember(selectedLocationName, inscriptionStyle, foreground) {
+    val locationInscription = remember(selectedLocationName, inscriptionStyle, middleground) {
         ScenePaintedDataSurface(
             value = selectedLocationName,
-            sourcePlaneSize = IntSize(foreground.width, foreground.height),
+            sourcePlaneSize = IntSize(middleground.width, middleground.height),
             geometry = UrbanParkLocationSurface.geometry,
             style = inscriptionStyle,
-        )
-    }
-    val locationInscriptionUnderpaint = remember(
-        selectedLocationName,
-        inscriptionUnderpaintStyle,
-        foreground,
-    ) {
-        ScenePaintedDataSurface(
-            value = selectedLocationName,
-            sourcePlaneSize = IntSize(foreground.width, foreground.height),
-            geometry = UrbanParkLocationSurface.geometry,
-            style = inscriptionUnderpaintStyle,
         )
     }
     val dateSignStyle = remember(foreground) {
@@ -465,15 +444,11 @@ internal fun CatalogUrbanParkScene(
                                 )
                                 UrbanParkLayer.LOCATION_INSCRIPTION -> {
                                     drawScenePaintedDataSurface(
-                                        planes, planeTransform, locationInscriptionUnderpaint,
-                                    )
-                                    drawScenePaintedDataSurface(
                                         planes, planeTransform, locationInscription,
                                     )
                                 }
                                 UrbanParkLayer.FOREGROUND -> {
                                     drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
-                                    drawUrbanParkBannerForeground(planes, planeTransform)
                                 }
                                 UrbanParkLayer.DATE_SIGN -> {
                                     drawScenePaintedDataSurface(planes, planeTransform, dateSignWeekday)
@@ -703,34 +678,6 @@ private fun DrawScope.drawStorybookCloud(
                 size = Size(width * .30f, height * .46f),
             )
         }
-    }
-}
-
-/** The approved board's source-space mask redraws the same banner pixels at Foreground depth. */
-private fun DrawScope.drawUrbanParkBannerForeground(
-    planes: ScenePlaneStack,
-    transform: com.oxygen.weather.scenecore.ScenePlaneTransform,
-) {
-    val background = planes.background
-    val scaleX = transform.destinationSize.width.toFloat() / background.width
-    val scaleY = transform.destinationSize.height.toFloat() / background.height
-    val originX = transform.destinationOffset.x.toFloat()
-    val originY = transform.destinationOffset.y.toFloat()
-    fun x(sourceX: Float) = originX + sourceX * scaleX
-    fun y(sourceY: Float) = originY + sourceY * scaleY
-    val banner = Path().apply {
-        moveTo(x(794f), y(278f))
-        cubicTo(x(840f), y(271f), x(906f), y(264f), x(952f), y(257f))
-        lineTo(x(956f), y(526f))
-        quadraticTo(x(956f), y(540f), x(944f), y(544f))
-        lineTo(x(793f), y(555f))
-        quadraticTo(x(782f), y(555f), x(781f), y(542f))
-        lineTo(x(779f), y(297f))
-        quadraticTo(x(779f), y(282f), x(794f), y(278f))
-        close()
-    }
-    clipPath(banner) {
-        drawScenePlane(planes, ScenePlane.BACKGROUND, transform)
     }
 }
 

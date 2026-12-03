@@ -3,6 +3,7 @@ package com.oxygen.weather.timeline.presentation.scene
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
 import android.graphics.Typeface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -64,6 +65,8 @@ internal fun urbanParkParchmentTextStyle(
     pigmentStrokeWidth: Float = 4.5f,
     pigmentAlpha: Float = .76f,
     textScaleX: Float = 1f,
+    pigmentBlendMode: PorterDuff.Mode? = null,
+    preferFewerLines: Boolean = false,
 ): ScenePaintedDataSurfaceStyle = ScenePaintedDataSurfaceStyle(
     typeface = typeface,
     maxTextSize = maxTextSize,
@@ -80,6 +83,8 @@ internal fun urbanParkParchmentTextStyle(
     highlightOffset = Offset.Zero,
     highlightWidth = 0f,
     textScaleX = textScaleX,
+    pigmentBlendMode = pigmentBlendMode,
+    preferFewerLines = preferFewerLines,
 )
 
 /**

@@ -65,6 +65,10 @@ public class ScenePaintedDataSurfaceStyle(
     public val highlightWidth: Float,
     /** Horizontal glyph scale applied before measuring and fitting the text. */
     public val textScaleX: Float = 1f,
+    /** Optional pigment compositing mode for integrating painted data with its supporting plane. */
+    public val pigmentBlendMode: PorterDuff.Mode? = null,
+    /** Try a single line through the allowed size range before wrapping into additional lines. */
+    public val preferFewerLines: Boolean = false,
 ) {
     init {
         require(maxTextSize.isFinite() && maxTextSize > 0f)
@@ -234,7 +238,13 @@ public class ScenePaintedDataSurface(
                 localHeight = layoutHeight,
                 geometry = geometry,
                 style = surfaceStyle,
-                layers = listOf(ScenePaintedPathLayer(path, surfaceStyle.pigmentTint)),
+                layers = listOf(
+                    ScenePaintedPathLayer(
+                        path = path,
+                        pigmentTint = surfaceStyle.pigmentTint,
+                        blendMode = surfaceStyle.pigmentBlendMode,
+                    ),
+                ),
             )
         }
     }
@@ -355,43 +365,84 @@ private fun createGlyphPath(
     val normalized = value.trim().replace(Regex("\\s+"), " ")
     if (normalized.isEmpty()) return null
 
+    if (style.preferFewerLines && style.maxLines > 1) {
+        var singleLineSize = style.maxTextSize
+        while (true) {
+            val paint = createGlyphPaint(style, singleLineSize)
+            if (paint.measureText(normalized) <= width &&
+                singleLineSize * style.lineSpacingMultiplier <= height
+            ) {
+                return createPositionedGlyphPath(
+                    lines = listOf(normalized),
+                    width = width,
+                    height = height,
+                    textSize = singleLineSize,
+                    paint = paint,
+                    lineSpacingMultiplier = style.lineSpacingMultiplier,
+                )
+            }
+            if (singleLineSize <= style.minTextSize) break
+            singleLineSize = maxOf(style.minTextSize, singleLineSize - 1f)
+        }
+    }
+
     var textSize = style.maxTextSize
     while (true) {
-        val sizeForPaint = textSize
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = style.typeface
-            this.textSize = sizeForPaint
-            textScaleX = style.textScaleX
-            textAlign = Paint.Align.LEFT
-            isSubpixelText = true
-        }
+        val paint = createGlyphPaint(style, textSize)
         val lines = wrapWords(normalized, width, paint)
         if (lines.size <= style.maxLines && lines.all { paint.measureText(it) <= width }) {
-            val lineHeight = textSize * style.lineSpacingMultiplier
-            if (lineHeight * lines.size <= height) {
-                val path = Path()
-                val top = (height - lineHeight * lines.size) / 2f
-                lines.forEachIndexed { index, line ->
-                    val lineWidth = paint.measureText(line)
-                    val linePath = Path()
-                    paint.getTextPath(line, 0, line.length, 0f, 0f, linePath)
-                    val bounds = android.graphics.RectF()
-                    linePath.computeBounds(bounds, true)
-                    val baseline = top + index * lineHeight +
-                        (lineHeight - bounds.height()) / 2f - bounds.top
-                    val translate = Matrix().apply {
-                        setTranslate((width - lineWidth) / 2f, baseline)
-                    }
-                    val positionedLine = Path()
-                    linePath.transform(translate, positionedLine)
-                    path.addPath(positionedLine)
-                }
-                if (!path.isEmpty) return path
-            }
+            createPositionedGlyphPath(
+                lines = lines,
+                width = width,
+                height = height,
+                textSize = textSize,
+                paint = paint,
+                lineSpacingMultiplier = style.lineSpacingMultiplier,
+            )?.let { return it }
         }
         if (textSize <= style.minTextSize) return null
         textSize = maxOf(style.minTextSize, textSize - 1f)
     }
+}
+
+private fun createGlyphPaint(style: ScenePaintedDataSurfaceStyle, textSize: Float): Paint =
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = style.typeface
+        this.textSize = textSize
+        textScaleX = style.textScaleX
+        textAlign = Paint.Align.LEFT
+        isSubpixelText = true
+    }
+
+private fun createPositionedGlyphPath(
+    lines: List<String>,
+    width: Float,
+    height: Float,
+    textSize: Float,
+    paint: Paint,
+    lineSpacingMultiplier: Float,
+): Path? {
+    val lineHeight = textSize * lineSpacingMultiplier
+    if (lineHeight * lines.size > height) return null
+
+    val path = Path()
+    val top = (height - lineHeight * lines.size) / 2f
+    lines.forEachIndexed { index, line ->
+        val lineWidth = paint.measureText(line)
+        val linePath = Path()
+        paint.getTextPath(line, 0, line.length, 0f, 0f, linePath)
+        val bounds = android.graphics.RectF()
+        linePath.computeBounds(bounds, true)
+        val baseline = top + index * lineHeight +
+            (lineHeight - bounds.height()) / 2f - bounds.top
+        val translate = Matrix().apply {
+            setTranslate((width - lineWidth) / 2f, baseline)
+        }
+        val positionedLine = Path()
+        linePath.transform(translate, positionedLine)
+        path.addPath(positionedLine)
+    }
+    return path.takeIf { !it.isEmpty }
 }
 
 /** Tints the plane's luminance so the supplied pigment hue remains visible in textured lettering. */

@@ -5,21 +5,21 @@ import com.oxygen.weather.scenecore.ScenePlane
 import com.oxygen.weather.scenecore.ScenePlanePoint
 import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
 
-/** Urban Park's mural location-label area, measured in the Foreground plane. */
+/** Urban Park's water-tower inscription area, measured in the Middleground plane. */
 internal object UrbanParkLocationSurface {
     val geometry = ScenePaintedSurfaceGeometry(
-        plane = ScenePlane.FOREGROUND,
+        plane = ScenePlane.MIDDLEGROUND,
         face = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.090f, .320f),
-            topRight = ScenePlanePoint(.405f, .385f),
-            bottomRight = ScenePlanePoint(.405f, .660f),
-            bottomLeft = ScenePlanePoint(.090f, .595f),
+            topLeft = ScenePlanePoint(.300f, .175f),
+            topRight = ScenePlanePoint(.665f, .175f),
+            bottomRight = ScenePlanePoint(.665f, .310f),
+            bottomLeft = ScenePlanePoint(.300f, .310f),
         ),
         textRegion = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.123f, .355f),
-            topRight = ScenePlanePoint(.343f, .386f),
-            bottomRight = ScenePlanePoint(.343f, .476f),
-            bottomLeft = ScenePlanePoint(.123f, .445f),
+            topLeft = ScenePlanePoint(.345f, .185f),
+            topRight = ScenePlanePoint(.620f, .185f),
+            bottomRight = ScenePlanePoint(.620f, .250f),
+            bottomLeft = ScenePlanePoint(.345f, .250f),
         ),
     )
 }

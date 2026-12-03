@@ -1,0 +1,61 @@
+digraph OX123TowerInscription {
+  graph [
+    rankdir=TB,
+    bgcolor="#f4f6f8",
+    pad="0.35",
+    nodesep="0.34",
+    ranksep="0.48",
+    fontname="Arial",
+    label="Urban Park · Water-Tower City Inscription",
+    labelloc=t,
+    fontsize=22,
+    fontcolor="#183247"
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    fontname="Arial",
+    fontsize=12,
+    margin="0.18,0.12",
+    color="#58748a",
+    penwidth=1.4,
+    fillcolor="#ffffff",
+    fontcolor="#172f40"
+  ];
+  edge [
+    fontname="Arial",
+    fontsize=10,
+    color="#526f83",
+    penwidth=1.4,
+    arrowsize=0.8
+  ];
+
+  selected [label="Selected location name", fillcolor="#e2eef7"];
+  normalize [label="Trim outer spaces; collapse repeated spaces"];
+  single [label="One-line fit pass\nserif regular · 108 → 28 px\nstep down by 1 px", fillcolor="#f7f0df"];
+  one_fits [shape=diamond, label="Fits width and\ntext-region height?", fillcolor="#fff8df"];
+  one_center [label="Center one line\nin the tower text band", fillcolor="#e4f3e8"];
+  wrap [label="Word-wrap at spaces\nup to 2 lines; retry 108 → 28 px", fillcolor="#f7f0df"];
+  two_fits [shape=diamond, label="At most 2 lines fit\nwidth and height?", fillcolor="#fff8df"];
+  two_center [label="Center each line\nin the tower text band", fillcolor="#e4f3e8"];
+  no_fit [label="Outside fit envelope\nno glyph path", fillcolor="#f7e7e5", color="#b46a63"];
+  paint [label="Black pigment · 0.78 alpha\nMULTIPLY · zero stroke", fillcolor="#e7e4f1"];
+  surface [label="Middleground water-tank face\nupper text band · projected and clipped", fillcolor="#dcecf1"];
+  result [label="Selected city name reads as tower lettering", fillcolor="#dff0e4", penwidth=2.0];
+
+  selected -> normalize -> single -> one_fits;
+  one_fits -> one_center [label="yes"];
+  one_fits -> wrap [label="no"];
+  wrap -> two_fits;
+  two_fits -> two_center [label="yes"];
+  two_fits -> no_fit [label="no"];
+  one_center -> paint;
+  two_center -> paint;
+  paint -> surface -> result;
+
+  one_examples [shape=note, label="One line\nSan Francisco · Rio de Janeiro\nHo Chi Minh City · Thiruvananthapuram", fillcolor="#edf4f7"];
+  two_example [shape=note, label="Two lines\nSan Cristóbal\nde La Laguna", fillcolor="#edf4f7"];
+  result -> one_examples [style=dashed, arrowhead=none];
+  result -> two_example [style=dashed, arrowhead=none];
+
+}
