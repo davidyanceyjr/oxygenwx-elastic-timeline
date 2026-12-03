@@ -1,0 +1,17 @@
+digraph NeutralUrbanParkLayers {
+  graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.5", label="EXP-193 · Neutral Urban Park layer replacement", labelloc=t, fontsize=18, fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fillcolor="#eef3f6", color="#587184", fontname="sans-serif", fontsize=11, margin="0.15,0.1"];
+  edge [color="#587184", fontname="sans-serif", fontsize=10, arrowsize=0.75];
+  bg_src [label="Background-Layer-Nuetral.png\n887 × 1774 · opaque sky"];
+  mg_src [label="MiddleGround-Layer-Nuetral.png\n887 × 1774 · transparent park plane"];
+  fg_src [label="Foreground-Layer-Nuetral.png\n887 × 1774 · transparent mural plane"];
+  bg_res [label="urban_park_background.png"];
+  mg_res [label="urban_park_middleground.png"];
+  fg_res [label="urban_park_foreground_matte.png\nforeground texture and matte"];
+  stack [label="ScenePlaneStack\nBACKGROUND → MIDDLEGROUND → FOREGROUND", fillcolor="#e3efe4"];
+  scene [label="Urban Park scene\nweather, readers, timeline remain composed by app", fillcolor="#e3efe4"];
+  bg_src -> bg_res -> stack;
+  mg_src -> mg_res -> stack;
+  fg_src -> fg_res -> stack;
+  stack -> scene;
+}
