@@ -1,0 +1,37 @@
+digraph OX125 {
+  graph [
+    rankdir=TB,
+    bgcolor="#f4f1eb",
+    pad="0.28",
+    nodesep="0.34",
+    ranksep="0.55",
+    fontname="sans-serif",
+    label="OX-125 · Urban Park tower inscription style",
+    labelloc=t,
+    fontsize=20,
+    fontcolor="#273b46"
+  ];
+  node [shape=box, style="rounded,filled", color="#91a2a4", fillcolor="#ffffff", fontname="sans-serif", fontsize=11, margin="0.16,0.10"];
+  edge [color="#5d7376", fontname="sans-serif", fontsize=9, arrowsize=0.75];
+
+  selected [label="Selected location\n(location catalog value)", fillcolor="#dcebf0"];
+  normalize [label="Normalize name\ntrim + collapse whitespace"];
+  empty [label="Name absent or blank?", shape=diamond, fillcolor="#fff3d5"];
+  omit [label="No inscription glyphs\n(scene remains intact)"];
+  fit [label="Fit one centered line\n108 px → 20 px; then\ncompress no further than 0.72×"];
+  glyphs [label="Shape with bundled\nLora Italic (OFL 1.1)\nand bend baseline to tank arc", fillcolor="#f1e8dd"];
+  pigment [label="Paint with umber #5B493A\n0.88 alpha · zero stroke\nnormal compositing", fillcolor="#eee2d3"];
+  surface [label="Project to existing\nMiddleground tank face\nand clip to face boundary"];
+  rendered [label="Location label on ivory tank\nreadable at short and long names", fillcolor="#dcebdc"];
+  action [label="Tap inscription\nexisting 48 dp selector action", fillcolor="#dcebf0"];
+  selector [label="Existing location selector\nselection updates name"];
+  preserved [label="Preserved behavior\nforecast facts · wall reader\nselected time · timeline · other worlds", fillcolor="#f3f4f2"];
+
+  selected -> normalize -> empty;
+  empty -> omit [label="yes"];
+  empty -> fit [label="no"];
+  fit -> glyphs -> pigment -> surface -> rendered;
+  rendered -> action [label="tap"];
+  action -> selector -> selected [label="commit a location"];
+  selected -> preserved [style=dashed, arrowhead=none, label="unchanged inputs and flows"];
+}
