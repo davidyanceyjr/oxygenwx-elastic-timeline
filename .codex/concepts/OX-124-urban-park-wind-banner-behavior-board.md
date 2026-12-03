@@ -7,5 +7,3 @@ The flag shows a small wind glyph near its top, then the compass direction with 
 The scene description exposes direction, feels-like value, and speed, and names unavailable values. The drawing consumes the selected view on recomposition, so an hourly scrub updates all three values. It does not independently convert units or synthesize missing weather values.
 
 Code paths shown on the board: `CatalogTimeLabScreen.kt`, `UrbanParkWindBannerReading.kt`, `AtmosphericScene.kt`, and `CompassDirection.kt`.
-
-Owner review status: pending. The board was authored after implementation under the owner-authorized reverse sequence; it is not an approval record.
