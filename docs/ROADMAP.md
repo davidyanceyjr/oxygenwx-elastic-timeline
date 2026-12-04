@@ -2046,3 +2046,29 @@ Approved UI artwork board package fingerprints (SHA-256):
 **Verification:** Build and install on the connected Pixel 3 XL; inspect the short and long city-name inscriptions on the live device; verify the label opens the existing selector and remains tied to the selected location; confirm a focused timeline scrub continues to update the wall reader. Preserve actual installed screenshot evidence for the checked states. No broad RTL, TalkBack, or system/environment matrix.
 **Slice board(s):** The product owner approved both complete packages on 2026-12-03. Behavior: `.codex/concepts/OX-125-urban-park-inscription-style/behavior.dot` with SVG/PNG renders and `behavior-contract.md`. UI artwork: `.codex/concepts/OX-125-urban-park-inscription-style/ui-artwork.svg` with PNG render. The cycle manifest records every package artifact fingerprint.
 **Outcome:** The installed Pixel 3 XL shows Florence, Winston-Salem, and San Cristóbal de La Laguna in the approved curved Lora Italic umber treatment. The two long names fit on one line. Tapping the inscription opens Locations, and a focused timeline scrub changes the selected time and wall-reader values. Evidence: `.codex/test-artifacts/194-urban-park-inscription-style/README.md` and its five installed screenshots; cycle history: `.codex/history/194-urban-park-inscription-style.md`.
+
+### OX-126 — Show the full weekday on the Urban Park date sign — DONE
+
+**Objective/scope:** In Urban Park only, replace the abbreviated uppercase weekday on the selected-date arch with the full title-case weekday name (for example, `Thursday`) above the existing uppercase month/day line (for example, `DECEMBER 3`). Center the weekday over the month/day wording and align both text regions to the sign's counterclockwise perspective. Preserve the authoritative selected instant and location time zone, month/day formatting, accessible date description, selected-date behavior, sign artwork, timeline interactions, weather facts, and all other worlds.
+**Depends on:** OX-122.
+**Exit:** Focused tests show the full weekday name for selected local dates, retain month/day and accessible date text, and confirm final text-region centering, 9 px left / 11 px down placement, and 2-degree counterclockwise slope. An installed Pixel capture shows the full weekday clearly above the month/day line on the arch/crossboard. No post-refinement device scrub claim is required; date selection semantics remain covered by focused formatting and boundary tests.
+**Evidence:** `.codex/test-artifacts/195-ox126-weekday-refinement/README.md`; report `docs/reports/ox126-urban-park-weekday-refinement.md`; cycle closeout `.codex/history/195-ox126-weekday-refinement.md`.
+**In-scope installed states:** Urban Park sign before refinement with the abbreviated weekday; final installed sign with full weekday above the month/day line.
+**Visual objective:** Give the arch a readable full weekday label, centered over the spelled-out month/day crossboard and matching its perspective while retaining the existing sign and scene composition.
+**Verification:** `./gradlew :app:testDebugUnitTest --tests com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSignTest` passed. `python scripts/dev.py run --serial 8AKY0M32X` built, installed, and launched the debug app on Pixel 3 XL. The final capture shows Thursday / DECEMBER 3; the before capture shows SAT / DECEMBER 5. These captures use different selected dates. `git diff --check` passed. No broad system/accessibility matrix or post-refinement scrub interaction is claimed.
+**Slice board(s):** The product owner approved both rendered packages on 2026-12-03 after the UI artwork was made self-contained and displayed. Behavior: `.codex/concepts/OX-126-urban-park-weekday-refinement/behavior.dot` with SVG/PNG renders and contract. UI artwork: `.codex/concepts/OX-126-urban-park-weekday-refinement/ui-artwork.svg` with PNG render and contract. These packages govern the selected-date weekday/month-day relationship, final sign geometry, accessible date preservation, and approved visual comparison.
+
+Approved behavior board package fingerprints (SHA-256):
+
+- `.codex/concepts/OX-126-urban-park-weekday-refinement/behavior.dot` — `3c608ad824ffd29bb991f75a5f8040b9116fa9c41d7549b6aa43b01e53ebab39`
+- `.codex/concepts/OX-126-urban-park-weekday-refinement/behavior.svg` — `c8ea6506268152eb887d1eb66765a5cba22ee0275cd68966bec8944c3ad4c889`
+- `.codex/concepts/OX-126-urban-park-weekday-refinement/behavior.png` — `8a57f667b60e6a54d92844eeb3370b48360a4156cb8723166e10fcf504e2b162`
+- `.codex/concepts/OX-126-urban-park-weekday-refinement/behavior-contract.md` — `c2a98a33527dc94babe290806f0786dd2ac15bf5d3ea5cb7af04de1e0d4aefdb`
+
+Approved UI artwork board package fingerprints (SHA-256):
+
+- `.codex/concepts/OX-126-urban-park-weekday-refinement/ui-artwork.svg` — `5f4ceda9139d84448ba444ac00c073faf201e695dc44589d6299e4d6758a875a`
+- `.codex/concepts/OX-126-urban-park-weekday-refinement/ui-artwork.png` — `431802a18a9a28923237dd5dd52f9954f644b3e89beed7f281bcf9d3c8df6dfc`
+- `.codex/concepts/OX-126-urban-park-weekday-refinement/ui-artwork.md` — `54785929046653e7ca2e8db9e62699696e6a25cda04f9e67745667a0f097d0c8`
+- `.codex/concepts/OX-126-urban-park-weekday-refinement/sign-before-detail.png` — `6aea5955b09df96f895b7e3278a2776f750eeb2afce557b5364ef2af7c94aeae`
+- `.codex/concepts/OX-126-urban-park-weekday-refinement/sign-after-detail.png` — `c61570b8cfdad3d7b33440bb86c02b9610eb3b3a7412ecc95161613ba7edacb6`

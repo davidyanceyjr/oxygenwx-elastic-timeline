@@ -1,0 +1,21 @@
+digraph OX126WeekdayRefinement {
+  graph [rankdir=LR, bgcolor="#f5f2eb", pad="0.28", nodesep="0.42", ranksep="0.58", fontname="Arial", label="OX-126 · Urban Park selected-date sign refinement", labelloc=t, fontsize=20, fontcolor="#263746"];
+  node [shape=box, style="rounded,filled", color="#758b91", fillcolor="#ffffff", fontname="Arial", fontsize=12, fontcolor="#263746", margin="0.16,0.12"];
+  edge [color="#4c6977", penwidth=1.5, arrowsize=0.8, fontname="Arial", fontsize=10, fontcolor="#344f5b"];
+
+  instant [label="Authoritative selected instant\n+ selected location time zone", fillcolor="#e8f0f1"];
+  date [label="Resolve selected local date\n(existing date source and zone rules)"];
+  weekday [label="Weekday line\nfull localized English name\nEEEE · title case\nexample: Thursday"];
+  monthday [label="Month/day line\nMMMM d · uppercase\nexample: DECEMBER 3"];
+  geom [label="Final sign placement\nweekday centered over lower line\n−9 px horizontal, +11 px vertical\n2° counterclockwise perspective", fillcolor="#f8ead5"];
+  access [label="Accessible date description\nremains full weekday + month/day", fillcolor="#eaf1e6"];
+  preserve [label="Preserve\nselected-time authority · local-midnight updates\nweather facts · sign art · other worlds", shape=note, fillcolor="#fffdf8"];
+
+  instant -> date;
+  date -> weekday;
+  date -> monthday;
+  weekday -> geom;
+  monthday -> geom;
+  date -> access;
+  geom -> preserve [style=dashed, arrowhead=none];
+}

@@ -17,9 +17,9 @@ internal class UrbanParkDateSignTest {
         )
 
         assertEquals(LocalDate.parse("2025-01-28"), sign.selectedDate)
-        assertEquals("TUE", sign.weekdayLabel)
+        assertEquals("Tuesday", sign.weekdayLabel)
         assertEquals("JANUARY 28", sign.monthDayLabel)
-        assertEquals("TUE JANUARY 28", sign.displayText)
+        assertEquals("Tuesday JANUARY 28", sign.displayText)
         assertEquals("Date on sign: Tuesday, January 28.", sign.accessibleDescription)
     }
 
@@ -30,8 +30,19 @@ internal class UrbanParkDateSignTest {
             zone = ZoneId.of("UTC"),
         )
 
-        assertEquals("TUE", sign.weekdayLabel)
+        assertEquals("Tuesday", sign.weekdayLabel)
         assertEquals("SEPTEMBER 30", sign.monthDayLabel)
+    }
+
+    @Test
+    fun showsSaturdayAsTheFullWeekdayName() {
+        val sign = UrbanParkDateSign(
+            selectedInstant = Instant.parse("2025-01-04T12:00:00Z"),
+            zone = ZoneId.of("UTC"),
+        )
+
+        assertEquals("Saturday", sign.weekdayLabel)
+        assertEquals("Saturday JANUARY 4", sign.displayText)
     }
 
     @Test
@@ -46,8 +57,8 @@ internal class UrbanParkDateSignTest {
             zone = zone,
         )
 
-        assertEquals("TUE JANUARY 28", beforeMidnight.displayText)
-        assertEquals("WED JANUARY 29", afterMidnight.displayText)
+        assertEquals("Tuesday JANUARY 28", beforeMidnight.displayText)
+        assertEquals("Wednesday JANUARY 29", afterMidnight.displayText)
     }
 
     @Test
@@ -62,25 +73,38 @@ internal class UrbanParkDateSignTest {
             zone = zone,
         )
 
-        assertEquals("WED DECEMBER 31", beforeNewYear.displayText)
-        assertEquals("THU JANUARY 1", afterNewYear.displayText)
+        assertEquals("Wednesday DECEMBER 31", beforeNewYear.displayText)
+        assertEquals("Thursday JANUARY 1", afterNewYear.displayText)
     }
 
     @Test
-    fun positionsWeekdaySevenPixelsLeftOfPriorCenterAndMonthDayOnSlantedBoard() {
+    fun positionsFullWeekdayLeftAndMatchesCrossboardTextPerspective() {
         val weekday = UrbanParkDateSignSurface.weekdayGeometry
         val monthDay = UrbanParkDateSignSurface.monthDayGeometry
         val board = monthDay.face
 
-        val currentOpticalOffset = centerX(weekday.textRegion) - centerX(weekday.face)
-        assertEquals(-7f, (currentOpticalOffset - .004f) * 1440f, 0.001f)
+        assertEquals(
+            -9f,
+            (centerX(weekday.textRegion) - centerX(monthDay.textRegion)) * 1440f,
+            0.001f,
+        )
+        assertEquals(11f, (weekday.textRegion.topLeft.y - .4778f) * 2960f, 0.001f)
         assertEquals(centerX(board), centerX(monthDay.textRegion), 0.0001f)
+        assertTrue(width(weekday.textRegion) > width(weekday.face) * .75f)
+        assertEquals(
+            .0349f,
+            (weekday.textRegion.topLeft.y - weekday.textRegion.topRight.y) /
+                (weekday.textRegion.topRight.x - weekday.textRegion.topLeft.x),
+            0.0001f,
+        )
         assertTrue(width(monthDay.textRegion) > width(board) * .9f)
         assertTrue(height(monthDay.textRegion) > height(board) * .8f)
         assertTrue(weekday.textRegion.topRight.y < weekday.textRegion.topLeft.y)
         assertTrue(weekday.textRegion.bottomRight.y < weekday.textRegion.bottomLeft.y)
         assertTrue(monthDay.textRegion.topRight.y < monthDay.textRegion.topLeft.y)
         assertTrue(monthDay.textRegion.bottomRight.y < monthDay.textRegion.bottomLeft.y)
+        assertTrue(weekday.textRegion.topLeft.x > weekday.face.topLeft.x)
+        assertTrue(weekday.textRegion.topRight.x < weekday.face.topRight.x)
         assertTrue(monthDay.textRegion.topLeft.x > board.topLeft.x)
         assertTrue(monthDay.textRegion.topRight.x < board.topRight.x)
         assertTrue(monthDay.textRegion.topLeft.y > board.topLeft.y)
