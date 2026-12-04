@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+  <defs>
+    <style>
+      .sans { font-family: 'DejaVu Sans', sans-serif; }
+      .small { font-size: 18px; fill: #46545e; }
+      .label { font-size: 22px; font-weight: 700; fill: #193242; }
+      .title { font-size: 34px; font-weight: 700; fill: #17364a; }
+      .callout { font-size: 20px; fill: #17364a; }
+    </style>
+  </defs>
+  <rect width="1600" height="1120" fill="#f5f7f8"/>
+  <text x="80" y="72" class="sans title">OX-127 · Urban Park wind banner</text>
+  <text x="80" y="108" class="sans small">Approved implementation appearance · Pixel 3 XL installed capture · icon-free</text>
+
+  <g transform="translate(80 160)">
+    <rect width="650" height="770" rx="20" fill="#ffffff" stroke="#c8d2d8" stroke-width="2"/>
+    <text x="34" y="52" class="sans label">Prior banner treatment</text>
+    <text x="34" y="82" class="sans small">Reference capture · OX-124</text>
+    <image href="banner-before-detail.png" x="170" y="112" width="310" height="426" preserveAspectRatio="xMidYMid meet"/>
+    <text x="34" y="600" class="sans callout">Wind glyph and feels-like value</text>
+    <text x="34" y="638" class="sans small">Direction + feels-like on one line;</text>
+    <text x="34" y="668" class="sans small">formatted speed on the next line.</text>
+    <text x="34" y="724" class="sans small">Selected reading in this capture: NW (11), 1 mph</text>
+  </g>
+
+  <g transform="translate(870 160)">
+    <rect width="650" height="770" rx="20" fill="#ffffff" stroke="#70aeb3" stroke-width="3"/>
+    <text x="34" y="52" class="sans label">Approved icon-free treatment</text>
+    <text x="34" y="82" class="sans small">Implementation reviewed and approved by owner</text>
+    <image href="banner-after-detail.png" x="170" y="112" width="310" height="426" preserveAspectRatio="xMidYMid meet"/>
+    <text x="34" y="600" class="sans callout">UnifrakturCook Bold: “Wind”</text>
+    <text x="34" y="638" class="sans small">Left-aligned direction abbreviation,</text>
+    <text x="34" y="668" class="sans small">space, and formatted speed with unit.</text>
+    <text x="34" y="724" class="sans small">Selected reading in this capture: E 1 mph</text>
+  </g>
+
+  <path d="M755 540 H845" fill="none" stroke="#55717f" stroke-width="4"/>
+  <path d="M833 526 L851 540 L833 554" fill="none" stroke="#55717f" stroke-width="4"/>
+  <text x="800" y="520" text-anchor="middle" class="sans small">updated</text>
+
+  <text x="80" y="1002" class="sans small">Hourly selected-time check: 7:00 AM “S 6 mph” → after scrub, 5:42 AM “N 7 mph”.</text>
+  <text x="80" y="1035" class="sans small">Feels-like remains in fixture inputs but is not shown or announced by the banner. No wind icon in approved output.</text>
+</svg>

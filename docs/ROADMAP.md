@@ -2072,3 +2072,31 @@ Approved UI artwork board package fingerprints (SHA-256):
 - `.codex/concepts/OX-126-urban-park-weekday-refinement/ui-artwork.md` — `54785929046653e7ca2e8db9e62699696e6a25cda04f9e67745667a0f097d0c8`
 - `.codex/concepts/OX-126-urban-park-weekday-refinement/sign-before-detail.png` — `6aea5955b09df96f895b7e3278a2776f750eeb2afce557b5364ef2af7c94aeae`
 - `.codex/concepts/OX-126-urban-park-weekday-refinement/sign-after-detail.png` — `c61570b8cfdad3d7b33440bb86c02b9610eb3b3a7412ecc95161613ba7edacb6`
+
+### OX-127 — Refine the Urban Park wind banner reading — DONE
+
+**Objective/scope:** In Urban Park only, replace the wind glyph and feels-like temperature banner content with a `Wind` heading in UnifrakturCook Bold and one left-aligned line containing the selected wind direction abbreviation, a space, and formatted speed (for example, `NE 7 mph`). Do not show the wind glyph or feels-like temperature in the banner or its accessibility description. Keep the existing selected-time source, unit formatting, unavailable-value behavior, lower precipitation and humidity facts, and other-world layouts. Leave canonical fixture code and values unchanged.
+**Depends on:** OX-124.
+**Exit:** The focused banner test verifies direction and formatted speed share one line, unsupported fields remain unavailable, and the accessibility description contains wind direction and speed without feels-like temperature. The installed Pixel banner shows the UnifrakturCook heading with the icon-free, left-aligned direction/speed line; a focused hourly scrub changes the reading with the selected point. The original fixture code and values remain unchanged.
+**Evidence:** `.codex/test-artifacts/197-urban-park-wind-banner-refresh/README.md`; cycle history `.codex/history/197-urban-park-wind-banner-refresh.md`; archived plan `.codex/history/plans/197-urban-park-wind-banner-refresh.md`.
+**In-scope installed states:** Urban Park daily reading and hourly reading before and after a focused scrub.
+**Visual objective:** Give the banner a typographic `Wind` heading above one readable, left-aligned direction and speed line while retaining the blue flag and existing scene.
+**Verification:** Run the focused banner test; build and install on the connected Pixel 3 XL; inspect the icon-free banner and observe direction/speed update during an hourly scrub; keep actual screenshots. No broad RTL, TalkBack, or system/environment matrix.
+**Slice board(s):** Product owner approved the behavior package and UI artwork package on 2026-12-04. Behavior: `.codex/concepts/OX-127-urban-park-wind-banner-refresh/behavior.dot` with SVG/PNG renders and `behavior-contract.md`. UI artwork: `.codex/concepts/OX-127-urban-park-wind-banner-refresh/ui-artwork.svg` with PNG render, `ui-artwork.md`, and the before/after banner detail crops. These packages record the selected-time projection and unavailable-value behavior, the icon-free UnifrakturCook heading, the single direction/speed line, and removal of feels-like from visual and accessible output. Both packages were created after implementation and device verification under the owner-authorized reverse sequence.
+
+Approved behavior board package fingerprints (SHA-256):
+
+- `.codex/concepts/OX-127-urban-park-wind-banner-refresh/behavior.dot` — `f5ef1cdf08bec2f7577733408d44959ef49b14aeef18d7f169aa14af838aa279`
+- `.codex/concepts/OX-127-urban-park-wind-banner-refresh/behavior.svg` — `e89ebb091326d9c4689e09f77cc0b0fdba421f24d74cc7c05180cc191a40ae4a`
+- `.codex/concepts/OX-127-urban-park-wind-banner-refresh/behavior.png` — `f94ac06b15357aa474efd666140b237d62812ff70850c0c1d0eafac1eb06793b`
+- `.codex/concepts/OX-127-urban-park-wind-banner-refresh/behavior-contract.md` — `cdb3d9dec27661bbb18e36fca8faeae215c7b6a2b56aae7713be171c660b1213`
+
+Approved UI artwork package fingerprints (SHA-256):
+
+- `.codex/concepts/OX-127-urban-park-wind-banner-refresh/ui-artwork.svg` — `17f70f95f8c4b6cf68899b3dd52a7708ebfde816e69f3e9114ff41fde0406fe1`
+- `.codex/concepts/OX-127-urban-park-wind-banner-refresh/ui-artwork.png` — `bdf87681e1a7fc597021a5df1b015733900dc041480a99550a7f2e955a8def9c`
+- `.codex/concepts/OX-127-urban-park-wind-banner-refresh/ui-artwork.md` — `2da23c9535c2d7ca40bae7d0ec8b1749fe00459b3bb3490e33267bff2e9f9d56`
+- `.codex/concepts/OX-127-urban-park-wind-banner-refresh/banner-before-detail.png` — `000f7ebe1033096e62b46ed83cf92667af45c3ab88a7d93b47ac39a53fb6ebec`
+- `.codex/concepts/OX-127-urban-park-wind-banner-refresh/banner-after-detail.png` — `c1ec30c1dfbe0e3a46757fde127be25d64ef1336e44a65d1889af8bbdf59df8c`
+
+**Outcome (Cycle 197 / OX-127; 2026-12-04):** The installed icon-free Urban Park flag shows `Wind` in UnifrakturCook Bold above the selected direction abbreviation and formatted speed on one left-aligned line. A focused hourly scrub changed the banner from `S 6 mph` at 7:00 AM to `N 7 mph` at 5:42 AM. The focused banner test passed; the debug build installed and launched on Pixel 3 XL. Feels-like is omitted from visual and accessible banner output; fixture code and values are unchanged. Evidence: `.codex/test-artifacts/197-urban-park-wind-banner-refresh/README.md`; report: `docs/reports/ox127-urban-park-wind-banner-refresh.md`; cycle closeout: `.codex/history/197-urban-park-wind-banner-refresh.md`.

@@ -1,0 +1,31 @@
+digraph OX127WindBanner {
+  graph [
+    label="OX-127 · Urban Park wind banner behavior",
+    labelloc=t,
+    fontsize=22,
+    fontname="DejaVu Sans",
+    bgcolor="white",
+    pad=0.28,
+    ranksep=0.45,
+    nodesep=0.32
+  ];
+  node [shape=box, style="rounded,filled", fillcolor="#F2F5F7", color="#43515C", fontname="DejaVu Sans", fontsize=11, margin="0.18,0.12"];
+  edge [color="#43515C", fontname="DejaVu Sans", fontsize=10, arrowsize=0.75];
+
+  selection [label="Selected forecast instant\n(daily or hourly timeline)", fillcolor="#E7EEF5"];
+  projection [label="Typed wind projection\ndirection + formatted speed\n(current display unit)"];
+  render [label="Urban Park banner\nUnifrakturCook Bold heading: Wind\nleft-aligned: ABBR + space + speed\ne.g. NE 7 mph", fillcolor="#D7F0F1"];
+  semantics [label="Scene description\nWind + spoken direction + speed\nNo feels-like temperature"];
+  fallback [label="Each missing field stays unavailable\nDisplay placeholder: —\nDescription says unavailable"];
+  scrub [label="Hourly scrub selects another instant", fillcolor="#E7EEF5"];
+  unchanged [label="Preserved boundaries\nfixtures and canonical values unchanged\nprecipitation/humidity remain\nother-world layouts unchanged", fillcolor="#F7F0E3"];
+  excluded [label="Not rendered\nwind glyph/icon\nfeels-like temperature", fillcolor="#FCE8E6", color="#A64B45"];
+
+  selection -> projection -> render;
+  projection -> semantics;
+  projection -> fallback [label="unsupported value"];
+  render -> scrub [label="hourly mode"];
+  scrub -> selection [label="selected instant changes"];
+  render -> unchanged [style=dashed, arrowhead=none];
+  render -> excluded [style=dashed, arrowhead=none];
+}

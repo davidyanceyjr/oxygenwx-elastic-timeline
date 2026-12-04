@@ -347,7 +347,6 @@ private fun CatalogTimeLabScreenContent(
                 windReading = UrbanParkWindBannerReading.from(
                     speedLabel = view.wind,
                     directionDegrees = view.windDirectionDegrees,
-                    feelsLikeTemperatureLabel = view.apparentTemperature,
                 ),
                 onChooseLocation = onSearchForLocation ?: onChooseLocation,
             )

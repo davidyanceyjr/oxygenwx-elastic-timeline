@@ -1,6 +1,7 @@
 package com.oxygen.weather.timeline.ui
 
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
@@ -399,8 +401,15 @@ internal fun CatalogUrbanParkScene(
     val muralReader = remember(composition.wallReader, foreground) {
         createUrbanParkWallReaderSurface(composition.wallReader, foreground)
     }
-    val windBanner = remember(windReading, foreground) {
+    val context = LocalContext.current
+    val windBanner = remember(windReading, foreground, context) {
         createUrbanParkWindBannerSurface(windReading, foreground)
+    }
+    val windHeading = remember(foreground, context) {
+        createUrbanParkWindHeadingSurface(
+            foreground,
+            context.resources.getFont(R.font.unifrakturcook_bold),
+        )
     }
     val viewportSize = remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
@@ -501,6 +510,7 @@ internal fun CatalogUrbanParkScene(
                     }
             )
             drawScene(sceneDescription)
+            drawScenePaintedPathSurface(planes, planeTransform, windHeading)
             drawScenePaintedPathSurface(planes, planeTransform, windBanner)
         }
 
@@ -726,21 +736,7 @@ private fun createUrbanParkWindBannerSurface(
     reading: UrbanParkWindBannerReading,
     foreground: ImageBitmap,
 ): ScenePaintedPathSurface {
-    val geometry = ScenePaintedSurfaceGeometry(
-        plane = ScenePlane.FOREGROUND,
-        face = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.7678f, .3055f),
-            topRight = ScenePlanePoint(.9211f, .2942f),
-            bottomRight = ScenePlanePoint(.9211f, .4363f),
-            bottomLeft = ScenePlanePoint(.7666f, .4464f),
-        ),
-        textRegion = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.7813f, .3157f),
-            topRight = ScenePlanePoint(.9076f, .3072f),
-            bottomRight = ScenePlanePoint(.9064f, .4245f),
-            bottomLeft = ScenePlanePoint(.7813f, .4341f),
-        ),
-    )
+    val geometry = urbanParkWindBannerGeometry()
     val style = ScenePaintedDataSurfaceStyle(
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
         maxTextSize = 48f,
@@ -761,36 +757,16 @@ private fun createUrbanParkWindBannerSurface(
 
     val localWidth = 135f
     val localHeight = 220f
-    val icon = android.graphics.Path().apply {
-        moveTo(43f, 17f)
-        cubicTo(53f, 17f, 63f, 17f, 72f, 17f)
-        cubicTo(80f, 17f, 83f, 12f, 79f, 9f)
-        cubicTo(76f, 6f, 72f, 8f, 71f, 12f)
-        moveTo(39f, 27f)
-        cubicTo(51f, 27f, 62f, 27f, 72f, 27f)
-        cubicTo(80f, 27f, 83f, 22f, 79f, 19f)
-        cubicTo(76f, 16f, 72f, 18f, 71f, 22f)
-        moveTo(44f, 37f)
-        cubicTo(55f, 37f, 64f, 37f, 74f, 37f)
-        cubicTo(82f, 37f, 85f, 32f, 81f, 29f)
-        cubicTo(78f, 26f, 74f, 28f, 73f, 32f)
-    }
-    val directionTemperature = createScenePaintedGlyphPath(
-        value = reading.directionTemperatureLabel,
-        width = localWidth,
-        height = 52f,
+    val directionSpeed = createScenePaintedGlyphPath(
+        value = reading.directionSpeedLabel,
+        width = localWidth - 18f,
+        height = 66f,
         style = style,
-    )
-    val directionTemperaturePath = android.graphics.Path().apply {
-        directionTemperature?.let { addPath(it, 0f, 63f) }
+    )?.apply {
+        val bounds = RectF()
+        computeBounds(bounds, true)
+        offset(9f - bounds.left, 97f - bounds.top)
     }
-    val speed = createScenePaintedGlyphPath(
-        value = reading.displaySpeed,
-        width = localWidth,
-        height = 52f,
-        style = style,
-    )
-    val speedPath = android.graphics.Path().apply { speed?.let { addPath(it, 0f, 130f) } }
 
     return ScenePaintedPathSurface(
         sourcePlaneSize = IntSize(foreground.width, foreground.height),
@@ -800,26 +776,66 @@ private fun createUrbanParkWindBannerSurface(
         style = style,
         layers = listOf(
             ScenePaintedPathLayer(
-                path = icon,
-                pigmentTint = Color(0xFF8FEAF4),
-                alpha = .84f,
-                strokeOnly = true,
-                usesPigmentTexture = false,
-                strokeWidth = 3.5f,
-            ),
-            ScenePaintedPathLayer(
-                path = directionTemperaturePath,
-                pigmentTint = Color(0xFFEBD6A8),
-                strokeWidth = .7f,
-            ),
-            ScenePaintedPathLayer(
-                path = speedPath,
+                path = directionSpeed ?: android.graphics.Path(),
                 pigmentTint = Color(0xFFEBD6A8),
                 strokeWidth = .7f,
             ),
         ),
     )
 }
+
+private fun createUrbanParkWindHeadingSurface(
+    foreground: ImageBitmap,
+    typeface: Typeface,
+): ScenePaintedPathSurface {
+    val geometry = urbanParkWindBannerGeometry()
+    val style = ScenePaintedDataSurfaceStyle(
+        typeface = typeface,
+        maxTextSize = 48f,
+        minTextSize = 26f,
+        maxLines = 1,
+        lineSpacingMultiplier = 1f,
+        pigmentStrokeWidth = 1.1f,
+        pigmentTexture = foreground,
+        pigmentTint = Color(0xFFEBD6A8),
+        pigmentAlpha = .84f,
+        shadowColor = Color.Transparent,
+        shadowOffset = Offset.Zero,
+        highlightColor = Color.Transparent,
+        highlightOffset = Offset.Zero,
+        highlightWidth = 0f,
+        textScaleX = .92f,
+    )
+    val path = createScenePaintedGlyphPath("Wind", 135f, 66f, style)
+        ?.apply { offset(0f, 28f) }
+        ?: android.graphics.Path()
+    return ScenePaintedPathSurface(
+        sourcePlaneSize = IntSize(foreground.width, foreground.height),
+        localWidth = 135f,
+        localHeight = 220f,
+        geometry = geometry,
+        style = style,
+        layers = listOf(
+            ScenePaintedPathLayer(path, Color(0xFFEBD6A8), strokeWidth = .7f),
+        ),
+    )
+}
+
+private fun urbanParkWindBannerGeometry() = ScenePaintedSurfaceGeometry(
+    plane = ScenePlane.FOREGROUND,
+    face = ScenePlaneQuadrilateral(
+        topLeft = ScenePlanePoint(.7678f, .3055f),
+        topRight = ScenePlanePoint(.9211f, .2942f),
+        bottomRight = ScenePlanePoint(.9211f, .4363f),
+        bottomLeft = ScenePlanePoint(.7666f, .4464f),
+    ),
+    textRegion = ScenePlaneQuadrilateral(
+        topLeft = ScenePlanePoint(.7813f, .3157f),
+        topRight = ScenePlanePoint(.9076f, .3072f),
+        bottomRight = ScenePlanePoint(.9064f, .4245f),
+        bottomLeft = ScenePlanePoint(.7813f, .4341f),
+    ),
+)
 
 /** Minimal open-landscape renderer; weather decisions remain owned by presentation. */
 @Composable

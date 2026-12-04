@@ -6,33 +6,33 @@ import org.junit.Test
 
 class UrbanParkWindBannerReadingTest {
     @Test
-    fun selectedBearingFeelsLikeTemperatureAndSpeedKeepTheirLineOrder() {
-        val reading = UrbanParkWindBannerReading.from("7 mph", 315.0, "−34°")
+    fun selectedBearingAndFormattedSpeedShareTheBannerLine() {
+        val reading = UrbanParkWindBannerReading.from("7 mph", 45.0)
 
-        assertEquals("NW (-34)", reading.directionTemperatureLabel)
+        assertEquals("NE 7 mph", reading.directionSpeedLabel)
         assertEquals("7 mph", reading.displaySpeed)
-        assertEquals("Wind, from northwest, feels like −34°, speed 7 mph", reading.contentDescription)
+        assertEquals("Wind, from northeast, speed 7 mph", reading.contentDescription)
     }
 
     @Test
     fun supportedFieldsRemainVisibleWhenTheOtherFieldIsUnavailable() {
-        val directionOnly = UrbanParkWindBannerReading(CompassDirection.SOUTH_WEST, null, null)
-        val speedOnly = UrbanParkWindBannerReading.from("7 km/h", null, null)
+        val directionOnly = UrbanParkWindBannerReading(CompassDirection.SOUTH_WEST, null)
+        val speedOnly = UrbanParkWindBannerReading.from("7 km/h", null)
 
-        assertEquals("SW (—)", directionOnly.directionTemperatureLabel)
+        assertEquals("SW —", directionOnly.directionSpeedLabel)
         assertEquals("—", directionOnly.displaySpeed)
-        assertEquals("Wind, from southwest, feels-like temperature unavailable, speed unavailable", directionOnly.contentDescription)
-        assertEquals("— (—)", speedOnly.directionTemperatureLabel)
+        assertEquals("Wind, from southwest, speed unavailable", directionOnly.contentDescription)
+        assertEquals("— 7 km/h", speedOnly.directionSpeedLabel)
         assertEquals("7 km/h", speedOnly.displaySpeed)
-        assertEquals("Wind, direction unavailable, feels-like temperature unavailable, speed 7 km/h", speedOnly.contentDescription)
+        assertEquals("Wind, direction unavailable, speed 7 km/h", speedOnly.contentDescription)
     }
 
     @Test
     fun unsupportedWindFieldsStayUnavailable() {
-        val reading = UrbanParkWindBannerReading.from(null, null, null)
+        val reading = UrbanParkWindBannerReading.from(null, null)
 
-        assertEquals("— (—)", reading.directionTemperatureLabel)
+        assertEquals("— —", reading.directionSpeedLabel)
         assertEquals("—", reading.displaySpeed)
-        assertEquals("Wind, direction unavailable, feels-like temperature unavailable, speed unavailable", reading.contentDescription)
+        assertEquals("Wind, direction unavailable, speed unavailable", reading.contentDescription)
     }
 }
