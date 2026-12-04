@@ -1,0 +1,16 @@
+digraph NeutralLayersUpdate {
+  graph [rankdir=LR, bgcolor="#f4f7fb", pad="0.35", nodesep="0.42", ranksep="0.65", labelloc="t", label="Urban Park · updated neutral base layers", fontname="DejaVu Sans", fontsize=22, fontcolor="#122033"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, color="#8292a8", penwidth=1.2, margin="0.18,0.13", fontcolor="#15263b"];
+  edge [color="#53657d", penwidth=1.6, arrowsize=0.8, fontname="DejaVu Sans", fontsize=10, fontcolor="#394b62"];
+  source [label="Updated artwork exports\nBackground-Layer-Nuetral.png\nMiddleGround-Layer-Nuetral.png\nForeground-Layer-Nuetral.png", fillcolor="#fff5d8"];
+  bg [label="R.drawable.urban_park_background\nBackground PNG replaced\nSHA-256 matches source", fillcolor="#e7f0fa"];
+  mid [label="R.drawable.urban_park_middleground\nMiddleGround PNG replaced\nSHA-256 matches source", fillcolor="#f1f5e9"];
+  fg [label="R.drawable.urban_park_foreground_matte\nForeground PNG replaced\nSHA-256 matches source", fillcolor="#f6eee5"];
+  compose [label="AtmosphericScene.kt · lines 414–416\nScenePlaneStack retains\nbackground → middleground → foreground", fillcolor="#e8e7fb"];
+  output [label="Installed Urban Park scene\nUpdated artwork renders with existing\nsky, weather, forecast facts and interactions", fillcolor="#dff3e6", color="#6baf80"];
+  contract [shape=note, label="Behavior/code change: resource contents only.\nNo Kotlin source, layer order, weather binding,\nselection state, or touch behavior changed.", fillcolor="#fffdf2", color="#c7b77e", fontsize=11];
+  source -> bg; source -> mid; source -> fg;
+  bg -> compose; mid -> compose; fg -> compose;
+  compose -> output;
+  contract -> output [style=dotted, arrowhead=none, color="#8795a8"];
+}
