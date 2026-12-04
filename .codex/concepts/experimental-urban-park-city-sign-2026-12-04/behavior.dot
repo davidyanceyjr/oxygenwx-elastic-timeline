@@ -1,0 +1,53 @@
+digraph ExperimentalUrbanParkCitySign {
+  graph [
+    rankdir=TB,
+    bgcolor="#f7f5ef",
+    pad="0.34",
+    nodesep="0.42",
+    ranksep="0.72",
+    splines=polyline,
+    fontname="DejaVu Sans",
+    labelloc="t",
+    label="EXPERIMENTAL BEHAVIOR BOARD  |  URBAN PARK CITY + LOCAL CLOCK ON THE BLUE SLATE",
+    fontsize=20,
+    fontcolor="#142c3b"
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12,
+        color="#82929a", fillcolor="#ffffff", fontcolor="#142c3b", margin="0.16,0.11"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#607c88", fontcolor="#314f5c", arrowsize=0.75];
+
+  choose [label="Selected place\n(city, admin area, time zone)", fillcolor="#e9f1f4"];
+  selection [label="Location selection\nSaved selection or transient View\nView does not save the place", fillcolor="#e9f1f4"];
+  choose -> selection;
+  label [label="Compact scene label\nCity + first admin area\nNo country in the sign", fillcolor="#d8e9ef"];
+  selection -> label;
+  region [label="US states / territories and\nCanadian provinces: postal form\nProvince / Parish / County of X\nbecomes X, Prov. / Par. / Co.", fillcolor="#eef5f6"];
+  choose -> region [label="display formatting"];
+
+  timeZone [label="Selected location time zone", fillcolor="#e9f1f4"];
+  selection -> timeZone;
+  appClock [label="LocalAppClock\ncurrent instant; refresh each minute", fillcolor="#e9f1f4"];
+  currentTime [label="Format current instant in\nselected location zone\n h:mm AM/PM", fillcolor="#d8e9ef"];
+  appClock -> currentTime;
+  timeZone -> currentTime;
+
+  scrub [label="Forecast timeline scrub", fillcolor="#f5e8d0", color="#b18a47"];
+  selectedInstant [label="Selected forecast instant", fillcolor="#f5e8d0", color="#b18a47"];
+  date [label="Selected local date\nFull weekday above\nmonth + day", fillcolor="#f4eedf", color="#b18a47"];
+  scrub -> selectedInstant -> date;
+
+  cityValue [label="Blue slate: city + admin value\nFull-width projected region\nNo LOCATION heading", fillcolor="#dce8ee"];
+  clockValue [label="Blue slate: current local time\nHorizontal region below\nNo LOCAL TIME heading", fillcolor="#dce8ee"];
+  sign [shape=folder, label="Installed Urban Park sign\nweekday → month / day →\ncity / region → local clock", fillcolor="#c5dce5", color="#547a89", penwidth=1.6];
+
+  label -> cityValue;
+  region -> label [style=dashed, label="compact rule"];
+  currentTime -> clockValue;
+  date -> sign;
+  cityValue -> sign;
+  clockValue -> sign;
+
+  invariant [shape=note, label="Scrubbing changes the selected forecast date and weather facts.\nIt does not change the selected location label or the sign's current local clock.", fillcolor="#fff7e9", color="#c49b56"];
+  scrub -> invariant [style=dashed, arrowhead=none];
+  invariant -> sign [style=dashed, arrowhead=none];
+}

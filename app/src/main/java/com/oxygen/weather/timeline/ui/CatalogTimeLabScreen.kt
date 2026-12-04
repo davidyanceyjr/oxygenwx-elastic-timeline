@@ -342,6 +342,8 @@ private fun CatalogTimeLabScreenContent(
                     ),
                 ),
                 selectedLocationName = view.selectedLocationName,
+                selectedLocationDisplayLabel = view.selectedLocationDisplayLabel,
+                locationTimeZone = view.zone,
                 windReading = UrbanParkWindBannerReading.from(
                     speedLabel = view.wind,
                     directionDegrees = view.windDirectionDegrees,

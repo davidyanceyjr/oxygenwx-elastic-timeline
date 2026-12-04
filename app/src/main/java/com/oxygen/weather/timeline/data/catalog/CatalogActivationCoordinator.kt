@@ -33,6 +33,7 @@ enum class CatalogActivationDelivery { SOURCE, CACHE }
 data class CatalogActivationState(
     val selectedLocation: CatalogLocation? = null,
     val selectedLocationName: String? = null,
+    val selectedLocationDisplayLabel: String? = null,
     val active: ActiveCatalogSelection? = null,
     val loading: Boolean = false,
     val lastError: String? = null,
@@ -211,6 +212,7 @@ class CatalogActivationCoordinator(
                             mutableState.value = mutableState.value.copy(
                                 selectedLocation = selectedLocation,
                                 selectedLocationName = result.location?.candidate?.name,
+                                selectedLocationDisplayLabel = result.location?.candidate?.sceneDisplayLabel,
                             )
                             result.location?.location?.let {
                                 beginRequest(CatalogActivationRequest(it, CatalogOrigin.LIVE, startupDatasetId))
@@ -229,7 +231,11 @@ class CatalogActivationCoordinator(
     }
 
     /** Call only after the selector has persisted the selection successfully. */
-    fun committedLocationSelection(location: CatalogLocation, locationName: String? = null) {
+    fun committedLocationSelection(
+        location: CatalogLocation,
+        locationName: String? = null,
+        locationDisplayLabel: String? = null,
+    ) {
         synchronized(this) {
             if (selectedLocation != location) {
                 pendingSelectionAnchor = mutableState.value.active?.selectedInstant ?: pendingSelectionAnchor
@@ -239,6 +245,8 @@ class CatalogActivationCoordinator(
             mutableState.value = mutableState.value.copy(
                 selectedLocation = location,
                 selectedLocationName = locationName ?: mutableState.value.selectedLocationName,
+                selectedLocationDisplayLabel = locationDisplayLabel ?: locationName
+                    ?: mutableState.value.selectedLocationDisplayLabel,
                 active = mutableState.value.active?.takeIf { it.location == location },
                 loading = true,
                 lastError = null,
@@ -249,10 +257,14 @@ class CatalogActivationCoordinator(
     }
 
     /** Result View: publish only after a source recording passes whole-recording validation. */
-    fun requestTransientLive(location: CatalogLocation, locationName: String): Deferred<DebugActivationResult> =
+    fun requestTransientLive(
+        location: CatalogLocation,
+        locationName: String,
+        locationDisplayLabel: String = locationName,
+    ): Deferred<DebugActivationResult> =
         synchronized(this) {
             beginRequest(CatalogActivationRequest(location, CatalogOrigin.LIVE, startupDatasetId), transient = true,
-                transientName = locationName)
+                transientName = locationName, transientDisplayLabel = locationDisplayLabel)
         }
 
     /** Activate a validated debug choice for this process without persisting a location choice. */
@@ -302,7 +314,10 @@ class CatalogActivationCoordinator(
         synchronized(this) {
             val previous = lastRequest ?: return
             beginRequest(previous.copy(forceLiveRefresh = previous.origin == CatalogOrigin.LIVE),
-                transient = transientRequest, transientName = mutableState.value.selectedLocationName)
+                transient = transientRequest,
+                transientName = mutableState.value.selectedLocationName,
+                transientDisplayLabel = mutableState.value.selectedLocationDisplayLabel,
+            )
         }
     }
 
@@ -324,6 +339,7 @@ class CatalogActivationCoordinator(
         validateSavedMetadata: ((CatalogRecording) -> Boolean)? = null,
         transient: Boolean = false,
         transientName: String? = null,
+        transientDisplayLabel: String? = null,
     ): Deferred<DebugActivationResult> {
         onRequestStarted?.invoke()
         sequence++
@@ -387,6 +403,9 @@ class CatalogActivationCoordinator(
                             selectedLocationName = if (transient) transientName else if (savedOnlyPreview &&
                                 mutableState.value.selectedLocation != request.location) null
                                 else mutableState.value.selectedLocationName,
+                            selectedLocationDisplayLabel = if (transient) transientDisplayLabel ?: transientName else if (savedOnlyPreview &&
+                                mutableState.value.selectedLocation != request.location) null
+                                else mutableState.value.selectedLocationDisplayLabel,
                             active = ActiveCatalogSelection(
                                 location = request.location,
                                 recording = staged.recording,

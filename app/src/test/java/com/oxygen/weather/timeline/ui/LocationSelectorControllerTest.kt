@@ -29,13 +29,16 @@ class LocationSelectorControllerTest {
     fun resultViewUsesCanonicalIdentityWithoutStoreCalls() = runBlocking {
         val place = candidate("Chicago", 30)
         val store = FakeStore(mutableListOf(saved(place)))
-        val viewed = mutableListOf<Pair<com.oxygen.weather.timeline.data.catalog.CatalogLocation, String>>()
+        val viewed = mutableListOf<Triple<com.oxygen.weather.timeline.data.catalog.CatalogLocation, String, String>>()
         val controller = LocationSelectorController(this,
             RecordingSearcher { _, _ -> PlaceSearchResult.NoMatches }, store,
-            onTransientView = { location, name -> viewed += location to name })
+            onTransientView = { location, name, displayLabel -> viewed += Triple(location, name, displayLabel) })
 
         controller.viewCandidate(place)
-        assertEquals(listOf(place.toCatalogLocation(LocationId(place.canonicalPlaceId!!.value)) to place.name), viewed)
+        assertEquals(
+            listOf(Triple(place.toCatalogLocation(LocationId(place.canonicalPlaceId!!.value)), place.name, place.sceneDisplayLabel)),
+            viewed,
+        )
         assertEquals(0, store.addCalls)
         assertEquals(0, store.selectCalls)
         controller.viewCandidate(place.copy(canonicalPlaceId = null))

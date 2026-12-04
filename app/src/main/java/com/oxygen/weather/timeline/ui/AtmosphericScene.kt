@@ -1,7 +1,6 @@
 package com.oxygen.weather.timeline.ui
 
 import android.graphics.Paint
-import android.graphics.PathMeasure
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
@@ -86,10 +85,10 @@ import com.oxygen.weather.timeline.presentation.scene.FirstCityTheme
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkCloudLayer
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSignSurface
+import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSurface
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLayer
 import com.oxygen.weather.timeline.presentation.scene.createUrbanParkWallReaderSurface
-import com.oxygen.weather.timeline.presentation.scene.urbanParkParchmentTextStyle
 import com.oxygen.weather.timeline.presentation.scene.FirstCityWorldBounds
 import com.oxygen.weather.timeline.presentation.scene.LivingUrbanParkComposition
 import com.oxygen.weather.timeline.presentation.scene.LivingUrbanParkDataSurfaceDeclaration
@@ -120,127 +119,14 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.oxygen.weather.timeline.R
+import com.oxygen.weather.timeline.LocalAppClock
 import android.animation.ValueAnimator
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
-
-/** Builds the tower name as painted glyph outlines with a shallow upward-curved baseline. */
-private fun createCurvedLocationInscription(
-    value: String?,
-    sourcePlaneSize: IntSize,
-    geometry: ScenePaintedSurfaceGeometry,
-    style: ScenePaintedDataSurfaceStyle,
-): ScenePaintedPathSurface? {
-    val text = value?.trim()?.replace(Regex("\\s+"), " ")?.takeIf(String::isNotEmpty)
-        ?: return null
-    val region = geometry.textRegion
-    fun distance(a: ScenePlanePoint, b: ScenePlanePoint): Float {
-        val dx = (b.x - a.x) * sourcePlaneSize.width
-        val dy = (b.y - a.y) * sourcePlaneSize.height
-        return kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
-    }
-
-    val width = (distance(region.topLeft, region.topRight) + distance(region.bottomLeft, region.bottomRight)) / 2f
-    val height = (distance(region.topLeft, region.bottomLeft) + distance(region.topRight, region.bottomRight)) / 2f
-    if (width <= 0f || height <= 0f) return null
-
-    var textSize = style.maxTextSize
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = style.typeface
-        textScaleX = style.textScaleX
-        textAlign = Paint.Align.LEFT
-        isSubpixelText = true
-        this.textSize = style.maxTextSize
-    }
-    while ((paint.measureText(text) > width || textSize * style.lineSpacingMultiplier > height) &&
-        textSize > style.minTextSize
-    ) {
-        textSize = maxOf(style.minTextSize, textSize - 1f)
-        paint.textSize = textSize
-    }
-    var advance = paint.measureText(text)
-    if (advance > width && textSize == style.minTextSize) {
-        paint.textScaleX *= (width / advance).coerceAtLeast(.72f)
-        advance = paint.measureText(text)
-    }
-    if (advance > width || textSize * style.lineSpacingMultiplier > height) return null
-
-    val straightPath = android.graphics.Path()
-    val textPathBounds = android.graphics.RectF()
-    paint.getTextPath(text, 0, text.length, 0f, 0f, straightPath)
-    straightPath.computeBounds(textPathBounds, true)
-    if (textPathBounds.isEmpty) return null
-
-    val x = (width - advance) / 2f
-    val baseline = (height - textPathBounds.height()) / 2f - textPathBounds.top
-    val positionedPath = android.graphics.Path().apply {
-        addPath(straightPath, x, baseline)
-    }
-    val curveDepth = min(height * .18f, textSize * .14f)
-    val curvedPath = bendGlyphPath(positionedPath, x + advance / 2f, advance / 2f, curveDepth)
-
-    return ScenePaintedPathSurface(
-        sourcePlaneSize = sourcePlaneSize,
-        localWidth = width,
-        localHeight = height,
-        geometry = geometry,
-        style = style,
-        layers = listOf(
-            ScenePaintedPathLayer(
-                path = curvedPath,
-                pigmentTint = style.pigmentTint,
-                blendMode = style.pigmentBlendMode,
-            ),
-        ),
-    )
-}
-
-/** Bends each glyph outline while retaining the full-word shaping and letter joins. */
-private fun bendGlyphPath(
-    glyphPath: android.graphics.Path,
-    centerX: Float,
-    halfWidth: Float,
-    curveDepth: Float,
-): android.graphics.Path {
-    if (halfWidth <= 0f || curveDepth <= 0f) return glyphPath
-
-    val curved = android.graphics.Path().apply { fillType = glyphPath.fillType }
-    val measure = PathMeasure(glyphPath, false)
-    val position = FloatArray(2)
-    var hasContour = true
-    while (hasContour) {
-        val length = measure.length
-        if (length > 0f) {
-            val contour = android.graphics.Path()
-            var distance = 0f
-            var started = false
-            while (distance < length) {
-                if (measure.getPosTan(distance, position, null)) {
-                    val t = ((position[0] - centerX) / halfWidth).coerceIn(-1f, 1f)
-                    val y = position[1] + curveDepth * t * t
-                    if (!started) {
-                        contour.moveTo(position[0], y)
-                        started = true
-                    } else {
-                        contour.lineTo(position[0], y)
-                    }
-                }
-                distance = min(length, distance + .65f)
-            }
-            if (started && measure.getPosTan(length, position, null)) {
-                val t = ((position[0] - centerX) / halfWidth).coerceIn(-1f, 1f)
-                contour.lineTo(position[0], position[1] + curveDepth * t * t)
-                contour.close()
-                curved.addPath(contour)
-            }
-        }
-        hasContour = measure.nextContour()
-    }
-    return curved
-}
 
 private const val CLOUD_REGION_FRACTION = .33f
 private const val URBAN_PARK_CLOUD_REGION_FRACTION = .40f
@@ -406,38 +292,50 @@ fun CatalogAtmosphericScene(
 internal fun CatalogUrbanParkScene(
     composition: UrbanParkComposition,
     selectedLocationName: String?,
+    selectedLocationDisplayLabel: String?,
+    locationTimeZone: ZoneId,
     windReading: UrbanParkWindBannerReading,
     onChooseLocation: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val background = ImageBitmap.imageResource(R.drawable.urban_park_background)
     val middleground = ImageBitmap.imageResource(R.drawable.urban_park_middleground)
     val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground_matte)
     val firstCity = composition.firstCity
     val planes = ScenePlaneStack(background, middleground, foreground)
-    val locationTypeface = remember(context) { context.resources.getFont(R.font.lora_italic) }
-    val inscriptionStyle = remember(middleground, locationTypeface) {
-        urbanParkParchmentTextStyle(
-            foreground = middleground,
-            typeface = locationTypeface,
-            maxTextSize = 108f,
-            minTextSize = 20f,
-            maxLines = 2,
-            preferFewerLines = true,
-            lineSpacingMultiplier = 1f,
-            pigmentTint = Color(0xFF5B493A),
-            pigmentStrokeWidth = 0f,
-            pigmentAlpha = .88f,
-            textScaleX = .90f,
+    val clock = LocalAppClock.current
+    val currentInstant = remember(clock) { mutableStateOf(clock.instant()) }
+    LaunchedEffect(clock) {
+        while (true) {
+            val now = clock.instant()
+            currentInstant.value = now
+            val millisIntoMinute = now.toEpochMilli() % 60_000L
+            delay(60_000L - millisIntoMinute)
+        }
+    }
+    val locationSign = remember(selectedLocationDisplayLabel, currentInstant.value, locationTimeZone) {
+        UrbanParkLocationSign(
+            selectedLocationDisplayLabel ?: selectedLocationName,
+            currentInstant.value,
+            locationTimeZone,
         )
     }
-    val locationInscription = remember(selectedLocationName, inscriptionStyle, middleground) {
-        createCurvedLocationInscription(
-            value = selectedLocationName,
-            sourcePlaneSize = IntSize(middleground.width, middleground.height),
-            geometry = UrbanParkLocationSurface.geometry,
-            style = inscriptionStyle,
+    val locationValueStyle = remember(foreground) {
+        urbanParkSlateTextStyle(foreground, 30f, 18f, 3, .90f)
+    }
+    val timeValueStyle = remember(foreground) {
+        urbanParkSlateTextStyle(foreground, 38f, 20f, 1, .90f)
+    }
+    val locationValueSurface = remember(foreground, locationSign.locationText, locationValueStyle) {
+        ScenePaintedDataSurface(
+            locationSign.locationText, IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.locationValue, locationValueStyle,
+        )
+    }
+    val timeValueSurface = remember(foreground, locationSign.currentTimeLabel, timeValueStyle) {
+        ScenePaintedDataSurface(
+            locationSign.currentTimeLabel, IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.timeValue, timeValueStyle,
         )
     }
     val dateSignStyle = remember(foreground) {
@@ -512,6 +410,7 @@ internal fun CatalogUrbanParkScene(
                 .onSizeChanged { viewportSize.value = it }
                 .semantics {
                     contentDescription = "${composition.dateSign.accessibleDescription} " +
+                        "${locationSign.accessibleDescription} " +
                         composition.wallReader.accessibleDescription + " " +
                         windReading.contentDescription
                 }
@@ -560,11 +459,8 @@ internal fun CatalogUrbanParkScene(
                                     planes, ScenePlane.MIDDLEGROUND, planeTransform,
                                 )
                                 UrbanParkLayer.LOCATION_INSCRIPTION -> {
-                                    locationInscription?.let {
-                                        drawScenePaintedPathSurface(
-                                            planes, planeTransform, it,
-                                        )
-                                    }
+                                    drawScenePaintedDataSurface(planes, planeTransform, locationValueSurface)
+                                    drawScenePaintedDataSurface(planes, planeTransform, timeValueSurface)
                                 }
                                 UrbanParkLayer.FOREGROUND -> {
                                     drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
@@ -613,7 +509,7 @@ internal fun CatalogUrbanParkScene(
             val planeTransform = planes.centerCropTransform(
                 Size(viewport.width.toFloat(), viewport.height.toFloat()),
             )
-            val bounds = UrbanParkLocationSurface.geometry.textRegion.projectedBounds(planeTransform)
+            val bounds = UrbanParkLocationSurface.locationValue.textRegion.projectedBounds(planeTransform)
             val minimumTargetPx = with(density) { 48.dp.toPx() }
             val targetWidthPx = maxOf(bounds.width, minimumTargetPx)
             val targetHeightPx = minimumTargetPx
@@ -623,7 +519,8 @@ internal fun CatalogUrbanParkScene(
                 (bounds.center.x - targetWidthPx / 2f).roundToInt(),
                 (bounds.center.y - targetHeightPx / 2f).roundToInt() - targetUpwardBiasPx,
             )
-            val locationLabel = selectedLocationName?.takeIf(String::isNotBlank) ?: "selected location"
+            val locationLabel = selectedLocationDisplayLabel?.takeIf(String::isNotBlank)
+                ?: selectedLocationName?.takeIf(String::isNotBlank) ?: "selected location"
             Box(
                 modifier = Modifier.offset { targetOffset }
                     .size(
@@ -642,6 +539,30 @@ internal fun CatalogUrbanParkScene(
         }
     }
 }
+
+private fun urbanParkSlateTextStyle(
+    foreground: ImageBitmap,
+    maxTextSize: Float,
+    minTextSize: Float,
+    maxLines: Int,
+    pigmentAlpha: Float,
+) = ScenePaintedDataSurfaceStyle(
+    typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
+    maxTextSize = maxTextSize,
+    minTextSize = minTextSize,
+    maxLines = maxLines,
+    lineSpacingMultiplier = 1f,
+    pigmentStrokeWidth = .5f,
+    pigmentTexture = foreground,
+    pigmentTint = Color(0xFFF0E5C9),
+    pigmentAlpha = pigmentAlpha,
+    shadowColor = Color.Transparent,
+    shadowOffset = Offset.Zero,
+    highlightColor = Color.Transparent,
+    highlightOffset = Offset.Zero,
+    highlightWidth = 0f,
+    textScaleX = .92f,
+)
 
 private fun com.oxygen.weather.scenecore.ScenePlaneQuadrilateral.projectedBounds(
     transform: ScenePlaneTransform,

@@ -66,7 +66,7 @@ class LocationSelectorController(
     private val beforeSelection: suspend () -> Unit = {},
     private val onCommittedSelection: (SavedLocation) -> Unit = {},
     private val onSelectionCompleted: () -> Unit = {},
-    private val onTransientView: (CatalogLocation, String) -> Unit = { _, _ -> },
+    private val onTransientView: (CatalogLocation, String, String) -> Unit = { _, _, _ -> },
     private val preserveSubmittedSetWhileEditing: Boolean = false,
     private val resetSearchAfterResultSelection: Boolean = false,
 ) {
@@ -173,7 +173,11 @@ class LocationSelectorController(
             announce("This result cannot be viewed because it has no stable location identity.")
             return
         }
-        onTransientView(candidate.toCatalogLocation(LocationId(canonicalId.value)), candidate.name)
+        onTransientView(
+            candidate.toCatalogLocation(LocationId(canonicalId.value)),
+            candidate.name,
+            candidate.sceneDisplayLabel,
+        )
     }
 
     fun add(candidate: PlaceSearchCandidate) {

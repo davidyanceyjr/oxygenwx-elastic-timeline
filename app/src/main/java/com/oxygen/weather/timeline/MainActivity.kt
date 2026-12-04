@@ -227,13 +227,13 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                         catalogLocationSelectorOpen = false
                         locationSelectorFocusSearch = false
                     },
-                    onTransientView = { location, name ->
+                    onTransientView = { location, name, displayLabel ->
                         lifecycleScope.launch {
                             variantDelegate?.beforeOrdinaryAction(this@MainActivity)
                             pendingForegroundUpdate = null
                             pendingForegroundLoadingObserved = false
                             pendingForegroundError = null
-                            val result = activationCoordinator.requestTransientLive(location, name).await()
+                            val result = activationCoordinator.requestTransientLive(location, name, displayLabel).await()
                             if (result is com.oxygen.weather.timeline.data.catalog.DebugActivationResult.Success) {
                                 catalogLocationSelectorOpen = false
                                 locationSelectorFocusSearch = false
@@ -246,7 +246,11 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                         pendingForegroundUpdate = selected.location.id
                         pendingForegroundLoadingObserved = false
                         pendingForegroundError = null
-                        activationCoordinator.committedLocationSelection(selected.location, selected.candidate.name)
+                        activationCoordinator.committedLocationSelection(
+                            selected.location,
+                            selected.candidate.name,
+                            selected.candidate.sceneDisplayLabel,
+                        )
                     },
                 )
             }
