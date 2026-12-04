@@ -1,0 +1,35 @@
+digraph CatalogMainViewMetricsRemoval {
+  graph [
+    label="Catalog main view · precipitation and humidity removal",
+    labelloc=t,
+    fontsize=22,
+    fontname="Inter",
+    bgcolor="white",
+    pad=0.25,
+    nodesep=0.42,
+    ranksep=0.58,
+    splines=polyline
+  ];
+  node [shape=box, style="rounded,filled", fontname="Inter", fontsize=12, margin="0.16,0.11", color="#426176", fillcolor="#EFF5F7"];
+  edge [fontname="Inter", fontsize=10, color="#426176", arrowsize=0.75];
+
+  selected [label="Selected catalog instant\nremains authoritative", fillcolor="#E7F2FC"];
+  projection [label="Existing typed projection\nprecipitation chance and humidity\nremain available in data", fillcolor="#E7F2FC"];
+  main [label="Catalog main view\nCatalogTimeLabScreen", fillcolor="#E8F3EE"];
+
+  retained [label="Keep existing main-view content\nweather scene · temperature · condition\nhigh / low · timeline · wind", fillcolor="#E8F3EE"];
+  removed [label="Do not render either fact group\nicon · label · value · main-view semantics\nPrecipitation chance · Humidity", fillcolor="#FCECE8", color="#A64C3B"];
+
+  hidden [label="Facts stay in fixtures and projection\nFuture placement is open\nNo fixture or data-model deletion", fillcolor="#FFF5DB", color="#9B7629"];
+  debug [label="Separate synthetic debug route\nunchanged; outside this main-view change", fillcolor="#F1EDF8", color="#6E5B8E"];
+  scrub [label="Scrub to another instant\nupdates the remaining forecast view\nas before", fillcolor="#E7F2FC"];
+
+  selected -> projection;
+  projection -> main;
+  main -> retained [label="visible output"];
+  main -> removed [label="omitted output"];
+  projection -> hidden [label="data boundary"];
+  debug -> hidden [label="fixture route remains separate"];
+  scrub -> selected [label="selection changes"];
+  retained -> scrub [style=dashed, label="retained interaction"];
+}

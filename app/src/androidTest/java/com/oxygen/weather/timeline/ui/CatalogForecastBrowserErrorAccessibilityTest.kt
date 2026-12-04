@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
@@ -16,6 +18,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertTrue
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
@@ -23,7 +26,7 @@ class CatalogForecastBrowserErrorAccessibilityTest {
     @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun forecastBrowserExposesApplicableRefreshError() {
+    fun mainViewOmitsPrecipitationAndHumidityWhileBrowserErrorRemainsAccessible() {
         val zone = ZoneId.of("America/Chicago")
         val date = LocalDate.parse("2026-11-02")
         val selected = date.atTime(12, 0).atZone(zone).toInstant()
@@ -41,6 +44,7 @@ class CatalogForecastBrowserErrorAccessibilityTest {
             high = "61°",
             low = "53°",
             precipitationChance = "1%",
+            humidity = "90%",
             precipitationFact = null,
             wind = "5 mph",
             windDirectionDegrees = 270.0,
@@ -60,6 +64,10 @@ class CatalogForecastBrowserErrorAccessibilityTest {
             }
         }
 
+        assertTrue(composeRule.onAllNodesWithTag("catalogPrecipitationChance").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("catalogHumidity").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Precip").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Humidity").fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("catalogTimeline")
             .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.onNodeWithText("Daily forecasts").assertIsDisplayed()

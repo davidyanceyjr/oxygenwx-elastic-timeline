@@ -512,29 +512,14 @@ private fun CatalogTimeLabScreenContent(
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp * responsiveScale),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
-                            contentDescription = "Precipitation chance ${view.precipitationChance ?: "unavailable"}"
-                        },
+            if (!isUrbanPark) {
+                Spacer(Modifier.height(20.dp))
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp * responsiveScale),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(32.dp * responsiveScale), contentAlignment = Alignment.Center) {
-                            Text("☂", color = Color(0xFF59DCEF), fontSize = 28.sp * responsiveScale)
-                        }
-                        Spacer(Modifier.height(7.dp))
-                        Text("Precip", color = Color(0xFFECF3F8), fontSize = 13.sp * responsiveScale)
-                        Text(view.precipitationChance ?: "—", color = Color.White,
-                            fontSize = 20.sp * responsiveScale, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.testTag("catalogPrecipitationChance"))
-                    }
-                    if (!isUrbanPark) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
@@ -554,21 +539,6 @@ private fun CatalogTimeLabScreenContent(
                                 fontSize = 20.sp * responsiveScale, fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.testTag("catalogWind"))
                         }
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
-                            contentDescription = "Humidity ${view.humidity ?: "unavailable"}"
-                        },
-                    ) {
-                        Box(Modifier.size(32.dp * responsiveScale), contentAlignment = Alignment.Center) {
-                            CatalogHumidityIcon(responsiveScale)
-                        }
-                        Spacer(Modifier.height(7.dp))
-                        Text("Humidity", color = Color(0xFFECF3F8), fontSize = 13.sp * responsiveScale)
-                        Text(view.humidity ?: "—", color = Color.White,
-                            fontSize = 20.sp * responsiveScale, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.testTag("catalogHumidity"))
                     }
                 }
             }
@@ -751,24 +721,6 @@ private fun CatalogWindDirectionIcon(bearingDegrees: Double?, scale: Float) {
                 drawPath(arrow, Color(0xFF59DCEF))
             }
         }
-    }
-}
-
-@Composable
-private fun CatalogHumidityIcon(scale: Float) {
-    Canvas(Modifier.size(29.dp * scale)) {
-        val centerX = size.width / 2f
-        val path = Path().apply {
-            moveTo(centerX, size.height * .08f)
-            cubicTo(size.width * .38f, size.height * .36f, size.width * .15f, size.height * .55f,
-                size.width * .2f, size.height * .7f)
-            cubicTo(size.width * .28f, size.height * 1.02f, size.width * .72f, size.height * 1.02f,
-                size.width * .8f, size.height * .7f)
-            cubicTo(size.width * .85f, size.height * .55f, size.width * .62f, size.height * .36f,
-                centerX, size.height * .08f)
-            close()
-        }
-        drawPath(path, Color(0xFF59DCEF), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
