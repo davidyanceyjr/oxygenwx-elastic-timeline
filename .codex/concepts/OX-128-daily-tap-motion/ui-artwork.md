@@ -8,4 +8,4 @@ The board preserves the current atmospheric scene and daily timeline. It depicts
 
 The board introduces no visible pause control, panel, or new overlay. Manual dragging remains the direct, faster navigation path. Hourly tap behavior is unchanged.
 
-The live installed Pixel 3 XL screenshots under .codex/test-artifacts/timeline-tap-motion-experiment/ are implementation evidence, not substitutes for this proposed appearance board. Board approval remains pending.
+The live installed Pixel 3 XL screenshots under .codex/test-artifacts/timeline-tap-motion-experiment/ are implementation evidence, not substitutes for this appearance board. The product owner approved this board with the behavior board on 2026-12-05; exact package fingerprints are recorded in `owner-approval.md`.

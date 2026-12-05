@@ -27,4 +27,4 @@
 - Pixel 3 XL interaction captures and command record: .codex/test-artifacts/timeline-tap-motion-experiment/README.md.
 - Owner-approved product behavior is recorded in docs/SPECIFICATION.md and docs/OXYGEN_EXPERIENCE_SPECIFICATION.md.
 
-This package was prepared after implementation and device verification in the owner-authorized reverse sequence. Board approval remains pending.
+This package was prepared after implementation and device verification in the owner-authorized reverse sequence. The product owner approved the behavior and UI artwork boards on 2026-12-05; exact package fingerprints are recorded in `owner-approval.md`.
