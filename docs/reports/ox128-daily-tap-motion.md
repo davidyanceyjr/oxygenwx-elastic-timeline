@@ -27,4 +27,4 @@ The existing tap-recognition window remains so a daily double-tap still enters h
 - The owner confirmed the NOW-block direct jump on the connected device after the behavior was clarified. A separate before/after capture of that tap was not retained.
 - A rapid pause-tap sequence produced identical screenshots before and one second after the pause; the pair is retained as `11-paused-before-now.png` and `12-paused-one-second.png` in the experiment artifact directory.
 
-No broad RTL, TalkBack, accessibility, system, performance, or full-suite test was run. The single-tap animation retains the existing double-tap disambiguation window before travel begins. The behavior and UI artwork boards were created after implementation as authorized; their package review is pending.
+No broad RTL, TalkBack, accessibility, system, performance, or full-suite test was run. The single-tap animation retains the existing double-tap disambiguation window before travel begins. The product owner approved both the behavior and UI artwork board packages on 2026-12-05; their exact file fingerprints are recorded in `.codex/concepts/OX-128-daily-tap-motion/owner-approval.md`.
