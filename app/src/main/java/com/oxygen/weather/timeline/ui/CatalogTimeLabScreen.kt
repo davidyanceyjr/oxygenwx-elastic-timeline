@@ -339,6 +339,7 @@ private fun CatalogTimeLabScreenContent(
                         weatherSymbolId = view.weatherSymbolId,
                         description = view.weatherSymbolName ?: view.condition,
                         currentTemperature = view.temperature,
+                        feelsLikeTemperature = view.apparentTemperature,
                     ),
                 ),
                 selectedLocationName = view.selectedLocationName,

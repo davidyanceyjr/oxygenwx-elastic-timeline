@@ -4,6 +4,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
+import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -27,11 +28,13 @@ internal data class UrbanParkWallReader(
     val weatherSymbolId: WeatherSymbolId?,
     val description: String?,
     val currentTemperature: String?,
+    val feelsLikeTemperature: String?,
 ) {
     val visibleDescription: String get() = description ?: "Condition unavailable"
 
     val accessibleDescription: String
-        get() = "$visibleDescription. Current temperature ${currentTemperature ?: "unavailable"}."
+        get() = "$visibleDescription. Current temperature ${currentTemperature ?: "unavailable"}. " +
+            "Feels like ${feelsLikeTemperature ?: "unavailable"}."
 }
 
 /** The Foreground masonry face and inset quad reserved for the painted reader group. */
@@ -39,16 +42,17 @@ internal object UrbanParkWallReaderSurface {
     val geometry = ScenePaintedSurfaceGeometry(
         plane = ScenePlane.FOREGROUND,
         face = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.00f, .210f),
-            topRight = ScenePlanePoint(.445f, .305f),
-            bottomRight = ScenePlanePoint(.435f, .755f),
-            bottomLeft = ScenePlanePoint(.00f, .700f),
+            topLeft = ScenePlanePoint(.079f, .310f),
+            topRight = ScenePlanePoint(.361f, .397f),
+            bottomRight = ScenePlanePoint(.361f, .626f),
+            bottomLeft = ScenePlanePoint(.079f, .617f),
         ),
+        // Anchored to the wall top, the bench top, and verticals just inside the ivy.
         textRegion = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.070f, .435f),
-            topRight = ScenePlanePoint(.360f, .475f),
-            bottomRight = ScenePlanePoint(.360f, .610f),
-            bottomLeft = ScenePlanePoint(.070f, .600f),
+            topLeft = ScenePlanePoint(.079f, .310f),
+            topRight = ScenePlanePoint(.361f, .397f),
+            bottomRight = ScenePlanePoint(.361f, .626f),
+            bottomLeft = ScenePlanePoint(.079f, .617f),
         ),
     )
 }
@@ -98,28 +102,67 @@ internal fun createUrbanParkWallReaderSurface(
     val heroStyle = urbanParkParchmentTextStyle(
         foreground = foreground,
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-        maxTextSize = 420f,
-        minTextSize = 65f,
+        maxTextSize = 500f,
+        minTextSize = 130f,
         maxLines = 1,
     )
     val descriptionStyle = urbanParkParchmentTextStyle(
         foreground = foreground,
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL),
-        maxTextSize = 112f,
+        typeface = Typeface.create("sans-serif", Typeface.NORMAL),
+        maxTextSize = 140f,
         minTextSize = 70f,
         maxLines = 2,
     )
+    val feelsLikeStyle = urbanParkParchmentTextStyle(
+        foreground = foreground,
+        typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
+        maxTextSize = 112f * .60f * 3f,
+        minTextSize = 70f * .60f,
+        maxLines = 1,
+    )
+    val feelsLikeValueStyle = urbanParkParchmentTextStyle(
+        foreground = foreground,
+        typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
+        maxTextSize = 112f * .60f * 6f,
+        minTextSize = 70f * .60f * 2f,
+        maxLines = 1,
+    )
 
     val localWidth = 760f
-    val localHeight = 600f
+    val localHeight = 820f
+    val sourceCoordinateHeight = 1_430f
+    val verticalPositionScale = localHeight / sourceCoordinateHeight
+    val boxCorners = floatArrayOf(
+        0f, 535f,
+        localWidth, 412f,
+        localWidth, 1_232f,
+        0f, 1_360f,
+    )
+    val muralGeometry = UrbanParkWallReaderSurface.geometryForBox(
+        sourcePlaneSize = IntSize(foreground.width, foreground.height),
+        localWidth = localWidth,
+        sourceCoordinateHeight = sourceCoordinateHeight,
+        boxCorners = boxCorners,
+    )
     val temperaturePath = Path().also { path ->
-        createParkReaderTextPath(
+        val text = createParkReaderTextPath(
             value = reader.currentTemperature ?: "—",
-            width = 435f,
-            height = 310f,
+            width = 4_302.412f,
+            height = 3_067.512f,
             style = heroStyle,
             verticalAlignment = ReaderTextVerticalAlignment.CENTER,
-        )?.addAt(path, 35f, -55f)
+        )
+        if (text != null) {
+            val bounds = RectF().also { text.computeBounds(it, true) }
+            val stretched = Path()
+            text.transform(
+                Matrix().apply {
+                    setScale(.81f, 2.04f, bounds.left, bounds.top)
+                },
+                stretched,
+            )
+            stretched.addAt(path, -20f, -1_389f)
+        }
     }
     val descriptionPath = Path().also { path ->
         createParkReaderTextPath(
@@ -129,26 +172,92 @@ internal fun createUrbanParkWallReaderSurface(
             style = descriptionStyle,
             verticalAlignment = ReaderTextVerticalAlignment.BOTTOM,
             horizontalAlignment = ReaderTextHorizontalAlignment.CENTER,
-            counterClockwiseRotationDegrees = 3f,
-        )?.addAt(path, 15f, 260f)
+        )?.addAt(path, 15f, 1060f)
     }
-
+    val feelsLikePath = Path().also { path ->
+        val label = createParkReaderTextPath(
+            value = "Feels Like",
+            width = 480f,
+            height = 270f,
+            style = feelsLikeStyle,
+            verticalAlignment = ReaderTextVerticalAlignment.CENTER,
+        )
+        val value = createParkReaderTextPath(
+            value = reader.feelsLikeTemperature ?: "—",
+            width = 650f,
+            height = 270f,
+            style = feelsLikeValueStyle,
+            verticalAlignment = ReaderTextVerticalAlignment.CENTER,
+        )
+        if (label != null) {
+            val bounds = RectF().also { label.computeBounds(it, true) }
+            val tallerLabel = Path()
+            label.transform(
+                Matrix().apply {
+                    setScale(.65f, 1.3f, bounds.left, bounds.top)
+                },
+                tallerLabel,
+            )
+            tallerLabel.addAt(path, 42f, 763f)
+        }
+        if (value != null) {
+            val bounds = RectF().also { value.computeBounds(it, true) }
+            val largerValue = Path()
+            value.transform(
+                Matrix().apply {
+                    setScale(.7f, 1f, bounds.left, bounds.top)
+                },
+                largerValue,
+            )
+            largerValue.addAt(path, 380f, 763f)
+        }
+    }
+    val boxPerspectiveScale = Matrix().apply { setScale(1f, verticalPositionScale) }
+    fun Path.scaledToBoxPlane(): Path = Path().also { transform(boxPerspectiveScale, it) }
+    val projectedTemperaturePath = temperaturePath.scaledToBoxPlane()
+    val projectedFeelsLikePath = feelsLikePath.scaledToBoxPlane()
+    val projectedDescriptionPath = descriptionPath.scaledToBoxPlane()
     val symbol = reader.weatherSymbolId ?: WeatherSymbolId.CONDITION_UNAVAILABLE
     val symbolLayers = ParkWeatherArtworkPaths.create(symbol)
-        .map { layer -> layer.scaledAndTranslated(scale = .864f, x = 480f, y = 30f) }
+        .map { layer ->
+            layer.scaledAndTranslated(
+                scale = 2.02176f,
+                x = 372f,
+                y = 317f,
+            ).let { positioned ->
+                val bounds = RectF().also { positioned.path.computeBounds(it, true) }
+                val resized = Path()
+                positioned.path.transform(
+                    Matrix().apply {
+                        setScale(.85f, 1.1f, bounds.centerX(), bounds.centerY())
+                    },
+                    resized,
+                )
+                positioned.copy(path = resized.scaledToBoxPlane())
+            }
+        }
     val pathLayers = buildList {
-        if (!temperaturePath.isEmpty) {
+        if (!projectedTemperaturePath.isEmpty) {
             add(
                 ScenePaintedPathLayer(
-                    temperaturePath,
+                    projectedTemperaturePath,
                     PARK_PARCHMENT,
                 ),
             )
         }
-        if (!descriptionPath.isEmpty) {
+        if (!projectedFeelsLikePath.isEmpty) {
             add(
                 ScenePaintedPathLayer(
-                    descriptionPath,
+                    projectedFeelsLikePath,
+                    PARK_PARCHMENT,
+                    strokeWidth = 1.25f,
+                ),
+            )
+        }
+        if (!projectedDescriptionPath.isEmpty) {
+            add(
+                ScenePaintedPathLayer(
+                    projectedDescriptionPath,
                     PARK_PARCHMENT,
                 ),
             )
@@ -170,9 +279,62 @@ internal fun createUrbanParkWallReaderSurface(
         sourcePlaneSize = IntSize(foreground.width, foreground.height),
         localWidth = localWidth,
         localHeight = localHeight,
-        geometry = UrbanParkWallReaderSurface.geometry,
+        geometry = muralGeometry,
         style = heroStyle,
         layers = pathLayers,
+    )
+}
+
+private fun UrbanParkWallReaderSurface.geometryForBox(
+    sourcePlaneSize: IntSize,
+    localWidth: Float,
+    sourceCoordinateHeight: Float,
+    boxCorners: FloatArray,
+): ScenePaintedSurfaceGeometry {
+    val base = geometry
+    val baseRegion = base.textRegion
+    val sourceCorners = floatArrayOf(
+        0f, 0f,
+        localWidth, 0f,
+        localWidth, sourceCoordinateHeight,
+        0f, sourceCoordinateHeight,
+    )
+    val targetCorners = floatArrayOf(
+        baseRegion.topLeft.x * sourcePlaneSize.width,
+        baseRegion.topLeft.y * sourcePlaneSize.height,
+        baseRegion.topRight.x * sourcePlaneSize.width,
+        baseRegion.topRight.y * sourcePlaneSize.height,
+        baseRegion.bottomRight.x * sourcePlaneSize.width,
+        baseRegion.bottomRight.y * sourcePlaneSize.height,
+        baseRegion.bottomLeft.x * sourcePlaneSize.width,
+        baseRegion.bottomLeft.y * sourcePlaneSize.height,
+    )
+    val projection = Matrix()
+    check(projection.setPolyToPoly(sourceCorners, 0, targetCorners, 0, 4))
+    val projectedBoxCorners = boxCorners.copyOf().also { projection.mapPoints(it) }
+
+    val boxRegion = ScenePlaneQuadrilateral(
+        topLeft = ScenePlanePoint(
+            projectedBoxCorners[0] / sourcePlaneSize.width,
+            projectedBoxCorners[1] / sourcePlaneSize.height,
+        ),
+        topRight = ScenePlanePoint(
+            projectedBoxCorners[2] / sourcePlaneSize.width,
+            projectedBoxCorners[3] / sourcePlaneSize.height,
+        ),
+        bottomRight = ScenePlanePoint(
+            projectedBoxCorners[4] / sourcePlaneSize.width,
+            projectedBoxCorners[5] / sourcePlaneSize.height,
+        ),
+        bottomLeft = ScenePlanePoint(
+            projectedBoxCorners[6] / sourcePlaneSize.width,
+            projectedBoxCorners[7] / sourcePlaneSize.height,
+        ),
+    )
+    return ScenePaintedSurfaceGeometry(
+        plane = base.plane,
+        face = base.face,
+        textRegion = boxRegion,
     )
 }
 

@@ -1,0 +1,50 @@
+digraph FeelsLikeMuralReader {
+  graph [
+    rankdir=TB,
+    bgcolor="#fbfaf6",
+    pad="0.3",
+    nodesep="0.48",
+    ranksep="0.62",
+    fontname="DejaVu Sans",
+    label="Urban Park mural reader · implemented selected-time contract",
+    labelloc=t,
+    fontsize=22
+  ];
+  node [shape=box, style="rounded,filled", color="#587084", fillcolor="#eef3f5", fontname="DejaVu Sans", fontsize=13, margin="0.16,0.10"];
+  edge [color="#526a78", fontname="DejaVu Sans", fontsize=11, arrowsize=0.8];
+
+  selected [label="Authoritative selected forecast instant", fillcolor="#e5edf1"];
+  projection [label="Typed selected-time presentation\n(no new weather derivation)", fillcolor="#e5edf1"];
+  { rank=same; current; symbol; apparent; description; }
+  current [label="Current temperature\nexisting selected-time value"];
+  symbol [label="Weather symbol\nexisting selected-time symbol"];
+  apparent [label="Apparent temperature\nselected-time display value"];
+  description [label="Forecast description\nexisting condition wording"];
+  selected -> projection [label="selection / scrub projects one instant"];
+  projection -> current;
+  projection -> symbol;
+  projection -> apparent;
+  projection -> description;
+
+  subgraph cluster_mural {
+    label="Urban Park blue-wall reader · shared projected and clipped surface";
+    color="#83a0ae";
+    style="rounded";
+    wall [label="Current temperature\nlarge anchor", fillcolor="#d8e4e9"];
+    icon [label="Weather icon\nbeside temperature", fillcolor="#d8e4e9"];
+    feels [label="Feels Like label\nstatic label", fillcolor="#e9e1cb"];
+    feelsValue [label="Apparent-temperature value\nshown beside label", fillcolor="#e9e1cb"];
+    forecast [label="Forecast description\nnormal sans typeface; larger fit ceiling", fillcolor="#d8e4e9"];
+    wall -> icon [style=invis];
+    feels -> feelsValue [style=invis];
+    icon -> feels [style=invis];
+    feelsValue -> forecast [style=invis];
+  }
+  current -> wall [label="same selected-time value"];
+  symbol -> icon [label="same selected-time symbol"];
+  apparent -> feelsValue [label="displayed as ‘Feels Like’ value"];
+  description -> forecast [label="same selected-time wording"];
+
+  note [shape=note, label="Unavailable values keep existing fallbacks.\nThe accessible reader adds a Feels Like reading.\nNo new forecast fact or source is introduced.", fillcolor="#fff8df", color="#b39c57"];
+  projection -> note [style=dashed, arrowhead=none];
+}
