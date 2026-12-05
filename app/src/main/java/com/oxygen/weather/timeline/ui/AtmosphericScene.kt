@@ -323,7 +323,7 @@ internal fun CatalogUrbanParkScene(
         )
     }
     val locationValueStyle = remember(foreground) {
-        urbanParkSlateTextStyle(foreground, 30f, 18f, 3, .90f)
+        urbanParkSlateTextStyle(foreground, 26f, 18f, 3, .90f)
     }
     val timeValueStyle = remember(foreground) {
         urbanParkSlateTextStyle(foreground, 38f, 20f, 1, .90f)

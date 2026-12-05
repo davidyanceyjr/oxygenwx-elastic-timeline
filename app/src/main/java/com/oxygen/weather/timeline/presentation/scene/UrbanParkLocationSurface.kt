@@ -18,10 +18,10 @@ internal object UrbanParkLocationSurface {
 
     val locationValue = geometry(
         ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.744f, .530f),
-            topRight = ScenePlanePoint(.957f, .526f),
-            bottomRight = ScenePlanePoint(.957f, .568f - THREE_PIXELS_AT_REFERENCE_HEIGHT),
-            bottomLeft = ScenePlanePoint(.744f, .568f - THREE_PIXELS_AT_REFERENCE_HEIGHT),
+            topLeft = ScenePlanePoint(.774f, .530f),
+            topRight = ScenePlanePoint(.927f, .526f),
+            bottomRight = ScenePlanePoint(.927f, .568f - THREE_PIXELS_AT_REFERENCE_HEIGHT),
+            bottomLeft = ScenePlanePoint(.774f, .568f - THREE_PIXELS_AT_REFERENCE_HEIGHT),
         ),
     )
     val timeValue = geometry(.758f, .568f, .943f, .594f)

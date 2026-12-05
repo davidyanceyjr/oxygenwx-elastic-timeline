@@ -49,15 +49,27 @@ class UrbanParkLocationSignTest {
     fun locationIsRaisedToFollowTheSlateTopWhileClockStaysInPlace() {
         val locationRegion = UrbanParkLocationSurface.locationValue.textRegion
         val clockRegion = UrbanParkLocationSurface.timeValue.textRegion
-        val panel = UrbanParkLocationSurface.locationValue.face
 
         assertEquals(.530f, locationRegion.topLeft.y, 0.0001f)
         assertEquals(.526f, locationRegion.topRight.y, 0.0001f)
         assertTrue(locationRegion.topRight.y < locationRegion.topLeft.y)
-        assertEquals(panel.topLeft.x, locationRegion.topLeft.x, 0.0001f)
-        assertEquals(panel.topRight.x, locationRegion.topRight.x, 0.0001f)
+        assertEquals(.774f, locationRegion.topLeft.x, 0.0001f)
+        assertEquals(.927f, locationRegion.topRight.x, 0.0001f)
         assertEquals(3f, (clockRegion.topLeft.y - locationRegion.bottomLeft.y) * 2960f, 0.1f)
         assertEquals(.568f, clockRegion.topLeft.y, 0.0001f)
         assertEquals(.568f, clockRegion.topRight.y, 0.0001f)
+    }
+
+    @Test
+    fun locationTextHasBalancedHorizontalInsetWithinTheSlate() {
+        val locationRegion = UrbanParkLocationSurface.locationValue.textRegion
+        val panel = UrbanParkLocationSurface.locationValue.face
+
+        assertEquals(.774f, locationRegion.topLeft.x, 0.0001f)
+        assertEquals(.927f, locationRegion.topRight.x, 0.0001f)
+        assertEquals(.774f, locationRegion.bottomLeft.x, 0.0001f)
+        assertEquals(.927f, locationRegion.bottomRight.x, 0.0001f)
+        assertTrue(locationRegion.topLeft.x > panel.topLeft.x)
+        assertTrue(locationRegion.topRight.x < panel.topRight.x)
     }
 }

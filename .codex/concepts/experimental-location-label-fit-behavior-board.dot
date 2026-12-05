@@ -1,0 +1,37 @@
+digraph LocationLabelFit {
+  graph [
+    rankdir=LR,
+    bgcolor="#f4f7fa",
+    pad="0.35",
+    nodesep="0.55",
+    ranksep="0.75",
+    labelloc=t,
+    label="EXPERIMENTAL · LOCATION LABEL FIT\nBehavior board — implemented behavior for owner review",
+    fontname="Arial",
+    fontsize=22,
+    fontcolor="#17324d"
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=13,
+        color="#54708a", penwidth=1.4, margin="0.18,0.12", fontcolor="#17324d"];
+  edge [fontname="Arial", fontsize=11, color="#54708a", fontcolor="#36536d", arrowsize=0.8];
+
+  input [label="Selected location\ndisplay label\n(or selected name fallback)", fillcolor="#e8f2fc"];
+  normalize [label="Trim and collapse\nwhitespace\nKeep the complete label", fillcolor="#e8f2fc"];
+  layout [label="Fit within the inset\nlocation text region\nmax 26 px · min 18 px\nup to 3 wrapped lines", fillcolor="#fff3d9"];
+  check [shape=diamond, style=filled, label="All wrapped lines fit\nwidth and height?", fillcolor="#fff3d9", margin="0.12"];
+  paint [label="Paint centered on the\nlocation sign\nAnchorage, AK may wrap\nat the comma", fillcolor="#e6f4ec"];
+  smaller [label="Reduce text size by\n1 px and retry\n(stop at 18 px)", fillcolor="#fff3d9"];
+  limit [label="If text still cannot fit\nat 18 px: no glyph path\nis painted; full value\nremains accessible", fillcolor="#fce8e6", color="#ad6b63"];
+  clock [label="Clock remains in its\nexisting region and style", fillcolor="#e8f2fc"];
+  accessibility [label="Accessibility keeps the\ncomplete normalized location\nand local-time description", fillcolor="#e6f4ec"];
+  bounds [shape=note, style=filled, label="Location text inset: x=.774–.927\nExisting vertical text region and sign face\nunchanged. Selected location and weather\nbehavior are unchanged.", fillcolor="#ffffff", color="#91a4b6"];
+
+  input -> normalize -> layout -> check;
+  check -> paint [label="yes"];
+  check -> smaller [label="no; size > 18 px"];
+  check -> limit [label="no; size = 18 px"];
+  smaller -> layout;
+  paint -> accessibility;
+  clock -> accessibility [style=dashed, label="same sign description"];
+  bounds -> layout [style=dotted, arrowhead=none];
+}
