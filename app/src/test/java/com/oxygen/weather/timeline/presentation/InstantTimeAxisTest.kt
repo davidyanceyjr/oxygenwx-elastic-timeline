@@ -53,6 +53,31 @@ class InstantTimeAxisTest {
     }
 
     @Test
+    fun tapCoordinateMapsToTheExactInstantAndClampsOnlyAtCatalogEdges() {
+        val start = Instant.parse("2026-01-01T00:00:00Z")
+        val range = SupportedTimeInterval(start, start.plusSeconds(4 * 86_400L))
+        val selected = start.plusSeconds(86_400L + 1_237L)
+        val scale = 55.0 / 86_400.0
+        val touched = selected.plusSeconds(3_601L).plusNanos(250_000_000)
+        val x = InstantTimeAxis.xForInstant(touched, selected, 200.0, scale, range)
+
+        assertEquals(touched, InstantTimeAxis.instantAtX(x, selected, 200.0, scale, range))
+        assertEquals(start, InstantTimeAxis.instantAtX(-1_000.0, selected, 200.0, scale, range))
+    }
+
+    @Test
+    fun stickyDayBoundsFollowTheirNaturalPositionAndPinAtEitherEdge() {
+        assertEquals(20.0 to 80.0, InstantTimeAxis.pinIntervalToViewport(20.0, 80.0, 300.0))
+        assertEquals(0.0 to 60.0, InstantTimeAxis.pinIntervalToViewport(-25.0, 35.0, 300.0))
+        assertEquals(240.0 to 300.0, InstantTimeAxis.pinIntervalToViewport(275.0, 335.0, 300.0))
+
+        // Reversing back into view restores the true projected position; crossing the viewport
+        // carries the same day block to the opposite edge.
+        assertEquals(35.0 to 95.0, InstantTimeAxis.pinIntervalToViewport(35.0, 95.0, 300.0))
+        assertEquals(0.0 to 60.0, InstantTimeAxis.pinIntervalToViewport(-12.0, 48.0, 300.0))
+    }
+
+    @Test
     fun calendarDayBoundsUseTrueDstDayLengths() {
         val spring = InstantTimeAxis.localDayBounds(LocalDate.parse("2026-03-08"), chicago)
         val fall = InstantTimeAxis.localDayBounds(LocalDate.parse("2026-11-01"), chicago)

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="920" viewBox="0 0 1400 920" role="img" aria-labelledby="title desc">
+  <title id="title">P.2.29 sticky Now day UI artwork proposal</title>
+  <desc id="desc">Three conceptual daily timeline states: the Now day at its natural position, pinned at the left viewport edge, and pinned at the right viewport edge. In each state a translucent blue background sits behind day labels, weather symbols, and temperatures.</desc>
+  <defs>
+    <style>
+      .title{font:700 30px Arial,sans-serif;fill:#183247}.subtitle{font:16px Arial,sans-serif;fill:#536b7a}
+      .panel{fill:#fff;stroke:#c7d4dc;stroke-width:2}.heading{font:700 20px Arial,sans-serif;fill:#243f52}
+      .caption{font:14px Arial,sans-serif;fill:#526976}.label{font:700 15px Arial,sans-serif;fill:#263d4b}
+      .minor{font:12px Arial,sans-serif;fill:#526976}.temp{font:700 18px Arial,sans-serif;fill:#23465c}
+      .tick{stroke:#7f919b;stroke-width:2}.long{stroke:#526976;stroke-width:3}.axis{stroke:#8a9ba4;stroke-width:2}
+      .now{fill:#4d9df0;fill-opacity:.20;stroke:#438dd8;stroke-width:2}.weather{font:28px Arial,sans-serif}
+      .marker{stroke:#2074bf;stroke-width:3;stroke-dasharray:5 4}.callout{fill:#eef6fc;stroke:#9ec5e3;stroke-width:1.5}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#536b7a"/></marker>
+  </defs>
+  <rect width="1400" height="920" fill="#f5f8fa"/>
+  <text class="title" x="48" y="55">P.2.29 · Daily Now block · UI artwork proposal</text>
+  <text class="subtitle" x="48" y="84">Active-catalog daily timeline only · the blue day follows its real midnight-to-midnight position, then pins at the reached edge.</text>
+
+  <g transform="translate(42,118)">
+    <rect class="panel" width="420" height="570" rx="14"/>
+    <text class="heading" x="24" y="40">1 · Natural position</text>
+    <text class="caption" x="24" y="66">Now day remains between its real local-midnight ticks.</text>
+    <rect class="now" x="142" y="98" width="136" height="370" rx="8"/>
+    <text class="minor" x="150" y="121">NOW · local day</text>
+    <line class="marker" x1="210" y1="88" x2="210" y2="474"/>
+    <text class="minor" x="218" y="450">actual now</text>
+    <text class="label" x="74" y="150">Mon</text><text class="label" x="184" y="150">Tue</text><text class="label" x="310" y="150">Wed</text>
+    <text class="minor" x="72" y="174">Dec 7</text><text class="minor" x="184" y="174">Dec 8</text><text class="minor" x="306" y="174">Dec 9</text>
+    <text class="weather" x="78" y="222">☀</text><text class="weather" x="188" y="222">☁</text><text class="weather" x="314" y="222">🌧</text>
+    <text class="temp" x="75" y="265">High 8°</text><text class="temp" x="185" y="265">High 11°</text><text class="temp" x="305" y="265">High 9°</text>
+    <line class="axis" x1="34" y1="360" x2="386" y2="360"/>
+    <line class="long" x1="74" y1="349" x2="74" y2="371"/><line class="long" x1="142" y1="349" x2="142" y2="371"/>
+    <line class="long" x1="278" y1="349" x2="278" y2="371"/><line class="long" x1="346" y1="349" x2="346" y2="371"/>
+    <text class="minor" x="51" y="394">midnight</text><text class="minor" x="126" y="394">midnight</text><text class="minor" x="262" y="394">midnight</text><text class="minor" x="330" y="394">midnight</text>
+    <rect class="callout" x="24" y="430" width="372" height="98" rx="9"/>
+    <text class="label" x="40" y="457">Tap behavior</text><text class="caption" x="40" y="482">Now fill → exact current instant</text><text class="caption" x="40" y="505">Elsewhere → exact local instant under finger</text>
+  </g>
+
+  <g transform="translate(490,118)">
+    <rect class="panel" width="420" height="570" rx="14"/>
+    <text class="heading" x="24" y="40">2 · Pinned at left edge</text>
+    <text class="caption" x="24" y="66">Scrub away; later days move through the pinned block.</text>
+    <rect class="now" x="34" y="98" width="136" height="370" rx="8"/>
+    <text class="minor" x="42" y="121">NOW · local day</text>
+    <text class="label" x="74" y="150">Tue</text><text class="label" x="204" y="150">Wed</text><text class="label" x="326" y="150">Thu</text>
+    <text class="minor" x="72" y="174">Dec 8</text><text class="minor" x="199" y="174">Dec 9</text><text class="minor" x="321" y="174">Dec 10</text>
+    <text class="weather" x="78" y="222">☁</text><text class="weather" x="208" y="222">🌧</text><text class="weather" x="330" y="222">☀</text>
+    <text class="temp" x="69" y="265">High 11°</text><text class="temp" x="198" y="265">High 9°</text><text class="temp" x="318" y="265">High 7°</text>
+    <line class="axis" x1="34" y1="360" x2="386" y2="360"/>
+    <line class="long" x1="34" y1="349" x2="34" y2="371"/><line class="long" x1="170" y1="349" x2="170" y2="371"/>
+    <line class="long" x1="306" y1="349" x2="306" y2="371"/><line class="long" x1="374" y1="349" x2="374" y2="371"/>
+    <text class="minor" x="38" y="394">midnight</text><text class="minor" x="149" y="394">midnight</text><text class="minor" x="284" y="394">midnight</text><text class="minor" x="342" y="394">midnight</text>
+    <rect class="callout" x="24" y="430" width="372" height="98" rx="9"/>
+    <text class="label" x="40" y="457">Still attached to the Now date</text><text class="caption" x="40" y="482">Day bounds preserve their local-day width</text><text class="caption" x="40" y="505">Tap stays active; a drag continues to scrub</text>
+  </g>
+
+  <g transform="translate(938,118)">
+    <rect class="panel" width="420" height="570" rx="14"/>
+    <text class="heading" x="24" y="40">3 · Pinned at right edge</text>
+    <text class="caption" x="24" y="66">Scrub across Now; it travels with its day, then pins here.</text>
+    <rect class="now" x="250" y="98" width="136" height="370" rx="8"/>
+    <text class="minor" x="258" y="121">NOW · local day</text>
+    <text class="label" x="60" y="150">Mon</text><text class="label" x="178" y="150">Tue</text><text class="label" x="296" y="150">Wed</text>
+    <text class="minor" x="56" y="174">Dec 7</text><text class="minor" x="174" y="174">Dec 8</text><text class="minor" x="292" y="174">Dec 9</text>
+    <text class="weather" x="62" y="222">☀</text><text class="weather" x="182" y="222">☁</text><text class="weather" x="300" y="222">🌧</text>
+    <text class="temp" x="52" y="265">High 8°</text><text class="temp" x="170" y="265">High 11°</text><text class="temp" x="288" y="265">High 9°</text>
+    <line class="axis" x1="34" y1="360" x2="386" y2="360"/>
+    <line class="long" x1="34" y1="349" x2="34" y2="371"/><line class="long" x1="114" y1="349" x2="114" y2="371"/>
+    <line class="long" x1="250" y1="349" x2="250" y2="371"/><line class="long" x1="386" y1="349" x2="386" y2="371"/>
+    <text class="minor" x="38" y="394">midnight</text><text class="minor" x="91" y="394">midnight</text><text class="minor" x="229" y="394">midnight</text><text class="minor" x="344" y="394">midnight</text>
+    <rect class="callout" x="24" y="430" width="372" height="98" rx="9"/>
+    <text class="label" x="40" y="457">Reversal restores natural movement</text><text class="caption" x="40" y="482">Reverse scrub unpins at the edge</text><text class="caption" x="40" y="505">RTL mirrors x mapping and edge direction</text>
+  </g>
+  <text class="caption" x="48" y="742">Layer order: translucent Now-day fill → day labels / weather symbols / temperatures / ticks. The highlighted block remains tappable.</text>
+  <text class="caption" x="48" y="770">Gesture priority: drag scrubs · stationary hold is a no-op · double-tap resolves first · deferred single tap selects Now or the tapped instant.</text>
+  <text class="caption" x="48" y="798">Hourly view, fixture/debug timeline, weather facts, and tick behavior remain unchanged. Artwork is a proposal, not installed acceptance evidence.</text>
+</svg>

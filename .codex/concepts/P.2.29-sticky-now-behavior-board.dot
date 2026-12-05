@@ -1,0 +1,50 @@
+digraph StickyNowDailyTimeline {
+  graph [
+    label="P.2.29 · Active-catalog daily timeline · behavior proposal",
+    labelloc=t,
+    fontsize=22,
+    fontname="Arial",
+    rankdir=TB,
+    bgcolor="#ffffff",
+    pad=0.28,
+    nodesep=0.35,
+    ranksep=0.48
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, color="#455a64", fillcolor="#f5f8fa", margin="0.18,0.12"];
+  edge [fontname="Arial", fontsize=10, color="#455a64", arrowsize=0.75];
+
+  start [label="Active-catalog daily timeline\nActual now = LocalAppClock instant\nin the active location's IANA zone", fillcolor="#e8f1f8"];
+  bounds [label="Resolve now's local date and its true\n[local midnight, next local midnight) bounds\n(23 h / 24 h / 25 h as calendar requires)"];
+  project [label="Project both bounds on the daily axis\nApply RTL screen mapping\nKeep block at its real day position while visible"];
+  pin [shape=diamond, style=filled, label="Does the projected Now day\nreach a viewport edge?", fillcolor="#fff8e1"];
+  follow [label="Keep translucent blue block attached\nto the Now day between its midnight ticks", fillcolor="#e6f4ff"];
+  stick [label="Pin block at the reached edge\nwhile other local days move through it\nReverse scrub reverses; crossing now can\ncarry it to the opposite edge", fillcolor="#e6f4ff"];
+
+  input [label="Pointer sequence on daily timeline", fillcolor="#f3e5f5"];
+  classify [shape=diamond, style=filled, label="Movement or timing\nresolves gesture?", fillcolor="#fff8e1"];
+  drag [label="Movement past drag threshold\nScrub by pointer x → exact local instant\nincluding when drag starts inside Now", fillcolor="#e8f5e9"];
+  hold [label="Stationary hold\nNo action; no selection change", fillcolor="#eeeeee"];
+  dbl [label="Second tap completes double-tap\nCancel pending first-tap action\nRun established scale toggle and its\nexisting selection rule", fillcolor="#ede7f6"];
+  single [shape=diamond, style=filled, label="Single tap resolves\nafter double-tap window?", fillcolor="#fff8e1"];
+  nowtap [label="Tap inside painted Now block\nSelect exact clock instant now\nAccessible custom action: ‘Return to now’", fillcolor="#e6f4ff"];
+  othertap [label="Tap elsewhere\nInvert tapped screen x through RTL-aware\naxis projection; select exact local instant", fillcolor="#e8f5e9"];
+  invariants [shape=note, style=filled, label="Scope / constraints\n• Active-catalog daily timeline only\n• Now is actual time, never selected forecast time\n• Fill stays behind text, symbols, and temperatures\n• Hourly view and fixture/debug remain unchanged\n• Existing double-tap-to-hourly behavior wins arbitration", fillcolor="#fafafa", fontsize=11];
+
+  start -> bounds -> project -> pin;
+  pin -> follow [label="No edge reached"];
+  pin -> stick [label="Edge reached"];
+  follow -> input;
+  stick -> input;
+  input -> classify;
+  classify -> drag [label="Movement"];
+  classify -> hold [label="Stationary hold"];
+  classify -> dbl [label="Two taps"];
+  classify -> single [label="One tap; defer until double window closes"];
+  single -> nowtap [label="Inside Now bounds"];
+  single -> othertap [label="Outside Now bounds"];
+  nowtap -> invariants;
+  othertap -> invariants;
+  drag -> invariants;
+  hold -> invariants;
+  dbl -> invariants;
+}

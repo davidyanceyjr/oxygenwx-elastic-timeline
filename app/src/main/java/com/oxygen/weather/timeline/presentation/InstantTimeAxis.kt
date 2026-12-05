@@ -51,6 +51,31 @@ object InstantTimeAxis {
         return playheadX + secondsBetween(selected, target) * pixelsPerSecond
     }
 
+    /** Projects an absolute instant without catalog clamping. */
+    fun xForInstantUnbounded(
+        instant: Instant,
+        selectedInstant: Instant,
+        playheadX: Double,
+        pixelsPerSecond: Double,
+    ): Double {
+        require(playheadX.isFinite())
+        require(pixelsPerSecond.isFinite() && pixelsPerSecond > 0.0)
+        return playheadX + secondsBetween(selectedInstant, instant) * pixelsPerSecond
+    }
+
+    /** Keeps a projected day block at the nearest viewport edge while preserving its width. */
+    fun pinIntervalToViewport(startX: Double, endX: Double, viewportWidth: Double): Pair<Double, Double> {
+        require(startX.isFinite() && endX.isFinite() && endX >= startX)
+        require(viewportWidth.isFinite() && viewportWidth >= 0.0)
+        val width = (endX - startX).coerceAtMost(viewportWidth)
+        val boundedStart = when {
+            startX < 0.0 -> 0.0
+            startX + width > viewportWidth -> viewportWidth - width
+            else -> startX
+        }
+        return boundedStart to boundedStart + width
+    }
+
     /** Inverts elapsed-time pixel projection and clamps to the supported interval. */
     fun instantAtX(
         x: Double,

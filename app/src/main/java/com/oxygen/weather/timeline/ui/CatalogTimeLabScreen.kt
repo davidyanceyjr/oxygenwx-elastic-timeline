@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -100,6 +101,7 @@ import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkWallReader
 import com.oxygen.weather.timeline.presentation.scene.SceneWeatherDecision
+import com.oxygen.weather.timeline.LocalAppClock
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalog
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeOrigin
@@ -109,6 +111,8 @@ import com.oxygen.weather.timeline.BuildConfig
 import com.oxygen.weather.timeline.R
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.coroutineScope
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -752,6 +756,14 @@ private fun CatalogForecastTimeline(
     val latestSetPrecision by rememberUpdatedState(onSetPrecision)
     val latestDailyDoubleTap by rememberUpdatedState(onDailyDoubleTap)
     val latestBrowse by rememberUpdatedState(onBrowse)
+    val clock = LocalAppClock.current
+    val now by produceState(clock.instant(), clock) {
+        while (true) {
+            value = clock.instant()
+            delay(1_000L)
+        }
+    }
+    val latestNow by rememberUpdatedState(now)
     fun pixelsPerSecond(zoom: Float) =
         (compactDayPx / 24.0 + (expandedHourPx - compactDayPx / 24.0) * zoom) / 3600.0
     Canvas(
@@ -772,6 +784,10 @@ private fun CatalogForecastTimeline(
                 stateDescription = if (precision) "Hourly scale" else "Daily scale"
                 onClick(label = "Browse forecast values") { latestBrowse(); true }
                 customActions = listOf(
+                    CustomAccessibilityAction("Return to now") {
+                        latestSelect(clock.instant())
+                        true
+                    },
                     CustomAccessibilityAction(
                         if (precision) "Show daily timeline" else "Show hourly timeline",
                     ) { latestSetPrecision(!latestPrecision); true },
@@ -780,68 +796,110 @@ private fun CatalogForecastTimeline(
             }
             .pointerInput(view.generation, rtl) {
                 val doubleTapDetector = TimelineDoubleTapDetector()
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    var previousX = down.position.x
-                    var gestureSelection = selected
-                    var dragging = false
-                    var hourly = latestPrecision
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id }
-                        if (change == null) {
-                            doubleTapDetector.clear()
-                            break
-                        } else if (!change.pressed) {
-                            if (!dragging) {
-                                if (doubleTapDetector.registerTap(
-                                        down.position.x, change.uptimeMillis,
-                                        viewConfiguration.touchSlop,
-                                    )
-                                ) {
-                                    if (latestPrecision) {
-                                        latestSetPrecision(false)
+                var pendingSingle: (() -> Unit)? = null
+                var pendingSingleJob: kotlinx.coroutines.Job? = null
+                coroutineScope {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var previousX = down.position.x
+                        var gestureSelection = selected
+                        var dragging = false
+                        var hourly = latestPrecision
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                            if (change == null) {
+                                doubleTapDetector.clear()
+                                break
+                            } else if (!change.pressed) {
+                                if (!dragging) {
+                                    val held = change.uptimeMillis - down.uptimeMillis >=
+                                        viewConfiguration.longPressTimeoutMillis
+                                    if (held) {
+                                        doubleTapDetector.clear()
+                                        pendingSingleJob?.cancel()
+                                        pendingSingleJob = null
+                                        pendingSingle = null
+                                    } else if (doubleTapDetector.registerTap(
+                                            down.position.x, change.uptimeMillis, viewConfiguration.touchSlop,
+                                        )) {
+                                        pendingSingleJob?.cancel()
+                                        pendingSingleJob = null
+                                        pendingSingle = null
+                                        if (latestPrecision) {
+                                            latestSetPrecision(false)
+                                        } else {
+                                            val logicalX = if (rtl) size.width - down.position.x
+                                                else down.position.x
+                                            val touched = InstantTimeAxis.instantAtXUnbounded(
+                                                logicalX.toDouble(), selected, size.width / 2.0,
+                                                pixelsPerSecond(latestAnimation),
+                                            )
+                                            val touchedDate = touched.atZone(view.zone).toLocalDate()
+                                            val requested = touchedDate.atTime(7, 0).atZone(view.zone).toInstant()
+                                            val inCatalog = view.days.any { it.date == touchedDate } &&
+                                                requested >= view.interval.startInclusive &&
+                                                requested <= view.interval.endInclusive
+                                            val target = if (inCatalog) requested else view.days.asSequence()
+                                                .map { it.date.atTime(7, 0).atZone(view.zone).toInstant() }
+                                                .first { it >= view.interval.startInclusive &&
+                                                    it <= view.interval.endInclusive }
+                                            latestDailyDoubleTap(target)
+                                        }
                                     } else {
+                                        pendingSingle?.invoke()
+                                        pendingSingleJob?.cancel()
                                         val logicalX = if (rtl) size.width - down.position.x
                                             else down.position.x
-                                        val touched = InstantTimeAxis.instantAtXUnbounded(
-                                            logicalX.toDouble(), selected, size.width / 2.0,
-                                            pixelsPerSecond(latestAnimation),
+                                        val nowBounds = dailyNowBounds(
+                                            latestNow, view, selected, size.width.toDouble(),
+                                            pixelsPerSecond(latestAnimation), rtl,
                                         )
-                                        val touchedDate = touched.atZone(view.zone).toLocalDate()
-                                        val requested = touchedDate.atTime(7, 0).atZone(view.zone).toInstant()
-                                        val inCatalog = view.days.any { it.date == touchedDate } &&
-                                            requested >= view.interval.startInclusive &&
-                                            requested <= view.interval.endInclusive
-                                        val target = if (inCatalog) requested else view.days.asSequence()
-                                            .map { it.date.atTime(7, 0).atZone(view.zone).toInstant() }
-                                            .first { it >= view.interval.startInclusive &&
-                                                it <= view.interval.endInclusive }
-                                        latestDailyDoubleTap(target)
+                                        val action: () -> Unit = if (!latestPrecision && latestAnimation < .01f &&
+                                            nowBounds != null && down.position.x in nowBounds.first..nowBounds.second
+                                        ) {
+                                            { latestSelect(clock.instant()) }
+                                        } else {
+                                            val tappedInstant = InstantTimeAxis.instantAtX(
+                                                logicalX.toDouble(), selected, size.width / 2.0,
+                                                pixelsPerSecond(latestAnimation), view.interval,
+                                            )
+                                            ({ latestSelect(tappedInstant) })
+                                        }
+                                        pendingSingle = action
+                                        pendingSingleJob = launch {
+                                            delay(TIMELINE_DOUBLE_TAP_TIMEOUT_MILLIS)
+                                            if (pendingSingle === action) {
+                                                pendingSingle = null
+                                                pendingSingleJob = null
+                                                doubleTapDetector.clear()
+                                                action()
+                                            }
+                                        }
                                     }
+                                } else {
+                                    doubleTapDetector.clear()
                                 }
-                            } else {
+                                break
+                            }
+                            val x = change.position.x
+                            val dx = x - previousX
+                            previousX = x
+                            if (abs(x - down.position.x) > viewConfiguration.touchSlop) {
+                                dragging = true
                                 doubleTapDetector.clear()
                             }
-                            break
+                            if (dragging && dx != 0f) {
+                                gestureSelection = InstantTimeAxis.scrub(
+                                    gestureSelection,
+                                    if (rtl) -dx.toDouble() else dx.toDouble(),
+                                    pixelsPerSecond(if (hourly) 1f else latestAnimation),
+                                    view.interval,
+                                )
+                                latestSelect(gestureSelection)
+                            }
+                            change.consume()
                         }
-                        val x = change.position.x
-                        val dx = x - previousX
-                        previousX = x
-                        if (abs(x - down.position.x) > viewConfiguration.touchSlop) {
-                            dragging = true
-                            doubleTapDetector.clear()
-                        }
-                        if (dragging && dx != 0f) {
-                            gestureSelection = InstantTimeAxis.scrub(
-                                gestureSelection,
-                                if (rtl) -dx.toDouble() else dx.toDouble(),
-                                pixelsPerSecond(if (hourly) 1f else latestAnimation),
-                                view.interval,
-                            )
-                            latestSelect(gestureSelection)
-                        }
-                        change.consume()
                     }
                 }
             },
@@ -874,6 +932,19 @@ private fun CatalogForecastTimeline(
         val hourLabelBounds = Rect()
         val hourLabelTop = railY + 11.dp.toPx()
         drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color(0xB7081628)))
+        val nowBounds = dailyNowBounds(
+            now, view, view.selectedInstant, w.toDouble(), scale, rtl,
+        )
+        if (animation < .01f && nowBounds != null) {
+            drawRect(
+                color = Color(0x553C9CF4),
+                topLeft = Offset(nowBounds.first, 4.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(
+                    nowBounds.second - nowBounds.first,
+                    railY + 42.dp.toPx(),
+                ),
+            )
+        }
         drawLine(Color(0x33D7EBF7), Offset(0f, railY), Offset(w, railY), stroke)
         fun xFor(instant: Instant): Float {
             val x = InstantTimeAxis.xForInstant(instant, view.selectedInstant, playhead, scale, view.interval)
@@ -1037,6 +1108,30 @@ private fun CatalogForecastTimeline(
         }
     }
 }
+
+private fun dailyNowBounds(
+    now: Instant,
+    view: CatalogTimelineView,
+    selected: Instant,
+    viewportWidth: Double,
+    pixelsPerSecond: Double,
+    rtl: Boolean,
+): Pair<Float, Float>? {
+    if (viewportWidth <= 0.0 || pixelsPerSecond <= 0.0) return null
+    val day = InstantTimeAxis.localDayBounds(now.atZone(view.zone).toLocalDate(), view.zone)
+    val projectedStart = InstantTimeAxis.xForInstantUnbounded(
+        day.startInclusive, selected, viewportWidth / 2.0, pixelsPerSecond,
+    )
+    val projectedEnd = InstantTimeAxis.xForInstantUnbounded(
+        day.endExclusive, selected, viewportWidth / 2.0, pixelsPerSecond,
+    )
+    val pinned = InstantTimeAxis.pinIntervalToViewport(projectedStart, projectedEnd, viewportWidth)
+    val left = if (rtl) viewportWidth - pinned.second else pinned.first
+    val right = if (rtl) viewportWidth - pinned.first else pinned.second
+    return left.toFloat() to right.toFloat()
+}
+
+private const val TIMELINE_DOUBLE_TAP_TIMEOUT_MILLIS = 300L
 
 @Composable
 private fun CatalogForecastBrowser(
