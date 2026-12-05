@@ -9,6 +9,7 @@ digraph DailyTapMotion {
   daily [label="Daily view\nselected instant is authoritative", fillcolor="#284660"];
   disambiguate [label="Tap recognized after existing\ndouble-tap window"];
   animate [label="Animate toward touched instant\nlinear time · duration proportional to distance\n3.5 days = 7 s · minimum 180 ms"];
+  now [label="Tap active-catalog NOW block\nselect current instant directly\nno travel animation", fillcolor="#395f49"];
   moving [label="Moving\ntimeline + weather scene derive\nfrom each interpolated instant", fillcolor="#315a70"];
   pause [label="Any timeline tap\nstop at current instant\nignore this tap's location", fillcolor="#684653"];
   paused [label="Paused at exact current instant", fillcolor="#594251"];
@@ -22,6 +23,8 @@ digraph DailyTapMotion {
 
   daily -> disambiguate [label="single tap"];
   disambiguate -> animate [label="single"];
+  disambiguate -> now [label="NOW block"];
+  now -> daily [label="select now"];
   disambiguate -> double [label="double"];
   double -> hourly;
   animate -> moving [label="start"];

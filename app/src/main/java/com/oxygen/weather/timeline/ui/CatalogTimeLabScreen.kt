@@ -916,7 +916,11 @@ private fun CatalogForecastTimeline(
                                             latestPrecision -> ({})
                                             latestAnimation < .01f && nowBounds != null &&
                                                 down.position.x in nowBounds.first..nowBounds.second ->
-                                                ({ latestStartTapMotion(clock.instant()) })
+                                                ({
+                                                    val now = clock.instant()
+                                                    motionSelection = now
+                                                    latestSelect(now)
+                                                })
                                             else -> {
                                                 val tappedInstant = InstantTimeAxis.instantAtX(
                                                     logicalX.toDouble(), gestureSelection,
