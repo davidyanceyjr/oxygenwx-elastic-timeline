@@ -2,6 +2,8 @@ package com.oxygen.weather.timeline.ui
 
 import android.graphics.Paint
 import android.graphics.Rect
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -10,8 +12,13 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -38,6 +45,10 @@ import com.oxygen.weather.timeline.presentation.ForecastSource
 import com.oxygen.weather.timeline.presentation.PresentedCondition
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
 import com.oxygen.weather.timeline.presentation.symbol.drawWeatherSymbol
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalDateTime
 import kotlin.math.abs
@@ -107,6 +118,45 @@ fun ElasticForecastTimeline(
     val latestDailyDoubleTap by rememberUpdatedState(onDailyDoubleTap)
     val latestBrowseForecasts by rememberUpdatedState(onBrowseForecasts)
     val latestEnded by rememberUpdatedState(onGestureEnded)
+    val motionScope = rememberCoroutineScope()
+    var motionJob by remember { mutableStateOf<Job?>(null) }
+    var motionSelection by remember { mutableStateOf<Double?>(null) }
+    LaunchedEffect(selectedHour) {
+        if (motionJob?.isActive != true) motionSelection = selectedHour
+    }
+    val latestMotionJob by rememberUpdatedState(motionJob)
+    val latestMotionSelection by rememberUpdatedState(motionSelection)
+    val startTapMotion: (Double) -> Unit = { target ->
+        motionJob?.cancel()
+        val start = motionSelection ?: latestSelected
+        motionSelection = start
+        val durationMillis = TimelineTapMotion.durationMillis(abs(target - start))
+        motionJob = motionScope.launch {
+            if (durationMillis == 0) {
+                motionSelection = target
+                latestSetHour(target)
+            } else {
+                val fraction = Animatable(0f)
+                fraction.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis, easing = LinearEasing),
+                ) {
+                    val frame = TimelineTapMotion.hourAtFraction(start, target, value)
+                    motionSelection = frame
+                    latestSetHour(frame)
+                }
+                motionSelection = target
+                latestSetHour(target)
+            }
+            motionJob = null
+        }
+    }
+    val latestStartTapMotion by rememberUpdatedState(startTapMotion)
+    val pauseTapMotion: () -> Unit = {
+        motionJob?.cancel()
+        motionJob = null
+    }
+    val latestPauseTapMotion by rememberUpdatedState(pauseTapMotion)
     val accessibleView = ForecastProjection.fromHourOffset(selectedHour, expanded, source)
 
     fun widthForHour(zoom: Float): Double =
@@ -145,12 +195,20 @@ fun ElasticForecastTimeline(
             }
             .pointerInput(isRtl) {
                 val doubleTapDetector = TimelineDoubleTapDetector()
-                awaitEachGesture {
+                var pendingSingle: (() -> Unit)? = null
+                var pendingSingleJob: Job? = null
+                coroutineScope {
+                    awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val playhead = size.width / 2.0
                     val touchSlop = viewConfiguration.touchSlop
                     var previousX = down.position.x
-                    var gestureSelection = latestSelected
+                    val wasTapMotionActive = latestMotionJob?.isActive == true
+                    if (wasTapMotionActive) {
+                        latestPauseTapMotion()
+                        doubleTapDetector.clear()
+                    }
+                    var gestureSelection = latestMotionSelection ?: latestSelected
                     var peakDistance = 0f
                     var dragging = false
                     var inPrecision = latestExpanded
@@ -163,11 +221,19 @@ fun ElasticForecastTimeline(
                             finished = true
                         } else if (!change.pressed) {
                             if (!dragging) {
-                                if (doubleTapDetector.registerTap(
+                                if (wasTapMotionActive) {
+                                    doubleTapDetector.clear()
+                                    pendingSingleJob?.cancel()
+                                    pendingSingleJob = null
+                                    pendingSingle = null
+                                } else if (doubleTapDetector.registerTap(
                                         down.position.x, change.uptimeMillis,
                                         touchSlop,
                                     )
                                 ) {
+                                    pendingSingleJob?.cancel()
+                                    pendingSingleJob = null
+                                    pendingSingle = null
                                     if (latestExpanded) {
                                         latestTogglePrecision()
                                     } else {
@@ -184,6 +250,26 @@ fun ElasticForecastTimeline(
                                         latestDailyDoubleTap(
                                             targetDay * ElasticTimeAxis.HOURS_PER_DAY + 7.0,
                                         )
+                                    }
+                                } else if (!latestExpanded) {
+                                    val logicalX = if (isRtl) size.width - down.position.x
+                                        else down.position.x
+                                    val tappedHour = ElasticTimeAxis.hourAtX(
+                                        logicalX.toDouble(), gestureSelection, playhead,
+                                        null, compactDayPx, widthForHour(latestAnimation),
+                                    ).coerceIn(0.0, maxHour)
+                                    val action: () -> Unit = { latestStartTapMotion(tappedHour) }
+                                    pendingSingle?.invoke()
+                                    pendingSingleJob?.cancel()
+                                    pendingSingle = action
+                                    pendingSingleJob = launch {
+                                        delay(300L)
+                                        if (pendingSingle === action) {
+                                            pendingSingle = null
+                                            pendingSingleJob = null
+                                            doubleTapDetector.clear()
+                                            action()
+                                        }
                                     }
                                 }
                             } else {

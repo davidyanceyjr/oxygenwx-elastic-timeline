@@ -1,0 +1,40 @@
+digraph DailyTapMotion {
+  graph [rankdir=TB, bgcolor="#101c2b", pad="0.3", nodesep="0.35", ranksep="0.48",
+    label="OX-128 · Daily timeline tap motion\nOwner-directed implementation proposal · 2026-12-05",
+    labelloc=t, fontname="Inter", fontsize=20, fontcolor="#f2f5f8"];
+  node [shape=box, style="rounded,filled", color="#71849a", fillcolor="#203247",
+    fontname="Inter", fontsize=12, fontcolor="#f2f5f8", margin="0.18,0.12"];
+  edge [color="#a7bfd4", fontname="Inter", fontsize=10, fontcolor="#e7edf3", arrowsize=0.8];
+
+  daily [label="Daily view\nselected instant is authoritative", fillcolor="#284660"];
+  disambiguate [label="Tap recognized after existing\ndouble-tap window"];
+  animate [label="Animate toward touched instant\nlinear time · duration proportional to distance\n3.5 days = 7 s · minimum 180 ms"];
+  moving [label="Moving\ntimeline + weather scene derive\nfrom each interpolated instant", fillcolor="#315a70"];
+  pause [label="Any timeline tap\nstop at current instant\nignore this tap's location", fillcolor="#684653"];
+  paused [label="Paused at exact current instant", fillcolor="#594251"];
+  retarget [label="Next tap\nmap touched location from pause point"];
+  drag [label="Manual drag\nimmediate scrub from current instant"];
+  double [label="Daily double-tap\nretain P.2.22 entry behavior\nselect touched date at 7:00 AM"];
+  hourly [label="Hourly view\nsingle tap is a no-op"];
+  return [label="Hourly double-tap\nreturn to daily, preserve instant"];
+  bound [label="Catalog boundary\nclamp only out-of-range target"];
+  code [label="Implementation paths\nCatalogForecastTimeline · ElasticForecastTimeline\nTimelineTapMotion"];
+
+  daily -> disambiguate [label="single tap"];
+  disambiguate -> animate [label="single"];
+  disambiguate -> double [label="double"];
+  double -> hourly;
+  animate -> moving [label="start"];
+  moving -> moving [label="each frame"];
+  moving -> pause [label="tap anywhere"];
+  pause -> paused;
+  paused -> retarget [label="next tap"];
+  retarget -> animate;
+  moving -> drag [label="drag begins"];
+  drag -> daily [label="release"];
+  animate -> bound [label="outside support"];
+  bound -> moving;
+  hourly -> return [label="double-tap"];
+  return -> daily;
+  code -> moving [style=dashed, arrowhead=none, label="updates selection"];
+}

@@ -4,6 +4,8 @@ import android.graphics.Paint
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -114,6 +116,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.coroutineScope
 import java.time.Instant
+import kotlinx.coroutines.Job
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
@@ -764,6 +767,48 @@ private fun CatalogForecastTimeline(
         }
     }
     val latestNow by rememberUpdatedState(now)
+    val motionScope = rememberCoroutineScope()
+    var motionJob by remember { mutableStateOf<Job?>(null) }
+    var motionSelection by remember { mutableStateOf<Instant?>(null) }
+    LaunchedEffect(view.selectedInstant) {
+        if (motionJob?.isActive != true) motionSelection = view.selectedInstant
+    }
+    val latestMotionJob by rememberUpdatedState(motionJob)
+    val latestMotionSelection by rememberUpdatedState(motionSelection)
+    val startTapMotion: (Instant) -> Unit = { target ->
+        motionJob?.cancel()
+        val start = motionSelection ?: selected
+        motionSelection = start
+        val distanceHours = kotlin.math.abs(
+            java.time.Duration.between(start, target).toNanos().toDouble() / 3_600_000_000_000.0,
+        )
+        val durationMillis = TimelineTapMotion.durationMillis(distanceHours)
+        motionJob = motionScope.launch {
+            if (durationMillis == 0) {
+                motionSelection = target
+                latestSelect(target)
+            } else {
+                val fraction = Animatable(0f)
+                fraction.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis, easing = LinearEasing),
+                ) {
+                    val frame = TimelineTapMotion.instantAtFraction(start, target, value)
+                    motionSelection = frame
+                    latestSelect(frame)
+                }
+                motionSelection = target
+                latestSelect(target)
+            }
+            motionJob = null
+        }
+    }
+    val latestStartTapMotion by rememberUpdatedState(startTapMotion)
+    val pauseTapMotion: () -> Unit = {
+        motionJob?.cancel()
+        motionJob = null
+    }
+    val latestPauseTapMotion by rememberUpdatedState(pauseTapMotion)
     fun pixelsPerSecond(zoom: Float) =
         (compactDayPx / 24.0 + (expandedHourPx - compactDayPx / 24.0) * zoom) / 3600.0
     Canvas(
@@ -802,9 +847,14 @@ private fun CatalogForecastTimeline(
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         var previousX = down.position.x
-                        var gestureSelection = selected
+                        val wasTapMotionActive = latestMotionJob?.isActive == true
+                        if (wasTapMotionActive) {
+                            latestPauseTapMotion()
+                        }
+                        var gestureSelection = latestMotionSelection ?: selected
                         var dragging = false
                         var hourly = latestPrecision
+                        if (wasTapMotionActive) doubleTapDetector.clear()
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id }
@@ -813,6 +863,13 @@ private fun CatalogForecastTimeline(
                                 break
                             } else if (!change.pressed) {
                                 if (!dragging) {
+                                    if (wasTapMotionActive) {
+                                        doubleTapDetector.clear()
+                                        pendingSingleJob?.cancel()
+                                        pendingSingleJob = null
+                                        pendingSingle = null
+                                        break
+                                    }
                                     val held = change.uptimeMillis - down.uptimeMillis >=
                                         viewConfiguration.longPressTimeoutMillis
                                     if (held) {
@@ -852,19 +909,22 @@ private fun CatalogForecastTimeline(
                                         val logicalX = if (rtl) size.width - down.position.x
                                             else down.position.x
                                         val nowBounds = dailyNowBounds(
-                                            latestNow, view, selected, size.width.toDouble(),
+                                            latestNow, view, gestureSelection, size.width.toDouble(),
                                             pixelsPerSecond(latestAnimation), rtl,
                                         )
-                                        val action: () -> Unit = if (!latestPrecision && latestAnimation < .01f &&
-                                            nowBounds != null && down.position.x in nowBounds.first..nowBounds.second
-                                        ) {
-                                            { latestSelect(clock.instant()) }
-                                        } else {
-                                            val tappedInstant = InstantTimeAxis.instantAtX(
-                                                logicalX.toDouble(), selected, size.width / 2.0,
-                                                pixelsPerSecond(latestAnimation), view.interval,
-                                            )
-                                            ({ latestSelect(tappedInstant) })
+                                        val action: () -> Unit = when {
+                                            latestPrecision -> ({})
+                                            latestAnimation < .01f && nowBounds != null &&
+                                                down.position.x in nowBounds.first..nowBounds.second ->
+                                                ({ latestStartTapMotion(clock.instant()) })
+                                            else -> {
+                                                val tappedInstant = InstantTimeAxis.instantAtX(
+                                                    logicalX.toDouble(), gestureSelection,
+                                                    size.width / 2.0,
+                                                    pixelsPerSecond(latestAnimation), view.interval,
+                                                )
+                                                ({ latestStartTapMotion(tappedInstant) })
+                                            }
                                         }
                                         pendingSingle = action
                                         pendingSingleJob = launch {
@@ -896,6 +956,7 @@ private fun CatalogForecastTimeline(
                                     pixelsPerSecond(if (hourly) 1f else latestAnimation),
                                     view.interval,
                                 )
+                                motionSelection = gestureSelection
                                 latestSelect(gestureSelection)
                             }
                             change.consume()

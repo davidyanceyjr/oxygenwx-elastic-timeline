@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="820" viewBox="0 0 1280 820" role="img" aria-labelledby="title desc">
+  <title id="title">Daily timeline tap motion visual board</title>
+  <desc id="desc">Three states show the existing atmospheric screen and daily tape while a tap advances forecast time, an any-position tap pauses it, and a following tap retargets it. A full 3.5-day journey takes seven seconds.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#7397ad"/><stop offset=".58" stop-color="#b0a7b4"/><stop offset="1" stop-color="#263748"/></linearGradient>
+    <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#566773"/><stop offset="1" stop-color="#182638"/></linearGradient>
+    <linearGradient id="rail" x2="0" y2="1"><stop stop-color="#23364b" stop-opacity=".25"/><stop offset="1" stop-color="#071626" stop-opacity=".94"/></linearGradient>
+    <style>
+      .head{font:700 30px Inter,Arial,sans-serif;fill:#f5f3ee}.sub{font:15px Inter,Arial,sans-serif;fill:#c9d7e2}
+      .caption{font:700 17px Inter,Arial,sans-serif;fill:#f5f3ee}.small{font:13px Inter,Arial,sans-serif;fill:#c3d0dc}
+      .day{font:16px Inter,Arial,sans-serif;fill:#dce5ea}.label{font:700 20px Inter,Arial,sans-serif;fill:#ffd278}
+      .fact{font:700 14px Inter,Arial,sans-serif;fill:#f4ebd4}.outline{stroke:#9bb1c4;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1280" height="820" fill="#101b29"/>
+  <text x="52" y="58" class="head">Daily timeline · tap-to-time motion</text>
+  <text x="52" y="86" class="sub">Keep the existing scene and tape. The selected forecast instant moves continuously; scene facts follow it.</text>
+  <g transform="translate(52 112)">
+    <rect width="1176" height="112" rx="18" fill="#1c2d40" stroke="#3c5268"/>
+    <text x="26" y="36" class="caption">Travel rate</text>
+    <text x="26" y="72" class="label">3.5 days → 7 seconds</text>
+    <text x="346" y="72" class="caption">84 hourly samples · 12 forecast hours / second · linear time progression</text>
+    <text x="26" y="98" class="small">Shorter trips scale with distance (180 ms minimum). Manual dragging stays immediate.</text>
+  </g>
+
+  <!-- Shared scene and timeline states -->
+  <g transform="translate(52 254)">
+    <g>
+      <rect width="368" height="414" rx="18" fill="url(#sky)" stroke="#425b70"/>
+      <path d="M0 155 Q55 125 105 155 T210 155 T368 150 L368 300 L0 300Z" fill="#70717b" opacity=".54"/>
+      <path d="M0 235 Q95 210 176 238 T368 225 L368 414 L0 414Z" fill="url(#ground)"/>
+      <path d="M150 113 L195 38 L240 113Z" fill="#d6c9aa" stroke="#705b45" stroke-width="3"/>
+      <rect x="162" y="112" width="66" height="142" rx="28" fill="#e5ddc9" stroke="#776d5b" stroke-width="3"/>
+      <path d="M162 156H228M162 196H228" stroke="#8e7d64" stroke-width="3"/>
+      <path d="M14 278H354M14 302H354" stroke="#8ca1ad" opacity=".5"/>
+      <rect y="273" width="368" height="141" fill="url(#rail)"/>
+      <text x="22" y="298" class="day">WED</text><text x="77" y="298" class="day">THU</text><text x="135" y="298" class="day">FRI</text><text x="196" y="298" class="day">SAT</text><text x="257" y="298" class="day">SUN</text><text x="315" y="298" class="day">MON</text>
+      <path d="M15 322H353" stroke="#adc1ce" opacity=".4"/>
+      <g fill="#dbe8ee"><path d="M34 339c2-9 15-11 20-3 9-4 16 4 11 10H38c-7-1-8-5-4-7z"/><path d="M93 339c2-9 15-11 20-3 9-4 16 4 11 10H97c-7-1-8-5-4-7z"/><path d="M150 339c2-9 15-11 20-3 9-4 16 4 11 10h-27c-7-1-8-5-4-7z"/><path d="M210 339c2-9 15-11 20-3 9-4 16 4 11 10h-27c-7-1-8-5-4-7z"/><path d="M268 339c2-9 15-11 20-3 9-4 16 4 11 10h-27c-7-1-8-5-4-7z"/></g>
+      <path d="M15 362H353" stroke="#d9e3e9" stroke-width="2"/>
+      <rect x="176" y="282" width="40" height="116" rx="6" fill="#4984b3" opacity=".35"/>
+      <path d="M196 317V368" stroke="#ffd278" stroke-width="3"/><circle cx="196" cy="317" r="6" fill="#ffd278"/>
+      <text x="179" y="389" class="label">NOW</text>
+      <text x="22" y="54" class="fact">Scene: CLOUDY</text><text x="22" y="76" class="small">Selected: Saturday · 12:00 PM</text>
+      <text x="22" y="250" class="caption">1 · Tap a day/time</text>
+      <text x="22" y="270" class="small">Selection begins a 7-second trip to the edge.</text>
+    </g>
+    <g transform="translate(404 0)">
+      <rect width="368" height="414" rx="18" fill="url(#sky)" stroke="#425b70"/>
+      <path d="M0 155 Q55 125 105 155 T210 155 T368 150 L368 300 L0 300Z" fill="#70717b" opacity=".54"/>
+      <path d="M0 235 Q95 210 176 238 T368 225 L368 414 L0 414Z" fill="url(#ground)"/>
+      <path d="M150 113 L195 38 L240 113Z" fill="#d6c9aa" stroke="#705b45" stroke-width="3"/>
+      <rect x="162" y="112" width="66" height="142" rx="28" fill="#e5ddc9" stroke="#776d5b" stroke-width="3"/>
+      <path d="M162 156H228M162 196H228" stroke="#8e7d64" stroke-width="3"/>
+      <path d="M14 278H354M14 302H354" stroke="#8ca1ad" opacity=".5"/>
+      <rect y="273" width="368" height="141" fill="url(#rail)"/>
+      <text x="22" y="298" class="day">WED</text><text x="77" y="298" class="day">THU</text><text x="135" y="298" class="day">FRI</text><text x="196" y="298" class="day">SAT</text><text x="257" y="298" class="day">SUN</text><text x="315" y="298" class="day">MON</text>
+      <path d="M15 322H353" stroke="#adc1ce" opacity=".4"/>
+      <g fill="#dbe8ee"><path d="M34 339c2-9 15-11 20-3 9-4 16 4 11 10H38c-7-1-8-5-4-7z"/><path d="M93 339c2-9 15-11 20-3 9-4 16 4 11 10H97c-7-1-8-5-4-7z"/><path d="M150 339c2-9 15-11 20-3 9-4 16 4 11 10h-27c-7-1-8-5-4-7z"/><path d="M210 339c2-9 15-11 20-3 9-4 16 4 11 10h-27c-7-1-8-5-4-7z"/><path d="M268 339c2-9 15-11 20-3 9-4 16 4 11 10h-27c-7-1-8-5-4-7z"/></g>
+      <path d="M15 362H353" stroke="#d9e3e9" stroke-width="2"/>
+      <rect x="229" y="282" width="40" height="116" rx="6" fill="#4984b3" opacity=".35"/>
+      <path d="M249 317V368" stroke="#ffd278" stroke-width="3"/><circle cx="249" cy="317" r="6" fill="#ffd278"/>
+      <path d="M196 317C210 309 228 309 249 317" fill="none" stroke="#ffd278" stroke-width="3" stroke-dasharray="6 5"/>
+      <text x="22" y="54" class="fact">Scene: rain begins</text><text x="22" y="76" class="small">Selected time and weather advance together.</text>
+      <text x="22" y="250" class="caption">2 · Tap anywhere to pause</text>
+      <text x="22" y="270" class="small">The tap location is ignored; freeze here.</text>
+    </g>
+    <g transform="translate(808 0)">
+      <rect width="368" height="414" rx="18" fill="url(#sky)" stroke="#425b70"/>
+      <path d="M0 155 Q55 125 105 155 T210 155 T368 150 L368 300 L0 300Z" fill="#70717b" opacity=".54"/>
+      <path d="M0 235 Q95 210 176 238 T368 225 L368 414 L0 414Z" fill="url(#ground)"/>
+      <path d="M150 113 L195 38 L240 113Z" fill="#d6c9aa" stroke="#705b45" stroke-width="3"/>
+      <rect x="162" y="112" width="66" height="142" rx="28" fill="#e5ddc9" stroke="#776d5b" stroke-width="3"/>
+      <path d="M162 156H228M162 196H228" stroke="#8e7d64" stroke-width="3"/>
+      <path d="M14 278H354M14 302H354" stroke="#8ca1ad" opacity=".5"/>
+      <rect y="273" width="368" height="141" fill="url(#rail)"/>
+      <text x="22" y="298" class="day">WED</text><text x="77" y="298" class="day">THU</text><text x="135" y="298" class="day">FRI</text><text x="196" y="298" class="day">SAT</text><text x="257" y="298" class="day">SUN</text><text x="315" y="298" class="day">MON</text>
+      <path d="M15 322H353" stroke="#adc1ce" opacity=".4"/>
+      <g fill="#dbe8ee"><path d="M34 339c2-9 15-11 20-3 9-4 16 4 11 10H38c-7-1-8-5-4-7z"/><path d="M93 339c2-9 15-11 20-3 9-4 16 4 11 10H97c-7-1-8-5-4-7z"/><path d="M150 339c2-9 15-11 20-3 9-4 16 4 11 10h-27c-7-1-8-5-4-7z"/><path d="M210 339c2-9 15-11 20-3 9-4 16 4 11 10h-27c-7-1-8-5-4-7z"/><path d="M268 339c2-9 15-11 20-3 9-4 16 4 11 10h-27c-7-1-8-5-4-7z"/></g>
+      <path d="M15 362H353" stroke="#d9e3e9" stroke-width="2"/>
+      <rect x="272" y="282" width="40" height="116" rx="6" fill="#4984b3" opacity=".35"/>
+      <path d="M292 317V368" stroke="#ffd278" stroke-width="3"/><circle cx="292" cy="317" r="6" fill="#ffd278"/>
+      <path d="M249 317C266 310 279 310 292 317" fill="none" stroke="#ffd278" stroke-width="3" stroke-dasharray="6 5"/>
+      <text x="22" y="54" class="fact">Scene: clearing</text><text x="22" y="76" class="small">A later tap starts from the paused instant.</text>
+      <text x="22" y="250" class="caption">3 · Tap a new destination</text>
+      <text x="22" y="270" class="small">Animate again; drag remains the fast route.</text>
+    </g>
+  </g>
+  <text x="52" y="716" class="caption">Existing visual language stays in place</text>
+  <text x="52" y="744" class="small">No new controls or overlays. The central selection cue advances; date, selected-time facts, and atmospheric effects update from the same instant.</text>
+  <text x="52" y="775" class="small">Hourly scale behavior is unchanged: single tap does nothing; double-tap returns to daily and preserves time.</text>
+</svg>
