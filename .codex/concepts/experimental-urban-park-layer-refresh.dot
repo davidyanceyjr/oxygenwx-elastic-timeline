@@ -1,0 +1,37 @@
+digraph UrbanParkLayerRefresh {
+  graph [
+    rankdir=TB,
+    bgcolor="#f3f7f8",
+    pad="0.35",
+    nodesep="0.35",
+    ranksep="0.48",
+    labelloc="t",
+    label="EXPERIMENTAL • URBAN PARK BASE-LAYER REFRESH\nResource-only change • 2026-12-06",
+    fontsize=22,
+    fontname="Arial",
+    fontcolor="#163247"
+  ];
+  node [shape=box, style="rounded,filled", color="#aac0cb", fillcolor="#ffffff", penwidth=1.5,
+        fontname="Arial", fontsize=12, fontcolor="#163247", margin="0.18,0.12"];
+  edge [color="#188f88", penwidth=2, arrowsize=0.8, fontname="Arial", fontsize=10, fontcolor="#315566"];
+
+  owner [label="Supplied source assets\n887 × 1774 RGBA PNGs", fillcolor="#e1f4f0", color="#79bcb3"];
+
+  background [label="Background\nUrbanPark-Background-Layer.png\n→ urban_park_background.png"];
+  middle [label="Middleground with tower\nUrbanPark_MiddleGround-Layer-with-Tower.png\n→ urban_park_middleground.png"];
+  foreground [label="Foreground\nUrbanPark-Foreground-Layer.png\n→ urban_park_foreground_matte.png\n(active foreground resource)"];
+
+  stack [label="ScenePlaneStack\nBackground → Middleground → Foreground", fillcolor="#e7f0fa", color="#86a8c1"];
+  result [label="Installed Urban Park scene\nNew autumn layers compose behind existing weather and time UI", fillcolor="#163247", color="#163247", fontcolor="white"];
+  unchanged [label="Unchanged\nKotlin / layout / layer order / weather and time behavior", style="rounded,dashed,filled", fillcolor="#fff8e8", color="#d4b66e"];
+
+  owner -> background;
+  owner -> middle;
+  owner -> foreground;
+  { rank=same; background; middle; foreground; }
+  background -> stack;
+  middle -> stack;
+  foreground -> stack;
+  stack -> result;
+  unchanged -> result [style=dashed, color="#a18d56", arrowhead=none];
+}
