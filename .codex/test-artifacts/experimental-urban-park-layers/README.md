@@ -56,3 +56,18 @@ checks were performed.
 
 The boards document the result after implementation under the owner-authorized
 experimental order. They do not represent a pre-implementation approval gate.
+
+Approval: approved by the product owner after review on 2026-12-06. Approval
+covers the complete behavior and artwork package above for this three-resource
+refresh. Fingerprints:
+
+| Board artifact | SHA-256 |
+| --- | --- |
+| `.codex/concepts/experimental-urban-park-layer-refresh.dot` | `742fbe3d3333eef636cdf94cd692721e124608d0c0a081e1a3163f21b25d477e` |
+| `.codex/concepts/experimental-urban-park-layer-refresh.svg` | `abcb8b4f96ea4281950ee62c4bc1a65dc8c76b0b230368ce6cafe19d48238ad6` |
+| `.codex/concepts/experimental-urban-park-layer-refresh.png` | `21d42834b300e1e3ce186b7f485b57f7130f9c496778396dbcac05d177133ce7` |
+| `.codex/concepts/experimental-urban-park-layer-refresh-artwork.svg` | `a6014d4d7f015aa78f561cacf9a8304a255ebcdd88fff9225bc069e0ca2ae9b5` |
+| `.codex/concepts/experimental-urban-park-layer-refresh-artwork.png` | `0b99677e16215449e1e97bc208f23916d9ce1b035098d5d53de5f45522a94660` |
+
+No roadmap slice or cycle record was opened for this owner-authorized
+experimental task; this evidence record is the approval record for the package.
