@@ -304,6 +304,7 @@ fun ElasticForecastTimeline(
                     }
                     if (dragging) latestEnded(inPrecision)
                 }
+                }
             },
     ) {
         val w = size.width
