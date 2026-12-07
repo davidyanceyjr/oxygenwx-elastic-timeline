@@ -340,7 +340,6 @@ private fun CatalogTimeLabScreenContent(
                 composition = UrbanParkComposition(
                     firstCity = composition ?: FirstCityTheme.compose(sceneReading, view.zone),
                     selectedWeatherSymbolId = view.weatherSymbolId,
-                    dateSign = UrbanParkDateSign(view.selectedInstant, view.zone),
                     wallReader = UrbanParkWallReader(
                         selectedInstant = view.selectedInstant,
                         weatherSymbolId = view.weatherSymbolId,

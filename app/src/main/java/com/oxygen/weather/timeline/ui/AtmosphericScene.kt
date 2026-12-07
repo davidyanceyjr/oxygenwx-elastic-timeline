@@ -86,6 +86,7 @@ import com.oxygen.weather.timeline.presentation.scene.FirstCityPassReference
 import com.oxygen.weather.timeline.presentation.scene.FirstCityTheme
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkCloudLayer
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
+import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSignSurface
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSurface
@@ -315,6 +316,9 @@ internal fun CatalogUrbanParkScene(
             delay(60_000L - millisIntoMinute)
         }
     }
+    val dateSign = remember(currentInstant.value, locationTimeZone) {
+        UrbanParkDateSign(currentInstant.value, locationTimeZone)
+    }
     val locationSign = remember(selectedLocationDisplayLabel, currentInstant.value, locationTimeZone) {
         UrbanParkLocationSign(
             selectedLocationDisplayLabel ?: selectedLocationName,
@@ -326,7 +330,7 @@ internal fun CatalogUrbanParkScene(
         urbanParkSlateTextStyle(foreground, 26f, 12f, 1, .94f)
     }
     val timeValueStyle = remember(foreground) {
-        urbanParkSlateTextStyle(foreground, 38f, 20f, 1, .90f)
+        urbanParkSlateTextStyle(foreground, 64f, 44f, 1, .94f)
     }
     val cityValueSurface = remember(foreground, locationSign.cityText, locationLineStyle) {
         ScenePaintedDataSurface(
@@ -348,10 +352,10 @@ internal fun CatalogUrbanParkScene(
             UrbanParkLocationSurface.timeValue, timeValueStyle,
         )
     }
-    val dateSignStyle = remember(foreground) {
+    val dateSignWeekdayStyle = remember(foreground) {
         ScenePaintedDataSurfaceStyle(
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-            maxTextSize = 40f,
+            maxTextSize = 36f,
             minTextSize = 24f,
             maxLines = 1,
             lineSpacingMultiplier = 1f,
@@ -370,8 +374,8 @@ internal fun CatalogUrbanParkScene(
     val dateSignMonthDayStyle = remember(foreground) {
         ScenePaintedDataSurfaceStyle(
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-            maxTextSize = 40f,
-            minTextSize = 24f,
+            maxTextSize = 50f,
+            minTextSize = 34f,
             maxLines = 1,
             lineSpacingMultiplier = 1f,
             pigmentStrokeWidth = 1.5f,
@@ -383,24 +387,24 @@ internal fun CatalogUrbanParkScene(
             highlightColor = Color.Transparent,
             highlightOffset = androidx.compose.ui.geometry.Offset.Zero,
             highlightWidth = 0f,
-            textScaleX = .72f,
+            textScaleX = .78f,
         )
     }
-    val dateSignWeekday = remember(composition.dateSign.weekdayLabel, dateSignStyle, foreground) {
+    val dateSignWeekday = remember(dateSign.weekdayLabel, dateSignWeekdayStyle, foreground) {
         ScenePaintedDataSurface(
-            value = composition.dateSign.weekdayLabel,
+            value = dateSign.weekdayLabel,
             sourcePlaneSize = IntSize(foreground.width, foreground.height),
             geometry = UrbanParkDateSignSurface.weekdayGeometry,
-            style = dateSignStyle,
+            style = dateSignWeekdayStyle,
         )
     }
     val dateSignMonthDay = remember(
-        composition.dateSign.monthDayLabel,
+        dateSign.monthDayLabel,
         dateSignMonthDayStyle,
         foreground,
     ) {
         ScenePaintedDataSurface(
-            value = composition.dateSign.monthDayLabel,
+            value = dateSign.monthDayLabel,
             sourcePlaneSize = IntSize(foreground.width, foreground.height),
             geometry = UrbanParkDateSignSurface.monthDayGeometry,
             style = dateSignMonthDayStyle,
@@ -426,7 +430,7 @@ internal fun CatalogUrbanParkScene(
             modifier = Modifier.fillMaxSize()
                 .onSizeChanged { viewportSize.value = it }
                 .semantics {
-                    contentDescription = "${composition.dateSign.accessibleDescription} " +
+                    contentDescription = "${dateSign.accessibleDescription} " +
                         "${locationSign.accessibleDescription} " +
                         composition.wallReader.accessibleDescription + " " +
                         windReading.contentDescription

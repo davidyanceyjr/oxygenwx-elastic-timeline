@@ -1,0 +1,47 @@
+digraph current_clock_date {
+  graph [
+    label="Urban Park tower: current clock and date",
+    labelloc=t,
+    fontsize=24,
+    fontname="Helvetica",
+    rankdir=LR,
+    bgcolor="#f7f4ed",
+    pad=0.35,
+    nodesep=0.45,
+    ranksep=0.65,
+    splines=ortho
+  ];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, margin="0.18,0.12", color="#53636a", fillcolor="#ffffff"];
+  edge [fontname="Helvetica", fontsize=10, color="#52656d", arrowsize=0.8];
+
+  subgraph cluster_now {
+    label="NOW clock path";
+    color="#77928f";
+    style="rounded";
+    appclock [label="LocalAppClock\ncurrent instant", fillcolor="#e3eee9"];
+    tick [label="Update at each\nminute boundary", fillcolor="#e3eee9"];
+    zone [label="Selected location\nIANA time zone", fillcolor="#e3eee9"];
+    format [label="Format local time\nh:mm a\nand date\nEEEE / MMMM d", fillcolor="#e3eee9"];
+    panel [label="Tower black panel\nTIME → WEEKDAY → MONTH DATE", fillcolor="#fff2ce", penwidth=2];
+    appclock -> tick [label="read now"];
+    tick -> format [label="current instant"];
+    zone -> format [label="localize"];
+    format -> panel [label="paint + describe"];
+  }
+
+  subgraph cluster_forecast {
+    label="Forecast timeline path";
+    color="#a0a8b0";
+    style="rounded,dashed";
+    scrub [label="Timeline scrubber\nselected forecast instant", fillcolor="#e8edf3"];
+    reader [label="Timeline + selected-time\nweather reader", fillcolor="#e8edf3"];
+    scrub -> reader [label="changes selected time"];
+  }
+
+  location [label="Choose another location", fillcolor="#e8edf3"];
+  location -> zone [label="updates location zone"];
+  scrub -> panel [style=dashed, color="#bd5e4a", fontcolor="#a84333", label="no effect"];
+
+  note [shape=note, style=filled, fillcolor="#fffaf0", color="#b39c6a", label="Invariant: tower content describes NOW.\nA forecast-time selection cannot change it.\nLocation time-zone changes can change its local wording."];
+  panel -> note [style=dotted, arrowhead=none];
+}

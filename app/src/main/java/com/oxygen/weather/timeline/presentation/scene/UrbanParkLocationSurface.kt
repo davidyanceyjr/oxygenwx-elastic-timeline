@@ -17,7 +17,7 @@ internal object UrbanParkLocationSurface {
     val cityValue = text(top = .10f, bottom = .48f)
     val administrativeAreaValue = text(top = .52f, bottom = .90f)
     val timeValue by lazy(LazyThreadSafetyMode.NONE) {
-        UrbanParkTowerPanel.text(top = .3077f, bottom = .4957f)
+        UrbanParkTowerPanel.text(top = -.045f, bottom = .30f)
     }
 
     private fun text(top: Float, bottom: Float): ScenePaintedSurfaceGeometry {

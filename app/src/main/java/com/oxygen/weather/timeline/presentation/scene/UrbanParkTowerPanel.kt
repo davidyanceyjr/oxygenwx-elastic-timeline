@@ -31,8 +31,8 @@ internal object UrbanParkTowerPanel {
         )
         check(panelToPlane.setPolyToPoly(panelCorners, 0, planeCorners, 0, 4))
 
-        val insetLeft = .08f
-        val insetRight = .92f
+        val insetLeft = .035f
+        val insetRight = .965f
         val points = floatArrayOf(
             insetLeft, top,
             insetRight, top,

@@ -35,13 +35,11 @@ internal enum class UrbanParkCloudLayer(
 internal data class UrbanParkComposition(
     val firstCity: FirstCityComposition,
     val selectedWeatherSymbolId: WeatherSymbolId?,
-    val dateSign: UrbanParkDateSign,
     val wallReader: UrbanParkWallReader,
 ) {
     val selectedInstant: Instant get() = firstCity.selectedInstant
 
     init {
-        require(dateSign.selectedInstant == selectedInstant)
         require(wallReader.selectedInstant == selectedInstant)
     }
 
