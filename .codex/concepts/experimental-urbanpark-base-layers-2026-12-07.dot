@@ -1,0 +1,14 @@
+digraph urbanpark_layers {
+  graph [rankdir=LR, bgcolor="#f5f7fa", pad="0.28", nodesep="0.42", ranksep="0.62", fontname="Arial", label="Urban Park base layer replacement — runtime behavior", labelloc=t, fontsize=22];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, color="#557080", fillcolor="#ffffff", margin="0.16,0.12"];
+  edge [fontname="Arial", fontsize=10, color="#547080", arrowsize=0.8];
+  launch [label="Catalog Urban Park scene\nexisting UI and weather inputs"];
+  load [label="Load existing drawable IDs\nbackground • middleground • foreground matte"];
+  stack [label="Build unchanged ScenePlaneStack\n887 × 1774 RGBA planes"];
+  render [label="Render in existing back-to-front order\nbackground → middleground → foreground"];
+  overlays [label="Keep existing behavior\nweather, time/location data, signs, timeline"];
+  outcome [label="Visible change\nupdated park scenery and tower artwork"];
+  code [label="Code change\nPNG resources only; no renderer or interaction edits", fillcolor="#edf4f8"];
+  launch -> load -> stack -> render -> overlays -> outcome;
+  load -> code [style=dashed, arrowhead=none, label="resource substitution"];
+}
