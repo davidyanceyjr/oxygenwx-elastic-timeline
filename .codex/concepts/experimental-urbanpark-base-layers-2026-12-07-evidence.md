@@ -29,3 +29,15 @@ Full resolution device captures are kept locally under `.codex/test-artifacts/ex
 
 - Behavior: `experimental-urbanpark-base-layers-2026-12-07.dot` with SVG and PNG renders.
 - UI artwork: `experimental-urbanpark-base-layers-2026-12-07-artwork.svg` and `.png`.
+
+## Owner review
+
+Approved by the product owner on 2026-12-07 after review of these exact board files:
+
+| Board file | SHA-256 |
+| --- | --- |
+| `experimental-urbanpark-base-layers-2026-12-07.dot` | `3103051e6c51fc78d1163ac467d1782c47f0366cd6b3ea93e121f7eed310d212` |
+| `experimental-urbanpark-base-layers-2026-12-07.svg` | `18a62c7f1e4a28f642fecd869d6b1932b35a54a65a29be594b9dd2152493f9b9` |
+| `experimental-urbanpark-base-layers-2026-12-07.png` | `9c78b39e2751a720be64af14e88107d378d17273f9f139716dd8795a08435f77` |
+| `experimental-urbanpark-base-layers-2026-12-07-artwork.svg` | `58bdef169bdc0206fd2021bdbb3f311793fa7bab85f0311b54ac0f2caf890380` |
+| `experimental-urbanpark-base-layers-2026-12-07-artwork.png` | `6857122476a7475753e4d095bdc912d41f1183d7596d1317231aaa5f0b0558e3` |
