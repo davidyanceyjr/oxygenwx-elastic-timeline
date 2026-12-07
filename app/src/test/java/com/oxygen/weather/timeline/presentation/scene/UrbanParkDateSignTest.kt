@@ -20,7 +20,7 @@ internal class UrbanParkDateSignTest {
         assertEquals("Tuesday", sign.weekdayLabel)
         assertEquals("JANUARY 28", sign.monthDayLabel)
         assertEquals("Tuesday JANUARY 28", sign.displayText)
-        assertEquals("Date on sign: Tuesday, January 28.", sign.accessibleDescription)
+        assertEquals("Date on tower: Tuesday, January 28.", sign.accessibleDescription)
     }
 
     @Test
@@ -78,39 +78,28 @@ internal class UrbanParkDateSignTest {
     }
 
     @Test
-    fun positionsFullWeekdayLeftAndMatchesCrossboardTextPerspective() {
+    fun positionsWeekdayAndMonthDateOnTheThirdAndFourthTowerRows() {
         val weekday = UrbanParkDateSignSurface.weekdayGeometry
         val monthDay = UrbanParkDateSignSurface.monthDayGeometry
         val board = monthDay.face
 
-        assertEquals(
-            -9f,
-            (centerX(weekday.textRegion) - centerX(monthDay.textRegion)) * 1440f,
-            0.001f,
-        )
-        assertEquals(11f, (weekday.textRegion.topLeft.y - .4778f) * 2960f, 0.001f)
-        assertEquals(centerX(board), centerX(monthDay.textRegion), 0.0001f)
+        assertEquals(.287f, weekday.textRegion.topLeft.y, 0.0001f)
+        assertEquals(.310f, monthDay.textRegion.topLeft.y, 0.0001f)
+        assertTrue(weekday.textRegion.bottomLeft.y < monthDay.textRegion.topLeft.y)
         assertTrue(width(weekday.textRegion) > width(weekday.face) * .75f)
-        assertEquals(
-            .0349f,
-            (weekday.textRegion.topLeft.y - weekday.textRegion.topRight.y) /
-                (weekday.textRegion.topRight.x - weekday.textRegion.topLeft.x),
-            0.0001f,
-        )
-        assertTrue(width(monthDay.textRegion) > width(board) * .9f)
-        assertTrue(height(monthDay.textRegion) > height(board) * .8f)
-        assertTrue(weekday.textRegion.topRight.y < weekday.textRegion.topLeft.y)
-        assertTrue(weekday.textRegion.bottomRight.y < weekday.textRegion.bottomLeft.y)
-        assertTrue(monthDay.textRegion.topRight.y < monthDay.textRegion.topLeft.y)
-        assertTrue(monthDay.textRegion.bottomRight.y < monthDay.textRegion.bottomLeft.y)
-        assertTrue(weekday.textRegion.topLeft.x > weekday.face.topLeft.x)
-        assertTrue(weekday.textRegion.topRight.x < weekday.face.topRight.x)
-        assertTrue(monthDay.textRegion.topLeft.x > board.topLeft.x)
-        assertTrue(monthDay.textRegion.topRight.x < board.topRight.x)
-        assertTrue(monthDay.textRegion.topLeft.y > board.topLeft.y)
-        assertTrue(monthDay.textRegion.topRight.y > board.topRight.y)
-        assertTrue(monthDay.textRegion.bottomLeft.y < board.bottomLeft.y)
-        assertTrue(monthDay.textRegion.bottomRight.y < board.bottomRight.y)
+        assertTrue(width(monthDay.textRegion) > width(board) * .75f)
+        assertTrue(height(weekday.textRegion) > 0f)
+        assertTrue(height(monthDay.textRegion) > 0f)
+        assertEquals(.477f, board.topLeft.x, 0.0001f)
+        assertEquals(.676f, board.topRight.x, 0.0001f)
+        listOf(weekday.textRegion, monthDay.textRegion).forEach { region ->
+            assertTrue(region.topLeft.x > board.topLeft.x)
+            assertTrue(region.topRight.x < board.topRight.x)
+            assertTrue(region.topLeft.y > board.topLeft.y)
+            assertTrue(region.topRight.y > board.topRight.y)
+            assertTrue(region.bottomLeft.y < board.bottomLeft.y)
+            assertTrue(region.bottomRight.y < board.bottomRight.y)
+        }
     }
 
     private fun centerX(quad: ScenePlaneQuadrilateral): Float =

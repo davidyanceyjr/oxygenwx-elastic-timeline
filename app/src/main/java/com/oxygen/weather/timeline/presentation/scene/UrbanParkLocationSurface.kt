@@ -5,40 +5,32 @@ import com.oxygen.weather.scenecore.ScenePlane
 import com.oxygen.weather.scenecore.ScenePlanePoint
 import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
 
-/** Data regions painted into the blue slate panel beneath the Urban Park date boards. */
+/** Location and current time regions painted into the Urban Park tower's black face. */
 internal object UrbanParkLocationSurface {
-    private val panel = ScenePlaneQuadrilateral(
-        topLeft = ScenePlanePoint(.744f, .526f),
-        topRight = ScenePlanePoint(.957f, .522f),
-        bottomRight = ScenePlanePoint(.957f, .611f),
-        bottomLeft = ScenePlanePoint(.744f, .611f),
+    private val towerPanel = ScenePlaneQuadrilateral(
+        topLeft = ScenePlanePoint(.477f, .228f),
+        topRight = ScenePlanePoint(.676f, .230f),
+        bottomRight = ScenePlanePoint(.674f, .345f),
+        bottomLeft = ScenePlanePoint(.478f, .345f),
     )
-
-    private const val THREE_PIXELS_AT_REFERENCE_HEIGHT = 3f / 2960f
 
     val locationValue = geometry(
-        ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.774f, .530f),
-            topRight = ScenePlanePoint(.927f, .526f),
-            bottomRight = ScenePlanePoint(.927f, .568f - THREE_PIXELS_AT_REFERENCE_HEIGHT),
-            bottomLeft = ScenePlanePoint(.774f, .568f - THREE_PIXELS_AT_REFERENCE_HEIGHT),
-        ),
+        row(.240f, .263f),
     )
-    val timeValue = geometry(.758f, .568f, .943f, .594f)
+    val timeValue = geometry(row(.264f, .286f))
 
     private fun geometry(textRegion: ScenePlaneQuadrilateral) =
         ScenePaintedSurfaceGeometry(
             plane = ScenePlane.FOREGROUND,
-            face = panel,
+            face = towerPanel,
             textRegion = textRegion,
         )
 
-    private fun geometry(left: Float, top: Float, right: Float, bottom: Float) = geometry(
+    private fun row(top: Float, bottom: Float) =
         ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(left, top),
-            topRight = ScenePlanePoint(right, top),
-            bottomRight = ScenePlanePoint(right, bottom),
-            bottomLeft = ScenePlanePoint(left, bottom),
-        ),
-    )
+            topLeft = ScenePlanePoint(.493f, top),
+            topRight = ScenePlanePoint(.660f, top + .002f),
+            bottomRight = ScenePlanePoint(.660f, bottom + .002f),
+            bottomLeft = ScenePlanePoint(.493f, bottom),
+        )
 }

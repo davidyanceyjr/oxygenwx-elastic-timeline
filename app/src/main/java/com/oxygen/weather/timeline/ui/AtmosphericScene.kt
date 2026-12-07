@@ -343,13 +343,13 @@ internal fun CatalogUrbanParkScene(
     val dateSignStyle = remember(foreground) {
         ScenePaintedDataSurfaceStyle(
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-            maxTextSize = 64f,
-            minTextSize = 28f,
+            maxTextSize = 40f,
+            minTextSize = 24f,
             maxLines = 1,
             lineSpacingMultiplier = 1f,
             pigmentStrokeWidth = 1.5f,
             pigmentTexture = foreground,
-            pigmentTint = Color(0xFF50301A),
+            pigmentTint = Color(0xFFF0E5C9),
             pigmentAlpha = .94f,
             shadowColor = Color.Transparent,
             shadowOffset = androidx.compose.ui.geometry.Offset.Zero,
@@ -362,13 +362,13 @@ internal fun CatalogUrbanParkScene(
     val dateSignMonthDayStyle = remember(foreground) {
         ScenePaintedDataSurfaceStyle(
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-            maxTextSize = 80f,
-            minTextSize = 32f,
+            maxTextSize = 40f,
+            minTextSize = 24f,
             maxLines = 1,
             lineSpacingMultiplier = 1f,
             pigmentStrokeWidth = 1.5f,
             pigmentTexture = foreground,
-            pigmentTint = Color(0xFF50301A),
+            pigmentTint = Color(0xFFF0E5C9),
             pigmentAlpha = .94f,
             shadowColor = Color.Transparent,
             shadowOffset = androidx.compose.ui.geometry.Offset.Zero,

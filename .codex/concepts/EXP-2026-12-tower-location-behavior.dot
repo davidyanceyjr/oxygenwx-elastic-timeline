@@ -1,0 +1,29 @@
+digraph TowerLocationBehavior {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, nodesep=0.45, ranksep=0.7,
+    label="Urban Park tower information stack — behavior and code path", labelloc=t,
+    fontsize=20, fontname="Arial"];
+  node [shape=box, style="rounded,filled", fillcolor="#eef4f7", color="#547080",
+    fontname="Arial", fontsize=11, margin="0.16,0.10"];
+  edge [color="#526c79", fontname="Arial", fontsize=10, arrowsize=0.8];
+
+  location [label="Selected location\nselectedLocationDisplayLabel"];
+  appclock [label="Current local clock\nLocalAppClock + location zone"];
+  instant [label="Selected forecast instant\nUrbanParkDateSign(selectedInstant, zone)"];
+  composition [label="UrbanParkComposition\nexisting scene composition"];
+  layers [label="Existing image planes\nBACKGROUND → MIDDLEGROUND → FOREGROUND"];
+  surfaces [label="Four Foreground data surfaces\n1 Location  2 Current time\n3 Weekday  4 Month + date"];
+  panel [label="Tower black panel\nall four values share one inset face"];
+  hit [label="Location hit target\nprojected from Location row geometry"];
+  choose [label="Open location selection\nexisting action"];
+  semantics [label="Scene content description\nlocation + local time + selected date"];
+
+  location -> surfaces [label="UrbanParkLocationSign"];
+  appclock -> surfaces [label="every minute"];
+  instant -> composition [label="selected date"];
+  composition -> surfaces [label="dateSign + locationSign"];
+  layers -> surfaces [label="paint above Foreground"];
+  surfaces -> panel [label="one vertical stack"];
+  panel -> hit [label="same Location geometry"];
+  hit -> choose;
+  surfaces -> semantics;
+}
