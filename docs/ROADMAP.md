@@ -146,7 +146,7 @@ The completed WX entries below record the successor catalog, location, startup, 
 **Depends on:** WX.6 and WX.9.
 **Exit:** The same location/as-of request produces an identical canonical 44-date catalog with the same single event order and explicit clear buffers; no scenario or alternate-sequence input exists. Tests cover local-date anchoring, the 30/14 historical/forecast split, 40-day event core, both clear edges, DST/date policies, missing versus zero, synthetic provenance, weather-fact plausibility, and no alert semantics. Existing 7/11/14 debug profiles remain unchanged.
 **Concept artwork:** Owner-approved 2026-10-27 as shown in `.codex/concepts/WX.10-simulator.png` with editable `.svg`; this is data-shape design input, not UI or implementation acceptance evidence.
-**Evidence:** Cycle 051 (`051-wx10-simulated-catalog`): `.codex/test-artifacts/051-wx10-simulated-catalog/README.md` and focused test XML; `.codex/history/051-wx10-simulated-catalog.md`; archived plan `.codex/history/plans/051-wx10-simulated-catalog.md`; exact sequence `.codex/plans/051-wx10-sequence-fixture.md`.
+**Evidence:** Cycle 051 (`051-wx10-simulated-catalog`): `.codex/test-artifacts/051-wx10-simulated-catalog/README.md` and focused test XML; `.codex/history/051-wx10-simulated-catalog.md`; archived plan `.codex/history/plans/051-wx10-simulated-catalog.md`; exact sequence `.codex/concepts/WX.10-approved-fixed-sequence-fixture.md`.
 
 ### WX.10R — Expand the deterministic SIMULATED catalog to every real local hour — DONE (cycle 070)
 
@@ -786,7 +786,7 @@ The SG workstream follows the owner-directed pivot recorded above and is grounde
 
 ### SG.0 — Review and mature the Scene Generation proposal — DONE
 
-**Objective/scope:** Execute `.codex/prompts/scene-generation-roadmap-kickoff.md` as a documentation-only review of OXY-SG-001 and the proposed scene-generation sequence. Refine scene-track/theme contracts, transition and data-truth rules, boundaries, slice exits, dependencies, slice-board briefs, and open decisions. Do not change application code or claim concept approval.
+**Objective/scope:** Execute `.codex/history/prompts/scene-generation-roadmap-kickoff.md` as a documentation-only review of OXY-SG-001 and the proposed scene-generation sequence. Refine scene-track/theme contracts, transition and data-truth rules, boundaries, slice exits, dependencies, slice-board briefs, and open decisions. Do not change application code or claim concept approval.
 **Depends on:** G.5.
 **Exit:** The specification and roadmap are internally consistent and grounded in current source; the reviewed scene-generation entries are bounded, ordered, and have valid dependencies and observable exits; material decisions are recorded; slice-board briefs identify the affected visual states and invariants; the spec remains a draft unless the owner explicitly adopts it. Evidence includes the review findings and final documentation diff.
 **Slice board(s) — Flow/logic:** Product-owner approved the complete proposal-review behavior board at `.codex/concepts/SG.0-proposal-review-behavior-board.md` on 2026-10-30 after reviewing its visual sheet at `.codex/concepts/SG.0-proposal-review-behavior-board.png`. It covers the behavior/type/ownership review direction and leaves exact transitions, unavailable artwork, and missing-theme-asset fallback to later bounded slices. The kickoff prompt is an execution brief, not the required board.

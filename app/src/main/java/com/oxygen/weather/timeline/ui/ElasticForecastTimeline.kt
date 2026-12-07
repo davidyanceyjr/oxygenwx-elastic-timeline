@@ -297,12 +297,14 @@ fun ElasticForecastTimeline(
                                 // Keep sub-hour movement so small pointer events accumulate;
                                 // labels and ticks continue to use the nearest-hour convention.
                                 gestureSelection = next
+                                motionSelection = next
                                 latestSetHour(next)
                             }
                             change.consume()
                         }
                     }
                     if (dragging) latestEnded(inPrecision)
+                    }
                 }
             },
     ) {
@@ -353,11 +355,13 @@ fun ElasticForecastTimeline(
 
         for (day in source.days.indices) {
             val startX = mapHour(day * 24.0)
+            val dayNoon = source.days[day].date.atTime(12, 0)
+            val dayLabelX = mapTime(dayNoon)
             if (startX >= -8f && startX <= w + 8f) {
                 drawLine(Color(0xA6E0EDF6), Offset(startX, baseY - 9.dp.toPx()),
                     Offset(startX, baseY + 10.dp.toPx()), stroke)
             }
-            if (startX >= -60f && startX <= w + 60f) {
+            if (dayLabelX >= -60f && dayLabelX <= w + 60f) {
                 val text = source.days[day].date.dayOfWeek.name.take(3)
                 val selectedDay = day == selectedDayIndex
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -370,13 +374,13 @@ fun ElasticForecastTimeline(
                     isFakeBoldText = selectedDay
                 }
                 val labelWidth = paint.measureText(text)
-                val labelLeft = startX - labelWidth / 2f
-                val labelRight = startX + labelWidth / 2f
+                val labelLeft = dayLabelX - labelWidth / 2f
+                val labelRight = dayLabelX + labelWidth / 2f
                 val overlapsFocusedWeekday = hourlyWeekdayLabelVisible &&
                     labelLeft < focusedWeekdayRight && labelRight > focusedWeekdayLeft
                 if (!(hourlyWeekdayLabelVisible && selectedDay) && !overlapsFocusedWeekday) {
                     drawIntoCanvas { canvas ->
-                        canvas.nativeCanvas.drawText(text, startX, weekdayLabelY, paint)
+                        canvas.nativeCanvas.drawText(text, dayLabelX, weekdayLabelY, paint)
                     }
                 }
             }

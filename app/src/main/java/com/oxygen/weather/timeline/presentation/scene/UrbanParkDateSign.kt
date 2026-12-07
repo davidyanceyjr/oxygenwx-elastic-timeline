@@ -1,9 +1,5 @@
 package com.oxygen.weather.timeline.presentation.scene
 
-import com.oxygen.weather.scenecore.ScenePaintedSurfaceGeometry
-import com.oxygen.weather.scenecore.ScenePlane
-import com.oxygen.weather.scenecore.ScenePlanePoint
-import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -31,29 +27,6 @@ internal data class UrbanParkDateSign(
 
 /** Weekday and month/date rows inset on the tower panel, in Foreground plane coordinates. */
 internal object UrbanParkDateSignSurface {
-    private val towerPanel = ScenePlaneQuadrilateral(
-        topLeft = ScenePlanePoint(.477f, .228f),
-        topRight = ScenePlanePoint(.676f, .230f),
-        bottomRight = ScenePlanePoint(.674f, .345f),
-        bottomLeft = ScenePlanePoint(.478f, .345f),
-    )
-
-    val weekdayGeometry = ScenePaintedSurfaceGeometry(
-        plane = ScenePlane.FOREGROUND,
-        face = towerPanel,
-        textRegion = row(.287f, .309f),
-    )
-
-    val monthDayGeometry = ScenePaintedSurfaceGeometry(
-        plane = ScenePlane.FOREGROUND,
-        face = towerPanel,
-        textRegion = row(.310f, .333f),
-    )
-
-    private fun row(top: Float, bottom: Float) = ScenePlaneQuadrilateral(
-        topLeft = ScenePlanePoint(.493f, top),
-        topRight = ScenePlanePoint(.660f, top + .002f),
-        bottomRight = ScenePlanePoint(.660f, bottom + .002f),
-        bottomLeft = ScenePlanePoint(.493f, bottom),
-    )
+    val weekdayGeometry = UrbanParkTowerPanel.text(top = .5043f, bottom = .6923f)
+    val monthDayGeometry = UrbanParkTowerPanel.text(top = .7009f, bottom = .8974f)
 }

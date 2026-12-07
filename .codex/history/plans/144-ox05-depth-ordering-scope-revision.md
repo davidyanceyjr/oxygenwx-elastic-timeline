@@ -1,6 +1,6 @@
-# OX-05 cycle 144 scope revision — owner review draft
+# OX-05 cycle 144 scope revision — owner-approved record
 
-**Status:** Owner-approved on 2026-11-16 and merged into `.codex/plans/144-ox05-depth-ordering.md`. Retained as the exact scope revision record. Cycle `144-ox05-depth-ordering` remains paused only until the refreshed board fingerprints and checkpoint re-review are recorded.
+**Status:** Owner-approved on 2026-11-16 and merged into the final cycle plan. The archived plan records the refreshed approved board fingerprints, the CLOSEOUT checkpoint, and the completed OX-05 exit; cycle `144-ox05-depth-ordering` closed on 2026-11-16. Retained as the exact scope revision record.
 
 ## Owner direction recorded
 

@@ -519,15 +519,12 @@ internal fun CatalogUrbanParkScene(
             val planeTransform = planes.centerCropTransform(
                 Size(viewport.width.toFloat(), viewport.height.toFloat()),
             )
-            val bounds = UrbanParkLocationSurface.locationValue.textRegion.projectedBounds(planeTransform)
-            val minimumTargetPx = with(density) { 48.dp.toPx() }
-            val targetWidthPx = maxOf(bounds.width, minimumTargetPx)
-            val targetHeightPx = minimumTargetPx
-            // Keep the expanded location button above the adjacent temperature reader.
-            val targetUpwardBiasPx = with(density) { 16.dp.roundToPx() }
+            val bounds = UrbanParkLocationSurface.locationValue.face.projectedBounds(planeTransform)
+            val targetWidthPx = bounds.width
+            val targetHeightPx = bounds.height
             val targetOffset = IntOffset(
                 (bounds.center.x - targetWidthPx / 2f).roundToInt(),
-                (bounds.center.y - targetHeightPx / 2f).roundToInt() - targetUpwardBiasPx,
+                (bounds.center.y - targetHeightPx / 2f).roundToInt(),
             )
             val locationLabel = selectedLocationDisplayLabel?.takeIf(String::isNotBlank)
                 ?: selectedLocationName?.takeIf(String::isNotBlank) ?: "selected location"
