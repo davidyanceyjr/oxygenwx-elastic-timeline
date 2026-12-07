@@ -322,16 +322,24 @@ internal fun CatalogUrbanParkScene(
             locationTimeZone,
         )
     }
-    val locationValueStyle = remember(foreground) {
-        urbanParkSlateTextStyle(foreground, 26f, 18f, 3, .90f)
+    val locationLineStyle = remember(foreground) {
+        urbanParkSlateTextStyle(foreground, 26f, 12f, 1, .94f)
     }
     val timeValueStyle = remember(foreground) {
         urbanParkSlateTextStyle(foreground, 38f, 20f, 1, .90f)
     }
-    val locationValueSurface = remember(foreground, locationSign.locationText, locationValueStyle) {
+    val cityValueSurface = remember(foreground, locationSign.cityText, locationLineStyle) {
         ScenePaintedDataSurface(
-            locationSign.locationText, IntSize(foreground.width, foreground.height),
-            UrbanParkLocationSurface.locationValue, locationValueStyle,
+            locationSign.cityText, IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.cityValue, locationLineStyle,
+        )
+    }
+    val administrativeAreaValueSurface = remember(
+        foreground, locationSign.administrativeAreaText, locationLineStyle,
+    ) {
+        ScenePaintedDataSurface(
+            locationSign.administrativeAreaText, IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.administrativeAreaValue, locationLineStyle,
         )
     }
     val timeValueSurface = remember(foreground, locationSign.currentTimeLabel, timeValueStyle) {
@@ -468,7 +476,10 @@ internal fun CatalogUrbanParkScene(
                                     planes, ScenePlane.MIDDLEGROUND, planeTransform,
                                 )
                                 UrbanParkLayer.LOCATION_INSCRIPTION -> {
-                                    drawScenePaintedDataSurface(planes, planeTransform, locationValueSurface)
+                                    drawScenePaintedDataSurface(planes, planeTransform, cityValueSurface)
+                                    drawScenePaintedDataSurface(
+                                        planes, planeTransform, administrativeAreaValueSurface,
+                                    )
                                     drawScenePaintedDataSurface(planes, planeTransform, timeValueSurface)
                                 }
                                 UrbanParkLayer.FOREGROUND -> {
@@ -519,7 +530,7 @@ internal fun CatalogUrbanParkScene(
             val planeTransform = planes.centerCropTransform(
                 Size(viewport.width.toFloat(), viewport.height.toFloat()),
             )
-            val bounds = UrbanParkLocationSurface.locationValue.face.projectedBounds(planeTransform)
+            val bounds = UrbanParkLocationSurface.board.projectedBounds(planeTransform)
             val targetWidthPx = bounds.width
             val targetHeightPx = bounds.height
             val targetOffset = IntOffset(

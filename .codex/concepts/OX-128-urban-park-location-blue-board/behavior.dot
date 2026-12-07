@@ -1,0 +1,35 @@
+digraph UrbanParkLocationBoard {
+  graph [
+    label="OX-128 proposal — Urban Park location on the blue board",
+    labelloc=t,
+    fontsize=22,
+    fontname="DejaVu Sans",
+    rankdir=LR,
+    bgcolor="#f4f7fa",
+    pad=0.28,
+    nodesep=0.42,
+    ranksep=0.60
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12,
+        color="#476278", penwidth=1.4, margin="0.16,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#38566e", penwidth=1.3,
+        arrowsize=0.8];
+
+  forecast [label="Urban Park forecast\nBlue board: city / administrative area\nTower: selected date and local clock\nAccessible label names the blue sign",
+            fillcolor="#d9edf0"];
+  touch [label="Touch anywhere on the\nblue board face", fillcolor="#e4f1e8"];
+  locations [label="Existing Locations view\nOpening does not search or commit\nExisting saved/search choices remain", fillcolor="#fff1d6"];
+  back [label="Back without choosing\nReturn to the same forecast\nlocation and selected instant", fillcolor="#e4f1e8"];
+  choose [label="Choose a saved or searched place\nthrough the existing selection flow", fillcolor="#fff1d6"];
+  updated [label="Updated Urban Park forecast\nCity and first available admin area\non separate sign lines\nDate and local clock remain on tower", fillcolor="#d9edf0"];
+  boundary [label="Boundary\nSettings gear is separate\nOther worlds and selector behavior\nare unchanged", shape=note, fillcolor="#f1e7f5"];
+
+  forecast -> touch [label="tap board"];
+  touch -> locations [label="opens"];
+  locations -> back [label="Back"];
+  back -> forecast [label="preserves"];
+  locations -> choose [label="explicit choice"];
+  choose -> updated [label="existing commit"];
+  updated -> touch [label="next location change"];
+  boundary -> forecast [style=dashed, arrowhead=none, constraint=false];
+}

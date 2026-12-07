@@ -5,7 +5,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** The selected place and present local clock shown on the tower beneath the forecast date. */
+/** The selected place on the blue sign and present local clock shown on the tower. */
 internal data class UrbanParkLocationSign(
     val locationLabel: String?,
     val currentInstant: Instant,
@@ -13,9 +13,11 @@ internal data class UrbanParkLocationSign(
 ) {
     val locationText: String = locationLabel?.trim()?.replace(WHITESPACE, " ")
         ?.takeIf(String::isNotEmpty) ?: "Selected location"
+    val cityText: String = locationText.substringBefore(",").trim()
+    val administrativeAreaText: String = locationText.substringAfter(",", "").trim()
     val currentTimeLabel: String = currentInstant.atZone(zone).format(TIME_FORMAT)
     val accessibleDescription: String =
-        "Location on tower: $locationText. Local time: $currentTimeLabel."
+        "Location on blue sign: $locationText. Local time on tower: $currentTimeLabel."
 
     private companion object {
         val WHITESPACE = Regex("\\s+")

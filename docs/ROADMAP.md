@@ -2109,3 +2109,32 @@ Approved UI artwork package fingerprints (SHA-256):
 - `.codex/concepts/OX-127-urban-park-wind-banner-refresh/banner-after-detail.png` — `c1ec30c1dfbe0e3a46757fde127be25d64ef1336e44a65d1889af8bbdf59df8c`
 
 **Outcome (Cycle 197 / OX-127; 2026-12-04):** The installed icon-free Urban Park flag shows `Wind` in UnifrakturCook Bold above the selected direction abbreviation and formatted speed on one left-aligned line. A focused hourly scrub changed the banner from `S 6 mph` at 7:00 AM to `N 7 mph` at 5:42 AM. The focused banner test passed; the debug build installed and launched on Pixel 3 XL. Feels-like is omitted from visual and accessible banner output; fixture code and values are unchanged. Evidence: `.codex/test-artifacts/197-urban-park-wind-banner-refresh/README.md`; report: `docs/reports/ox127-urban-park-wind-banner-refresh.md`; cycle closeout: `.codex/history/197-urban-park-wind-banner-refresh.md`.
+
+### OX-128 — Move Urban Park location entry to the blue sign — DONE
+
+**Objective/scope:** In Urban Park only, show the selected city and its first available administrative area on separate lines on the blue chalkboard sign beneath the lamp-post. Make the full blue board face the location-selection trigger for the existing Locations view. Keep the selected date and local clock on the tower. Preserve the current location-selection and return flow, selected forecast point, forecast facts, and other-world layouts.
+**Depends on:** OX-118 and OX-125.
+**Exit:** Focused tests verify the city and administrative area render on separate lines, retain their accessible location description, and fit within the board target. The installed Pixel 3 XL screen shows both lines on the blue sign while date and local time remain on the tower. Tapping an unlettered part of the board opens Locations, and returning restores the selected forecast. Record actual installed captures and focused interaction outcomes.
+**Evidence:** `.codex/test-artifacts/199-urban-park-blue-location-board/README.md` and captures; `.codex/history/199-urban-park-blue-location-board.md`; archived plan `.codex/history/plans/199-urban-park-blue-location-board.md`.
+**In-scope installed states:** Urban Park sign and tower before selector entry, Locations opened from an unlettered part of the blue board, and return to the selected forecast.
+**Visual objective:** Put the location label and entry action together on the blue sign beneath the lamp-post, with city and administrative area on distinct lines and time/date retained on the tower.
+**Verification:** `./gradlew :app:testDebugUnitTest --tests com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSignTest`; `python scripts/dev.py run --serial 8AKY0M32X`; inspect installed captures and test the blue-board selector action and return. No broad RTL, TalkBack, or system/environment matrix.
+**Slice board(s):** Product owner approved the complete behavior and UI artwork packages on 2026-12-07. Behavior: `.codex/concepts/OX-128-urban-park-location-blue-board/behavior.dot` with SVG/PNG renders and `behavior-contract.md`. UI artwork: `.codex/concepts/OX-128-urban-park-location-blue-board/ui-artwork.svg` with PNG render, including before, installed, and selector states. The behavior package governs the two-line location label, full-board trigger, existing selector/return flow, and tower date/time. The artwork package records the installed blue sign placement and selector state. Both packages followed implementation and device verification under the owner-authorized reverse sequence.
+
+Approved behavior board package fingerprints (SHA-256):
+
+- `.codex/concepts/OX-128-urban-park-location-blue-board/behavior.dot` — `1470a3627c01d1cab463983a84d4386c1fcbc424a1402e306216f8f7c7a82e83`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/behavior.svg` — `c101634f38360f55e97b3d8369c54e3e70a7c56266a9ada151f878461a8c8dae`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/behavior.png` — `6391eb1950011093af75a16e52a5dfe5d423a825deba6dedd2402f2b6d6e0fb5`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/behavior-contract.md` — `003a0d18bd600bdff4f6ab8ee847424a43c0f82d850986efc0f4f8d0c214a8bd`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/before-reference.png` — `6d7f84ebaaec59518987abc04248c521cce4d9cc1abf3836d4c3d1437cca697e`
+
+Approved UI artwork board package fingerprints (SHA-256):
+
+- `.codex/concepts/OX-128-urban-park-location-blue-board/ui-artwork.svg` — `b487573d966317f41d9144f2fde8bd57b8aeadcd7a06a79208fa72bfcd30ad57`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/ui-artwork.png` — `a0d54536d23324a5f217d7bb2c327e888a9f43600915ed2db824706ea0c8fa97`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/after-installed.png` — `fa37ecb9bfb020061ac1ec7a5d98a226d5e226b85778917ba3f0f16b3e8253a8`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/selector-open.png` — `35ff767ea0187762528a7034e800cbd7229c0a15159d5c6b467c94510bfdda7b`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/before-reference.png` — `6d7f84ebaaec59518987abc04248c521cce4d9cc1abf3836d4c3d1437cca697e`
+
+**Owner sequencing decision and outcome (Cycle 199 / OX-128; 2026-12-07):** The owner authorized implementation before boards, approved the implementation, and then approved both complete board packages. The selected city and administrative area now appear on separate lines on the blue board, whose full face opens Locations; the local date and time remain on the tower. The focused test passed, and installed Pixel interactions confirmed selector entry from an unlettered board area and return to the same selected forecast. The existing roadmap NEXT item remains unchanged.

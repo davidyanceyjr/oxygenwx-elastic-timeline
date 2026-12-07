@@ -28,15 +28,17 @@ class UrbanParkLocationSignTest {
         )
 
         assertEquals("San Cristóbal de La Laguna, Canarias, Spain", sign.locationText)
-        assertTrue(sign.accessibleDescription.contains("Location on tower: San Cristóbal de La Laguna, Canarias, Spain"))
-        assertTrue(sign.accessibleDescription.contains("Local time: 7:04 PM"))
+        assertEquals("San Cristóbal de La Laguna", sign.cityText)
+        assertEquals("Canarias, Spain", sign.administrativeAreaText)
+        assertTrue(sign.accessibleDescription.contains("Location on blue sign: San Cristóbal de La Laguna, Canarias, Spain"))
+        assertTrue(sign.accessibleDescription.contains("Local time on tower: 7:04 PM"))
     }
 
     @Test
-    fun locationAndClockRegionsStackOnTheTowerPanel() {
+    fun locationLinesStackOnTheBlueSign() {
         val regions = listOf(
-            UrbanParkLocationSurface.locationValue,
-            UrbanParkLocationSurface.timeValue,
+            UrbanParkLocationSurface.cityValue,
+            UrbanParkLocationSurface.administrativeAreaValue,
         )
 
         assertTrue(regions.all { it.plane == ScenePlane.FOREGROUND })
@@ -46,31 +48,20 @@ class UrbanParkLocationSignTest {
     }
 
     @Test
-    fun locationAndClockUseTheFirstTwoTowerRows() {
-        val locationRegion = UrbanParkLocationSurface.locationValue.textRegion
-        val clockRegion = UrbanParkLocationSurface.timeValue.textRegion
+    fun locationTextRegionsStayInsideTheBlueBoardUsedAsTheTapSurface() {
+        val board = UrbanParkLocationSurface.board
+        val regions = listOf(
+            UrbanParkLocationSurface.cityValue.textRegion,
+            UrbanParkLocationSurface.administrativeAreaValue.textRegion,
+        )
 
-        assertEquals(.240f, locationRegion.topLeft.y, 0.0001f)
-        assertEquals(.242f, locationRegion.topRight.y, 0.0001f)
-        assertEquals(.493f, locationRegion.topLeft.x, 0.0001f)
-        assertEquals(.660f, locationRegion.topRight.x, 0.0001f)
-        assertTrue(locationRegion.bottomLeft.y < clockRegion.topLeft.y)
-        assertEquals(.264f, clockRegion.topLeft.y, 0.0001f)
-        assertEquals(.266f, clockRegion.topRight.y, 0.0001f)
-    }
-
-    @Test
-    fun locationTextIsInsetWithinTheTowerPanel() {
-        val locationRegion = UrbanParkLocationSurface.locationValue.textRegion
-        val panel = UrbanParkLocationSurface.locationValue.face
-
-        assertEquals(.493f, locationRegion.topLeft.x, 0.0001f)
-        assertEquals(.660f, locationRegion.topRight.x, 0.0001f)
-        assertEquals(.493f, locationRegion.bottomLeft.x, 0.0001f)
-        assertEquals(.660f, locationRegion.bottomRight.x, 0.0001f)
-        assertTrue(locationRegion.topLeft.x > panel.topLeft.x)
-        assertTrue(locationRegion.topRight.x < panel.topRight.x)
-        assertEquals(.477f, panel.topLeft.x, 0.0001f)
-        assertEquals(.676f, panel.topRight.x, 0.0001f)
+        assertEquals(.775f, board.topLeft.x, 0.0001f)
+        assertEquals(.919f, board.topRight.x, 0.0001f)
+        assertEquals(.920f, board.bottomRight.x, 0.0001f)
+        assertEquals(.591f, board.bottomLeft.y, 0.0001f)
+        assertTrue(regions.all { region ->
+            region.topLeft.x > board.topLeft.x && region.topRight.x < board.topRight.x &&
+                region.bottomLeft.y < board.bottomLeft.y
+        })
     }
 }
