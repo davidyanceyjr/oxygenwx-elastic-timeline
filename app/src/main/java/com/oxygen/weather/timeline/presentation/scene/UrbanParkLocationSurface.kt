@@ -9,6 +9,13 @@ import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
 internal object UrbanParkLocationSurface {
     const val WELCOME_TO_LABEL = "Welcome To"
 
+    private val upperWoodenFace = ScenePlaneQuadrilateral(
+        topLeft = ScenePlanePoint(.768f, .481f),
+        topRight = ScenePlanePoint(.928f, .480f),
+        bottomRight = ScenePlanePoint(.939f, .504f),
+        bottomLeft = ScenePlanePoint(.768f, .505f),
+    )
+
     private val woodenCrosspiece = ScenePlaneQuadrilateral(
         topLeft = ScenePlanePoint(.744f, .505f),
         topRight = ScenePlanePoint(.955f, .502f),
@@ -18,24 +25,14 @@ internal object UrbanParkLocationSurface {
 
     val welcomeTo = ScenePaintedSurfaceGeometry(
         plane = ScenePlane.FOREGROUND,
-        face = woodenCrosspiece,
-        textRegion = headerTextRegion(),
+        face = upperWoodenFace,
+        textRegion = inset(upperWoodenFace, left = .06f, top = .06f, right = .94f, bottom = .94f),
     )
 
-    val populationValue = ScenePaintedSurfaceGeometry(
+    val locationValue = ScenePaintedSurfaceGeometry(
         plane = ScenePlane.FOREGROUND,
-        face = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.768f, .481f),
-            topRight = ScenePlanePoint(.928f, .480f),
-            bottomRight = ScenePlanePoint(.939f, .504f),
-            bottomLeft = ScenePlanePoint(.768f, .505f),
-        ),
-        textRegion = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.776f, .484f),
-            topRight = ScenePlanePoint(.920f, .483f),
-            bottomRight = ScenePlanePoint(.918f, .501f),
-            bottomLeft = ScenePlanePoint(.778f, .502f),
-        ),
+        face = woodenCrosspiece,
+        textRegion = inset(woodenCrosspiece, left = .06f, top = .08f, right = .94f, bottom = .92f),
     )
 
     val board = ScenePlaneQuadrilateral(
@@ -45,8 +42,8 @@ internal object UrbanParkLocationSurface {
         bottomLeft = ScenePlanePoint(.778f, .591f),
     )
 
-    val cityValue = text(top = .10f, bottom = .48f)
-    val administrativeAreaValue = text(top = .52f, bottom = .90f)
+    val populationValue = text(top = .10f, bottom = .43f)
+    val precipitationValue = text(top = .57f, bottom = .90f)
     val timeValue by lazy(LazyThreadSafetyMode.NONE) {
         UrbanParkTowerPanel.text(top = -.045f, bottom = .30f)
     }
@@ -55,47 +52,32 @@ internal object UrbanParkLocationSurface {
         return ScenePaintedSurfaceGeometry(
             plane = ScenePlane.FOREGROUND,
             face = board,
-            textRegion = ScenePlaneQuadrilateral(
-                topLeft = point(.08f, top),
-                topRight = point(.92f, top),
-                bottomRight = point(.92f, bottom),
-                bottomLeft = point(.08f, bottom),
-            ),
+            textRegion = inset(board, left = .08f, top = top, right = .92f, bottom = bottom),
         )
     }
 
-    private fun headerTextRegion(): ScenePlaneQuadrilateral {
+    private fun inset(
+        face: ScenePlaneQuadrilateral,
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float,
+    ): ScenePlaneQuadrilateral {
         fun point(x: Float, y: Float): ScenePlanePoint {
-            val topX = woodenCrosspiece.topLeft.x + (woodenCrosspiece.topRight.x - woodenCrosspiece.topLeft.x) * x
-            val topY = woodenCrosspiece.topLeft.y + (woodenCrosspiece.topRight.y - woodenCrosspiece.topLeft.y) * x
-            val bottomX = woodenCrosspiece.bottomLeft.x + (woodenCrosspiece.bottomRight.x - woodenCrosspiece.bottomLeft.x) * x
-            val bottomY = woodenCrosspiece.bottomLeft.y + (woodenCrosspiece.bottomRight.y - woodenCrosspiece.bottomLeft.y) * x
+            val topX = face.topLeft.x + (face.topRight.x - face.topLeft.x) * x
+            val topY = face.topLeft.y + (face.topRight.y - face.topLeft.y) * x
+            val bottomX = face.bottomLeft.x + (face.bottomRight.x - face.bottomLeft.x) * x
+            val bottomY = face.bottomLeft.y + (face.bottomRight.y - face.bottomLeft.y) * x
             return ScenePlanePoint(
                 x = topX + (bottomX - topX) * y,
                 y = topY + (bottomY - topY) * y,
             )
         }
-
-        val left = .06f
-        val right = .94f
-        val top = .06f
-        val bottom = .94f
         return ScenePlaneQuadrilateral(
             topLeft = point(left, top),
             topRight = point(right, top),
             bottomRight = point(right, bottom),
             bottomLeft = point(left, bottom),
-        )
-    }
-
-    private fun point(x: Float, y: Float): ScenePlanePoint {
-        val topX = board.topLeft.x + (board.topRight.x - board.topLeft.x) * x
-        val topY = board.topLeft.y + (board.topRight.y - board.topLeft.y) * x
-        val bottomX = board.bottomLeft.x + (board.bottomRight.x - board.bottomLeft.x) * x
-        val bottomY = board.bottomLeft.y + (board.bottomRight.y - board.bottomLeft.y) * x
-        return ScenePlanePoint(
-            x = topX + (bottomX - topX) * y,
-            y = topY + (bottomY - topY) * y,
         )
     }
 }

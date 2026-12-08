@@ -1,0 +1,70 @@
+digraph UrbanParkSignArrangement {
+  graph [
+    label="Urban Park Sign Arrangement — Behavior Proposal",
+    labelloc=t,
+    fontsize=24,
+    fontname="DejaVu Sans",
+    bgcolor="#f5f2ea",
+    pad=0.35,
+    nodesep=0.42,
+    ranksep=0.62,
+    splines=ortho
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13,
+        color="#46535a", fillcolor="#ffffff", fontcolor="#24343b", margin="0.18,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#586971", arrowsize=0.75];
+
+  subgraph cluster_inputs {
+    label="Selected presentation inputs";
+    fontname="DejaVu Sans";
+    fontsize=15;
+    color="#9caaad";
+    style="rounded";
+
+    location [label="Selected location\nfull display label", fillcolor="#e9f1f1"];
+    population [label="Selected location population\noptional integer", fillcolor="#e9f1f1"];
+    instant [label="Selected forecast instant", fillcolor="#e9f1f1"];
+    chance [label="Probability fact for that instant\noptional source Double", fillcolor="#e9f1f1"];
+    evidence [shape=diamond, label="Evidence is\nPROBABILITY_ONLY?", fillcolor="#fff2d7"];
+    supplied [label="Keep the source value in typed presentation\nDisplay nearest whole percent", fillcolor="#e9f1f1"];
+    missing [label="No probability value\nOmit the precipitation line", fillcolor="#f2eeee"];
+    popPresent [shape=diamond, label="Population\npresent?", fillcolor="#fff2d7"];
+    popLine [label="Format `Pop. <integer>`", fillcolor="#e9f1f1"];
+    popMissing [label="No population\nOmit the population line", fillcolor="#f2eeee"];
+
+    location -> popPresent;
+    population -> popPresent;
+    popPresent -> popLine [label="yes"];
+    popPresent -> popMissing [label="no"];
+    instant -> chance;
+    chance -> evidence;
+    evidence -> supplied [label="yes"];
+    evidence -> missing [label="no / absent"];
+  }
+
+  subgraph cluster_render {
+    label="Painted sign reading order";
+    fontname="DejaVu Sans";
+    fontsize=15;
+    color="#9caaad";
+    style="rounded";
+
+    welcome [label="UPPER WOOD FACE\nWelcome To", fillcolor="#eee2cf"];
+    city [label="WOOD CROSSPIECE\nFull city/state label", fillcolor="#eee2cf"];
+    board [label="BLUE BOARD — one shared quadrilateral\nProjected local bands use common left/right insets", fillcolor="#dcebf0"];
+    popBand [label="Top information band\nPop. <integer> when present", fillcolor="#ffffff"];
+    precipBand [label="Lower information band\nPrecip. <chance>% when supplied\nA supplied zero displays as 0%", fillcolor="#ffffff"];
+    accessible [label="Merged accessible description\nNames location and present population / chance\nTower time remains included", fillcolor="#e6eee5"];
+
+    welcome -> city -> board -> popBand -> precipBand -> accessible;
+    popLine -> popBand;
+    popMissing -> popBand;
+    supplied -> precipBand;
+    missing -> precipBand;
+    location -> city;
+  }
+
+  boundaries [label="Preserved boundaries\nNo probability inferred from rain depiction, amount, or condition.\nBoard tap target, selected location/time, tower/date, weather layers, and other themes stay as they were.",
+              fillcolor="#edf0f2", color="#6e7a7e"];
+  accessible -> boundaries [style=dashed, arrowhead=none];
+}

@@ -164,6 +164,7 @@ data class CatalogTimelineView(
     val conditionEventSourceTime: Instant? = null,
     /** Null only for source-compatible manually constructed views outside the catalog presenter. */
     val selectedTemperatureBinding: SelectedTemperatureBinding? = null,
+    val precipitationChancePercent: Double? = null,
 )
 
 /** Facts and the single catalog composition share the authoritative selected instant. */
@@ -460,6 +461,9 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
             precipitationChance = reading.precipitationChancePercent
                 ?.takeIf { it.evidence == SceneEvidence.PROBABILITY_ONLY }
                 ?.value?.let { "${it.rounded()}%" },
+            precipitationChancePercent = reading.precipitationChancePercent
+                ?.takeIf { it.evidence == SceneEvidence.PROBABILITY_ONLY }
+                ?.value,
             precipitationFact = buildList {
                 reading.rainAmount?.takeIf { it.evidence == SceneEvidence.SUPPLIED }?.let {
                     add("Rain ${it.value?.valueMillimeters} mm · ${formatTime(it.sourceBounds.start)}–${formatTime(it.sourceBounds.end)}")

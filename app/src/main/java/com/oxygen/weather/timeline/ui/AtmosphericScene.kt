@@ -297,6 +297,7 @@ internal fun CatalogUrbanParkScene(
     selectedLocationName: String?,
     selectedLocationDisplayLabel: String?,
     selectedLocationPopulation: Int?,
+    precipitationChancePercent: Double?,
     locationTimeZone: ZoneId,
     windReading: UrbanParkWindBannerReading,
     onChooseLocation: (() -> Unit)? = null,
@@ -321,17 +322,16 @@ internal fun CatalogUrbanParkScene(
         UrbanParkDateSign(currentInstant.value, locationTimeZone)
     }
     val locationSign = remember(
-        selectedLocationDisplayLabel, selectedLocationPopulation, currentInstant.value, locationTimeZone,
+        selectedLocationDisplayLabel, selectedLocationPopulation, precipitationChancePercent,
+        currentInstant.value, locationTimeZone,
     ) {
         UrbanParkLocationSign(
             selectedLocationDisplayLabel ?: selectedLocationName,
             currentInstant.value,
             locationTimeZone,
             selectedLocationPopulation,
+            precipitationChancePercent,
         )
-    }
-    val locationLineStyle = remember(foreground) {
-        urbanParkSlateTextStyle(foreground, 26f, 12f, 1, .94f)
     }
     val populationTextStyle = remember(foreground) {
         ScenePaintedDataSurfaceStyle(
@@ -359,18 +359,10 @@ internal fun CatalogUrbanParkScene(
     val timeValueStyle = remember(foreground) {
         urbanParkSlateTextStyle(foreground, 64f, 44f, 1, .94f)
     }
-    val cityValueSurface = remember(foreground, locationSign.cityText, cityNameStyle) {
+    val locationValueSurface = remember(foreground, locationSign.locationText, cityNameStyle) {
         ScenePaintedDataSurface(
-            locationSign.cityText, IntSize(foreground.width, foreground.height),
-            UrbanParkLocationSurface.cityValue, cityNameStyle,
-        )
-    }
-    val administrativeAreaValueSurface = remember(
-        foreground, locationSign.administrativeAreaText, locationLineStyle,
-    ) {
-        ScenePaintedDataSurface(
-            locationSign.administrativeAreaText, IntSize(foreground.width, foreground.height),
-            UrbanParkLocationSurface.administrativeAreaValue, locationLineStyle,
+            locationSign.locationText, IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.locationValue, cityNameStyle,
         )
     }
     val timeValueSurface = remember(foreground, locationSign.currentTimeLabel, timeValueStyle) {
@@ -479,12 +471,23 @@ internal fun CatalogUrbanParkScene(
         )
     }
     val populationValueSurface = remember(foreground, locationSign.populationText, populationTextStyle) {
-        ScenePaintedDataSurface(
-            locationSign.populationText,
+        locationSign.populationText?.let { value -> ScenePaintedDataSurface(
+            value,
             IntSize(foreground.width, foreground.height),
             UrbanParkLocationSurface.populationValue,
             populationTextStyle,
-        )
+        ) }
+    }
+    val precipitationChanceStyle = remember(foreground) { populationTextStyle }
+    val precipitationChanceSurface = remember(
+        foreground, locationSign.precipitationChanceText, precipitationChanceStyle,
+    ) {
+        locationSign.precipitationChanceText?.let { value -> ScenePaintedDataSurface(
+            value,
+            IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.precipitationValue,
+            precipitationChanceStyle,
+        ) }
     }
     val viewportSize = remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
@@ -543,15 +546,17 @@ internal fun CatalogUrbanParkScene(
                                     planes, ScenePlane.MIDDLEGROUND, planeTransform,
                                 )
                                 UrbanParkLayer.LOCATION_INSCRIPTION -> {
-                                    drawScenePaintedDataSurface(planes, planeTransform, cityValueSurface)
-                                    drawScenePaintedDataSurface(
-                                        planes, planeTransform, administrativeAreaValueSurface,
-                                    )
+                                    drawScenePaintedDataSurface(planes, planeTransform, locationValueSurface)
                                     drawScenePaintedDataSurface(planes, planeTransform, timeValueSurface)
                                 }
                                 UrbanParkLayer.FOREGROUND -> {
                                     drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
-                                    drawScenePaintedDataSurface(planes, planeTransform, populationValueSurface)
+                                    populationValueSurface?.let {
+                                        drawScenePaintedDataSurface(planes, planeTransform, it)
+                                    }
+                                    precipitationChanceSurface?.let {
+                                        drawScenePaintedDataSurface(planes, planeTransform, it)
+                                    }
                                     drawScenePaintedDataSurface(planes, planeTransform, welcomeToSurface)
                                 }
                                 UrbanParkLayer.DATE_SIGN -> {

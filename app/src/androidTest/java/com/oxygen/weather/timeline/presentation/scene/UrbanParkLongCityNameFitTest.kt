@@ -21,9 +21,9 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class UrbanParkLongCityNameFitTest {
     @Test
-    fun longCityNamesAndAnUnbrokenPlaceNameStayInsideTheCitySignRegion() {
+    fun longLocationLabelsStayInsideTheWoodenCrosspieceRegion() {
         val sourceSize = IntSize(887, 1774)
-        val region = UrbanParkLocationSurface.cityValue.textRegion
+        val region = UrbanParkLocationSurface.locationValue.textRegion
         val topWidth = distance(region.topLeft, region.topRight, sourceSize)
         val bottomWidth = distance(region.bottomLeft, region.bottomRight, sourceSize)
         val leftHeight = distance(region.topLeft, region.bottomLeft, sourceSize)
@@ -60,22 +60,22 @@ class UrbanParkLongCityNameFitTest {
         )
 
         (places + "Llanfairpwllgwyngyll, Wales").forEach { label ->
-            val city = UrbanParkLocationSign(
+            val location = UrbanParkLocationSign(
                 label,
                 Instant.parse("2026-12-04T19:04:00Z"),
                 ZoneId.of("UTC"),
-            ).cityText
+            ).locationText
             val width = minOf(topWidth, bottomWidth)
             val height = minOf(leftHeight, rightHeight)
             val path = createScenePaintedGlyphPath(
-                city,
+                location,
                 width,
                 height,
                 style,
             )
-            assertNotNull("Expected a fitted city label for '$city'", path)
+            assertNotNull("Expected a fitted full location label for '$location'", path)
             val pathBounds = RectF().also { path?.computeBounds(it, true) }
-            assertTrue("Expected '$city' to stay inside the city sign region", pathBounds.left >= 0f &&
+            assertTrue("Expected '$location' to stay inside the crosspiece region", pathBounds.left >= 0f &&
                 pathBounds.top >= 0f && pathBounds.right <= width && pathBounds.bottom <= height)
         }
     }

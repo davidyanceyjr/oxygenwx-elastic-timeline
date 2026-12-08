@@ -351,6 +351,7 @@ private fun CatalogTimeLabScreenContent(
                 selectedLocationName = view.selectedLocationName,
                 selectedLocationDisplayLabel = view.selectedLocationDisplayLabel,
                 selectedLocationPopulation = view.selectedLocationPopulation,
+                precipitationChancePercent = view.precipitationChancePercent,
                 locationTimeZone = view.zone,
                 windReading = UrbanParkWindBannerReading.from(
                     speedLabel = view.wind,
