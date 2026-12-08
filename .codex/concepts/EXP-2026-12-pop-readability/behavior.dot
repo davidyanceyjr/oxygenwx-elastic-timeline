@@ -1,0 +1,22 @@
+digraph pop_readability {
+  graph [rankdir=TB, bgcolor="#F7F3EA", pad="0.35", nodesep="0.38", ranksep="0.5", fontname="DejaVu Sans", label="URBAN PARK · POP READABILITY ADJUSTMENT", labelloc=t, fontsize=22, fontcolor="#17313A"];
+  node [shape=box, style="rounded,filled", color="#597078", penwidth=1.5, fillcolor="#FFFFFF", fontname="DejaVu Sans", fontsize=12, fontcolor="#172A30", margin="0.18,0.13"];
+  edge [color="#4D6870", penwidth=1.5, arrowsize=0.8, fontname="DejaVu Sans", fontsize=10, fontcolor="#314C53"];
+
+  selected [label="Selected location state\nexisting optional population: Int?", fillcolor="#E5F1F0"];
+  decision [label="Population available?", shape=diamond, style=filled, fillcolor="#FFF1D6", margin="0.12,0.08"];
+  present [label="Render `POP: <integer>`\nabove ‘Welcome To’\ncentered in the sign's upper face", fillcolor="#DCEDE6"];
+  absent [label="No population\n→ omit POP line\nkeep existing sign arrangement", fillcolor="#F0ECE4"];
+  projected [label="Project through the foreground plane\nCentered region inside sign face\n32 / 18 source-pixel size · scaleX .82", fillcolor="#E8EEF5"];
+  rest [label="Welcome To · City · State\nremain in their existing positions\nforecast, time, facts and selection unchanged", fillcolor="#FFFFFF"];
+
+  selected -> decision;
+  decision -> present [label="present"];
+  decision -> absent [label="absent"];
+  present -> projected;
+  projected -> rest;
+  absent -> rest;
+
+  code [shape=note, label="Implementation boundary\nUrbanParkLocationSurface.populationValue\nAtmosphericScene population text style\nNo data, storage, or selection-flow changes", fillcolor="#F1F5F4", color="#7B989C", fontsize=11];
+  projected -> code [style=dashed, label="geometry + style"];
+}

@@ -336,8 +336,8 @@ internal fun CatalogUrbanParkScene(
     val populationTextStyle = remember(foreground) {
         ScenePaintedDataSurfaceStyle(
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-            maxTextSize = 22f,
-            minTextSize = 11f,
+            maxTextSize = 32f,
+            minTextSize = 18f,
             maxLines = 1,
             lineSpacingMultiplier = 1f,
             pigmentStrokeWidth = .5f,
@@ -349,7 +349,7 @@ internal fun CatalogUrbanParkScene(
             highlightColor = Color.Transparent,
             highlightOffset = Offset.Zero,
             highlightWidth = 0f,
-            textScaleX = .96f,
+            textScaleX = .82f,
             preferFewerLines = true,
         )
     }

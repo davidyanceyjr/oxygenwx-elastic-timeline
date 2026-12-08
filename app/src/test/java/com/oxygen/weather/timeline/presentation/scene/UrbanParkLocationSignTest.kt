@@ -83,6 +83,18 @@ class UrbanParkLocationSignTest {
         assertTrue(heading.textRegion.topLeft.y > heading.textRegion.topRight.y)
         assertTrue(population.textRegion.bottomLeft.y < heading.textRegion.topLeft.y)
         assertTrue(population.textRegion.topRight.x - population.textRegion.topLeft.x > .10f)
+        assertTrue(population.textRegion.bottomRight.x - population.textRegion.bottomLeft.x > .13f)
+        assertEquals(
+            (population.textRegion.topLeft.x + population.textRegion.topRight.x) / 2f,
+            (population.textRegion.bottomLeft.x + population.textRegion.bottomRight.x) / 2f,
+            .002f,
+        )
+        assertTrue(population.textRegion.topLeft.y > population.textRegion.topRight.y)
+        assertTrue(population.textRegion.bottomLeft.y > population.textRegion.bottomRight.y)
+        assertTrue(population.textRegion.topLeft.x > population.face.topLeft.x)
+        assertTrue(population.textRegion.topRight.x < population.face.topRight.x)
+        assertTrue(population.textRegion.bottomLeft.x > population.face.bottomLeft.x)
+        assertTrue(population.textRegion.bottomRight.x < population.face.bottomRight.x)
     }
 
     @Test

@@ -2164,3 +2164,29 @@ Approved UI artwork board package fingerprints (SHA-256):
 - `.codex/concepts/EXP-2026-12-population-sign-installed-pixel.png` — `1afe7a9f0a3a900775b86bf0f52f1ef126156ddd30cc17805ccc824f488cfa93`
 
 **Owner sequencing decision and outcome (Cycle 200 / OX-129; 2026-12-08):** The owner authorized implementation and focused verification before board preparation, approved the implementation, then approved both complete board packages. The optional population now follows the selected location through Room and appears on the Urban Park sign when supplied. Device selection changed the displayed value from Florence `40026` to Chicago `2664452` and back to Florence `40026`. The existing `.codex/current.md` pointer remains `IDLE`; no prior NEXT item or open cycle was changed.
+
+### OX-130 — Improve population text readability on the Urban Park sign — DONE
+
+**Objective/scope:** Improve the size and centering of the existing optional `POP: <integer>` line on the Urban Park sign's upper projected foreground face. Keep it above “Welcome To,” inside the face, and omit it when the selected location has no population. Preserve the population data path, “Welcome To,” city/state text, location selection, forecast selection, weather facts, date/time, and other themes.
+**Depends on:** OX-129.
+**Exit:** The focused sign geometry checks pass; the installed Pixel 3 XL capture shows the complete, larger, centered Chicago `POP: 2664452` on the sign's projected face above “Welcome To”; missing population remains omitted by existing presentation behavior; unrelated selected-location and forecast behavior remains unchanged.
+**Evidence:** `.codex/test-artifacts/201-ox130-pop-readability/README.md` and captures/reports; cycle closeout `.codex/history/201-ox130-pop-readability.md`; retrospective plan `.codex/history/plans/201-ox130-pop-readability.md`.
+**Visual objective:** Make the population value legible at the installed Pixel viewport and center it within the upper wooden sign face while retaining its foreground perspective treatment.
+**Verification:** `./gradlew :app:testDebugUnitTest --tests 'com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSignTest' --console=plain` (6 passed); `python scripts/dev.py run --serial 8AKY0M32X`; force-stop/relaunch and installed Pixel capture; `git diff --check`. No broad app/system/accessibility matrix.
+**Slice board(s):** The owner approved both complete packages on 2026-12-08 after implementation. Behavior board: `.codex/concepts/EXP-2026-12-pop-readability/behavior.dot` with SVG/PNG renders and `behavior-contract.md`. UI artwork board: `.codex/concepts/EXP-2026-12-pop-readability/ui-artwork.svg` with PNG render and actual before/after Pixel captures.
+
+Approved behavior board package fingerprints (SHA-256):
+
+- `.codex/concepts/EXP-2026-12-pop-readability/behavior.dot` — `b184c5cf512b3a2fdaf46cd5098707e148a6b7dab2ac1803d0632c7a0791e829`
+- `.codex/concepts/EXP-2026-12-pop-readability/behavior.svg` — `dfb3b57c7dd7df9498ab146337652d3a9bc3a3153c698cfb566461a301e1e271`
+- `.codex/concepts/EXP-2026-12-pop-readability/behavior.png` — `89a7c09704b36ddf0276c70b5b30e9477a3fc6cb59aadbe17b1b5a27ea5a6cf4`
+- `.codex/concepts/EXP-2026-12-pop-readability/behavior-contract.md` — `5ed49f230b0da987114e9b5d6ee576353e80dcea90703fb045aaa01893703602`
+
+Approved UI artwork board package fingerprints (SHA-256):
+
+- `.codex/concepts/EXP-2026-12-pop-readability/ui-artwork.svg` — `b609ebcb22dacf6c6f930faf9106ffc1bd7138cb8e4d0b0e026bee04730269cd`
+- `.codex/concepts/EXP-2026-12-pop-readability/ui-artwork.png` — `b72e3f8743035502cd4128ae1ccc795021adc90c6c76d10f1c387123abcfa0fc`
+- `.codex/concepts/EXP-2026-12-pop-readability/before-pixel.png` — `cddcbb82b797745453930f1a8a36cb40f42195f97574e4f9b56b4e54db45efab`
+- `.codex/concepts/EXP-2026-12-pop-readability/after-pixel.png` — `6bb68c4b9bc8ecee3f7d66f5b8ccb4f291ffaadc7c9101b36c06f684918bfefa`
+
+**Owner sequencing decision and outcome (Cycle 201 / OX-130; 2026-12-08):** The owner approved implementation before board preparation and approved both boards before evidence closeout. The line is larger and centered within the sign face; OX-129 data and selection behavior remain unchanged. The workflow pointer remains `IDLE`, and no existing NEXT status was changed.

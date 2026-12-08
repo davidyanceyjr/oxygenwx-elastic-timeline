@@ -25,16 +25,16 @@ internal object UrbanParkLocationSurface {
     val populationValue = ScenePaintedSurfaceGeometry(
         plane = ScenePlane.FOREGROUND,
         face = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.793f, .481f),
-            topRight = ScenePlanePoint(.913f, .480f),
+            topLeft = ScenePlanePoint(.768f, .481f),
+            topRight = ScenePlanePoint(.928f, .480f),
             bottomRight = ScenePlanePoint(.939f, .504f),
             bottomLeft = ScenePlanePoint(.768f, .505f),
         ),
         textRegion = ScenePlaneQuadrilateral(
-            topLeft = ScenePlanePoint(.799f, .486f),
-            topRight = ScenePlanePoint(.908f, .485f),
-            bottomRight = ScenePlanePoint(.925f, .500f),
-            bottomLeft = ScenePlanePoint(.781f, .501f),
+            topLeft = ScenePlanePoint(.776f, .484f),
+            topRight = ScenePlanePoint(.920f, .483f),
+            bottomRight = ScenePlanePoint(.918f, .501f),
+            bottomLeft = ScenePlanePoint(.778f, .502f),
         ),
     )
 
