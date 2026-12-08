@@ -48,6 +48,23 @@ class UrbanParkLocationSignTest {
     }
 
     @Test
+    fun welcomeHeadingUsesTheProjectedWoodenHeaderAboveTheLocation() {
+        val heading = UrbanParkLocationSurface.welcomeTo
+        val location = UrbanParkLocationSurface.cityValue
+        val board = UrbanParkLocationSurface.board
+
+        assertEquals("Welcome To", UrbanParkLocationSurface.WELCOME_TO_LABEL)
+        assertEquals(ScenePlane.FOREGROUND, heading.plane)
+        assertEquals(location.plane, heading.plane)
+        assertTrue(heading.textRegion.topLeft.x > heading.face.topLeft.x)
+        assertTrue(heading.textRegion.topRight.x < heading.face.topRight.x)
+        assertTrue(heading.textRegion.topRight.x - heading.textRegion.topLeft.x > .18f)
+        assertTrue(heading.textRegion.bottomLeft.y < board.topLeft.y)
+        assertTrue(heading.textRegion.topLeft.y < location.textRegion.topLeft.y)
+        assertTrue(heading.textRegion.topLeft.y > heading.textRegion.topRight.y)
+    }
+
+    @Test
     fun locationTextRegionsStayInsideTheBlueBoardUsedAsTheTapSurface() {
         val board = UrbanParkLocationSurface.board
         val regions = listOf(

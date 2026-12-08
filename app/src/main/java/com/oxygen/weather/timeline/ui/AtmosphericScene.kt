@@ -426,6 +426,34 @@ internal fun CatalogUrbanParkScene(
             context.resources.getFont(R.font.unifrakturcook_bold),
         )
     }
+    val welcomeToStyle = remember(foreground, context) {
+        ScenePaintedDataSurfaceStyle(
+            typeface = context.resources.getFont(R.font.unifrakturcook_bold),
+            maxTextSize = 32f,
+            minTextSize = 14f,
+            maxLines = 1,
+            lineSpacingMultiplier = 1f,
+            pigmentStrokeWidth = 1.3f,
+            pigmentTexture = foreground,
+            pigmentTint = Color(0xFF292B2D),
+            pigmentAlpha = .96f,
+            shadowColor = Color(0x663B281E),
+            shadowOffset = Offset(1f, 1f),
+            highlightColor = Color.Transparent,
+            highlightOffset = Offset.Zero,
+            highlightWidth = 0f,
+            textScaleX = 1.12f,
+            preferFewerLines = true,
+        )
+    }
+    val welcomeToSurface = remember(foreground, welcomeToStyle) {
+        ScenePaintedDataSurface(
+            value = UrbanParkLocationSurface.WELCOME_TO_LABEL,
+            sourcePlaneSize = IntSize(foreground.width, foreground.height),
+            geometry = UrbanParkLocationSurface.welcomeTo,
+            style = welcomeToStyle,
+        )
+    }
     val viewportSize = remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
     Box(modifier.fillMaxSize()) {
@@ -491,6 +519,7 @@ internal fun CatalogUrbanParkScene(
                                 }
                                 UrbanParkLayer.FOREGROUND -> {
                                     drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
+                                    drawScenePaintedDataSurface(planes, planeTransform, welcomeToSurface)
                                 }
                                 UrbanParkLayer.DATE_SIGN -> {
                                     drawScenePaintedDataSurface(planes, planeTransform, dateSignWeekday)

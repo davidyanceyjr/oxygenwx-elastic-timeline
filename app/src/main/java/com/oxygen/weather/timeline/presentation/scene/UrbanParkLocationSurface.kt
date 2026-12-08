@@ -5,8 +5,23 @@ import com.oxygen.weather.scenecore.ScenePlane
 import com.oxygen.weather.scenecore.ScenePlanePoint
 import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
 
-/** Location lettering and its touch surface on the blue board beneath the Urban Park lamp-post. */
+/** Location lettering and its touch surface on the Urban Park sign beneath the lamp-post. */
 internal object UrbanParkLocationSurface {
+    const val WELCOME_TO_LABEL = "Welcome To"
+
+    private val woodenCrosspiece = ScenePlaneQuadrilateral(
+        topLeft = ScenePlanePoint(.744f, .505f),
+        topRight = ScenePlanePoint(.955f, .502f),
+        bottomRight = ScenePlanePoint(.947f, .520f),
+        bottomLeft = ScenePlanePoint(.752f, .522f),
+    )
+
+    val welcomeTo = ScenePaintedSurfaceGeometry(
+        plane = ScenePlane.FOREGROUND,
+        face = woodenCrosspiece,
+        textRegion = headerTextRegion(),
+    )
+
     val board = ScenePlaneQuadrilateral(
         topLeft = ScenePlanePoint(.775f, .522f),
         topRight = ScenePlanePoint(.919f, .520f),
@@ -30,6 +45,30 @@ internal object UrbanParkLocationSurface {
                 bottomRight = point(.92f, bottom),
                 bottomLeft = point(.08f, bottom),
             ),
+        )
+    }
+
+    private fun headerTextRegion(): ScenePlaneQuadrilateral {
+        fun point(x: Float, y: Float): ScenePlanePoint {
+            val topX = woodenCrosspiece.topLeft.x + (woodenCrosspiece.topRight.x - woodenCrosspiece.topLeft.x) * x
+            val topY = woodenCrosspiece.topLeft.y + (woodenCrosspiece.topRight.y - woodenCrosspiece.topLeft.y) * x
+            val bottomX = woodenCrosspiece.bottomLeft.x + (woodenCrosspiece.bottomRight.x - woodenCrosspiece.bottomLeft.x) * x
+            val bottomY = woodenCrosspiece.bottomLeft.y + (woodenCrosspiece.bottomRight.y - woodenCrosspiece.bottomLeft.y) * x
+            return ScenePlanePoint(
+                x = topX + (bottomX - topX) * y,
+                y = topY + (bottomY - topY) * y,
+            )
+        }
+
+        val left = .06f
+        val right = .94f
+        val top = .06f
+        val bottom = .94f
+        return ScenePlaneQuadrilateral(
+            topLeft = point(left, top),
+            topRight = point(right, top),
+            bottomRight = point(right, bottom),
+            bottomLeft = point(left, bottom),
         )
     }
 
