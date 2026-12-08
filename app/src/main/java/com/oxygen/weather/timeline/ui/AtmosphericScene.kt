@@ -329,13 +329,16 @@ internal fun CatalogUrbanParkScene(
     val locationLineStyle = remember(foreground) {
         urbanParkSlateTextStyle(foreground, 26f, 12f, 1, .94f)
     }
+    val cityNameStyle = remember(foreground) {
+        urbanParkSlateTextStyle(foreground, 26f, 12f, 2, .94f, preferFewerLines = true)
+    }
     val timeValueStyle = remember(foreground) {
         urbanParkSlateTextStyle(foreground, 64f, 44f, 1, .94f)
     }
-    val cityValueSurface = remember(foreground, locationSign.cityText, locationLineStyle) {
+    val cityValueSurface = remember(foreground, locationSign.cityText, cityNameStyle) {
         ScenePaintedDataSurface(
             locationSign.cityText, IntSize(foreground.width, foreground.height),
-            UrbanParkLocationSurface.cityValue, locationLineStyle,
+            UrbanParkLocationSurface.cityValue, cityNameStyle,
         )
     }
     val administrativeAreaValueSurface = remember(
@@ -568,6 +571,7 @@ private fun urbanParkSlateTextStyle(
     minTextSize: Float,
     maxLines: Int,
     pigmentAlpha: Float,
+    preferFewerLines: Boolean = false,
 ) = ScenePaintedDataSurfaceStyle(
     typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
     maxTextSize = maxTextSize,
@@ -584,6 +588,7 @@ private fun urbanParkSlateTextStyle(
     highlightOffset = Offset.Zero,
     highlightWidth = 0f,
     textScaleX = .92f,
+    preferFewerLines = preferFewerLines,
 )
 
 private fun com.oxygen.weather.scenecore.ScenePlaneQuadrilateral.projectedBounds(
