@@ -177,6 +177,9 @@ class OpenMeteoPlaceSearcher(
         val providerId = row.get("id")?.takeIf { it.isIntegralNumber }?.asText()
         val canonicalPlaceId = row.get("id")?.takeIf { it.isIntegralNumber && it.canConvertToLong() }
             ?.longValue()?.takeIf { it > 0 }?.let(CanonicalPlaceId::geonames)
+        val population = row.get("population")
+            ?.takeIf { it.isIntegralNumber && it.canConvertToInt() }
+            ?.intValue()?.takeIf { it >= 0 }
         PlaceSearchCandidate(
             name = name,
             countryName = country,
@@ -187,6 +190,7 @@ class OpenMeteoPlaceSearcher(
             sourceReference = providerId,
             attribution = ATTRIBUTION,
             canonicalPlaceId = canonicalPlaceId,
+            population = population,
         )
     } catch (_: Exception) {
         null

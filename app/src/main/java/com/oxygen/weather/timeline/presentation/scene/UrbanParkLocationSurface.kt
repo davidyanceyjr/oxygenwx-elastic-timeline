@@ -22,6 +22,22 @@ internal object UrbanParkLocationSurface {
         textRegion = headerTextRegion(),
     )
 
+    val populationValue = ScenePaintedSurfaceGeometry(
+        plane = ScenePlane.FOREGROUND,
+        face = ScenePlaneQuadrilateral(
+            topLeft = ScenePlanePoint(.793f, .481f),
+            topRight = ScenePlanePoint(.913f, .480f),
+            bottomRight = ScenePlanePoint(.939f, .504f),
+            bottomLeft = ScenePlanePoint(.768f, .505f),
+        ),
+        textRegion = ScenePlaneQuadrilateral(
+            topLeft = ScenePlanePoint(.799f, .486f),
+            topRight = ScenePlanePoint(.908f, .485f),
+            bottomRight = ScenePlanePoint(.925f, .500f),
+            bottomLeft = ScenePlanePoint(.781f, .501f),
+        ),
+    )
+
     val board = ScenePlaneQuadrilateral(
         topLeft = ScenePlanePoint(.775f, .522f),
         topRight = ScenePlanePoint(.919f, .520f),

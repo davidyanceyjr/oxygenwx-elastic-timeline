@@ -10,14 +10,19 @@ internal data class UrbanParkLocationSign(
     val locationLabel: String?,
     val currentInstant: Instant,
     val zone: ZoneId,
+    val population: Int? = null,
 ) {
     val locationText: String = locationLabel?.trim()?.replace(WHITESPACE, " ")
         ?.takeIf(String::isNotEmpty) ?: "Selected location"
     val cityText: String = locationText.substringBefore(",").trim()
     val administrativeAreaText: String = locationText.substringAfter(",", "").trim()
+    val populationText: String? = population?.let { "POP: $it" }
     val currentTimeLabel: String = currentInstant.atZone(zone).format(TIME_FORMAT)
-    val accessibleDescription: String =
-        "Location on blue sign: $locationText. Local time on tower: $currentTimeLabel."
+    val accessibleDescription: String = buildString {
+        append("Location on blue sign: $locationText.")
+        population?.let { append(" Population: $it.") }
+        append(" Local time on tower: $currentTimeLabel.")
+    }
 
     private companion object {
         val WHITESPACE = Regex("\\s+")

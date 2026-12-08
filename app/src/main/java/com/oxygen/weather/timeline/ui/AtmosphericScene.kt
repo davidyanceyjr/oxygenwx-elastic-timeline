@@ -296,6 +296,7 @@ internal fun CatalogUrbanParkScene(
     composition: UrbanParkComposition,
     selectedLocationName: String?,
     selectedLocationDisplayLabel: String?,
+    selectedLocationPopulation: Int?,
     locationTimeZone: ZoneId,
     windReading: UrbanParkWindBannerReading,
     onChooseLocation: (() -> Unit)? = null,
@@ -319,15 +320,38 @@ internal fun CatalogUrbanParkScene(
     val dateSign = remember(currentInstant.value, locationTimeZone) {
         UrbanParkDateSign(currentInstant.value, locationTimeZone)
     }
-    val locationSign = remember(selectedLocationDisplayLabel, currentInstant.value, locationTimeZone) {
+    val locationSign = remember(
+        selectedLocationDisplayLabel, selectedLocationPopulation, currentInstant.value, locationTimeZone,
+    ) {
         UrbanParkLocationSign(
             selectedLocationDisplayLabel ?: selectedLocationName,
             currentInstant.value,
             locationTimeZone,
+            selectedLocationPopulation,
         )
     }
     val locationLineStyle = remember(foreground) {
         urbanParkSlateTextStyle(foreground, 26f, 12f, 1, .94f)
+    }
+    val populationTextStyle = remember(foreground) {
+        ScenePaintedDataSurfaceStyle(
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
+            maxTextSize = 22f,
+            minTextSize = 11f,
+            maxLines = 1,
+            lineSpacingMultiplier = 1f,
+            pigmentStrokeWidth = .5f,
+            pigmentTexture = foreground,
+            pigmentTint = Color(0xFF393936),
+            pigmentAlpha = .96f,
+            shadowColor = Color(0x44251B12),
+            shadowOffset = Offset(1f, 1f),
+            highlightColor = Color.Transparent,
+            highlightOffset = Offset.Zero,
+            highlightWidth = 0f,
+            textScaleX = .96f,
+            preferFewerLines = true,
+        )
     }
     val cityNameStyle = remember(foreground) {
         urbanParkSlateTextStyle(foreground, 26f, 12f, 2, .94f, preferFewerLines = true)
@@ -454,6 +478,14 @@ internal fun CatalogUrbanParkScene(
             style = welcomeToStyle,
         )
     }
+    val populationValueSurface = remember(foreground, locationSign.populationText, populationTextStyle) {
+        ScenePaintedDataSurface(
+            locationSign.populationText,
+            IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.populationValue,
+            populationTextStyle,
+        )
+    }
     val viewportSize = remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
     Box(modifier.fillMaxSize()) {
@@ -519,6 +551,7 @@ internal fun CatalogUrbanParkScene(
                                 }
                                 UrbanParkLayer.FOREGROUND -> {
                                     drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
+                                    drawScenePaintedDataSurface(planes, planeTransform, populationValueSurface)
                                     drawScenePaintedDataSurface(planes, planeTransform, welcomeToSurface)
                                 }
                                 UrbanParkLayer.DATE_SIGN -> {

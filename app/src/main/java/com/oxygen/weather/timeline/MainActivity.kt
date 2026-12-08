@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
         ).addMigrations(
             CatalogStorageDatabase.MIGRATION_1_2,
             CatalogStorageDatabase.MIGRATION_2_3,
+            CatalogStorageDatabase.MIGRATION_3_4,
         ).build()
         savedLocations = SavedLocationRepository(catalogDatabase)
         val selectorStore = RepositoryLocationSelectorStore(savedLocations)
@@ -227,13 +228,15 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                         catalogLocationSelectorOpen = false
                         locationSelectorFocusSearch = false
                     },
-                    onTransientView = { location, name, displayLabel ->
+                    onTransientView = { location, name, displayLabel, population ->
                         lifecycleScope.launch {
                             variantDelegate?.beforeOrdinaryAction(this@MainActivity)
                             pendingForegroundUpdate = null
                             pendingForegroundLoadingObserved = false
                             pendingForegroundError = null
-                            val result = activationCoordinator.requestTransientLive(location, name, displayLabel).await()
+                            val result = activationCoordinator.requestTransientLive(
+                                location, name, displayLabel, population,
+                            ).await()
                             if (result is com.oxygen.weather.timeline.data.catalog.DebugActivationResult.Success) {
                                 catalogLocationSelectorOpen = false
                                 locationSelectorFocusSearch = false
@@ -250,6 +253,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                             selected.location,
                             selected.candidate.name,
                             selected.candidate.sceneDisplayLabel,
+                            selected.candidate.population,
                         )
                     },
                 )

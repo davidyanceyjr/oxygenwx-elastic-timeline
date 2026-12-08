@@ -30,11 +30,13 @@ class CanonicalForecastProjectionTest {
                 relativeHumidityPercent = 58.0),
             CanonicalWeatherFacts(ten, temperatureC = 12.0, relativeHumidityPercent = 0.0),
         ), support)
-        fun view(selected: Instant): CatalogTimelineView {
+        fun view(selected: Instant, population: Int? = null): CatalogTimelineView {
             val active = ActiveCatalogSelection(catalog.location, CatalogRecording(catalog, support),
                 CatalogOrigin.LIVE, catalog.datasetId, null, CatalogActivationDelivery.SOURCE,
                 CatalogFreshness.FRESH, null, selected, 1L)
-            return CatalogTimelinePresenter(active).view(CatalogActivationState(active = active))
+            return CatalogTimelinePresenter(active).view(
+                CatalogActivationState(active = active, selectedLocationPopulation = population),
+            )
         }
         val first = view(nine.plusSeconds(900))
         assertEquals(nine.plusSeconds(900), first.selectedInstant)
@@ -44,6 +46,8 @@ class CanonicalForecastProjectionTest {
         assertTrue(first.sourceTimeDisclosure!!.contains("Humidity"))
         val second = view(ten)
         assertEquals("54°", second.temperature)
+        assertEquals(40026, view(nine, population = 40026).selectedLocationPopulation)
+        assertNull(view(nine).selectedLocationPopulation)
         assertNull(second.apparentTemperature)
         assertEquals("0%", second.humidity)
     }

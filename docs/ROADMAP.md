@@ -2138,3 +2138,29 @@ Approved UI artwork board package fingerprints (SHA-256):
 - `.codex/concepts/OX-128-urban-park-location-blue-board/before-reference.png` — `6d7f84ebaaec59518987abc04248c521cce4d9cc1abf3836d4c3d1437cca697e`
 
 **Owner sequencing decision and outcome (Cycle 199 / OX-128; 2026-12-07):** The owner authorized implementation before boards, approved the implementation, and then approved both complete board packages. The selected city and administrative area now appear on separate lines on the blue board, whose full face opens Locations; the local date and time remain on the tower. The focused test passed, and installed Pixel interactions confirmed selector entry from an unlettered board area and return to the same selected forecast. The existing roadmap NEXT item remains unchanged.
+
+### OX-129 — Show selected-location population on the Urban Park sign — DONE
+
+**Objective/scope:** Carry the optional integer population supplied by Open-Meteo geocoding through place search, saved-location Room storage, and selected-location state. In Urban Park only, show `POP: <integer>` above “Welcome To” on the sign's projected foreground face. Omit the line when population is absent. Keep the existing city and administrative-area lines below it. Preserve location-selection flow, forecast selection, weather facts, date/time display, and other themes.
+**Depends on:** WX.17, WX.18, WX.19, and OX-128.
+**Exit:** Focused fixtures verify optional geocoding parsing, saved-location round-trip and v3-to-v4 migration, population propagation through candidate selection, and sign rendering/omission. On the installed Pixel 3 XL, selecting Florence, Alabama displays `POP: 40026`; changing selection to Chicago displays the returned `POP: 2664452`; restoring Florence updates the sign back to `POP: 40026`. The label follows the sign's foreground perspective plane.
+**Evidence:** `.codex/test-artifacts/200-ox129-population-sign/README.md` and captures/reports; cycle closeout `.codex/history/200-ox129-population-sign.md`; archived plan `.codex/history/plans/200-ox129-population-sign.md`.
+**In-scope installed states:** Before-change Urban Park; selected Florence, Alabama; selected Chicago, Illinois; Florence restored. Population-absent behavior is covered by focused tests and the legacy Room migration, not a separate installed no-population location.
+**Visual objective:** Place a compact population line above “Welcome To” and align it to the sign's existing projected surface; retain the rest of the sign and scene.
+**Verification:** Focused `OpenMeteoPlaceSearcherTest`, `UrbanParkLocationSignTest`, `CanonicalForecastProjectionTest`, and `LocationSelectorControllerTest`; focused `CatalogStorageDatabaseTest` Android instrumentation; debug install on Pixel 3 XL; actual selection of Chicago and restoration of Florence; `git diff --check`. No broad app/system/accessibility matrix.
+**Slice board(s):** The owner approved the complete behavior and UI artwork boards on 2026-12-08 after implementation and focused verification. Behavior board: `.codex/concepts/EXP-2026-12-population-sign-behavior.dot` with SVG/PNG renders and `.codex/concepts/EXP-2026-12-population-sign-board.md`. UI artwork board: `.codex/concepts/EXP-2026-12-population-sign-ui-artwork.svg` with PNG render and the embedded installed Pixel capture `.codex/concepts/EXP-2026-12-population-sign-installed-pixel.png`. The boards govern optional population handling, Room compatibility, selected-location updates, the sign's perspective geometry, and preservation constraints.
+
+Approved behavior board package fingerprints (SHA-256):
+
+- `.codex/concepts/EXP-2026-12-population-sign-behavior.dot` — `e86253e4b5839dfc3e5f33e0799fcd723bacc3df679ce62deac7f8c25c8667b7`
+- `.codex/concepts/EXP-2026-12-population-sign-behavior.svg` — `9578009dc0776e0a51e90ca01bee02f9795b1168151903c76c133a41fae7f710`
+- `.codex/concepts/EXP-2026-12-population-sign-behavior.png` — `f3da4a054ef9ccb10cb2bc457968c5f4f9bb5ac9e624514ac6a24777926e6bc5`
+- `.codex/concepts/EXP-2026-12-population-sign-board.md` — `fe4512a04f1fa35e74fe07b5b943cfb3d4cc6205768407b64472be29cfc2907c`
+
+Approved UI artwork board package fingerprints (SHA-256):
+
+- `.codex/concepts/EXP-2026-12-population-sign-ui-artwork.svg` — `168d8597ded7e2b370e5e7d722e9de1d092cebaeeab6e5148aff6df319cad2ad`
+- `.codex/concepts/EXP-2026-12-population-sign-ui-artwork.png` — `769e6a1c15ee37a9c1e852a5fb8892a63881d58f457c7497504950b0e3cb9aaa`
+- `.codex/concepts/EXP-2026-12-population-sign-installed-pixel.png` — `1afe7a9f0a3a900775b86bf0f52f1ef126156ddd30cc17805ccc824f488cfa93`
+
+**Owner sequencing decision and outcome (Cycle 200 / OX-129; 2026-12-08):** The owner authorized implementation and focused verification before board preparation, approved the implementation, then approved both complete board packages. The optional population now follows the selected location through Room and appears on the Urban Park sign when supplied. Device selection changed the displayed value from Florence `40026` to Chicago `2664452` and back to Florence `40026`. The existing `.codex/current.md` pointer remains `IDLE`; no prior NEXT item or open cycle was changed.

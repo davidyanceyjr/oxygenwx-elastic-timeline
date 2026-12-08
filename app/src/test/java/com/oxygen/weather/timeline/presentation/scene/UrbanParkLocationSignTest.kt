@@ -35,6 +35,24 @@ class UrbanParkLocationSignTest {
     }
 
     @Test
+    fun optionalPopulationAppearsAsACompactSignLineAndUpdatesWithTheSelectedLocation() {
+        val florence = UrbanParkLocationSign(
+            "Florence, AL",
+            Instant.parse("2026-12-04T19:04:00Z"),
+            ZoneId.of("America/Chicago"),
+            population = 40026,
+        )
+        val anotherLocation = florence.copy(locationLabel = "Smalltown, AL", population = 1200)
+        val unknownPopulation = florence.copy(population = null)
+
+        assertEquals("POP: 40026", florence.populationText)
+        assertEquals("POP: 1200", anotherLocation.populationText)
+        assertEquals(null, unknownPopulation.populationText)
+        assertTrue(florence.accessibleDescription.contains("Population: 40026."))
+        assertTrue(!unknownPopulation.accessibleDescription.contains("Population:"))
+    }
+
+    @Test
     fun locationLinesStackOnTheBlueSign() {
         val regions = listOf(
             UrbanParkLocationSurface.cityValue,
@@ -50,6 +68,7 @@ class UrbanParkLocationSignTest {
     @Test
     fun welcomeHeadingUsesTheProjectedWoodenHeaderAboveTheLocation() {
         val heading = UrbanParkLocationSurface.welcomeTo
+        val population = UrbanParkLocationSurface.populationValue
         val location = UrbanParkLocationSurface.cityValue
         val board = UrbanParkLocationSurface.board
 
@@ -62,6 +81,8 @@ class UrbanParkLocationSignTest {
         assertTrue(heading.textRegion.bottomLeft.y < board.topLeft.y)
         assertTrue(heading.textRegion.topLeft.y < location.textRegion.topLeft.y)
         assertTrue(heading.textRegion.topLeft.y > heading.textRegion.topRight.y)
+        assertTrue(population.textRegion.bottomLeft.y < heading.textRegion.topLeft.y)
+        assertTrue(population.textRegion.topRight.x - population.textRegion.topLeft.x > .10f)
     }
 
     @Test

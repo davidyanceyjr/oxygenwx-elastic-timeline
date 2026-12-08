@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-08T16:54:25.108Z" hostname="marriot" time="0.622">
+  <properties/>
+  <testcase name="searchRunsOnlyOnSubmitAndEditsClearPreviousResults" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.118"/>
+  <testcase name="noMatchAndFailureStatesRemainRecoverable" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.025"/>
+  <testcase name="alreadySavedAndTypedAddFailuresAreReportedTruthfully" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.047"/>
+  <testcase name="searchResultIsSavedThenSelectedAndClosesOnlyAfterCommit" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.015"/>
+  <testcase name="latestSubmittedQueryOwnsVisibleSearchState" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.124"/>
+  <testcase name="selectedLocationCanBeRemovedAndRestoreClearsSelection" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.025"/>
+  <testcase name="missingCanonicalIdAndMissingSelectionTargetRemainErrors" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.033"/>
+  <testcase name="resultViewUsesCanonicalIdentityWithoutStoreCalls" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.018"/>
+  <testcase name="failedSearchResultSaveDoesNotCloseOrSelect" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.021"/>
+  <testcase name="newerLocationSelectionRunsAfterAnOlderDelayedSelection" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.044"/>
+  <testcase name="addDoesNotSelectAndRemovalRequiresConfirmation" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.03"/>
+  <testcase name="committedSelectionDispatchesOnlyAfterPersistenceSucceeds" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.028"/>
+  <testcase name="selectingPersistsIdentityAndRemovingAnotherLocationKeepsItSelected" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.043"/>
+  <testcase name="failedRefreshKeepsLastKnownSavedState" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.027"/>
+  <testcase name="consumedSearchSkipsSearcherAndOrdinarySearchStillRuns" classname="com.oxygen.weather.timeline.ui.LocationSelectorControllerTest" time="0.018"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
