@@ -1,0 +1,59 @@
+digraph OX131SolarPosition {
+  graph [
+    rankdir=TB,
+    bgcolor="#f7f8fa",
+    pad="0.28",
+    nodesep="0.42",
+    ranksep="0.55",
+    splines=polyline,
+    fontname="DejaVu Sans",
+    fontsize=18,
+    label="OX-131 · Location-aware solar position and civil twilight\nBEHAVIOR BOARD",
+    labelloc=t,
+    labeljust=l
+  ];
+  node [shape=box, style="rounded,filled", color="#506070", penwidth=1.2,
+        fillcolor="#ffffff", fontname="DejaVu Sans", fontsize=12, margin="0.18,0.14"];
+  edge [color="#617387", penwidth=1.35, arrowsize=0.8, fontname="DejaVu Sans", fontsize=10];
+
+  input [label="Selected scene evaluation\ncanonical coordinates\nabsolute selected Instant\ncatalog IANA timezone"];
+  date [label="Choose supplied daily events\nlocal date = selected Instant\nat the catalog IANA timezone\n(no time shift)", fillcolor="#eaf2fb"];
+  events [label="Sunrise + sunset\nfrom that catalog date", fillcolor="#eaf2fb"];
+  valid [shape=diamond, style=filled, label="Event pair present\nand sunrise < sunset?", fillcolor="#fff4d5"];
+  noanchors [label="Missing / invalid event pair\nlight phase UNAVAILABLE\nno inferred event or Sun path\nsolar position remains typed data\npreserve existing fallback", fillcolor="#fff0ed", color="#b15d48"];
+
+  spa [label="Pure NREL SPA calculation\ncoordinates + absolute Instant\nnormalized azimuth: clockwise\nfrom true north [0°, 360°)\ngeometric elevation", fillcolor="#e9f6ef"];
+  reading [label="Typed selected-time reading\nsolar position + optional event pair\nselected Instant unchanged", fillcolor="#e9f6ef"];
+
+  phases [label="Phase decision from valid events\nand geometric elevation", fillcolor="#f0ecfb"];
+  day [label="DAY\nsunrise ≤ selected Instant ≤ sunset\n(includes exact event anchors)", fillcolor="#fff5d8"];
+  twilight [label="Before sunrise: DAWN\nAfter sunset: DUSK\nwhen elevation ≥ −6°", fillcolor="#ffedda"];
+  night [label="NIGHT\nbefore sunrise / after sunset\nwhen elevation < −6°", fillcolor="#e9eef8"];
+
+  projection [label="Path projection during supplied\nsunrise-to-sunset interval\nunwrap clockwise azimuth sweep\nSunrise azimuth → left endpoint\nSunset azimuth → right endpoint\nElevation: horizon → sky top", fillcolor="#e5f3f4"];
+  visible [label="Draw Sun cue only within the\nsupplied event interval, subject to\nexisting visibility rules\nDawn/dusk/night and Moon behavior\nremain unchanged", fillcolor="#edf5ed"];
+  output [label="Render selected scene\nNo compass-bearing camera claim\nNo added labels or controls", fillcolor="#ffffff"];
+
+  input -> date -> events;
+  input -> spa;
+  { rank=same; date; spa; }
+  events -> reading [xlabel="same local-date pair or unavailable"];
+  spa -> reading;
+  reading -> valid;
+  valid -> noanchors [xlabel="missing / reversed / equal"];
+  valid -> phases [xlabel="complete valid pair"];
+  phases -> day;
+  phases -> twilight;
+  phases -> night;
+  { rank=same; day; twilight; night; }
+  valid -> projection [xlabel="valid pair only"];
+  projection -> visible;
+  day -> visible;
+  twilight -> visible;
+  night -> visible;
+  noanchors -> output;
+  visible -> output;
+
+  boundary [shape=note, style=filled, label="BOUNDARY RULES\nAt exactly −6°: DAWN/DUSK. Below: NIGHT.\nAt exact supplied sunrise/sunset: DAY and exact horizontal path endpoint.", fillcolor="#fff6dc", color="#c48b22", fontsize=10];
+  boundary -> phases [style=dashed, arrowhead=none, color="#c48b22", constraint=false];
+}

@@ -53,25 +53,14 @@ class FirstCityThemeTest {
         assertTrue(composition.weatherDecision === weatherDecision)
     }
 
-    @Test fun `sun cue meets the horizon only at provider events and stays absent outside them`() {
+    @Test fun `sun cue is absent when a manually assembled reading has no solar model`() {
         val events = SolarDayEvents(date, sunrise, sunset)
-        val before = reading(sunrise.minusSeconds(1), events)
-        val atSunrise = reading(sunrise, events)
-        val middayInstant = sunrise.plus(Duration.between(sunrise, sunset).dividedBy(2))
-        val midday = reading(middayInstant, events)
-        val atSunset = reading(sunset, events)
-        val after = reading(sunset.plusSeconds(1), events)
+        val midday = sunrise.plus(Duration.between(sunrise, sunset).dividedBy(2))
 
-        assertNull(FirstCityTheme.cuePosition(before, zone, CityTreatment.MORNING))
-        assertEquals(.12f to .42f, FirstCityTheme.cuePosition(atSunrise, zone, CityTreatment.MORNING))
-        val noonCue = FirstCityTheme.cuePosition(midday, zone, CityTreatment.DAY)
-        requireNotNull(noonCue)
-        assertEquals(.18f, noonCue.second, .01f)
-        assertEquals(.5f, noonCue.first, .01f)
-        assertEquals(.88f to .42f, FirstCityTheme.cuePosition(atSunset, zone, CityTreatment.DUSK))
-        assertNull(FirstCityTheme.cuePosition(after, zone, CityTreatment.DUSK))
-        assertNull(FirstCityTheme.cuePosition(reading(middayInstant, null), zone, CityTreatment.DAY))
-        assertEquals(middayInstant, midday.selectedInstant)
+        assertNull(FirstCityTheme.cuePosition(reading(sunrise, events), zone, CityTreatment.DAY))
+        assertNull(FirstCityTheme.cuePosition(reading(midday, events), zone, CityTreatment.DAY))
+        assertNull(FirstCityTheme.cuePosition(reading(sunset, events), zone, CityTreatment.DAY))
+        assertNull(FirstCityTheme.cuePosition(reading(midday, null), zone, CityTreatment.DAY))
     }
 
     @Test fun `moon follows neighboring rise to set events and keeps neutral phase stage`() {
@@ -146,6 +135,11 @@ class FirstCityThemeTest {
         val reading = reading(selected, solar).copy(
             cloudCoverPercent = ScenePoint(selected, selected, 80.0, SceneEvidence.SUPPLIED, null),
             lunarEvents = lunar,
+            solarPosition = SolarPosition(180.0, 45.0),
+            solarPathAnchors = SolarPathAnchors(
+                sunrise = SolarPosition(90.0, -0.8),
+                sunset = SolarPosition(270.0, -0.8),
+            ),
         )
 
         val composition = FirstCityTheme.compose(reading, zone)

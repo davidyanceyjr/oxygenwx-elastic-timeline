@@ -140,13 +140,12 @@ object FirstCityTheme {
             val progress = cueProgress(reading.selectedInstant, zone)
             return .12f + .76f * progress to .20f - .06f * kotlin.math.sin(progress * Math.PI).toFloat()
         }
-        val events = reading.solarEvents?.takeIf { it.hasCompleteDaylight } ?: return null
-        val sunrise = requireNotNull(events.sunriseInstant)
-        val sunset = requireNotNull(events.sunsetInstant)
-        if (reading.selectedInstant < sunrise || reading.selectedInstant > sunset) return null
-        val progress = ((reading.selectedInstant.epochSecond - sunrise.epochSecond).toDouble() /
-            (sunset.epochSecond - sunrise.epochSecond).toDouble()).coerceIn(0.0, 1.0).toFloat()
-        return .12f + .76f * progress to .42f - .24f * kotlin.math.sin(progress * Math.PI).toFloat()
+        return SolarPathProjection.cuePosition(
+            selectedInstant = reading.selectedInstant,
+            events = reading.solarEvents,
+            selectedPosition = reading.solarPosition,
+            anchors = reading.solarPathAnchors,
+        )
     }
 
     /** Theme-only apparent size: larger toward the ends of the illustrative arc. */
