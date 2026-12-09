@@ -1,0 +1,32 @@
+digraph UrbanParkSignTextColor {
+  graph [
+    rankdir=LR,
+    bgcolor="#F6F4EF",
+    pad="0.35",
+    nodesep="0.38",
+    ranksep="0.58",
+    fontname="Arial",
+    label="Urban Park sign text color · behavior contract",
+    labelloc=t,
+    fontsize=22,
+    fontcolor="#243443"
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12,
+        color="#9BA8AC", fontcolor="#243443", margin="0.18,0.12"];
+  edge [fontname="Arial", fontsize=10, color="#526773", fontcolor="#354F5E",
+        arrowsize=0.75];
+
+  inputs [label="Existing sign content\nWelcome To\nOptional population\nSelected location\nOptional precipitation", fillcolor="#E6EBE8"];
+  before [label="Before\nWelcome To · dark charcoal\nPopulation · dark gray\nLocation · tower ivory\nPrecipitation · dark gray", fillcolor="#E8E2D9"];
+  palette [label="Shared tower text pigment\n#F0E5C9\nOpaque ivory", fillcolor="#F0E5C9"];
+  after [label="After\nEvery rendered sign line uses #F0E5C9\nPopulation and precipitation stay optional\nLocation text stays unchanged", fillcolor="#DCE8E1"];
+  preserve [label="Preserved\nCopy and values · visibility rules\nTypeface · geometry · texture\nForecast, selection, and other scenes", fillcolor="#E6EBE8"];
+  acceptance [label="Installed result\nUrban Park sign on Pixel 3 XL\nFour present lines share the ivory tint", fillcolor="#DCE8E1"];
+
+  inputs -> before [label="existing renderer"];
+  before -> palette [label="two pigments updated"];
+  palette -> after [label="same palette as clock tower"];
+  inputs -> after [label="same input and optionality"];
+  after -> acceptance;
+  after -> preserve [style=dashed, arrowhead=none, label="no other change"];
+}
