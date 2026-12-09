@@ -304,7 +304,6 @@ fun ElasticForecastTimeline(
                         }
                     }
                     if (dragging) latestEnded(inPrecision)
-                    }
                 }
                 }
             },
