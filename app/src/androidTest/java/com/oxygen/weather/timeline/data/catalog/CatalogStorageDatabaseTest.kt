@@ -30,7 +30,7 @@ class CatalogStorageDatabaseTest {
 
     @Test fun creationReplacementRollbackAndIsolation() = runBlocking {
         context.deleteDatabase(name)
-        val db = Room.databaseBuilder(context, CatalogStorageDatabase::class.java, name).addMigrations(CatalogStorageDatabase.MIGRATION_1_2, CatalogStorageDatabase.MIGRATION_2_3).build()
+        val db = Room.databaseBuilder(context, CatalogStorageDatabase::class.java, name).addMigrations(CatalogStorageDatabase.MIGRATION_1_2, CatalogStorageDatabase.MIGRATION_2_3, CatalogStorageDatabase.MIGRATION_3_4).build()
         try {
             val storage = CatalogDatasetStorage(db.datasets())
             val simulated = recording()
@@ -99,13 +99,13 @@ class CatalogStorageDatabaseTest {
         context.deleteDatabase(name)
     }
 
-    @Test fun migrationV1ToV3PreservesPayloadAndLeavesLegacyRetrievalUnknown() {
+    @Test fun migrationV1ToV4PreservesPayloadAndLeavesLegacyRetrievalUnknown() {
         context.deleteDatabase(name)
         val sql = migrations.createDatabase(name, 1)
         val payload = "{\"schemaVersion\":1}".toByteArray()
         sql.execSQL("INSERT INTO catalog_datasets (locationId,storageNamespace,datasetId,asOf,asOfEpochSecond,asOfNano,capturedOrigin,payloadFormatVersion,payload) VALUES ('saved','LIVE','one','2026-03-08T12:00:00Z',1772971200,0,'LIVE',1,?)", arrayOf(payload))
         sql.close()
-        migrations.runMigrationsAndValidate(name, 3, true, CatalogStorageDatabase.MIGRATION_1_2, CatalogStorageDatabase.MIGRATION_2_3).use { db ->
+        migrations.runMigrationsAndValidate(name, 4, true, CatalogStorageDatabase.MIGRATION_1_2, CatalogStorageDatabase.MIGRATION_2_3, CatalogStorageDatabase.MIGRATION_3_4).use { db ->
             db.query("SELECT locationId,storageNamespace,datasetId,storedAtEpochSecond,storedAtNano,payload FROM catalog_datasets").use { cursor ->
                 assertTrue(cursor.moveToFirst())
                 assertEquals("saved", cursor.getString(0))
@@ -139,7 +139,7 @@ class CatalogStorageDatabaseTest {
     @Test fun liveWindowsSupersedeAndPruneAtomicallyWithoutTouchingSimulation() = runBlocking {
         context.deleteDatabase(name)
         val db = Room.databaseBuilder(context, CatalogStorageDatabase::class.java, name)
-            .addMigrations(CatalogStorageDatabase.MIGRATION_1_2, CatalogStorageDatabase.MIGRATION_2_3).build()
+            .addMigrations(CatalogStorageDatabase.MIGRATION_1_2, CatalogStorageDatabase.MIGRATION_2_3, CatalogStorageDatabase.MIGRATION_3_4).build()
         try {
             val storage = CatalogDatasetStorage(db.datasets())
             val seed = recording()
@@ -169,7 +169,7 @@ class CatalogStorageDatabaseTest {
         } finally { db.close(); context.deleteDatabase(name) }
     }
 
-    private fun placeCandidate(id: Long = 12345, name: String = "Chicago", latitude: Double = 41.8781) = PlaceSearchCandidate(
+    private fun placeCandidate(id: Long = 12345, name: String = "Chicago", latitude: Double = 41.8781, population: Int? = null) = PlaceSearchCandidate(
         name = name, countryName = "United States", countryCode = "US", administrativeAreas = listOf("Illinois", "Cook County"),
         coordinates = GeoCoordinates(latitude, -87.6298), timeZone = ZoneId.of("America/Chicago"),
         sourceReference = id.toString(),
@@ -177,22 +177,27 @@ class CatalogStorageDatabaseTest {
             "GeoNames via Open-Meteo", java.net.URI("https://open-meteo.com/"), "CC BY 4.0",
             java.net.URI("https://creativecommons.org/licenses/by/4.0/"), "Display label combines returned place fields."),
         canonicalPlaceId = CanonicalPlaceId.geonames(id),
+        population = population,
     )
 
     @Test fun savedLocationStateRoundTripsAndRemovalDeletesOnlyAssociatedCatalogs() = runBlocking {
         context.deleteDatabase(name)
         val db = Room.databaseBuilder(context, CatalogStorageDatabase::class.java, name)
-            .addMigrations(CatalogStorageDatabase.MIGRATION_1_2, CatalogStorageDatabase.MIGRATION_2_3).build()
+            .addMigrations(CatalogStorageDatabase.MIGRATION_1_2, CatalogStorageDatabase.MIGRATION_2_3, CatalogStorageDatabase.MIGRATION_3_4).build()
         try {
             val repository = SavedLocationRepository(db)
             val candidate = placeCandidate()
             assertTrue(repository.add(candidate) is SavedLocationResult.Added)
             assertTrue(repository.add(candidate.copy(name = "Changed display name")) is SavedLocationResult.AlreadySaved)
+            assertTrue(repository.add(candidate.copy(population = 40026)) is SavedLocationResult.AlreadySaved)
+            assertEquals(40026, (repository.find(LocationId("geonames:12345")) as SavedLocationResult.Selected)
+                .location?.candidate?.population)
             assertTrue(repository.add(candidate.copy(coordinates = GeoCoordinates(41.9, -87.6298))) is SavedLocationResult.PointConflict)
             val reread = (repository.find(LocationId("geonames:12345")) as SavedLocationResult.Selected).location!!
             assertEquals("Chicago", reread.candidate.name)
             assertEquals(listOf("Illinois", "Cook County"), reread.candidate.administrativeAreas)
             assertEquals("12345", reread.candidate.sourceReference)
+            assertEquals(40026, reread.candidate.population)
             assertEquals("https://open-meteo.com/", reread.candidate.attribution.sourceUrl.toString())
             assertEquals(41.8781, reread.location.coordinates.latitudeDegrees, 0.0)
             assertEquals(-87.6298, reread.location.coordinates.longitudeDegrees, 0.0)
@@ -286,13 +291,13 @@ class CatalogStorageDatabaseTest {
         } finally { db.close(); context.deleteDatabase(name) }
     }
 
-    @Test fun exportedV2SchemaMigratesAdditivelyToV3() {
+    @Test fun exportedV2SchemaMigratesAdditivelyToV4() {
         context.deleteDatabase(name)
         val sql = migrations.createDatabase(name, 2)
         val payload = byteArrayOf(9, 8, 7, 6)
         sql.execSQL("INSERT INTO catalog_datasets (locationId,storageNamespace,datasetId,asOf,asOfEpochSecond,asOfNano,storedAtEpochSecond,storedAtNano,capturedOrigin,payloadFormatVersion,payload) VALUES ('keep','LIVE','dataset','2026-03-08T12:00:00Z',1772971200,0,1772971200,0,'LIVE',2,?)", arrayOf(payload))
         sql.close()
-        migrations.runMigrationsAndValidate(name, 3, true, CatalogStorageDatabase.MIGRATION_2_3).use { db ->
+        migrations.runMigrationsAndValidate(name, 4, true, CatalogStorageDatabase.MIGRATION_2_3, CatalogStorageDatabase.MIGRATION_3_4).use { db ->
             db.query("SELECT locationId,storageNamespace,datasetId,asOf,asOfEpochSecond,asOfNano,storedAtEpochSecond,storedAtNano,capturedOrigin,payloadFormatVersion,payload FROM catalog_datasets").use { cursor ->
                 assertTrue(cursor.moveToFirst())
                 assertEquals("keep", cursor.getString(0))
@@ -317,5 +322,22 @@ class CatalogStorageDatabaseTest {
             )))
         }
         context.deleteDatabase(name)
+    }
+
+    @Test fun migrationV3ToV4PreservesSavedLocationWithPopulationAbsent() = runBlocking {
+        context.deleteDatabase(name)
+        val sql = migrations.createDatabase(name, 3)
+        sql.execSQL("INSERT INTO saved_locations (locationId,name,countryName,countryCode,administrativeAreasJson,latitudeDegrees,longitudeDegrees,timeZoneId,sourceReference,attributionSourceName,attributionSourceUrl,attributionLicenseName,attributionLicenseUrl,attributionChangesMadeNotice) VALUES ('geonames:12345','Chicago','United States','US','[\"Illinois\",\"Cook County\"]',41.8781,-87.6298,'America/Chicago','12345','GeoNames via Open-Meteo','https://open-meteo.com/','CC BY 4.0','https://creativecommons.org/licenses/by/4.0/','Display label combines returned place fields.')")
+        sql.execSQL("INSERT INTO selected_location (singletonId,selectedLocationId) VALUES (1,'geonames:12345')")
+        sql.close()
+        migrations.runMigrationsAndValidate(name, 4, true, CatalogStorageDatabase.MIGRATION_3_4).close()
+        val db = Room.databaseBuilder(context, CatalogStorageDatabase::class.java, name)
+            .addMigrations(CatalogStorageDatabase.MIGRATION_3_4).build()
+        try {
+            val restored = (SavedLocationRepository(db).restore() as SavedLocationResult.Selected).location
+            assertEquals("Chicago", restored?.candidate?.name)
+            assertNull(restored?.candidate?.population)
+            assertEquals("geonames:12345", db.savedLocations().selectedId())
+        } finally { db.close(); context.deleteDatabase(name) }
     }
 }

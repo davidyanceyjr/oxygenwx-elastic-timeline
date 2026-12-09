@@ -85,6 +85,20 @@ class OpenMeteoPlaceSearcherTest {
         assertEquals("FR", result.candidates[1].countryCode)
     }
 
+    @Test fun mapsFlorencePopulationFromGeocodingFixtureAndLeavesMissingPopulationAbsent() = runBlocking {
+        server.enqueue(MockResponse().setBody("""
+            {"results":[
+              {"id":4062577,"name":"Florence","latitude":34.79981,"longitude":-87.67725,"timezone":"America/Chicago","country":"United States","country_code":"US","admin1":"Alabama","population":40026},
+              {"id":1234567,"name":"Smalltown","latitude":35.0,"longitude":-87.0,"timezone":"America/Chicago","country":"United States","country_code":"US","admin1":"Alabama"}
+            ]}
+        """.trimIndent()))
+
+        val candidates = (searcher().search("Florence") as PlaceSearchResult.Matches).candidates
+        assertEquals("Florence", candidates[0].name)
+        assertEquals(40026, candidates[0].population)
+        assertNull(candidates[1].population)
+    }
+
     @Test fun mixedRowsKeepUsablePeersAndAllInvalidRowsAreInvalidResponse() = runBlocking {
         server.enqueue(MockResponse().setBody("""
             {"results":[

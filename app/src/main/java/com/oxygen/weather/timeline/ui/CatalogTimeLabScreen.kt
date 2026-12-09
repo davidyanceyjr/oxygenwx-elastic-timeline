@@ -340,7 +340,6 @@ private fun CatalogTimeLabScreenContent(
                 composition = UrbanParkComposition(
                     firstCity = composition ?: FirstCityTheme.compose(sceneReading, view.zone),
                     selectedWeatherSymbolId = view.weatherSymbolId,
-                    dateSign = UrbanParkDateSign(view.selectedInstant, view.zone),
                     wallReader = UrbanParkWallReader(
                         selectedInstant = view.selectedInstant,
                         weatherSymbolId = view.weatherSymbolId,
@@ -351,6 +350,8 @@ private fun CatalogTimeLabScreenContent(
                 ),
                 selectedLocationName = view.selectedLocationName,
                 selectedLocationDisplayLabel = view.selectedLocationDisplayLabel,
+                selectedLocationPopulation = view.selectedLocationPopulation,
+                precipitationChancePercent = view.precipitationChancePercent,
                 locationTimeZone = view.zone,
                 windReading = UrbanParkWindBannerReading.from(
                     speedLabel = view.wind,
@@ -1018,12 +1019,14 @@ private fun CatalogForecastTimeline(
         view.days.forEach { day ->
             val start = day.date.atStartOfDay(view.zone).toInstant()
             val startX = xFor(start)
+            val dayNoon = day.date.atTime(12, 0).atZone(view.zone).toInstant()
+            val dayLabelX = xFor(dayNoon)
             val noonX = xFor(day.overviewInstant)
             if (startX in -8f..(w + 8f)) {
                 drawLine(Color(0x4DD7EBF7), Offset(startX, dateY + 6.dp.toPx()),
                     Offset(startX, dateY + 18.dp.toPx()), stroke)
             }
-            if (startX in -60f..(w + 60f)) {
+            if (dayLabelX in -60f..(w + 60f)) {
                 val selectedDay = selectedLocalDate == day.date
                 val dayLabel = day.date.dayOfWeek.name.take(3)
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1033,13 +1036,13 @@ private fun CatalogForecastTimeline(
                     isFakeBoldText = selectedDay
                 }
                 val labelWidth = paint.measureText(dayLabel)
-                val labelLeft = startX - labelWidth / 2f
-                val labelRight = startX + labelWidth / 2f
+                val labelLeft = dayLabelX - labelWidth / 2f
+                val labelRight = dayLabelX + labelWidth / 2f
                 val overlapsFocusedWeekday = hourlyWeekdayLabelVisible &&
                     labelLeft < focusedWeekdayRight && labelRight > focusedWeekdayLeft
                 if (!(hourlyWeekdayLabelVisible && selectedDay) && !overlapsFocusedWeekday) {
                     drawIntoCanvas { canvas ->
-                        canvas.nativeCanvas.drawText(dayLabel, startX, weekdayLabelY, paint)
+                        canvas.nativeCanvas.drawText(dayLabel, dayLabelX, weekdayLabelY, paint)
                     }
                 }
             }

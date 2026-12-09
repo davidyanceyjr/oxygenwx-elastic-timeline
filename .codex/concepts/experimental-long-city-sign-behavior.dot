@@ -1,0 +1,44 @@
+digraph LongCitySignBehavior {
+  graph [
+    label="LONG CITY NAMES · URBAN PARK LOCATION SIGN\nImplemented behavior and fit boundaries · experimental review package",
+    labelloc=t, labeljust=l, fontsize=22, fontname="DejaVu Sans", fontcolor="#17334a",
+    bgcolor="#f5f2e8", pad=0.35, nodesep=0.35, ranksep=0.48,
+    splines=ortho
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12,
+        color="#45606b", fontcolor="#183847", penwidth=1.4, margin="0.17,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#54727a", fontcolor="#355563", arrowsize=0.75, penwidth=1.3];
+
+  input [label="Selected location city\n(display label supplied to sign)", fillcolor="#e4edf0"];
+  one [label="Try one line first\nshrink text from 26 px to 12 px\nexisting fit range", fillcolor="#d5e5e7"];
+  fits [shape=diamond, label="Fits city text\nregion?", fillcolor="#fff2c9", margin="0.12,0.08"];
+  oneout [label="Render one centered city line\n(prefer fewer lines)", fillcolor="#d8eadc"];
+  wrap [label="If one line cannot fit: wrap at spaces\nmeasure each candidate line", fillcolor="#d5e5e7"];
+  token [shape=diamond, label="A single token is\nwider than the region?", fillcolor="#fff2c9", margin="0.12,0.08"];
+  split [label="Split only that token at character\nboundaries (BreakIterator / Locale.ROOT)", fillcolor="#d5e5e7"];
+  validate [shape=diamond, label="At most 2 city lines,\nwithin width and height?", fillcolor="#fff2c9", margin="0.12,0.08"];
+  twoout [label="Render centered city rows\nin the city text region", fillcolor="#d8eadc"];
+  area [label="Administrative area remains\nin its own separate row", fillcolor="#e4edf0"];
+  fallback [label="No glyph path if content cannot fit\nwithin the configured region", fillcolor="#f2dddd"];
+  access [label="Full location remains in the scene's\nexisting accessibility description", fillcolor="#e4edf0"];
+
+  input -> one -> fits;
+  fits -> oneout [label="yes"];
+  fits -> wrap [label="no"];
+  wrap -> token;
+  token -> validate [label="no"];
+  token -> split [label="yes"];
+  split -> validate;
+  validate -> twoout [label="yes"];
+  validate -> fallback [label="no"];
+  oneout -> area [style=dashed, arrowhead=none];
+  twoout -> area [style=dashed, arrowhead=none];
+  area -> access [style=dashed, arrowhead=none];
+
+  subgraph cluster_code {
+    label="CODE TRACE"; fontname="DejaVu Sans"; fontsize=11; fontcolor="#355563";
+    style="rounded,dashed"; color="#91a6a9";
+    compose [shape=note, label="AtmosphericScene.kt\ncityNameStyle: maxLines=2, preferFewerLines=true\nlocationLineStyle (admin): maxLines=1", fillcolor="#edf1ee"];
+    engine [shape=note, label="ScenePaintedDataSurface.kt\ntrySingleLine() → wrapWords() → splitLongWord()\ncentered glyph paths bounded by city geometry", fillcolor="#edf1ee"];
+  }
+}

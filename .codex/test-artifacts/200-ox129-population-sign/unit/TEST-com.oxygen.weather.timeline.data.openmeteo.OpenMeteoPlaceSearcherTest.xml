@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.oxygen.weather.timeline.data.openmeteo.OpenMeteoPlaceSearcherTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-08T16:54:06.626Z" hostname="marriot" time="18.123">
+  <properties/>
+  <testcase name="timeoutAndConnectivityFailuresRemainDistinct" classname="com.oxygen.weather.timeline.data.openmeteo.OpenMeteoPlaceSearcherTest" time="15.918"/>
+  <testcase name="failuresRetainTheirTransportDisposition" classname="com.oxygen.weather.timeline.data.openmeteo.OpenMeteoPlaceSearcherTest" time="0.033"/>
+  <testcase name="missingAndEmptyResultsAreNoMatchesButMalformedEnvelopesAreFailures" classname="com.oxygen.weather.timeline.data.openmeteo.OpenMeteoPlaceSearcherTest" time="0.032"/>
+  <testcase name="mapsFlorencePopulationFromGeocodingFixtureAndLeavesMissingPopulationAbsent" classname="com.oxygen.weather.timeline.data.openmeteo.OpenMeteoPlaceSearcherTest" time="0.03"/>
+  <testcase name="mixedRowsKeepUsablePeersAndAllInvalidRowsAreInvalidResponse" classname="com.oxygen.weather.timeline.data.openmeteo.OpenMeteoPlaceSearcherTest" time="0.022"/>
+  <testcase name="supportsCountryNameOnlyAndCountryCodeOnlyAndRejectsRowsWithoutEither" classname="com.oxygen.weather.timeline.data.openmeteo.OpenMeteoPlaceSearcherTest" time="0.011"/>
+  <testcase name="cancellationPropagatesToTheCaller" classname="com.oxygen.weather.timeline.data.openmeteo.OpenMeteoPlaceSearcherTest" time="2.016"/>
+  <testcase name="requestUsesBoundedOpenMeteoSearchParametersAndEncoding" classname="com.oxygen.weather.timeline.data.openmeteo.OpenMeteoPlaceSearcherTest" time="0.011"/>
+  <testcase name="mapsAmbiguousCandidatesAndCallerSuppliedIdentityWithoutCoordinateRounding" classname="com.oxygen.weather.timeline.data.openmeteo.OpenMeteoPlaceSearcherTest" time="0.041"/>
+  <testcase name="blankAndOneCharacterQueriesReturnNoMatchesWithoutNetwork" classname="com.oxygen.weather.timeline.data.openmeteo.OpenMeteoPlaceSearcherTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

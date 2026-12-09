@@ -1,0 +1,39 @@
+digraph population_sign {
+  graph [rankdir=TB, bgcolor="#F7F3EA", pad="0.35", nodesep="0.34", ranksep="0.48", fontname="DejaVu Sans", label="OPTIONAL LOCATION POPULATION · BEHAVIOR BOARD", labelloc=t, fontsize=22, fontcolor="#17313A"];
+  node [shape=box, style="rounded,filled", color="#597078", penwidth=1.5, fillcolor="#FFFFFF", fontname="DejaVu Sans", fontsize=12, fontcolor="#172A30", margin="0.18,0.13"];
+  edge [color="#4D6870", penwidth=1.5, arrowsize=0.8, fontname="DejaVu Sans", fontsize=10, fontcolor="#314C53"];
+
+  subgraph cluster_source {
+    label="SOURCE AND SAVED LOCATION"; color="#AAB8B8"; style="rounded"; fontsize=13; fontcolor="#36525A";
+    response [label="Open-Meteo geocoding row\npopulation: integer or omitted", fillcolor="#E5F1F0"];
+    parse [label="Parse population\ninteger → value\nomitted / invalid → absent"];
+    candidate [label="PlaceSearchCandidate\npopulation: Int?", fillcolor="#E5F1F0"];
+    db [label="Room saved location\nnullable population column\nlegacy rows remain absent"];
+    response -> parse -> candidate -> db;
+    db -> candidate [label="restore / select", constraint=false];
+    response -> candidate [label="same place refreshed\nknown value may enrich saved row", style=dashed, constraint=false];
+  }
+
+  subgraph cluster_selection {
+    label="SELECTED LOCATION AND SIGN"; color="#AAB8B8"; style="rounded"; fontsize=13; fontcolor="#36525A";
+    selected [label="Selected location state\nupdates with location selection", fillcolor="#E5F1F0"];
+    has [label="Population available?", shape=diamond, style=filled, fillcolor="#FFF1D6", margin="0.12,0.08"];
+    present [label="Render `POP: <integer>`\non the sign's projected\nforeground face", fillcolor="#DCEDE6"];
+    absent [label="Omit population line\nkeep existing sign layout", fillcolor="#F0ECE4"];
+    rest [label="Keep Welcome To, city,\nand administrative area below", fillcolor="#FFFFFF"];
+    changed [label="Select another location\n→ use its optional value", fillcolor="#E5F1F0"];
+    selected -> has;
+    has -> present [label="yes"];
+    has -> absent [label="no"];
+    { rank=same; present; absent; }
+    present -> rest;
+    absent -> rest;
+    changed -> selected;
+  }
+  candidate -> selected [label="preview / committed selection"];
+  db -> selected [label="saved selection restored"];
+  rest -> changed [label="next selection", style=dashed, constraint=false];
+
+  invariant [shape=note, label="Scope invariants\nSelection flow and forecast selection unchanged\nWeather facts, date/time, and other themes unchanged\nFlorence 40026 is an example, never a hard-coded value", fillcolor="#F1F5F4", color="#7B989C", fontsize=11];
+  rest -> invariant [style=invis];
+}

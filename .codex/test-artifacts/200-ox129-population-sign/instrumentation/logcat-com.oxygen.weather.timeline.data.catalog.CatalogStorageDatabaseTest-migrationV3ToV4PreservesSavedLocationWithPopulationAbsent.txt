@@ -1,0 +1,2 @@
+12-08 10:40:20.508 18645 18658 I TestRunner: started: migrationV3ToV4PreservesSavedLocationWithPopulationAbsent(com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest)
+12-08 10:40:20.656 18645 18658 I TestRunner: finished: migrationV3ToV4PreservesSavedLocationWithPopulationAbsent(com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest)

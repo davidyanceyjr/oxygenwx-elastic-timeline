@@ -27,18 +27,23 @@ import java.util.concurrent.CopyOnWriteArrayList
 class LocationSelectorControllerTest {
     @Test
     fun resultViewUsesCanonicalIdentityWithoutStoreCalls() = runBlocking {
-        val place = candidate("Chicago", 30)
+        val place = candidate("Chicago", 30).copy(population = 40026)
         val store = FakeStore(mutableListOf(saved(place)))
         val viewed = mutableListOf<Triple<com.oxygen.weather.timeline.data.catalog.CatalogLocation, String, String>>()
+        val viewedPopulations = mutableListOf<Int?>()
         val controller = LocationSelectorController(this,
             RecordingSearcher { _, _ -> PlaceSearchResult.NoMatches }, store,
-            onTransientView = { location, name, displayLabel -> viewed += Triple(location, name, displayLabel) })
+            onTransientView = { location, name, displayLabel, population ->
+                viewed += Triple(location, name, displayLabel)
+                viewedPopulations += population
+            })
 
         controller.viewCandidate(place)
         assertEquals(
             listOf(Triple(place.toCatalogLocation(LocationId(place.canonicalPlaceId!!.value)), place.name, place.sceneDisplayLabel)),
             viewed,
         )
+        assertEquals(listOf(40026), viewedPopulations)
         assertEquals(0, store.addCalls)
         assertEquals(0, store.selectCalls)
         controller.viewCandidate(place.copy(canonicalPlaceId = null))

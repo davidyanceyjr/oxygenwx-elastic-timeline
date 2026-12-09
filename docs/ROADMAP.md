@@ -146,7 +146,7 @@ The completed WX entries below record the successor catalog, location, startup, 
 **Depends on:** WX.6 and WX.9.
 **Exit:** The same location/as-of request produces an identical canonical 44-date catalog with the same single event order and explicit clear buffers; no scenario or alternate-sequence input exists. Tests cover local-date anchoring, the 30/14 historical/forecast split, 40-day event core, both clear edges, DST/date policies, missing versus zero, synthetic provenance, weather-fact plausibility, and no alert semantics. Existing 7/11/14 debug profiles remain unchanged.
 **Concept artwork:** Owner-approved 2026-10-27 as shown in `.codex/concepts/WX.10-simulator.png` with editable `.svg`; this is data-shape design input, not UI or implementation acceptance evidence.
-**Evidence:** Cycle 051 (`051-wx10-simulated-catalog`): `.codex/test-artifacts/051-wx10-simulated-catalog/README.md` and focused test XML; `.codex/history/051-wx10-simulated-catalog.md`; archived plan `.codex/history/plans/051-wx10-simulated-catalog.md`; exact sequence `.codex/plans/051-wx10-sequence-fixture.md`.
+**Evidence:** Cycle 051 (`051-wx10-simulated-catalog`): `.codex/test-artifacts/051-wx10-simulated-catalog/README.md` and focused test XML; `.codex/history/051-wx10-simulated-catalog.md`; archived plan `.codex/history/plans/051-wx10-simulated-catalog.md`; exact sequence `.codex/concepts/WX.10-approved-fixed-sequence-fixture.md`.
 
 ### WX.10R — Expand the deterministic SIMULATED catalog to every real local hour — DONE (cycle 070)
 
@@ -786,7 +786,7 @@ The SG workstream follows the owner-directed pivot recorded above and is grounde
 
 ### SG.0 — Review and mature the Scene Generation proposal — DONE
 
-**Objective/scope:** Execute `.codex/prompts/scene-generation-roadmap-kickoff.md` as a documentation-only review of OXY-SG-001 and the proposed scene-generation sequence. Refine scene-track/theme contracts, transition and data-truth rules, boundaries, slice exits, dependencies, slice-board briefs, and open decisions. Do not change application code or claim concept approval.
+**Objective/scope:** Execute `.codex/history/prompts/scene-generation-roadmap-kickoff.md` as a documentation-only review of OXY-SG-001 and the proposed scene-generation sequence. Refine scene-track/theme contracts, transition and data-truth rules, boundaries, slice exits, dependencies, slice-board briefs, and open decisions. Do not change application code or claim concept approval.
 **Depends on:** G.5.
 **Exit:** The specification and roadmap are internally consistent and grounded in current source; the reviewed scene-generation entries are bounded, ordered, and have valid dependencies and observable exits; material decisions are recorded; slice-board briefs identify the affected visual states and invariants; the spec remains a draft unless the owner explicitly adopts it. Evidence includes the review findings and final documentation diff.
 **Slice board(s) — Flow/logic:** Product-owner approved the complete proposal-review behavior board at `.codex/concepts/SG.0-proposal-review-behavior-board.md` on 2026-10-30 after reviewing its visual sheet at `.codex/concepts/SG.0-proposal-review-behavior-board.png`. It covers the behavior/type/ownership review direction and leaves exact transitions, unavailable artwork, and missing-theme-asset fallback to later bounded slices. The kickoff prompt is an execution brief, not the required board.
@@ -2109,3 +2109,84 @@ Approved UI artwork package fingerprints (SHA-256):
 - `.codex/concepts/OX-127-urban-park-wind-banner-refresh/banner-after-detail.png` — `c1ec30c1dfbe0e3a46757fde127be25d64ef1336e44a65d1889af8bbdf59df8c`
 
 **Outcome (Cycle 197 / OX-127; 2026-12-04):** The installed icon-free Urban Park flag shows `Wind` in UnifrakturCook Bold above the selected direction abbreviation and formatted speed on one left-aligned line. A focused hourly scrub changed the banner from `S 6 mph` at 7:00 AM to `N 7 mph` at 5:42 AM. The focused banner test passed; the debug build installed and launched on Pixel 3 XL. Feels-like is omitted from visual and accessible banner output; fixture code and values are unchanged. Evidence: `.codex/test-artifacts/197-urban-park-wind-banner-refresh/README.md`; report: `docs/reports/ox127-urban-park-wind-banner-refresh.md`; cycle closeout: `.codex/history/197-urban-park-wind-banner-refresh.md`.
+
+### OX-128 — Move Urban Park location entry to the blue sign — DONE
+
+**Objective/scope:** In Urban Park only, show the selected city and its first available administrative area on separate lines on the blue chalkboard sign beneath the lamp-post. Make the full blue board face the location-selection trigger for the existing Locations view. Keep the selected date and local clock on the tower. Preserve the current location-selection and return flow, selected forecast point, forecast facts, and other-world layouts.
+**Depends on:** OX-118 and OX-125.
+**Exit:** Focused tests verify the city and administrative area render on separate lines, retain their accessible location description, and fit within the board target. The installed Pixel 3 XL screen shows both lines on the blue sign while date and local time remain on the tower. Tapping an unlettered part of the board opens Locations, and returning restores the selected forecast. Record actual installed captures and focused interaction outcomes.
+**Evidence:** `.codex/test-artifacts/199-urban-park-blue-location-board/README.md` and captures; `.codex/history/199-urban-park-blue-location-board.md`; archived plan `.codex/history/plans/199-urban-park-blue-location-board.md`.
+**In-scope installed states:** Urban Park sign and tower before selector entry, Locations opened from an unlettered part of the blue board, and return to the selected forecast.
+**Visual objective:** Put the location label and entry action together on the blue sign beneath the lamp-post, with city and administrative area on distinct lines and time/date retained on the tower.
+**Verification:** `./gradlew :app:testDebugUnitTest --tests com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSignTest`; `python scripts/dev.py run --serial 8AKY0M32X`; inspect installed captures and test the blue-board selector action and return. No broad RTL, TalkBack, or system/environment matrix.
+**Slice board(s):** Product owner approved the complete behavior and UI artwork packages on 2026-12-07. Behavior: `.codex/concepts/OX-128-urban-park-location-blue-board/behavior.dot` with SVG/PNG renders and `behavior-contract.md`. UI artwork: `.codex/concepts/OX-128-urban-park-location-blue-board/ui-artwork.svg` with PNG render, including before, installed, and selector states. The behavior package governs the two-line location label, full-board trigger, existing selector/return flow, and tower date/time. The artwork package records the installed blue sign placement and selector state. Both packages followed implementation and device verification under the owner-authorized reverse sequence.
+
+Approved behavior board package fingerprints (SHA-256):
+
+- `.codex/concepts/OX-128-urban-park-location-blue-board/behavior.dot` — `1470a3627c01d1cab463983a84d4386c1fcbc424a1402e306216f8f7c7a82e83`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/behavior.svg` — `c101634f38360f55e97b3d8369c54e3e70a7c56266a9ada151f878461a8c8dae`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/behavior.png` — `6391eb1950011093af75a16e52a5dfe5d423a825deba6dedd2402f2b6d6e0fb5`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/behavior-contract.md` — `003a0d18bd600bdff4f6ab8ee847424a43c0f82d850986efc0f4f8d0c214a8bd`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/before-reference.png` — `6d7f84ebaaec59518987abc04248c521cce4d9cc1abf3836d4c3d1437cca697e`
+
+Approved UI artwork board package fingerprints (SHA-256):
+
+- `.codex/concepts/OX-128-urban-park-location-blue-board/ui-artwork.svg` — `b487573d966317f41d9144f2fde8bd57b8aeadcd7a06a79208fa72bfcd30ad57`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/ui-artwork.png` — `a0d54536d23324a5f217d7bb2c327e888a9f43600915ed2db824706ea0c8fa97`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/after-installed.png` — `fa37ecb9bfb020061ac1ec7a5d98a226d5e226b85778917ba3f0f16b3e8253a8`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/selector-open.png` — `35ff767ea0187762528a7034e800cbd7229c0a15159d5c6b467c94510bfdda7b`
+- `.codex/concepts/OX-128-urban-park-location-blue-board/before-reference.png` — `6d7f84ebaaec59518987abc04248c521cce4d9cc1abf3836d4c3d1437cca697e`
+
+**Owner sequencing decision and outcome (Cycle 199 / OX-128; 2026-12-07):** The owner authorized implementation before boards, approved the implementation, and then approved both complete board packages. The selected city and administrative area now appear on separate lines on the blue board, whose full face opens Locations; the local date and time remain on the tower. The focused test passed, and installed Pixel interactions confirmed selector entry from an unlettered board area and return to the same selected forecast. The existing roadmap NEXT item remains unchanged.
+
+### OX-129 — Show selected-location population on the Urban Park sign — DONE
+
+**Objective/scope:** Carry the optional integer population supplied by Open-Meteo geocoding through place search, saved-location Room storage, and selected-location state. In Urban Park only, show `POP: <integer>` above “Welcome To” on the sign's projected foreground face. Omit the line when population is absent. Keep the existing city and administrative-area lines below it. Preserve location-selection flow, forecast selection, weather facts, date/time display, and other themes.
+**Depends on:** WX.17, WX.18, WX.19, and OX-128.
+**Exit:** Focused fixtures verify optional geocoding parsing, saved-location round-trip and v3-to-v4 migration, population propagation through candidate selection, and sign rendering/omission. On the installed Pixel 3 XL, selecting Florence, Alabama displays `POP: 40026`; changing selection to Chicago displays the returned `POP: 2664452`; restoring Florence updates the sign back to `POP: 40026`. The label follows the sign's foreground perspective plane.
+**Evidence:** `.codex/test-artifacts/200-ox129-population-sign/README.md` and captures/reports; cycle closeout `.codex/history/200-ox129-population-sign.md`; archived plan `.codex/history/plans/200-ox129-population-sign.md`.
+**In-scope installed states:** Before-change Urban Park; selected Florence, Alabama; selected Chicago, Illinois; Florence restored. Population-absent behavior is covered by focused tests and the legacy Room migration, not a separate installed no-population location.
+**Visual objective:** Place a compact population line above “Welcome To” and align it to the sign's existing projected surface; retain the rest of the sign and scene.
+**Verification:** Focused `OpenMeteoPlaceSearcherTest`, `UrbanParkLocationSignTest`, `CanonicalForecastProjectionTest`, and `LocationSelectorControllerTest`; focused `CatalogStorageDatabaseTest` Android instrumentation; debug install on Pixel 3 XL; actual selection of Chicago and restoration of Florence; `git diff --check`. No broad app/system/accessibility matrix.
+**Slice board(s):** The owner approved the complete behavior and UI artwork boards on 2026-12-08 after implementation and focused verification. Behavior board: `.codex/concepts/EXP-2026-12-population-sign-behavior.dot` with SVG/PNG renders and `.codex/concepts/EXP-2026-12-population-sign-board.md`. UI artwork board: `.codex/concepts/EXP-2026-12-population-sign-ui-artwork.svg` with PNG render and the embedded installed Pixel capture `.codex/concepts/EXP-2026-12-population-sign-installed-pixel.png`. The boards govern optional population handling, Room compatibility, selected-location updates, the sign's perspective geometry, and preservation constraints.
+
+Approved behavior board package fingerprints (SHA-256):
+
+- `.codex/concepts/EXP-2026-12-population-sign-behavior.dot` — `e86253e4b5839dfc3e5f33e0799fcd723bacc3df679ce62deac7f8c25c8667b7`
+- `.codex/concepts/EXP-2026-12-population-sign-behavior.svg` — `9578009dc0776e0a51e90ca01bee02f9795b1168151903c76c133a41fae7f710`
+- `.codex/concepts/EXP-2026-12-population-sign-behavior.png` — `f3da4a054ef9ccb10cb2bc457968c5f4f9bb5ac9e624514ac6a24777926e6bc5`
+- `.codex/concepts/EXP-2026-12-population-sign-board.md` — `fe4512a04f1fa35e74fe07b5b943cfb3d4cc6205768407b64472be29cfc2907c`
+
+Approved UI artwork board package fingerprints (SHA-256):
+
+- `.codex/concepts/EXP-2026-12-population-sign-ui-artwork.svg` — `168d8597ded7e2b370e5e7d722e9de1d092cebaeeab6e5148aff6df319cad2ad`
+- `.codex/concepts/EXP-2026-12-population-sign-ui-artwork.png` — `769e6a1c15ee37a9c1e852a5fb8892a63881d58f457c7497504950b0e3cb9aaa`
+- `.codex/concepts/EXP-2026-12-population-sign-installed-pixel.png` — `1afe7a9f0a3a900775b86bf0f52f1ef126156ddd30cc17805ccc824f488cfa93`
+
+**Owner sequencing decision and outcome (Cycle 200 / OX-129; 2026-12-08):** The owner authorized implementation and focused verification before board preparation, approved the implementation, then approved both complete board packages. The optional population now follows the selected location through Room and appears on the Urban Park sign when supplied. Device selection changed the displayed value from Florence `40026` to Chicago `2664452` and back to Florence `40026`. The existing `.codex/current.md` pointer remains `IDLE`; no prior NEXT item or open cycle was changed.
+
+### OX-130 — Improve population text readability on the Urban Park sign — DONE
+
+**Objective/scope:** Improve the size and centering of the existing optional `POP: <integer>` line on the Urban Park sign's upper projected foreground face. Keep it above “Welcome To,” inside the face, and omit it when the selected location has no population. Preserve the population data path, “Welcome To,” city/state text, location selection, forecast selection, weather facts, date/time, and other themes.
+**Depends on:** OX-129.
+**Exit:** The focused sign geometry checks pass; the installed Pixel 3 XL capture shows the complete, larger, centered Chicago `POP: 2664452` on the sign's projected face above “Welcome To”; missing population remains omitted by existing presentation behavior; unrelated selected-location and forecast behavior remains unchanged.
+**Evidence:** `.codex/test-artifacts/201-ox130-pop-readability/README.md` and captures/reports; cycle closeout `.codex/history/201-ox130-pop-readability.md`; retrospective plan `.codex/history/plans/201-ox130-pop-readability.md`.
+**Visual objective:** Make the population value legible at the installed Pixel viewport and center it within the upper wooden sign face while retaining its foreground perspective treatment.
+**Verification:** `./gradlew :app:testDebugUnitTest --tests 'com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSignTest' --console=plain` (6 passed); `python scripts/dev.py run --serial 8AKY0M32X`; force-stop/relaunch and installed Pixel capture; `git diff --check`. No broad app/system/accessibility matrix.
+**Slice board(s):** The owner approved both complete packages on 2026-12-08 after implementation. Behavior board: `.codex/concepts/EXP-2026-12-pop-readability/behavior.dot` with SVG/PNG renders and `behavior-contract.md`. UI artwork board: `.codex/concepts/EXP-2026-12-pop-readability/ui-artwork.svg` with PNG render and actual before/after Pixel captures.
+
+Approved behavior board package fingerprints (SHA-256):
+
+- `.codex/concepts/EXP-2026-12-pop-readability/behavior.dot` — `b184c5cf512b3a2fdaf46cd5098707e148a6b7dab2ac1803d0632c7a0791e829`
+- `.codex/concepts/EXP-2026-12-pop-readability/behavior.svg` — `dfb3b57c7dd7df9498ab146337652d3a9bc3a3153c698cfb566461a301e1e271`
+- `.codex/concepts/EXP-2026-12-pop-readability/behavior.png` — `89a7c09704b36ddf0276c70b5b30e9477a3fc6cb59aadbe17b1b5a27ea5a6cf4`
+- `.codex/concepts/EXP-2026-12-pop-readability/behavior-contract.md` — `5ed49f230b0da987114e9b5d6ee576353e80dcea90703fb045aaa01893703602`
+
+Approved UI artwork board package fingerprints (SHA-256):
+
+- `.codex/concepts/EXP-2026-12-pop-readability/ui-artwork.svg` — `b609ebcb22dacf6c6f930faf9106ffc1bd7138cb8e4d0b0e026bee04730269cd`
+- `.codex/concepts/EXP-2026-12-pop-readability/ui-artwork.png` — `b72e3f8743035502cd4128ae1ccc795021adc90c6c76d10f1c387123abcfa0fc`
+- `.codex/concepts/EXP-2026-12-pop-readability/before-pixel.png` — `cddcbb82b797745453930f1a8a36cb40f42195f97574e4f9b56b4e54db45efab`
+- `.codex/concepts/EXP-2026-12-pop-readability/after-pixel.png` — `6bb68c4b9bc8ecee3f7d66f5b8ccb4f291ffaadc7c9101b36c06f684918bfefa`
+
+**Owner sequencing decision and outcome (Cycle 201 / OX-130; 2026-12-08):** The owner approved implementation before board preparation and approved both boards before evidence closeout. The line is larger and centered within the sign face; OX-129 data and selection behavior remain unchanged. The workflow pointer remains `IDLE`, and no existing NEXT status was changed.

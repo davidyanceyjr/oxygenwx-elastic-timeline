@@ -78,7 +78,7 @@ interface CatalogDatasetDao {
         if (aSecond != bSecond) aSecond.compareTo(bSecond) else aNano.compareTo(bNano)
 }
 
-@Database(entities = [CatalogDatasetRow::class, SavedLocationRow::class, SelectedLocationRow::class], version = 3, exportSchema = true)
+@Database(entities = [CatalogDatasetRow::class, SavedLocationRow::class, SelectedLocationRow::class], version = 4, exportSchema = true)
 abstract class CatalogStorageDatabase : RoomDatabase() {
     abstract fun datasets(): CatalogDatasetDao
     abstract fun savedLocations(): SavedLocationDao
@@ -100,6 +100,12 @@ abstract class CatalogStorageDatabase : RoomDatabase() {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS saved_locations (locationId TEXT NOT NULL, name TEXT NOT NULL, countryName TEXT, countryCode TEXT, administrativeAreasJson TEXT NOT NULL, latitudeDegrees REAL NOT NULL, longitudeDegrees REAL NOT NULL, timeZoneId TEXT NOT NULL, sourceReference TEXT, attributionSourceName TEXT NOT NULL, attributionSourceUrl TEXT NOT NULL, attributionLicenseName TEXT NOT NULL, attributionLicenseUrl TEXT NOT NULL, attributionChangesMadeNotice TEXT, PRIMARY KEY(locationId))")
                 db.execSQL("CREATE TABLE IF NOT EXISTS selected_location (singletonId INTEGER NOT NULL, selectedLocationId TEXT, PRIMARY KEY(singletonId))")
+            }
+        }
+
+        val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE saved_locations ADD COLUMN population INTEGER")
             }
         }
     }

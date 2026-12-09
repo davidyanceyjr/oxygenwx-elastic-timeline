@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="11" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-08T16:45:40" hostname="localhost">
+  <testsuite name="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" tests="11" failures="0" errors="0" skipped="0" time="9.513" timestamp="2026-12-08T16:45:40" hostname="localhost">
+    <properties>
+      <property name="device" value="8AKY0M32X" />
+    </properties>
+    <testcase name="creationReplacementRollbackAndIsolation" classname="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" time="5.012" />
+    <testcase name="savedLocationStateRoundTripsAndRemovalDeletesOnlyAssociatedCatalogs" classname="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" time="0.425" />
+    <testcase name="selectedLocationRestoresAfterDatabaseReopen" classname="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" time="0.123" />
+    <testcase name="missingCanonicalIdStaleSelectionMalformedRecordAndUnselectedRemovalAreExplicit" classname="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" time="0.197" />
+    <testcase name="migrationV3ToV4PreservesSavedLocationWithPopulationAbsent" classname="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" time="0.148" />
+    <testcase name="exportedSchemaAndMissingMigrationPreserveContents" classname="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" time="0.565" />
+    <testcase name="concurrentCanonicalAddsSerializeAndFailedRemovalRollsBackAllTables" classname="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" time="0.185" />
+    <testcase name="historyOrdersWholeAndFractionalSecondsNumerically" classname="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" time="0.912" />
+    <testcase name="liveWindowsSupersedeAndPruneAtomicallyWithoutTouchingSimulation" classname="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" time="1.844" />
+    <testcase name="migrationV1ToV4PreservesPayloadAndLeavesLegacyRetrievalUnknown" classname="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" time="0.058" />
+    <testcase name="exportedV2SchemaMigratesAdditivelyToV4" classname="com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabaseTest" time="0.044" />
+  </testsuite>
+</testsuites>

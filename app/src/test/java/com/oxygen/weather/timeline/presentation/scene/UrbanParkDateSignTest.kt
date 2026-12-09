@@ -10,23 +10,23 @@ import java.time.ZoneId
 
 internal class UrbanParkDateSignTest {
     @Test
-    fun formatsTheSelectedLocationDateInTheReferenceStyle() {
+    fun formatsTheCurrentLocationDateInTheReferenceStyle() {
         val sign = UrbanParkDateSign(
-            selectedInstant = Instant.parse("2025-01-29T05:30:00Z"),
+            currentInstant = Instant.parse("2025-01-29T05:30:00Z"),
             zone = ZoneId.of("America/Chicago"),
         )
 
-        assertEquals(LocalDate.parse("2025-01-28"), sign.selectedDate)
+        assertEquals(LocalDate.parse("2025-01-28"), sign.currentDate)
         assertEquals("Tuesday", sign.weekdayLabel)
         assertEquals("JANUARY 28", sign.monthDayLabel)
         assertEquals("Tuesday JANUARY 28", sign.displayText)
-        assertEquals("Date on sign: Tuesday, January 28.", sign.accessibleDescription)
+        assertEquals("Current date on tower: Tuesday, January 28.", sign.accessibleDescription)
     }
 
     @Test
     fun spellsOutTheEntireMonthName() {
         val sign = UrbanParkDateSign(
-            selectedInstant = Instant.parse("2025-09-30T12:00:00Z"),
+            currentInstant = Instant.parse("2025-09-30T12:00:00Z"),
             zone = ZoneId.of("UTC"),
         )
 
@@ -37,7 +37,7 @@ internal class UrbanParkDateSignTest {
     @Test
     fun showsSaturdayAsTheFullWeekdayName() {
         val sign = UrbanParkDateSign(
-            selectedInstant = Instant.parse("2025-01-04T12:00:00Z"),
+            currentInstant = Instant.parse("2025-01-04T12:00:00Z"),
             zone = ZoneId.of("UTC"),
         )
 
@@ -46,14 +46,14 @@ internal class UrbanParkDateSignTest {
     }
 
     @Test
-    fun changesWhenTheSelectedInstantCrossesLocalMidnight() {
+    fun changesWhenTheCurrentInstantCrossesLocalMidnight() {
         val zone = ZoneId.of("America/Chicago")
         val beforeMidnight = UrbanParkDateSign(
-            selectedInstant = Instant.parse("2025-01-29T05:59:00Z"),
+            currentInstant = Instant.parse("2025-01-29T05:59:00Z"),
             zone = zone,
         )
         val afterMidnight = UrbanParkDateSign(
-            selectedInstant = Instant.parse("2025-01-29T06:01:00Z"),
+            currentInstant = Instant.parse("2025-01-29T06:01:00Z"),
             zone = zone,
         )
 
@@ -62,14 +62,14 @@ internal class UrbanParkDateSignTest {
     }
 
     @Test
-    fun followsTheSelectedLocationZoneAcrossMonthAndYearBoundary() {
+    fun followsTheCurrentLocationZoneAcrossMonthAndYearBoundary() {
         val zone = ZoneId.of("America/Chicago")
         val beforeNewYear = UrbanParkDateSign(
-            selectedInstant = Instant.parse("2026-01-01T05:59:00Z"),
+            currentInstant = Instant.parse("2026-01-01T05:59:00Z"),
             zone = zone,
         )
         val afterNewYear = UrbanParkDateSign(
-            selectedInstant = Instant.parse("2026-01-01T06:01:00Z"),
+            currentInstant = Instant.parse("2026-01-01T06:01:00Z"),
             zone = zone,
         )
 
@@ -78,39 +78,29 @@ internal class UrbanParkDateSignTest {
     }
 
     @Test
-    fun positionsFullWeekdayLeftAndMatchesCrossboardTextPerspective() {
+    fun positionsAllClockRowsAgainstTheClippedTowerPanel() {
+        val time = UrbanParkLocationSurface.timeValue
         val weekday = UrbanParkDateSignSurface.weekdayGeometry
         val monthDay = UrbanParkDateSignSurface.monthDayGeometry
-        val board = monthDay.face
+        val board = weekday.face
 
-        assertEquals(
-            -9f,
-            (centerX(weekday.textRegion) - centerX(monthDay.textRegion)) * 1440f,
-            0.001f,
-        )
-        assertEquals(11f, (weekday.textRegion.topLeft.y - .4778f) * 2960f, 0.001f)
-        assertEquals(centerX(board), centerX(monthDay.textRegion), 0.0001f)
+        assertTrue(time.textRegion.topLeft.y < board.topLeft.y)
+        assertTrue(time.textRegion.bottomLeft.y < weekday.textRegion.topLeft.y)
+        assertTrue(time.textRegion.bottomLeft.y > board.topLeft.y)
+        assertTrue(weekday.textRegion.topLeft.y > board.topLeft.y)
+        assertTrue(weekday.textRegion.bottomLeft.y < monthDay.textRegion.topLeft.y)
+        assertTrue(monthDay.textRegion.topLeft.y < board.bottomLeft.y)
+        assertTrue(monthDay.textRegion.bottomLeft.y > board.bottomLeft.y)
         assertTrue(width(weekday.textRegion) > width(weekday.face) * .75f)
-        assertEquals(
-            .0349f,
-            (weekday.textRegion.topLeft.y - weekday.textRegion.topRight.y) /
-                (weekday.textRegion.topRight.x - weekday.textRegion.topLeft.x),
-            0.0001f,
-        )
-        assertTrue(width(monthDay.textRegion) > width(board) * .9f)
-        assertTrue(height(monthDay.textRegion) > height(board) * .8f)
-        assertTrue(weekday.textRegion.topRight.y < weekday.textRegion.topLeft.y)
-        assertTrue(weekday.textRegion.bottomRight.y < weekday.textRegion.bottomLeft.y)
-        assertTrue(monthDay.textRegion.topRight.y < monthDay.textRegion.topLeft.y)
-        assertTrue(monthDay.textRegion.bottomRight.y < monthDay.textRegion.bottomLeft.y)
-        assertTrue(weekday.textRegion.topLeft.x > weekday.face.topLeft.x)
-        assertTrue(weekday.textRegion.topRight.x < weekday.face.topRight.x)
-        assertTrue(monthDay.textRegion.topLeft.x > board.topLeft.x)
-        assertTrue(monthDay.textRegion.topRight.x < board.topRight.x)
-        assertTrue(monthDay.textRegion.topLeft.y > board.topLeft.y)
-        assertTrue(monthDay.textRegion.topRight.y > board.topRight.y)
-        assertTrue(monthDay.textRegion.bottomLeft.y < board.bottomLeft.y)
-        assertTrue(monthDay.textRegion.bottomRight.y < board.bottomRight.y)
+        assertTrue(width(monthDay.textRegion) > width(board) * .75f)
+        assertTrue(height(weekday.textRegion) > 0f)
+        assertTrue(height(monthDay.textRegion) > 0f)
+        assertEquals(.4814f, board.topLeft.x, 0.0001f)
+        assertEquals(.6685f, board.topRight.x, 0.0001f)
+        listOf(time.textRegion, weekday.textRegion, monthDay.textRegion).forEach { region ->
+            assertTrue(region.topLeft.x > board.topLeft.x)
+            assertTrue(region.topRight.x < board.topRight.x)
+        }
     }
 
     private fun centerX(quad: ScenePlaneQuadrilateral): Float =

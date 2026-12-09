@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.IntSize
+import java.text.BreakIterator
+import java.util.Locale
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -466,16 +468,49 @@ private fun wrapWords(value: String, width: Float, paint: Paint): List<String> {
     val lines = mutableListOf<String>()
     var current = ""
     value.split(' ').forEach { word ->
-        val candidate = if (current.isEmpty()) word else "$current $word"
-        if (current.isNotEmpty() && paint.measureText(candidate) > width) {
-            lines += current
-            current = word
+        if (paint.measureText(word) > width) {
+            if (current.isNotEmpty()) lines += current
+            val chunks = splitLongWord(word, width, paint)
+            lines += chunks.dropLast(1)
+            current = chunks.lastOrNull().orEmpty()
         } else {
-            current = candidate
+            val candidate = if (current.isEmpty()) word else "$current $word"
+            if (current.isNotEmpty() && paint.measureText(candidate) > width) {
+                lines += current
+                current = word
+            } else {
+                current = candidate
+            }
         }
     }
     if (current.isNotEmpty()) lines += current
     return lines
+}
+
+/** Splits an overlong unbroken place name only when it cannot fit on one line. */
+private fun splitLongWord(value: String, width: Float, paint: Paint): List<String> {
+    val iterator = BreakIterator.getCharacterInstance(Locale.ROOT).apply { setText(value) }
+    val graphemes = mutableListOf<String>()
+    var start = iterator.first()
+    var end = iterator.next()
+    while (end != BreakIterator.DONE) {
+        graphemes += value.substring(start, end)
+        start = end
+        end = iterator.next()
+    }
+    val chunks = mutableListOf<String>()
+    var current = ""
+    graphemes.forEach { grapheme ->
+        val candidate = current + grapheme
+        if (paint.measureText(candidate) > width && current.isNotEmpty()) {
+            chunks += current
+            current = grapheme
+        } else {
+            current = candidate
+        }
+    }
+    if (current.isNotEmpty()) chunks += current
+    return chunks
 }
 
 private fun ScenePlaneQuadrilateral.toSourcePoints(sourceSize: IntSize): List<Point> = listOf(

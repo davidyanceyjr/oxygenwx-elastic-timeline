@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1050" viewBox="0 0 1500 1050">
+  <rect width="1500" height="1050" fill="#101a24"/>
+  <text x="64" y="68" fill="#f4f0e6" font-family="DejaVu Sans, sans-serif" font-size="34" font-weight="700">Urban Park · Welcome on the crosspiece</text>
+  <text x="66" y="108" fill="#b7c5cf" font-family="DejaVu Sans, sans-serif" font-size="18">Installed Pixel 3 XL reference and final appearance</text>
+
+  <rect x="62" y="140" width="448" height="747" rx="14" fill="#263746"/>
+  <image href="before-reference.png" x="70" y="148" width="432" height="720" preserveAspectRatio="xMidYMid meet"/>
+  <text x="70" y="914" fill="#c4d0d7" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700">BEFORE · Florence sign, no greeting</text>
+
+  <rect x="538" y="140" width="448" height="747" rx="14" fill="#263746"/>
+  <image href="after-installed.png" x="546" y="148" width="432" height="720" preserveAspectRatio="xMidYMid meet"/>
+  <text x="546" y="914" fill="#c4d0d7" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700">AFTER · Crosspiece inscription installed</text>
+
+  <rect x="1022" y="140" width="414" height="747" rx="18" fill="#1b2a37" stroke="#4e6575" stroke-width="2"/>
+  <text x="1056" y="192" fill="#f4f0e6" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700">What changed</text>
+  <path d="M1056 218 H1402" stroke="#526b7c" stroke-width="2"/>
+  <text x="1056" y="264" fill="#d5c3b8" font-family="DejaVu Sans, sans-serif" font-size="18">
+    <tspan x="1056" dy="0">“Welcome To” sits across the wooden</tspan>
+    <tspan x="1056" dy="28">crosspiece, above the blue location board.</tspan>
+    <tspan x="1056" dy="42">It uses UnifrakturCook Bold, like “Wind”,</tspan>
+    <tspan x="1056" dy="28">in charcoal black sampled from the nearby</tspan>
+    <tspan x="1056" dy="28">trash can.</tspan>
+    <tspan x="1056" dy="42">The inscription follows the sign plane and</tspan>
+    <tspan x="1056" dy="28">fills most of the crosspiece while leaving</tspan>
+    <tspan x="1056" dy="28">clearance around its screws.</tspan>
+  </text>
+  <rect x="1056" y="558" width="346" height="172" rx="12" fill="#233746" stroke="#536e7f"/>
+  <text x="1080" y="600" fill="#f1e5c9" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700">Unchanged</text>
+  <text x="1080" y="638" fill="#c4d0d7" font-family="DejaVu Sans, sans-serif" font-size="17">
+    <tspan x="1080" dy="0">Florence remains on the blue board.</tspan>
+    <tspan x="1080" dy="27">The board still opens Locations.</tspan>
+    <tspan x="1080" dy="27">The greeting has no action.</tspan>
+  </text>
+  <text x="64" y="1006" fill="#9eafba" font-family="DejaVu Sans, sans-serif" font-size="15">Visual proposal for owner review · Artwork references the installed capture; it does not replace installed acceptance evidence.</text>
+</svg>

@@ -17,6 +17,8 @@ data class PlaceSearchCandidate(
     val attribution: PlaceSearchAttribution,
     /** Canonical registry identity, separate from provider/source metadata. */
     val canonicalPlaceId: CanonicalPlaceId? = null,
+    /** Provider-supplied population, when available. */
+    val population: Int? = null,
 ) {
     init {
         require(name.isNotBlank())
@@ -26,6 +28,7 @@ data class PlaceSearchCandidate(
         require(administrativeAreas.all(String::isNotBlank))
         require(timeZone !is ZoneOffset && timeZone.id in ZoneId.getAvailableZoneIds())
         require(sourceReference?.isNotBlank() != false)
+        require(population == null || population >= 0)
     }
 
     /** Descriptive UI text only; it must never be used as the local location identity. */

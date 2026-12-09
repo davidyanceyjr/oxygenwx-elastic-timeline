@@ -1,6 +1,6 @@
 # WX.10 approved fixed sequence fixture
 
-Cycle: `051-wx10-simulated-catalog` (PLANNED). Owner approved the one linear sequence, sample/support rules, and narrowly bounded `WeatherPhenomenon.HAZE` addition on 2026-10-27. This is the frozen synthetic diagnostic fixture, not observed weather or an official alert.
+Source cycle: `051-wx10-simulated-catalog` (CLOSED; WX.10 DONE). Owner approved the one linear sequence, sample/support rules, and narrowly bounded `WeatherPhenomenon.HAZE` addition on 2026-10-27. This is the frozen synthetic diagnostic fixture, not observed weather or an official alert.
 
 ## Time and field contract
 

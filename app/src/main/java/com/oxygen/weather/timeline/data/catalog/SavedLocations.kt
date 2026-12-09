@@ -47,6 +47,7 @@ data class SavedLocationRow(
     val attributionLicenseName: String,
     val attributionLicenseUrl: String,
     val attributionChangesMadeNotice: String?,
+    val population: Int? = null,
 )
 
 @Entity(tableName = "selected_location", primaryKeys = ["singletonId"])
@@ -59,6 +60,9 @@ interface SavedLocationDao {
 
     @Query("SELECT * FROM saved_locations WHERE locationId = :id")
     suspend fun find(id: String): SavedLocationRow?
+
+    @Query("UPDATE saved_locations SET population = :population WHERE locationId = :id")
+    suspend fun updatePopulation(id: String, population: Int): Int
 
     @Query("SELECT * FROM saved_locations ORDER BY name COLLATE NOCASE, locationId")
     suspend fun list(): List<SavedLocationRow>
@@ -134,7 +138,15 @@ class SavedLocationRepository(
                     val existing = decode(current) ?: return@withTransaction SavedLocationResult.MalformedRecord
                     if (existing.location.coordinates != location.coordinates || existing.location.timeZone != location.timeZone) {
                         SavedLocationResult.PointConflict(canonicalId)
-                    } else SavedLocationResult.AlreadySaved(existing)
+                    } else {
+                        val population = candidate.population
+                        if (population != null && population != existing.candidate.population) {
+                            dao.updatePopulation(canonicalId.value, population)
+                            val refreshed = dao.find(canonicalId.value)?.let(::decode)
+                                ?: return@withTransaction SavedLocationResult.MalformedRecord
+                            SavedLocationResult.AlreadySaved(refreshed)
+                        } else SavedLocationResult.AlreadySaved(existing)
+                    }
                 } else {
                     val inserted = dao.insert(encode(candidate, location))
                     if (inserted == -1L) {
@@ -210,6 +222,7 @@ class SavedLocationRepository(
         attributionLicenseName = candidate.attribution.licenseName,
         attributionLicenseUrl = candidate.attribution.licenseUrl.toString(),
         attributionChangesMadeNotice = candidate.attribution.changesMadeNotice,
+        population = candidate.population,
     )
 
     private fun decode(row: SavedLocationRow): SavedLocation? = try {
@@ -225,6 +238,7 @@ class SavedLocationRepository(
             row.name, row.countryName, row.countryCode, areas,
             GeoCoordinates(row.latitudeDegrees, row.longitudeDegrees), ZoneId.of(row.timeZoneId),
             row.sourceReference, attribution, id,
+            row.population,
         )
         SavedLocation(candidate.toCatalogLocation(LocationId(id.value)), candidate)
     } catch (_: Exception) { null }

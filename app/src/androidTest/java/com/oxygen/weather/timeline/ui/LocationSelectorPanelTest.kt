@@ -69,7 +69,7 @@ class LocationSelectorPanelTest {
             searcher = PlaceSearcher { PlaceSearchResult.Matches(listOf(portland), 0) },
             store = store,
             onCommittedSelection = committed::add,
-            onTransientView = { location, name -> viewed += location to name },
+            onTransientView = { location, name, _, _ -> viewed += location to name },
             preserveSubmittedSetWhileEditing = true,
             resetSearchAfterResultSelection = true,
         )

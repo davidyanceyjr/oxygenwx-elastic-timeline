@@ -86,6 +86,7 @@ import com.oxygen.weather.timeline.presentation.scene.FirstCityPassReference
 import com.oxygen.weather.timeline.presentation.scene.FirstCityTheme
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkCloudLayer
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
+import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSignSurface
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSurface
@@ -295,6 +296,8 @@ internal fun CatalogUrbanParkScene(
     composition: UrbanParkComposition,
     selectedLocationName: String?,
     selectedLocationDisplayLabel: String?,
+    selectedLocationPopulation: Int?,
+    precipitationChancePercent: Double?,
     locationTimeZone: ZoneId,
     windReading: UrbanParkWindBannerReading,
     onChooseLocation: (() -> Unit)? = null,
@@ -315,23 +318,51 @@ internal fun CatalogUrbanParkScene(
             delay(60_000L - millisIntoMinute)
         }
     }
-    val locationSign = remember(selectedLocationDisplayLabel, currentInstant.value, locationTimeZone) {
+    val dateSign = remember(currentInstant.value, locationTimeZone) {
+        UrbanParkDateSign(currentInstant.value, locationTimeZone)
+    }
+    val locationSign = remember(
+        selectedLocationDisplayLabel, selectedLocationPopulation, precipitationChancePercent,
+        currentInstant.value, locationTimeZone,
+    ) {
         UrbanParkLocationSign(
             selectedLocationDisplayLabel ?: selectedLocationName,
             currentInstant.value,
             locationTimeZone,
+            selectedLocationPopulation,
+            precipitationChancePercent,
         )
     }
-    val locationValueStyle = remember(foreground) {
-        urbanParkSlateTextStyle(foreground, 26f, 18f, 3, .90f)
+    val populationTextStyle = remember(foreground) {
+        ScenePaintedDataSurfaceStyle(
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
+            maxTextSize = 32f,
+            minTextSize = 18f,
+            maxLines = 1,
+            lineSpacingMultiplier = 1f,
+            pigmentStrokeWidth = .5f,
+            pigmentTexture = foreground,
+            pigmentTint = Color(0xFFF0E5C9),
+            pigmentAlpha = .96f,
+            shadowColor = Color(0x44251B12),
+            shadowOffset = Offset(1f, 1f),
+            highlightColor = Color.Transparent,
+            highlightOffset = Offset.Zero,
+            highlightWidth = 0f,
+            textScaleX = .82f,
+            preferFewerLines = true,
+        )
+    }
+    val cityNameStyle = remember(foreground) {
+        urbanParkSlateTextStyle(foreground, 26f, 12f, 2, .94f, preferFewerLines = true)
     }
     val timeValueStyle = remember(foreground) {
-        urbanParkSlateTextStyle(foreground, 38f, 20f, 1, .90f)
+        urbanParkSlateTextStyle(foreground, 64f, 44f, 1, .94f)
     }
-    val locationValueSurface = remember(foreground, locationSign.locationText, locationValueStyle) {
+    val locationValueSurface = remember(foreground, locationSign.locationText, cityNameStyle) {
         ScenePaintedDataSurface(
             locationSign.locationText, IntSize(foreground.width, foreground.height),
-            UrbanParkLocationSurface.locationValue, locationValueStyle,
+            UrbanParkLocationSurface.locationValue, cityNameStyle,
         )
     }
     val timeValueSurface = remember(foreground, locationSign.currentTimeLabel, timeValueStyle) {
@@ -340,16 +371,16 @@ internal fun CatalogUrbanParkScene(
             UrbanParkLocationSurface.timeValue, timeValueStyle,
         )
     }
-    val dateSignStyle = remember(foreground) {
+    val dateSignWeekdayStyle = remember(foreground) {
         ScenePaintedDataSurfaceStyle(
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-            maxTextSize = 64f,
-            minTextSize = 28f,
+            maxTextSize = 36f,
+            minTextSize = 24f,
             maxLines = 1,
             lineSpacingMultiplier = 1f,
             pigmentStrokeWidth = 1.5f,
             pigmentTexture = foreground,
-            pigmentTint = Color(0xFF50301A),
+            pigmentTint = Color(0xFFF0E5C9),
             pigmentAlpha = .94f,
             shadowColor = Color.Transparent,
             shadowOffset = androidx.compose.ui.geometry.Offset.Zero,
@@ -362,37 +393,37 @@ internal fun CatalogUrbanParkScene(
     val dateSignMonthDayStyle = remember(foreground) {
         ScenePaintedDataSurfaceStyle(
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-            maxTextSize = 80f,
-            minTextSize = 32f,
+            maxTextSize = 50f,
+            minTextSize = 34f,
             maxLines = 1,
             lineSpacingMultiplier = 1f,
             pigmentStrokeWidth = 1.5f,
             pigmentTexture = foreground,
-            pigmentTint = Color(0xFF50301A),
+            pigmentTint = Color(0xFFF0E5C9),
             pigmentAlpha = .94f,
             shadowColor = Color.Transparent,
             shadowOffset = androidx.compose.ui.geometry.Offset.Zero,
             highlightColor = Color.Transparent,
             highlightOffset = androidx.compose.ui.geometry.Offset.Zero,
             highlightWidth = 0f,
-            textScaleX = .72f,
+            textScaleX = .78f,
         )
     }
-    val dateSignWeekday = remember(composition.dateSign.weekdayLabel, dateSignStyle, foreground) {
+    val dateSignWeekday = remember(dateSign.weekdayLabel, dateSignWeekdayStyle, foreground) {
         ScenePaintedDataSurface(
-            value = composition.dateSign.weekdayLabel,
+            value = dateSign.weekdayLabel,
             sourcePlaneSize = IntSize(foreground.width, foreground.height),
             geometry = UrbanParkDateSignSurface.weekdayGeometry,
-            style = dateSignStyle,
+            style = dateSignWeekdayStyle,
         )
     }
     val dateSignMonthDay = remember(
-        composition.dateSign.monthDayLabel,
+        dateSign.monthDayLabel,
         dateSignMonthDayStyle,
         foreground,
     ) {
         ScenePaintedDataSurface(
-            value = composition.dateSign.monthDayLabel,
+            value = dateSign.monthDayLabel,
             sourcePlaneSize = IntSize(foreground.width, foreground.height),
             geometry = UrbanParkDateSignSurface.monthDayGeometry,
             style = dateSignMonthDayStyle,
@@ -411,6 +442,53 @@ internal fun CatalogUrbanParkScene(
             context.resources.getFont(R.font.unifrakturcook_bold),
         )
     }
+    val welcomeToStyle = remember(foreground, context) {
+        ScenePaintedDataSurfaceStyle(
+            typeface = context.resources.getFont(R.font.unifrakturcook_bold),
+            maxTextSize = 32f,
+            minTextSize = 14f,
+            maxLines = 1,
+            lineSpacingMultiplier = 1f,
+            pigmentStrokeWidth = 1.3f,
+            pigmentTexture = foreground,
+            pigmentTint = Color(0xFFF0E5C9),
+            pigmentAlpha = .96f,
+            shadowColor = Color(0x663B281E),
+            shadowOffset = Offset(1f, 1f),
+            highlightColor = Color.Transparent,
+            highlightOffset = Offset.Zero,
+            highlightWidth = 0f,
+            textScaleX = 1.12f,
+            preferFewerLines = true,
+        )
+    }
+    val welcomeToSurface = remember(foreground, welcomeToStyle) {
+        ScenePaintedDataSurface(
+            value = UrbanParkLocationSurface.WELCOME_TO_LABEL,
+            sourcePlaneSize = IntSize(foreground.width, foreground.height),
+            geometry = UrbanParkLocationSurface.welcomeTo,
+            style = welcomeToStyle,
+        )
+    }
+    val populationValueSurface = remember(foreground, locationSign.populationText, populationTextStyle) {
+        locationSign.populationText?.let { value -> ScenePaintedDataSurface(
+            value,
+            IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.populationValue,
+            populationTextStyle,
+        ) }
+    }
+    val precipitationChanceStyle = remember(foreground) { populationTextStyle }
+    val precipitationChanceSurface = remember(
+        foreground, locationSign.precipitationChanceText, precipitationChanceStyle,
+    ) {
+        locationSign.precipitationChanceText?.let { value -> ScenePaintedDataSurface(
+            value,
+            IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.precipitationValue,
+            precipitationChanceStyle,
+        ) }
+    }
     val viewportSize = remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
     Box(modifier.fillMaxSize()) {
@@ -418,7 +496,7 @@ internal fun CatalogUrbanParkScene(
             modifier = Modifier.fillMaxSize()
                 .onSizeChanged { viewportSize.value = it }
                 .semantics {
-                    contentDescription = "${composition.dateSign.accessibleDescription} " +
+                    contentDescription = "${dateSign.accessibleDescription} " +
                         "${locationSign.accessibleDescription} " +
                         composition.wallReader.accessibleDescription + " " +
                         windReading.contentDescription
@@ -473,6 +551,13 @@ internal fun CatalogUrbanParkScene(
                                 }
                                 UrbanParkLayer.FOREGROUND -> {
                                     drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
+                                    populationValueSurface?.let {
+                                        drawScenePaintedDataSurface(planes, planeTransform, it)
+                                    }
+                                    precipitationChanceSurface?.let {
+                                        drawScenePaintedDataSurface(planes, planeTransform, it)
+                                    }
+                                    drawScenePaintedDataSurface(planes, planeTransform, welcomeToSurface)
                                 }
                                 UrbanParkLayer.DATE_SIGN -> {
                                     drawScenePaintedDataSurface(planes, planeTransform, dateSignWeekday)
@@ -519,15 +604,12 @@ internal fun CatalogUrbanParkScene(
             val planeTransform = planes.centerCropTransform(
                 Size(viewport.width.toFloat(), viewport.height.toFloat()),
             )
-            val bounds = UrbanParkLocationSurface.locationValue.textRegion.projectedBounds(planeTransform)
-            val minimumTargetPx = with(density) { 48.dp.toPx() }
-            val targetWidthPx = maxOf(bounds.width, minimumTargetPx)
-            val targetHeightPx = minimumTargetPx
-            // Keep the expanded location button above the adjacent temperature reader.
-            val targetUpwardBiasPx = with(density) { 16.dp.roundToPx() }
+            val bounds = UrbanParkLocationSurface.board.projectedBounds(planeTransform)
+            val targetWidthPx = bounds.width
+            val targetHeightPx = bounds.height
             val targetOffset = IntOffset(
                 (bounds.center.x - targetWidthPx / 2f).roundToInt(),
-                (bounds.center.y - targetHeightPx / 2f).roundToInt() - targetUpwardBiasPx,
+                (bounds.center.y - targetHeightPx / 2f).roundToInt(),
             )
             val locationLabel = selectedLocationDisplayLabel?.takeIf(String::isNotBlank)
                 ?: selectedLocationName?.takeIf(String::isNotBlank) ?: "selected location"
@@ -556,6 +638,7 @@ private fun urbanParkSlateTextStyle(
     minTextSize: Float,
     maxLines: Int,
     pigmentAlpha: Float,
+    preferFewerLines: Boolean = false,
 ) = ScenePaintedDataSurfaceStyle(
     typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
     maxTextSize = maxTextSize,
@@ -572,6 +655,7 @@ private fun urbanParkSlateTextStyle(
     highlightOffset = Offset.Zero,
     highlightWidth = 0f,
     textScaleX = .92f,
+    preferFewerLines = preferFewerLines,
 )
 
 private fun com.oxygen.weather.scenecore.ScenePlaneQuadrilateral.projectedBounds(
