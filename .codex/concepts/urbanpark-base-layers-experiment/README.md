@@ -14,6 +14,16 @@ This experiment replaces the supplied Urban Park base artwork and makes the acti
 - `behavior.dot`, `behavior.svg`, `behavior.png`: input-to-resource-to-renderer behavior and ordering.
 - `visual-board.svg`: supplied layer artwork and installed device result.
 
+## Board approval
+
+Owner approved this board package on 2026-12-09 for the experimental workflow.
+Approval covers these exact files:
+
+- `behavior.dot` — SHA-256 `77047e8028886a4ead4fae8c11f60957aebd56e08ce955d8ef29e93a01fc7c7e`
+- `behavior.svg` — SHA-256 `0e04ea9c0cfb94ff3b65c24b3ead68cd4a9368d6516e29caa82500579498d14a`
+- `behavior.png` — SHA-256 `e25ebd4547d0a7ad5bf8312c208cb0c3ec8e348669eb43f592c37d2632efab20`
+- `visual-board.svg` — SHA-256 `6b086611d06858d8162509a02d6f8378124be81bb11214d2fe59c6fb540d894c`
+
 ## Verification and evidence
 
 - `python scripts/dev.py build` — passed.
