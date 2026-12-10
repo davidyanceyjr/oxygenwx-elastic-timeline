@@ -44,10 +44,6 @@ internal object UrbanParkLocationSurface {
 
     val populationValue = text(top = .10f, bottom = .43f)
     val precipitationValue = text(top = .57f, bottom = .90f)
-    val timeValue by lazy(LazyThreadSafetyMode.NONE) {
-        UrbanParkTowerPanel.text(top = -.045f, bottom = .30f)
-    }
-
     private fun text(top: Float, bottom: Float): ScenePaintedSurfaceGeometry {
         return ScenePaintedSurfaceGeometry(
             plane = ScenePlane.FOREGROUND,

@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** The selected place and forecast facts on the park sign, with the local clock shown on the tower. */
+/** The selected place and forecast facts on the park sign, with local time shown on the mural. */
 internal data class UrbanParkLocationSign(
     val locationLabel: String?,
     val currentInstant: Instant,
@@ -27,7 +27,7 @@ internal data class UrbanParkLocationSign(
         append("Location on sign: $locationText.")
         population?.let { append(" Population: $it.") }
         precipitationChanceText?.let { append(" $it.") }
-        append(" Local time on tower: $currentTimeLabel.")
+        append(" Local time on mural: $currentTimeLabel.")
     }
 
     private companion object {

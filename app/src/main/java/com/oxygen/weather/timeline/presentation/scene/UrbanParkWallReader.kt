@@ -20,7 +20,6 @@ import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolArtwork
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolCatalog
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
 import java.time.Instant
-import java.util.Locale
 
 /** Selected-time weather values consumed by the Urban Park wall renderer. */
 internal data class UrbanParkWallReader(
@@ -98,6 +97,8 @@ internal fun urbanParkParchmentTextStyle(
 internal fun createUrbanParkWallReaderSurface(
     reader: UrbanParkWallReader,
     foreground: androidx.compose.ui.graphics.ImageBitmap,
+    timeLine: String,
+    dateLine: String,
 ): ScenePaintedPathSurface {
     val heroStyle = urbanParkParchmentTextStyle(
         foreground = foreground,
@@ -106,13 +107,23 @@ internal fun createUrbanParkWallReaderSurface(
         minTextSize = 130f,
         maxLines = 1,
     )
-    val descriptionStyle = urbanParkParchmentTextStyle(
+    val timeStyle = urbanParkParchmentTextStyle(
         foreground = foreground,
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL),
-        maxTextSize = 140f,
-        minTextSize = 40f,
-        maxLines = 2,
-        lineSpacingMultiplier = 1.5f,
+        typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
+        maxTextSize = 330f,
+        minTextSize = 150f,
+        maxLines = 1,
+        textScaleX = .96f,
+        pigmentAlpha = .95f,
+    )
+    val dateStyle = urbanParkParchmentTextStyle(
+        foreground = foreground,
+        typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL),
+        maxTextSize = 120f,
+        minTextSize = 58f,
+        maxLines = 1,
+        textScaleX = .92f,
+        pigmentAlpha = .95f,
     )
     val feelsLikeStyle = urbanParkParchmentTextStyle(
         foreground = foreground,
@@ -130,6 +141,7 @@ internal fun createUrbanParkWallReaderSurface(
     )
 
     val localWidth = 760f
+    val brickWidth = localWidth / 5f
     val localHeight = 820f
     val sourceCoordinateHeight = 1_430f
     val verticalPositionScale = localHeight / sourceCoordinateHeight
@@ -165,17 +177,61 @@ internal fun createUrbanParkWallReaderSurface(
             stretched.addAt(path, -20f, -1_389f)
         }
     }
-    val descriptionPath = Path().also { path ->
-        createParkReaderTextPath(
-            value = reader.visibleDescription.uppercase(Locale.US),
-            width = localWidth - 30f,
-            height = 200f,
-            style = descriptionStyle,
-            verticalAlignment = ReaderTextVerticalAlignment.BOTTOM,
+    fun centeredMuralLine(
+        value: String,
+        style: ScenePaintedDataSurfaceStyle,
+        y: Float,
+        width: Float = localWidth - 30f,
+        height: Float = 120f,
+        horizontalScale: Float = 1f,
+    ): Path = Path().also { path ->
+        val text = createParkReaderTextPath(
+            value = value,
+            width = width,
+            height = height,
+            style = style,
+            verticalAlignment = ReaderTextVerticalAlignment.CENTER,
             horizontalAlignment = ReaderTextHorizontalAlignment.CENTER,
-        )?.addAt(path, 15f, 1_030f)
+        )
+        if (text != null) {
+            val bounds = RectF().also { text.computeBounds(it, true) }
+            val compressed = Path()
+            text.transform(
+                Matrix().apply {
+                    setScale(horizontalScale, 1f, bounds.centerX(), bounds.centerY())
+                },
+                compressed,
+            )
+            val compressedBounds = RectF().also { compressed.computeBounds(it, true) }
+            val perspectiveAdjusted = Path()
+            compressed.transform(
+                Matrix().apply {
+                    setScale(1f, 1.4f, compressedBounds.centerX(), compressedBounds.centerY())
+                },
+                perspectiveAdjusted,
+            )
+            perspectiveAdjusted.addAt(path, 15f + (localWidth - 30f - width) / 2f, y)
+        }
     }
+    val timePath = centeredMuralLine(
+        value = timeLine,
+        style = timeStyle,
+        y = -70f,
+        width = localWidth * 1.5f,
+        height = 360f,
+        horizontalScale = (localWidth - 30f) / (localWidth * 1.5f),
+    )
+    val datePath = centeredMuralLine(dateLine, dateStyle, 500f)
     val feelsLikePath = Path().also { path ->
+        val feelsWordSpan = createParkReaderTextPath(
+            value = "Feels",
+            width = 480f,
+            height = 270f,
+            style = feelsLikeStyle,
+            verticalAlignment = ReaderTextVerticalAlignment.CENTER,
+        )?.let { feelsWord ->
+            RectF().also { feelsWord.computeBounds(it, true) }.width() * .65f
+        } ?: 0f
         val label = createParkReaderTextPath(
             value = "Feels Like",
             width = 480f,
@@ -199,7 +255,7 @@ internal fun createUrbanParkWallReaderSurface(
                 },
                 tallerLabel,
             )
-            tallerLabel.addAt(path, 42f, 763f)
+            tallerLabel.addAt(path, 42f + feelsWordSpan - 20f, 763f)
         }
         if (value != null) {
             val bounds = RectF().also { value.computeBounds(it, true) }
@@ -210,14 +266,18 @@ internal fun createUrbanParkWallReaderSurface(
                 },
                 largerValue,
             )
-            largerValue.addAt(path, 380f, 763f)
+            largerValue.addAt(path, 100f, 763f)
         }
     }
     val boxPerspectiveScale = Matrix().apply { setScale(1f, verticalPositionScale) }
     fun Path.scaledToBoxPlane(): Path = Path().also { transform(boxPerspectiveScale, it) }
+    fun Path.loweredBy(distance: Float): Path = Path().also {
+        transform(Matrix().apply { setTranslate(0f, distance) }, it)
+    }
     val projectedTemperaturePath = temperaturePath.scaledToBoxPlane()
     val projectedFeelsLikePath = feelsLikePath.scaledToBoxPlane()
-    val projectedDescriptionPath = descriptionPath.scaledToBoxPlane()
+    val projectedTimePath = timePath.scaledToBoxPlane().loweredBy(brickWidth + 61.5f)
+    val projectedDatePath = datePath.scaledToBoxPlane().loweredBy(brickWidth * 1.45f + 14f)
     val symbol = reader.weatherSymbolId ?: WeatherSymbolId.CONDITION_UNAVAILABLE
     val symbolLayers = ParkWeatherArtworkPaths.create(symbol)
         .map { layer ->
@@ -240,7 +300,6 @@ internal fun createUrbanParkWallReaderSurface(
     val groupPaths = buildList {
         add(projectedTemperaturePath)
         add(projectedFeelsLikePath)
-        add(projectedDescriptionPath)
         symbolLayers.forEach { add(it.path) }
     }.filterNot(Path::isEmpty)
     val readerGroupBounds = RectF().also { bounds ->
@@ -250,11 +309,11 @@ internal fun createUrbanParkWallReaderSurface(
         }
     }
     // Five brick widths span the inset here; add two of those widths to the group's height.
-    // Keep the lower edge as the stretch anchor, then move the complete group down toward the ivy.
+    // Keep the lower edge as the stretch anchor, then lower the group by one brick width.
     val addedHeight = localWidth * 2f / 5f
     val stretchedGroupHeight = readerGroupBounds.height() + addedHeight
     val verticalScale = stretchedGroupHeight / readerGroupBounds.height()
-    val readerGroupVerticalOffset = 560f
+    val readerGroupVerticalOffset = 980f + brickWidth
     fun Path.inBlueInset(verticalAdjustment: Float = 0f): Path {
         val stretched = Path()
         transform(
@@ -271,6 +330,12 @@ internal fun createUrbanParkWallReaderSurface(
         }
     }
     val pathLayers = buildList {
+        if (!projectedTimePath.isEmpty) {
+            add(ScenePaintedPathLayer(projectedTimePath, PARK_PARCHMENT))
+        }
+        if (!projectedDatePath.isEmpty) {
+            add(ScenePaintedPathLayer(projectedDatePath, PARK_PARCHMENT))
+        }
         if (!projectedTemperaturePath.isEmpty) {
             add(
                 ScenePaintedPathLayer(
@@ -285,14 +350,6 @@ internal fun createUrbanParkWallReaderSurface(
                     projectedFeelsLikePath.inBlueInset(),
                     PARK_PARCHMENT,
                     strokeWidth = 1.25f,
-                ),
-            )
-        }
-        if (!projectedDescriptionPath.isEmpty) {
-            add(
-                ScenePaintedPathLayer(
-                    projectedDescriptionPath.inBlueInset(verticalAdjustment = 170f),
-                    PARK_PARCHMENT,
                 ),
             )
         }

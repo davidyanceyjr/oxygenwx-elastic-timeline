@@ -31,7 +31,7 @@ class UrbanParkLocationSignTest {
         assertEquals("San Cristóbal de La Laguna", sign.cityText)
         assertEquals("Canarias, Spain", sign.administrativeAreaText)
         assertTrue(sign.accessibleDescription.contains("Location on sign: San Cristóbal de La Laguna, Canarias, Spain"))
-        assertTrue(sign.accessibleDescription.contains("Local time on tower: 7:04 PM"))
+        assertTrue(sign.accessibleDescription.contains("Local time on mural: 7:04 PM"))
     }
 
     @Test

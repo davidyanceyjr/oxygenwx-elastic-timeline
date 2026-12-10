@@ -1,0 +1,49 @@
+digraph MuralReadout {
+  graph [
+    label="EXPERIMENTAL MURAL READOUT — BEHAVIOR PROPOSAL",
+    labelloc=t,
+    fontsize=24,
+    fontname="DejaVu Sans",
+    rankdir=TB,
+    bgcolor="#f5f3ee",
+    pad=0.35,
+    nodesep=0.42,
+    ranksep=0.58,
+    splines=polyline
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13,
+        color="#52616b", penwidth=1.4, margin="0.18,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#59636b", arrowsize=0.8];
+
+  subgraph cluster_sources {
+    label="Independent inputs";
+    color="#aab4b9";
+    style="rounded";
+    wallclock [label="Minute clock\ncurrent instant", fillcolor="#e7edf0"];
+    zone [label="Selected location\nIANA time zone", fillcolor="#e7edf0"];
+    forecast [label="Selected forecast instant\ntemperature · feels-like · icon · description", fillcolor="#e7edf0"];
+  }
+
+  clock [label="Local time\nh:mm AM/PM\nTop mural row · 150% type", fillcolor="#f7dfaa"];
+  date [label="Local date\nFULL MONTH d\nNext row · 120% type", fillcolor="#f7dfaa"];
+  weather [label="Blue-wall weather group\nCurrent temperature + icon\nFeels-like value + shifted label\nLowered one brick width", fillcolor="#c9d9e7"];
+  hidden [label="Forecast description\nNot painted on the wall", fillcolor="#eee5d9"];
+  accessibility [label="Accessibility description\nRetains condition, temperature, feels-like,\nlocal date and local time", fillcolor="#d8e8d9"];
+  browser [label="Textual forecast browser\nRetains forecast description", fillcolor="#d8e8d9"];
+  canvas [label="Mural rendering\nTime and full month/date above\nWeather group within blue boundary", shape=box3d, fillcolor="#8eb2cf", color="#355c78", penwidth=2];
+
+  wallclock -> clock [label="format locally"];
+  zone -> clock;
+  wallclock -> date [label="local calendar date"];
+  zone -> date;
+  clock -> canvas;
+  date -> canvas;
+  forecast -> weather [label="selected-time values"];
+  weather -> canvas;
+  forecast -> hidden [label="condition text"];
+  hidden -> accessibility [label="retained"];
+  forecast -> accessibility [label="weather facts"];
+  wallclock -> accessibility [label="clock semantics"];
+  zone -> accessibility [label="local date/time"];
+  forecast -> browser [label="text forecast unchanged"];
+}
