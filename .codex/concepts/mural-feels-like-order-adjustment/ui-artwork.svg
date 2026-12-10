@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
+  <title id="title">Feels Like mural order and placement</title>
+  <desc id="desc">Before and after wall reader panels show the temperature before the label, then the label before the temperature after shifting the pair left by one brick width.</desc>
+  <defs>
+    <pattern id="bricks" width="180" height="94" patternUnits="userSpaceOnUse">
+      <rect width="180" height="94" fill="#214f6b"/>
+      <path d="M0 2H180 M0 92H180 M2 2V47 M90 47V92 M178 2V47" fill="none" stroke="#55778a" stroke-width="4" opacity=".78"/>
+      <path d="M0 47H180" fill="none" stroke="#152f46" stroke-width="3" opacity=".7"/>
+    </pattern>
+    <linearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#18354c"/>
+      <stop offset="1" stop-color="#0e2438"/>
+    </linearGradient>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0a1c2b" flood-opacity=".24"/>
+    </filter>
+    <style>
+      .title { font: 700 31px sans-serif; letter-spacing: 2px; fill: #f6f1e5; }
+      .sub { font: 500 17px sans-serif; letter-spacing: 1.5px; fill: #b8c8d0; }
+      .panelhead { font: 700 16px sans-serif; letter-spacing: 1.4px; fill: #e9dfc7; }
+      .temp { font: 700 52px 'sans-serif-condensed', sans-serif; fill: #f0e6ce; }
+      .label { font: 700 29px 'sans-serif-condensed', sans-serif; fill: #f0e6ce; }
+      .mark { font: 700 13px sans-serif; letter-spacing: 1px; fill: #f2c56e; }
+      .note { font: 500 16px sans-serif; fill: #ced8db; }
+      .measure { font: 700 14px sans-serif; letter-spacing: 1px; fill: #f2c56e; }
+    </style>
+  </defs>
+  <rect width="1440" height="900" fill="url(#wash)"/>
+  <text x="72" y="68" class="title">FEELS LIKE · WALL READER ADJUSTMENT</text>
+  <text x="74" y="101" class="sub">SAME SELECTED-TIME VALUE · LABEL FIRST · ONE BRICK LEFT</text>
+
+  <g filter="url(#softShadow)">
+    <rect x="72" y="148" width="600" height="498" rx="18" fill="#132a3d" stroke="#708696" stroke-width="2"/>
+    <rect x="768" y="148" width="600" height="498" rx="18" fill="#132a3d" stroke="#c49b55" stroke-width="2"/>
+  </g>
+  <text x="104" y="190" class="panelhead">BEFORE · CURRENT INSTALLED STATE</text>
+  <text x="800" y="190" class="panelhead">AFTER · APPROVED IMPLEMENTATION</text>
+  <rect x="104" y="218" width="536" height="326" rx="5" fill="url(#bricks)"/>
+  <rect x="800" y="218" width="536" height="326" rx="5" fill="url(#bricks)"/>
+  <path d="M105 218 L639 218 L639 252 L105 293Z" fill="#994b3f" opacity=".86"/>
+  <path d="M801 218 L1335 218 L1335 252 L801 293Z" fill="#994b3f" opacity=".86"/>
+  <text x="126" y="365" class="temp">47°</text>
+  <text x="822" y="365" class="temp">47°</text>
+  <path d="M250 342 q18 -24 36 0 q18 -21 37 0 q-17 17 -36 8 q-19 10 -37 -8" fill="none" stroke="#72c5dd" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+  <path d="M946 342 q18 -24 36 0 q18 -21 37 0 q-17 17 -36 8 q-19 10 -37 -8" fill="none" stroke="#72c5dd" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+  <text x="162" y="431" class="temp" style="font-size:42px">39°</text>
+  <text x="292" y="429" class="label">Feels Like</text>
+  <text x="838" y="429" class="label">Feels Like</text>
+  <text x="1057" y="431" class="temp" style="font-size:42px">41°</text>
+  <path d="M1260 479H812" fill="none" stroke="#f2c56e" stroke-width="4" stroke-dasharray="10 9"/>
+  <path d="M810 479 l18 -11 v22Z" fill="#f2c56e"/>
+  <text x="906" y="514" class="measure">LEFT BY ONE BRICK · 152 LOCAL UNITS</text>
+  <path d="M105 567H639 M801 567H1335" stroke="#93aab3" stroke-width="2" opacity=".5"/>
+  <text x="104" y="600" class="note">Value preceded label in the prior layout.</text>
+  <text x="800" y="600" class="note">Label precedes value; 18 local-unit gap.</text>
+
+  <rect x="72" y="686" width="1296" height="124" rx="14" fill="#243c4d" stroke="#536b7a" stroke-width="1.5"/>
+  <text x="104" y="728" class="mark">PRESERVED</text>
+  <text x="104" y="765" class="note">Selected-time apparent temperature · text size hierarchy · wall projection · accessibility reading</text>
+  <text x="104" y="789" class="note">Installed Pixel evidence: pixel-before-order-adjustment.png → pixel-after-order-adjustment.png</text>
+</svg>

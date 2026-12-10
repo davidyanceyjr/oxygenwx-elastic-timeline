@@ -246,6 +246,8 @@ internal fun createUrbanParkWallReaderSurface(
             style = feelsLikeValueStyle,
             verticalAlignment = ReaderTextVerticalAlignment.CENTER,
         )
+        val labelX = 42f + feelsWordSpan - 20f - brickWidth
+        var labelRight = labelX
         if (label != null) {
             val bounds = RectF().also { label.computeBounds(it, true) }
             val tallerLabel = Path()
@@ -255,18 +257,21 @@ internal fun createUrbanParkWallReaderSurface(
                 },
                 tallerLabel,
             )
-            tallerLabel.addAt(path, 42f + feelsWordSpan - 20f, 763f)
+            val tallerLabelBounds = RectF().also { tallerLabel.computeBounds(it, true) }
+            labelRight += tallerLabelBounds.right
+            tallerLabel.addAt(path, labelX, 763f)
         }
         if (value != null) {
-            val bounds = RectF().also { value.computeBounds(it, true) }
+            val valueBounds = RectF().also { value.computeBounds(it, true) }
             val largerValue = Path()
             value.transform(
                 Matrix().apply {
-                    setScale(.7f, 1f, bounds.left, bounds.top)
+                    setScale(.7f, 1f, valueBounds.left, valueBounds.top)
                 },
                 largerValue,
             )
-            largerValue.addAt(path, 100f, 763f)
+            val gap = 18f
+            largerValue.addAt(path, labelRight + gap, 763f)
         }
     }
     val boxPerspectiveScale = Matrix().apply { setScale(1f, verticalPositionScale) }

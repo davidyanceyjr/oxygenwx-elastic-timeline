@@ -1,0 +1,30 @@
+digraph FeelsLikeOrderAdjustment {
+  graph [
+    rankdir=LR,
+    bgcolor="#fbf8ef",
+    pad="0.28",
+    nodesep="0.38",
+    ranksep="0.62",
+    labelloc="t",
+    label="FEELS LIKE · ORDER AND PLACEMENT BEHAVIOR",
+    fontsize=22,
+    fontname="sans-serif",
+    fontcolor="#142b42"
+  ];
+  node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=12,
+        color="#53728b", fillcolor="#e8f0f3", fontcolor="#193149", margin="0.16,0.12"];
+  edge [fontname="sans-serif", fontsize=10, color="#526c7b", fontcolor="#344e5c", arrowsize=0.75];
+
+  selected [label="Selected-time typed reading\napparentTemperature", fillcolor="#dcebdc", color="#668b69"];
+  pair [label="Build the existing reader paths\nlabel: ‘Feels Like’\nvalue: supplied temperature string"];
+  placement [label="Place label one wall brick\n(760 ÷ 5 = 152 local units)\nleft of prior position", fillcolor="#fff0cf", color="#c19745"];
+  trailing [label="Measure transformed label bounds\nplace value 18 local units after\nthe label’s right edge", fillcolor="#fff0cf", color="#c19745"];
+  paint [label="Paint label then value\non the same wall line", fillcolor="#dcebdc", color="#668b69"];
+  projection [label="Apply shared wall projection,\nclip, and painted surface", fillcolor="#dcebdc", color="#668b69"];
+  result [label="Installed wall reading\n‘Feels Like 41°’\n(value varies with selected time)", shape=note, fillcolor="#dcebdc", color="#668b69"];
+  preserve [label="Preserved\nselected-time source and value meaning\naccessible reading and fallbacks\nother mural content", shape=note, fillcolor="#f0edf7", color="#8277a5"];
+
+  selected -> pair [label="same supplied value"];
+  pair -> placement -> trailing -> paint -> projection -> result;
+  pair -> preserve [style=dashed, arrowhead=none, label="no semantic change"];
+}
