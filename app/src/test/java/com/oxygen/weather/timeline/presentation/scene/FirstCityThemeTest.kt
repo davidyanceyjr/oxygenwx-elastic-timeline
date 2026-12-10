@@ -1,5 +1,6 @@
 package com.oxygen.weather.timeline.presentation.scene
 
+import com.oxygen.weather.timeline.data.catalog.GeoCoordinates
 import com.oxygen.weather.timeline.data.catalog.WeatherCondition
 import java.time.Duration
 import java.time.LocalDate
@@ -23,6 +24,15 @@ class FirstCityThemeTest {
         intervals = emptyMap(),
         lightInterval = LightInterval(selected.minusSeconds(1), selected.plusSeconds(1), LightPhase.DAY),
         solarEvents = events,
+    )
+
+    private fun lunarState(azimuth: Double, elevation: Double) = LunarAstronomicalState(
+        position = LunarPosition(azimuth, elevation),
+        phaseCycleFraction = .125,
+        phaseAngleDegrees = 90.0,
+        illuminatedFraction = .5,
+        phaseTrend = LunarPhaseTrend.WAXING,
+        brightLimbPositionAngleDegrees = null,
     )
 
     @Test fun canopyAdapterUsesDeclarationAtSelectedInstant() {
@@ -63,23 +73,18 @@ class FirstCityThemeTest {
         assertNull(FirstCityTheme.cuePosition(reading(midday, null), zone, CityTreatment.DAY))
     }
 
-    @Test fun `moon follows neighboring rise to set events and keeps neutral phase stage`() {
-        val rise = ZonedDateTime.of(2026, 10, 31, 22, 0, 0, 0, zone).toInstant()
-        val set = ZonedDateTime.of(2026, 11, 1, 6, 0, 0, 0, zone).toInstant()
-        val selected = rise.plus(Duration.between(rise, set).dividedBy(2))
-        val events = listOf(
-            LunarEvent(LocalDate.parse("2026-10-31"), LunarEventKind.RISE, rise),
-            LunarEvent(LocalDate.parse("2026-11-01"), LunarEventKind.SET, set),
-        )
+    @Test fun `moon uses calculated position without provider rise and set gates`() {
+        val selected = ZonedDateTime.of(2026, 11, 1, 12, 0, 0, 0, zone).toInstant()
         val reading = reading(selected, null).copy(
-            lunarDay = LunarDayFacts(LocalDate.parse("2026-11-01"), .125, null, set),
-            lunarEvents = events,
+            lunarDay = LunarDayFacts(LocalDate.parse("2026-11-01"), .125, null, null),
+            lunarEvents = emptyList(),
+            calculatedLunarState = lunarState(90.0, 30.0),
         )
         val cue = FirstCityTheme.lunarPosition(reading)
         assertNotNull(cue)
-        assertEquals(.5f, cue!!.first, .001f)
-        assertEquals(.18f, cue.second, .01f)
-        assertEquals(.8f, FirstCityTheme.lunarScale(reading), .001f)
+        assertEquals(.12f, cue!!.first, .001f)
+        assertEquals(.29333334f, cue.second, .001f)
+        assertEquals(1.04f, FirstCityTheme.lunarScale(reading), .001f)
         assertEquals("Waxing Crescent", FirstCityTheme.phaseLabel(reading.lunarDay?.phase))
         assertEquals("New Moon", FirstCityTheme.phaseLabel(1.0))
         assertEquals(listOf(
@@ -88,19 +93,9 @@ class FirstCityThemeTest {
         ), (0..7).map { FirstCityTheme.phaseLabel(it / 8.0) })
         assertNull(FirstCityTheme.phaseLabel(null))
 
-        val exactRise = reading.copy(selectedInstant = rise)
-        assertEquals(.12f to .42f, FirstCityTheme.lunarPosition(exactRise))
-        assertEquals(1.28f, FirstCityTheme.lunarScale(exactRise), .001f)
-        val exactSet = reading.copy(selectedInstant = set)
-        assertEquals(.88f to .42f, FirstCityTheme.lunarPosition(exactSet))
-        assertEquals(1.28f, FirstCityTheme.lunarScale(exactSet), .001f)
-        val unresolved = reading.copy(lunarEvents = listOf(events.last()))
-        assertNull(FirstCityTheme.lunarPosition(unresolved))
-        val setThenRise = listOf(
-            LunarEvent(LocalDate.parse("2026-10-31"), LunarEventKind.SET, selected.minusSeconds(3600)),
-            LunarEvent(LocalDate.parse("2026-11-01"), LunarEventKind.RISE, selected.plusSeconds(3600)),
-        )
-        assertNull(FirstCityTheme.lunarPosition(reading.copy(lunarEvents = setThenRise)))
+        assertNull(FirstCityTheme.lunarPosition(reading.copy(calculatedLunarState = null)))
+        assertNull(FirstCityTheme.lunarPosition(reading.copy(calculatedLunarState = lunarState(90.0, -.01))))
+        assertTrue(FirstCityTheme.compose(reading, zone).moonCue.visible)
     }
 
     @Test fun `cloud layers occlude a supported lunar cue`() {
@@ -109,6 +104,7 @@ class FirstCityThemeTest {
         val selected = rise.plus(Duration.between(rise, set).dividedBy(2))
         val cloudy = reading(selected, null).copy(
             cloudCoverPercent = ScenePoint(selected, selected, 80.0, SceneEvidence.SUPPLIED, null),
+            calculatedLunarState = lunarState(120.0, 15.0),
             lunarEvents = listOf(
                 LunarEvent(LocalDate.parse("2026-10-31"), LunarEventKind.RISE, rise),
                 LunarEvent(LocalDate.parse("2026-11-01"), LunarEventKind.SET, set),
@@ -135,6 +131,7 @@ class FirstCityThemeTest {
         val reading = reading(selected, solar).copy(
             cloudCoverPercent = ScenePoint(selected, selected, 80.0, SceneEvidence.SUPPLIED, null),
             lunarEvents = lunar,
+            calculatedLunarState = lunarState(180.0, 45.0),
             solarPosition = SolarPosition(180.0, 45.0),
             solarPathAnchors = SolarPathAnchors(
                 sunrise = SolarPosition(90.0, -0.8),
@@ -163,6 +160,19 @@ class FirstCityThemeTest {
             composition.layerOrder.indexOf(FirstCityLayer.MIDDLE_GROUND_CLOUDS))
         assertTrue(composition.layerOrder.indexOf(FirstCityLayer.MIDDLE_GROUND_CLOUDS) <
             composition.layerOrder.indexOf(FirstCityLayer.FOREGROUND_ARCHITECTURE))
+    }
+
+    @Test fun `high latitude Moon remains visible without provider event pair`() {
+        val instant = java.time.Instant.parse("2024-06-06T12:00:00Z")
+        val state = AstronomyEngineLunarModel.calculate(GeoCoordinates(78.0, 15.0), instant)
+        val reading = reading(instant, null).copy(
+            lunarEvents = emptyList(),
+            calculatedLunarState = state,
+        )
+
+        assertTrue(state.position.geometricElevationDegrees >= 0.0)
+        assertNotNull(FirstCityTheme.lunarPosition(reading))
+        assertTrue(FirstCityTheme.compose(reading, zone).moonCue.visible)
     }
 
     @Test fun rainFieldFollowsNearArchitectureInForeground() {

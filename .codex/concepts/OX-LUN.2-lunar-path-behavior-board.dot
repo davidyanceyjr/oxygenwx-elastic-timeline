@@ -1,0 +1,75 @@
+digraph OXLUN2Behavior {
+    graph [
+        label="OX-LUN.2 — Correct lunar path mechanics\nApproved projection and visibility behavior",
+        labelloc=t,
+        labeljust=l,
+        fontsize=24,
+        fontname="DejaVu Sans",
+        bgcolor="#f5f7fb",
+        pad=0.35,
+        nodesep=0.36,
+        ranksep=0.48,
+        splines=polyline
+    ];
+    node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12,
+          color="#38506b", fontcolor="#172b40", fillcolor="#ffffff", margin="0.18,0.12"];
+    edge [fontname="DejaVu Sans", fontsize=10, color="#62778f", fontcolor="#42566e", arrowsize=0.8];
+
+    subgraph cluster_inputs {
+        label="Authoritative selected-time inputs";
+        fontsize=14;
+        fontname="DejaVu Sans Bold";
+        color="#a7bdd2";
+        style="rounded";
+        loc [label="Catalog location\nlatitude / longitude", fillcolor="#eaf4ff"];
+        instant [label="Selected absolute Instant\nindependent of zoom and scrub direction", fillcolor="#eaf4ff"];
+        calc [label="AstronomyEngineLunarModel\nselected-instant horizontal position", fillcolor="#e3f3ef"];
+        typed [label="SceneReading.calculatedLunarState\nLunarPosition(azimuth, geometric elevation)", fillcolor="#d9eee7"];
+        loc -> calc;
+        instant -> calc;
+        calc -> typed;
+    }
+
+    subgraph cluster_provider {
+        label="Provider facts stay separate";
+        fontsize=14;
+        fontname="DejaVu Sans Bold";
+        color="#d3c3a0";
+        style="rounded";
+        facts [label="Provider lunar day and rise / set facts", fillcolor="#fff6e6"];
+        preserve [label="Remain available as supplied catalog facts\nDo not gate, anchor, or replace the calculated path", fillcolor="#fff0d2"];
+        facts -> preserve;
+    }
+
+    typed -> gate;
+    gate [label="Geometric visibility check\nNo refraction applied", shape=diamond, style=filled, fillcolor="#f0e9ff", color="#7354a2"];
+    hidden [label="Elevation < 0°\nOmit Moon cue", fillcolor="#fce8e6", color="#a95851"];
+    visible [label="Elevation ≥ 0°\nProject Moon cue", fillcolor="#e4f4e8", color="#45815b"];
+    absent [label="No lunar layer added", fillcolor="#fce8e6", color="#a95851"];
+    gate -> hidden [label="below horizon", color="#a95851"];
+    gate -> visible [label="on / above horizon", color="#45815b"];
+    hidden -> absent;
+
+    projection [label="LunarPathProjection.position()\nAzimuth clockwise from true north\nx = .5 − .38 × sin(azimuth)\ny = .42 − (elevation / 90°) × .38", fillcolor="#e8f1ff"];
+    visible -> projection;
+
+    mapping [label="Horizontal examples\n90° east → x .12 (left)\n0° / 180° transit → x .50 (center)\n270° west → x .88 (right)\nSine mapping is continuous at wrap", fillcolor="#f0f5fb"];
+    scale [label="LunarPathProjection.scale()\nArtistic cue: 1.28 − .48 × sin(elevation)\n1.28 at horizon → .80 at zenith\nNot physical angular diameter", fillcolor="#f0f5fb"];
+    projection -> mapping [style=dashed, arrowhead=none];
+    projection -> scale [style=dashed, arrowhead=none];
+
+    cue [label="FirstCityTheme delegates to projection\nFirstCityComposition.moonCue\nExisting placeholder Moon; no phase artwork change", fillcolor="#fff9da", color="#9c8134"];
+    projection -> cue;
+
+    layers [label="AtmosphericScene drawing stays unchanged\nMoon cue → clouds → foreground\nClouds / sign can occlude the Moon", fillcolor="#f5eafa", color="#815a94"];
+    cue -> layers;
+
+    deterministic [label="Pure projection from selected state\nSame location + Instant → same path\nNo zoom / direction state", fillcolor="#e3f3ef"];
+    typed -> deterministic [style=dashed];
+
+    tests [label="Focused verification\nEast / west · north / south transits · azimuth wrap\nHorizon boundary · eventless high latitude · daytime\nMidnight · DST rollback · reverse evaluation order", shape=note, fillcolor="#ffffff", color="#71849a"];
+    deterministic -> tests [style=dashed, arrowhead=none];
+    mapping -> tests [style=dashed, arrowhead=none];
+
+    {rank=same; mapping; scale;}
+}

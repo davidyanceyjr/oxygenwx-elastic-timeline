@@ -24,7 +24,7 @@ object FirstCityTheme {
             "Omit decorative stars"),
         CityLayer(FirstCityLayer.TIME_CUE, "time_cue", "Selected-local-time Sun cue", false,
             "Keep geometry and palette; omit the cue"),
-        CityLayer(FirstCityLayer.LUNAR_CUE, "lunar_cue", "Provider-bounded Moon cue", false,
+        CityLayer(FirstCityLayer.LUNAR_CUE, "lunar_cue", "Selected-time calculated Moon cue", false,
             "Keep geometry and palette; omit the cue"),
         CityLayer(FirstCityLayer.BACKGROUND_CLOUDS, "background_clouds", "Background cloud clusters", false,
             "Omit clouds when no visible cloud decision exists"),
@@ -168,26 +168,11 @@ object FirstCityTheme {
     }
 
     fun lunarPosition(reading: SceneReading): Pair<Float, Float>? {
-        val events = reading.lunarEvents
-        events.firstOrNull { it.instant == reading.selectedInstant }?.let { event ->
-            return (if (event.kind == LunarEventKind.RISE) .12f else .88f) to .42f
-        }
-        val before = events.lastOrNull { it.instant < reading.selectedInstant } ?: return null
-        val after = events.firstOrNull { it.instant > reading.selectedInstant } ?: return null
-        if (before.kind != LunarEventKind.RISE || after.kind != LunarEventKind.SET) return null
-        val progress = ((reading.selectedInstant.epochSecond - before.instant.epochSecond).toDouble() /
-            (after.instant.epochSecond - before.instant.epochSecond).toDouble()).coerceIn(0.0, 1.0).toFloat()
-        return (.12f + .76f * progress) to (.42f - .24f * kotlin.math.sin(progress * Math.PI).toFloat())
+        return LunarPathProjection.position(reading.calculatedLunarState)
     }
 
     fun lunarScale(reading: SceneReading): Float {
-        val events = reading.lunarEvents
-        val before = events.lastOrNull { it.instant <= reading.selectedInstant } ?: return 1.28f
-        val after = events.firstOrNull { it.instant >= reading.selectedInstant } ?: return 1.28f
-        if (before.kind != LunarEventKind.RISE || after.kind != LunarEventKind.SET || before.instant == after.instant) return 1.28f
-        val progress = ((reading.selectedInstant.epochSecond - before.instant.epochSecond).toDouble() /
-            (after.instant.epochSecond - before.instant.epochSecond).toDouble()).coerceIn(0.0, 1.0).toFloat()
-        return 1.28f - .48f * kotlin.math.sin(progress * Math.PI).toFloat()
+        return LunarPathProjection.scale(reading.calculatedLunarState)
     }
 
     private fun cueProgress(instant: Instant, zone: ZoneId): Float {
