@@ -11,7 +11,7 @@ import java.time.Instant
 
 /** Projects only a supported temperature from a saved location's persisted LIVE catalog. */
 object SavedLocationRailTemperatureProjection {
-    private val liveForecastDataset = DatasetId("forecast-44d")
+    private val liveForecastDataset = DatasetId("forecast-28d")
 
     fun project(
         location: CatalogLocation,

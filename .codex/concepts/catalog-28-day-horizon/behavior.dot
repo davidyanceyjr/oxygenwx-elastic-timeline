@@ -1,0 +1,41 @@
+digraph CatalogHorizon28 {
+  graph [
+    rankdir=LR,
+    bgcolor="#f7f9fc",
+    pad="0.28",
+    nodesep="0.45",
+    ranksep="0.68",
+    fontname="Inter",
+    label="28-day Catalog Horizon — Behavior Contract",
+    labelloc=t,
+    fontsize=22,
+    fontcolor="#17324d"
+  ];
+  node [shape=box, style="rounded,filled", fontname="Inter", fontsize=11, color="#7890a7", penwidth=1.3, margin="0.16,0.12"];
+  edge [fontname="Inter", fontsize=9, color="#49647d", penwidth=1.5, arrowsize=0.8];
+
+  request [label="Catalog request\nasOf + location IANA zone", fillcolor="#eaf1f7"];
+  anchor [label="Resolve local anchor D\nfrom asOf in location zone", fillcolor="#eaf1f7"];
+  contract [label="Canonical date contract\nHistory: D−14 … D−1 (14)\nForecast: D … D+13 (14)\nTotal: 28 local dates", fillcolor="#dcecff", color="#3478bd", penwidth=2];
+
+  liveRequest [label="Open-Meteo request\npast_days=14\nforecast_days=15", fillcolor="#fff0d6", color="#d39a36"];
+  liveMap [label="Map provider rows\nclip to D−14 … D+13\nretain D+14 midnight only for\nD+13 accumulation support", fillcolor="#fff7e8", color="#d39a36"];
+  live [label="LIVE canonical catalog\n28-date support + summaries\nnew identity: forecast-28d", fillcolor="#e4f4e9", color="#3c9660"];
+
+  sim [label="SIMULATED source\nmaterialize 28 dates\nuse matching 28-row sequence tail", fillcolor="#f0eaff", color="#8666b4"];
+  replay [label="REPLAY decode\ntrim legacy wider recordings\nto the current 28-date window", fillcolor="#f0eaff", color="#8666b4"];
+  validate [label="CatalogWindow validation\n28 ordered local dates\nDST dates remain 23/24/25 hours\ncoverage and provenance preserved", fillcolor="#dcecff", color="#3478bd", penwidth=2];
+  consumer [label="Timeline + location consumers\nread only the 28-date catalog", fillcolor="#e4f4e9", color="#3c9660"];
+
+  request -> anchor;
+  anchor -> contract;
+  contract -> liveRequest [label="provider range"];
+  liveRequest -> liveMap;
+  liveMap -> live;
+  contract -> sim [label="same local dates"];
+  contract -> replay [label="current decode contract"];
+  live -> validate;
+  sim -> validate;
+  replay -> validate;
+  validate -> consumer;
+}

@@ -76,7 +76,7 @@ class CatalogActivationCoordinator(
     private val liveRepository: LiveCatalogRepository,
     private val sources: CatalogSourceRegistry,
     private val clock: Clock,
-    private val startupDatasetId: DatasetId = DatasetId("forecast-44d"),
+    private val startupDatasetId: DatasetId = DatasetId("forecast-28d"),
     private val onRequestStarted: (() -> Unit)? = null,
 ) {
     private val mutableState = MutableStateFlow(CatalogActivationState())

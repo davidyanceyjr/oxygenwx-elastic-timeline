@@ -321,6 +321,17 @@ The completed WX entries below record the successor catalog, location, startup, 
 **Slice board(s):** Product-owner-approved 2026-11-08 revision 5 combined behavior and UI artwork package at `.codex/concepts/WX.30-location-timeline-board-v5.svg`, with PNG and Markdown. Its controller artwork and one-set behavior govern this slice. The package and approvals are inherited from the original WX.30 review; the future cycle plan must record their fingerprints and its own final review before activation.
 **Evidence:** Cycle 120 (`120-wx30-one-location-rail`): `.codex/test-artifacts/120-wx30-one-location-rail/README.md`; closeout `.codex/history/120-wx30-one-location-rail.md`; archived plan `.codex/history/plans/120-wx30-one-location-rail.md`.
 
+### WX.31 — Reduce the catalog to 28 local dates — DONE
+
+**Objective/scope:** Reduce the canonical location-scoped catalog horizon to D−14 through D+13: 14 historical dates and 14 forecast dates. Apply the horizon to Open-Meteo request/mapping, deterministic SIMULATED output, recording decode, current LIVE dataset identity, debug catalog fixtures, and durable product documentation. Keep D+14 only as the provider tail needed for the final accumulation interval. Preserve timezone anchoring, DST-sized days, support/missingness semantics, canonical units, provenance, and selected-time behavior.
+**Depends on:** WX.15, WX.16, WX.20, WX.25, and WX.26.
+**Exit:** Focused tests establish 28 dates and a 14/14 historical/forecast split, request and mapper boundaries, D+14 accumulation-tail handling, DST support, deterministic simulated output, legacy-recording clipping, storage/activation compatibility, and the `forecast-28d` LIVE identity. Both required boards are approved and exact verification/evidence are recorded in cycle history.
+**Evidence:** `.codex/test-artifacts/205-wx31-catalog-horizon-28d/README.md` and per-class reports; closeout `.codex/history/205-wx31-catalog-horizon-28d.md`; retrospective plan `.codex/history/plans/205-wx31-catalog-horizon-28d.md`.
+**Slice board(s):** Product owner approved both complete board packages on 2026-12-10 after implementation and focused verification. Behavior: `.codex/concepts/catalog-28-day-horizon/behavior.dot`, `.svg`, `.png`, and `behavior-contract.md`. UI artwork: `.codex/concepts/catalog-28-day-horizon/ui-artwork.svg` and `.png`. Exact fingerprints are recorded in the closeout report. No screen capture was required.
+**Verification:** Nine focused test classes passed: 94 tests completed, 1 skipped, 0 failed. `git diff --check` passed. No full suite, app build, or installed/device acceptance is claimed.
+
+**Owner sequencing decision and outcome (Cycle 205 / WX.31; 2026-12-10):** Under the owner's explicit experimental workflow authorization, implementation and focused tests preceded board preparation. The owner approved the implementation, then approved both board packages and directed roadmap entry, closeout, commit, and push. The canonical horizon is now 14 historical plus 14 forecast dates.
+
 ## P.1 — Standalone elastic time tape
 
 ### P.1.1 — Implement the isolated timeline prototype — DONE

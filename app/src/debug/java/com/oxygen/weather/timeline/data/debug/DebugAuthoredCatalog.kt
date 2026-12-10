@@ -107,7 +107,7 @@ data class DebugAuthoredWeatherValues(
     }
 }
 
-/** Materializes a full canonical 44-local-date catalog, overriding baseline facts only in the authored range. */
+/** Materializes a full canonical 28-local-date catalog, overriding baseline facts only in the authored range. */
 object DebugAuthoredCatalogMaterializer {
     suspend fun materialize(definition: DebugAuthoredCatalog): CatalogRecording {
         require(definition.datasetId.value != "wx22-debug-simulated-v3") {
@@ -127,17 +127,17 @@ object DebugAuthoredCatalogMaterializer {
         }
         val zone = definition.location.timeZone
         val anchor = definition.asOf.atZone(zone).toLocalDate()
-        require(definition.startLocal >= anchor.minusDays(30).atStartOfDay() &&
-            definition.endLocalExclusive <= anchor.plusDays(14).atStartOfDay()) {
-            "Authored period must fit inside the canonical 44-date window"
+        require(definition.startLocal >= anchor.minusDays(CatalogWindow.HISTORICAL_DAYS.toLong()).atStartOfDay() &&
+            definition.endLocalExclusive <= anchor.plusDays(CatalogWindow.FORECAST_DAYS.toLong()).atStartOfDay()) {
+            "Authored period must fit inside the canonical 28-date window"
         }
         val coveredByEvents = definition.events.map { event ->
             require(event.startLocal >= definition.startLocal && event.endLocalExclusive <= definition.endLocalExclusive) {
                 "Event range must be contained by the authored envelope"
             }
-            require(event.startLocal >= anchor.minusDays(30).atStartOfDay() &&
-                event.endLocalExclusive <= anchor.plusDays(14).atStartOfDay()) {
-                "Event range must fit inside the canonical 44-date window"
+            require(event.startLocal >= anchor.minusDays(CatalogWindow.HISTORICAL_DAYS.toLong()).atStartOfDay() &&
+                event.endLocalExclusive <= anchor.plusDays(CatalogWindow.FORECAST_DAYS.toLong()).atStartOfDay()) {
+                "Event range must fit inside the canonical 28-date window"
             }
             val covered = baseline.catalog.facts.filter { fact ->
                 val local = fact.validTime.atZone(zone).toLocalDateTime()
@@ -164,7 +164,7 @@ object DebugAuthoredCatalogMaterializer {
             facts,
         )
         require(CatalogWindow.create(catalog, support) is CatalogWindowResult.Success) {
-            "Authored catalog does not satisfy the canonical 44-date window"
+            "Authored catalog does not satisfy the canonical 28-date window"
         }
         return CatalogRecording(catalog, support)
     }

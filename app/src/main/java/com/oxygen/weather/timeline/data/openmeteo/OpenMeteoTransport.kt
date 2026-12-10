@@ -3,6 +3,7 @@ package com.oxygen.weather.timeline.data.openmeteo
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.oxygen.weather.timeline.data.catalog.CatalogLocation
+import com.oxygen.weather.timeline.data.catalog.CatalogWindow
 import com.oxygen.weather.timeline.data.catalog.RawResponseCapture
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -63,8 +64,9 @@ class OpenMeteoTransport(
             .addQueryParameter("latitude", location.coordinates.latitudeDegrees.toString())
             .addQueryParameter("longitude", location.coordinates.longitudeDegrees.toString())
             .addQueryParameter("timezone", location.timeZone.id)
-            .addQueryParameter("past_days", "30")
-            .addQueryParameter("forecast_days", "15")
+            .addQueryParameter("past_days", CatalogWindow.HISTORICAL_DAYS.toString())
+            // Include one tail date so the final canonical day can retain midnight accumulation support.
+            .addQueryParameter("forecast_days", (CatalogWindow.FORECAST_DAYS + 1).toString())
             .addQueryParameter("timeformat", "unixtime")
             .addQueryParameter("temperature_unit", "celsius")
             .addQueryParameter("wind_speed_unit", "kmh")

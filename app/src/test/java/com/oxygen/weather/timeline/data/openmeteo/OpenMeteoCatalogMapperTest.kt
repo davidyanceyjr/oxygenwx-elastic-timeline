@@ -34,17 +34,17 @@ class OpenMeteoCatalogMapperTest {
         assertTrue(mapBytes(response, request) is OpenMeteoMappingResult.Invalid)
     }
 
-    @Test fun `captured public Chicago response maps to a 44-date partial canonical catalog`() {
+    @Test fun `captured public Chicago response maps to a 28-date partial canonical catalog`() {
         val request = request(Instant.parse("2026-10-28T14:57:55.714828Z"))
         val bytes = javaClass.getResourceAsStream("/openmeteo/provider-response-public-chicago.json")!!.use { it.readBytes() }
         val mapped = OpenMeteoCatalogMapper.decode(bytes, request).success()
-        assertEquals(1_056, mapped.catalog.facts.size)
-        assertEquals(44, mapped.expectedSupport.size)
+        assertEquals(28, mapped.expectedSupport.size)
         assertEquals(CatalogProductKind.MIXED, mapped.catalog.provenance.productKind)
         assertEquals(listOf(CatalogProductKind.ARCHIVED_MODEL_FORECAST, CatalogProductKind.FORECAST), mapped.catalog.productSegments.map { it.productKind })
-        assertEquals(44, mapped.catalog.dailySummaries.size)
+        assertEquals(28, mapped.catalog.dailySummaries.size)
         assertEquals(DailyValueOrigin.PROVIDER_SUPPLIED, mapped.catalog.dailySummaries.first().origin)
         val window = (CatalogWindow.create(mapped.catalog, mapped.expectedSupport, dailyExpectedSupport = mapped.dailyExpectedSupport) as CatalogWindowResult.Success).window
+        assertEquals(672, mapped.catalog.facts.count { it.validTime >= window.startInclusive && it.validTime < window.endExclusive })
         val fall = window.days.single { it.date == LocalDate.parse("2026-11-01") }
         val finalDate = window.days.last()
         assertEquals(25, ((mapped.expectedSupport.getValue(fall.date)).getValue(CatalogField.TEMPERATURE_C) as ExpectedFieldSupport.Points).instants.size)
@@ -57,8 +57,11 @@ class OpenMeteoCatalogMapperTest {
         assertEquals(CoverageStatus.PARTIAL, finalDate.fieldCoverage.getValue(CatalogField.RAIN_AMOUNT_MILLIMETERS))
         val first = mapped.catalog.facts.first()
         val raw = mapper.readTree(bytes).path("hourly")
-        assertEquals(raw.path("visibility")[0].doubleValue() / 1000.0, first.visibilityKm!!, 0.000001)
-        assertEquals(raw.path("snow_depth")[0].doubleValue() * 100.0, first.snowDepthCentimeters!!, 0.000001)
+        val firstRawIndex = (0 until raw.path("time").size()).single { index ->
+            Instant.ofEpochSecond(raw.path("time")[index].longValue()) == first.validTime
+        }
+        assertEquals(raw.path("visibility")[firstRawIndex].doubleValue() / 1000.0, first.visibilityKm!!, 0.000001)
+        assertEquals(raw.path("snow_depth")[firstRawIndex].doubleValue() * 100.0, first.snowDepthCentimeters!!, 0.000001)
         val rawDirections = mapper.readTree(bytes).path("hourly").path("wind_direction_10m")
         assertEquals(4, (0 until rawDirections.size()).count { rawDirections[it].doubleValue() == 360.0 })
         assertTrue(mapped.catalog.facts.none { it.windDirectionDegrees == 360.0 })
@@ -66,7 +69,7 @@ class OpenMeteoCatalogMapperTest {
         assertTrue(sourceReview.contains("\"sha256\""))
     }
 
-    @Test fun `buffer date facts and daily summaries are clipped at the 44-date boundary`() {
+    @Test fun `buffer date facts and daily summaries are clipped at the 28-date boundary`() {
         val date = LocalDate.parse("2026-07-10")
         val request = request(date.atTime(12, 0).atZone(chicago.timeZone).toInstant())
         val targetEnd = date.plusDays(14).atStartOfDay(chicago.timeZone).toInstant()
@@ -79,8 +82,8 @@ class OpenMeteoCatalogMapperTest {
         )
 
         val mapped = mapBytes(response, request).success()
-        assertEquals(44, mapped.expectedSupport.size)
-        assertEquals(44, mapped.dailyExpectedSupport.size)
+        assertEquals(28, mapped.expectedSupport.size)
+        assertEquals(28, mapped.dailyExpectedSupport.size)
         assertEquals(mapped.expectedSupport.keys, mapped.dailyExpectedSupport.keys)
         assertEquals(2, mapped.catalog.facts.size)
         assertEquals(targetEnd, mapped.catalog.facts.last().validTime)
@@ -183,7 +186,9 @@ class OpenMeteoCatalogMapperTest {
         for (version in 2..4) {
             val legacyBytes = legacyPayload(encoded, version)
             assertEquals(version, mapper.readTree(legacyBytes).path("schemaVersion").intValue())
-            val decoded = (RecordedCatalogCodec.decode(legacyBytes) as RecordingDecodeResult.Success).recording
+            val decodeResult = RecordedCatalogCodec.decode(legacyBytes)
+            assertTrue("Legacy recording failed to decode: $decodeResult", decodeResult is RecordingDecodeResult.Success)
+            val decoded = (decodeResult as RecordingDecodeResult.Success).recording
             assertEquals(version5FactsWithoutEvents, decoded.catalog.facts)
             assertTrue(decoded.catalog.facts.all { it.events.isEmpty() && it.primaryEventIndex == null && it.sourceWeatherCode == null })
             val expectedSunrise = if (version >= 3) summary.sunriseInstant else null
@@ -350,7 +355,7 @@ class OpenMeteoCatalogMapperTest {
         val time = date.atTime(12, 0).atZone(chicago.timeZone).toInstant()
         val response = fixture(request, -5 * 3600, listOf(time), emptyList())
         val mapped = (mapBytes(response, request) as OpenMeteoMappingResult.Success).value
-        assertEquals(44, mapped.dailyExpectedSupport.size)
+        assertEquals(28, mapped.dailyExpectedSupport.size)
         assertFalse(mapped.catalog.dailySummaries.any { it.date == date })
         val day = (CatalogWindow.create(mapped.catalog, mapped.expectedSupport, dailyExpectedSupport = mapped.dailyExpectedSupport) as CatalogWindowResult.Success).window.days.single { it.date == date }
         assertEquals(CoverageStatus.MISSING, day.dailyCoverage.getValue(DailyCatalogField.TEMPERATURE_MAX_C))
@@ -648,7 +653,7 @@ class OpenMeteoCatalogMapperTest {
         root.put("schemaVersion", version)
         root.remove("rawCapture")
         (root.path("facts") as ArrayNode).forEach { fact ->
-            (fact as ObjectNode).remove(listOf("sourceWeatherCode", "events", "primaryEventIndex"))
+            (fact as ObjectNode).remove(listOf("sourceWeatherCode", "events", "primaryEventIndex", "apparentTemperatureC"))
         }
         val removedDailyFields = when (version) {
             2 -> listOf("sunriseInstant", "sunsetInstant", "moonriseInstant", "moonsetInstant", "moonPhase")

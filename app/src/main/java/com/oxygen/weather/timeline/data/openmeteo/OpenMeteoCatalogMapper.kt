@@ -60,11 +60,11 @@ object OpenMeteoCatalogMapper {
             val offset = root.requiredLong("utc_offset_seconds")
             require(offset in -64_800..64_800) { "Invalid response utc_offset_seconds" }
             val anchor = request.asOf.atZone(zone).toLocalDate()
-            val dates = (-30L..13L).map(anchor::plusDays)
+            val dates = (-CatalogWindow.HISTORICAL_DAYS.toLong() until CatalogWindow.FORECAST_DAYS.toLong()).map(anchor::plusDays)
             val dateSet = dates.toSet()
             val start = dates.first().atStartOfDay(zone).toInstant()
-            val end = anchor.plusDays(14).atStartOfDay(zone).toInstant()
-            val providerEnd = anchor.plusDays(15).atStartOfDay(zone).toInstant()
+            val end = anchor.plusDays(CatalogWindow.FORECAST_DAYS.toLong()).atStartOfDay(zone).toInstant()
+            val providerEnd = anchor.plusDays((CatalogWindow.FORECAST_DAYS + 1).toLong()).atStartOfDay(zone).toInstant()
 
             val hourly = root.required("hourly").also { require(it.isObject) }
             val hourlyTimes = hourly.required("time").longArray().map { Instant.ofEpochSecond(it) }
@@ -77,13 +77,15 @@ object OpenMeteoCatalogMapper {
                 hourlyTimes[index] to hourlyValues.filterKeys { it != "time" }.mapValues { (_, values) -> values[index] }
             }
             val hDistinct = dedupeRows(hRows)
-            require(hDistinct.keys.all { it >= start && it <= providerEnd }) { "Hourly timestamp outside request window" }
+            // Older captures may contain data from the previous, wider request. Clip them to
+            // the current request horizon before building the canonical catalog.
+            val requestedHourly = hDistinct.filterKeys { it >= start && it <= providerEnd }
             // The provider request includes D+14 as a buffer, but canonical facts and
             // product segments stop at the D+14 midnight boundary. Keep that boundary
             // row because its preceding-hour accumulation belongs to D+13.
-            val targetHourly = hDistinct.filterKeys { it <= end }
+            val targetHourly = requestedHourly.filterKeys { it <= end }
             val hDates = targetHourly.keys.map { it.atZone(zone).toLocalDate() }
-            require(hDates.all { it in dateSet || it == anchor.plusDays(14) && targetHourly.keys.any { time -> time == end } }) { "Hourly timestamp outside target 44-date window" }
+            require(hDates.all { it in dateSet || it == anchor.plusDays(CatalogWindow.FORECAST_DAYS.toLong()) && targetHourly.keys.any { time -> time == end } }) { "Hourly timestamp outside target 28-date window" }
 
             val daily = root.required("daily").also { require(it.isObject) }
             val dailyTimes = daily.required("time").longArray().map { Instant.ofEpochSecond(it) }
@@ -92,7 +94,6 @@ object OpenMeteoCatalogMapper {
             }
             val dailyOffsetDates = dailyTimes.map { it.plusSeconds(offset).atZone(ZoneOffset.UTC).toLocalDate() }
             require(dailyOffsetDates.zipWithNext().all { (a, b) -> b.isAfter(a) }) { "Daily nominal dates must be strictly increasing" }
-            require(dailyOffsetDates.all { it in dates.first()..anchor.plusDays(14) }) { "Daily nominal date outside request window" }
             val dailyValues = readSeries(daily, root.required("daily_units"), OpenMeteoTransport.DAILY, dailyTimes.size, ::dailyUnit)
             require(dailyValues.values.all { it.size == dailyTimes.size }) { "Daily variable array length does not match daily.time" }
             val targetDailyRows = dailyOffsetDates.indices.filter { dailyOffsetDates[it] in dateSet }

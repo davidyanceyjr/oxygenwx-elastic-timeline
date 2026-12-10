@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" tests="22" skipped="0" failures="0" errors="0" timestamp="2026-12-10T13:09:25.902Z" hostname="marriot" time="4.002">
+  <properties/>
+  <testcase name="missingAndInvalidSavedPreviewsKeepPriorSelectionAndDoNoFallbackWrites" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.703"/>
+  <testcase name="overlappingStartupAndFallbackRemainPendingUntilCurrentReadFinishes" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.007"/>
+  <testcase name="savedReplayPreviewProjectsReplayWithoutChangingCapturedRecording" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.653"/>
+  <testcase name="startupRestorationRunsWithoutSelectorAndUsesCacheAfterRecreation" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.232"/>
+  <testcase name="aToBToARaceOnlyPublishesNewestMatchingLocationRequest" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.338"/>
+  <testcase name="failedReplacementPreservesActiveAndRefreshAdvancesGeneration" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.272"/>
+  <testcase name="captureRechecksAfterReadyNotificationWhenActivationStarts" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.054"/>
+  <testcase name="activeCheckpointRestoreInvalidatesGenerationAndSupersedesPreview" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.048"/>
+  <testcase name="transientViewAndRefreshNeverWriteAndRestartRestoresPersistedChoice" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.279"/>
+  <testcase name="checkpointWaitsForStartupReadAndRestoresSettledEmptyState" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.182"/>
+  <testcase name="startupPublishesStaleCacheBeforeSlowRefreshAndReplacesItWhenRefreshCompletes" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.128"/>
+  <testcase name="invalidAndFailedSavedReadsSettleAndRestoreErrorState" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.103"/>
+  <testcase name="exactSelectionAtSampleTieAndReplayIdentityIsExplicit" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.048"/>
+  <testcase name="supersededSavedPreviewCannotPublishOrRestoreOverNewerRequest" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.116"/>
+  <testcase name="savedPreviewMetadataValidatorRunsAfterCoordinatorLoadAndFailsClosed" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.101"/>
+  <testcase name="startupReadAndActivationBothDelayCapture" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.044"/>
+  <testcase name="originSwitchesUseIsolatedWholeRecordingsAndRetainLiveCache" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.381"/>
+  <testcase name="repeatedSameLocationRequestRejectsCanceledLateCompletion" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.073"/>
+  <testcase name="startupActivationFailureSettlesAndCapturesError" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.004"/>
+  <testcase name="savedPreviewForAnotherLocationRetainsPublishedSelectionUntilAtomicCommit" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.118"/>
+  <testcase name="failedAndSupersededTransientViewsRetainPreviousPublication" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.097"/>
+  <testcase name="captureWaitsForReplacementActivationAndRequestHandlesResolve" classname="com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinatorTest" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

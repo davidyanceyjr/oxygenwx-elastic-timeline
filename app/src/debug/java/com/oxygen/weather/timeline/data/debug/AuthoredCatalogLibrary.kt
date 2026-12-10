@@ -391,7 +391,7 @@ internal fun AuthoredCatalogLibrary(
                             )
                         }
                         Text(
-                            "Use YYYY-MM-DDTHH:MM · end is exclusive · full 44-date catalog remains",
+                            "Use YYYY-MM-DDTHH:MM · end is exclusive · full 28-date catalog remains",
                             style = MaterialTheme.typography.bodySmall,
                             color = MutedText,
                         )

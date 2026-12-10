@@ -19,7 +19,7 @@ open class CatalogCoordinatorTestSupport {
     protected val time = Instant.parse("2026-03-08T15:00:00Z")
     protected val a = CatalogLocation(LocationId("a"), GeoCoordinates(41.0, -87.0), ZoneId.of("America/Chicago"))
     protected val b = CatalogLocation(LocationId("b"), GeoCoordinates(40.0, -74.0), ZoneId.of("America/New_York"))
-    protected val dataset = DatasetId("forecast-44d")
+    protected val dataset = DatasetId("forecast-28d")
 
     protected class FixedClock(private val value: Instant) : Clock() {
         override fun getZone() = ZoneOffset.UTC

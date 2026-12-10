@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">28-day catalog horizon artwork board</title>
+  <desc id="desc">Comparison of the previous 44-day local catalog span and the proposed 28-day span with 14 historical days and 14 forecast days including today.</desc>
+  <defs>
+    <style>
+      .title { font: 700 34px Inter, Arial, sans-serif; fill: #17324d; }
+      .subtitle { font: 400 17px Inter, Arial, sans-serif; fill: #577089; }
+      .heading { font: 700 20px Inter, Arial, sans-serif; fill: #17324d; }
+      .label { font: 600 14px Inter, Arial, sans-serif; fill: #284861; }
+      .small { font: 400 13px Inter, Arial, sans-serif; fill: #577089; }
+      .count { font: 700 17px Inter, Arial, sans-serif; fill: #17324d; }
+      .day { font: 600 10px Inter, Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+      .dayDark { font: 600 10px Inter, Arial, sans-serif; fill: #284861; text-anchor: middle; }
+    </style>
+  </defs>
+  <rect width="1440" height="820" fill="#f7f9fc"/>
+  <text x="72" y="72" class="title">Catalog horizon</text>
+  <text x="72" y="105" class="subtitle">Intended timeline date coverage · local calendar dates · today is forecast day D</text>
+
+  <rect x="72" y="140" width="1296" height="278" rx="18" fill="#ffffff" stroke="#d5e0ea" stroke-width="2"/>
+  <text x="104" y="183" class="heading">Current contract · 44 dates</text>
+  <text x="104" y="212" class="small">D−30 … D+13</text>
+  <rect x="104" y="248" width="1232" height="48" rx="8" fill="#e8edf3"/>
+  <g id="old-days">
+    <rect x="104" y="248" width="840" height="48" rx="8" fill="#7890a7"/>
+    <rect x="944" y="248" width="392" height="48" rx="0" fill="#3478bd"/>
+    <g class="day" transform="translate(0 278)">
+      <text x="113.55">−30</text><text x="141.64">−29</text><text x="169.73">−28</text><text x="197.82">−27</text><text x="225.91">−26</text>
+      <text x="254.00">−25</text><text x="282.09">−24</text><text x="310.18">−23</text><text x="338.27">−22</text><text x="366.36">−21</text>
+      <text x="394.45">−20</text><text x="422.55">−19</text><text x="450.64">−18</text><text x="478.73">−17</text><text x="506.82">−16</text>
+      <text x="534.91">−15</text><text x="563.00">−14</text><text x="591.09">−13</text><text x="619.18">−12</text><text x="647.27">−11</text>
+      <text x="675.36">−10</text><text x="703.45">−9</text><text x="731.55">−8</text><text x="759.64">−7</text><text x="787.73">−6</text>
+      <text x="815.82">−5</text><text x="843.91">−4</text><text x="872.00">−3</text><text x="900.09">−2</text><text x="928.18">−1</text>
+    </g>
+    <g class="day" transform="translate(0 278)">
+      <text x="958.55">D</text><text x="986.64">+1</text><text x="1014.73">+2</text><text x="1042.82">+3</text><text x="1070.91">+4</text>
+      <text x="1099.00">+5</text><text x="1127.09">+6</text><text x="1155.18">+7</text><text x="1183.27">+8</text><text x="1211.36">+9</text>
+      <text x="1239.45">+10</text><text x="1267.55">+11</text><text x="1295.64">+12</text><text x="1323.73">+13</text>
+    </g>
+  </g>
+  <line x1="944" y1="236" x2="944" y2="309" stroke="#17324d" stroke-width="2" stroke-dasharray="5 5"/>
+  <text x="104" y="340" class="count">30 historic</text>
+  <text x="944" y="340" class="count">14 forecast</text>
+  <text x="104" y="382" class="small">History</text>
+  <rect x="165" y="369" width="16" height="16" rx="3" fill="#7890a7"/>
+  <text x="944" y="382" class="small">Forecast, including today D</text>
+  <rect x="1169" y="369" width="16" height="16" rx="3" fill="#3478bd"/>
+
+  <rect x="72" y="448" width="1296" height="310" rx="18" fill="#ffffff" stroke="#3478bd" stroke-width="2.5"/>
+  <text x="104" y="492" class="heading">Proposed contract · 28 dates</text>
+  <text x="104" y="521" class="small">D−14 … D+13 · the selected time remains authoritative inside this shorter range</text>
+  <rect x="104" y="564" width="1232" height="58" rx="8" fill="#e8edf3"/>
+  <rect x="104" y="564" width="616" height="58" rx="8" fill="#7890a7"/>
+  <rect x="720" y="564" width="616" height="58" rx="0" fill="#3478bd"/>
+  <g class="dayDark" transform="translate(0 599)">
+    <text x="126">−14</text><text x="170">−13</text><text x="214">−12</text><text x="258">−11</text><text x="302">−10</text>
+    <text x="346">−9</text><text x="390">−8</text><text x="434">−7</text><text x="478">−6</text><text x="522">−5</text>
+    <text x="566">−4</text><text x="610">−3</text><text x="654">−2</text><text x="698">−1</text>
+  </g>
+  <g class="day" transform="translate(0 599)">
+    <text x="742">D</text><text x="786">+1</text><text x="830">+2</text><text x="874">+3</text><text x="918">+4</text>
+    <text x="962">+5</text><text x="1006">+6</text><text x="1050">+7</text><text x="1094">+8</text><text x="1138">+9</text>
+    <text x="1182">+10</text><text x="1226">+11</text><text x="1270">+12</text><text x="1314">+13</text>
+  </g>
+  <line x1="720" y1="550" x2="720" y2="637" stroke="#17324d" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <text x="104" y="666" class="count">14 historic</text>
+  <text x="720" y="666" class="count">14 forecast</text>
+  <text x="104" y="711" class="small">D−14 through yesterday</text>
+  <text x="720" y="711" class="small">Today D through D+13</text>
+  <rect x="1110" y="681" width="226" height="42" rx="21" fill="#e4f4e9" stroke="#3c9660"/>
+  <text x="1223" y="708" class="label" text-anchor="middle">28 local dates total</text>
+
+  <text x="72" y="793" class="small">Illustrative data-range board · no device screenshot required · weather values and timeline interactions are unchanged</text>
+</svg>

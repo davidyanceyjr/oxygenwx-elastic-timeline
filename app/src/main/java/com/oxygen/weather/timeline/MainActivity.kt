@@ -160,7 +160,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                                     val version = savedLocations.backgroundUpdateVersion(id)
                                     try {
                                         savedLocations.updateSavedLocationIfCurrent(id, version) { location ->
-                                            liveCatalogRepository.load(location, DatasetId("forecast-44d"))
+                                            liveCatalogRepository.load(location, DatasetId("forecast-28d"))
                                         }
                                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                         throw cancelled
@@ -424,7 +424,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                                 val stored = catalogStorage.load(
                                     saved.location,
                                     CatalogStorageNamespace.LIVE,
-                                    DatasetId("forecast-44d"),
+                                    DatasetId("forecast-28d"),
                                 )
                                 val recording = (stored as? StoredCatalogResult.Found)?.recording
                                 SavedLocationRailTemperatureProjection.project(

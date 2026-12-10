@@ -76,7 +76,7 @@ sealed interface CatalogWindowResult {
     data class Failure(val error: CatalogWindowError) : CatalogWindowResult
 }
 
-/** A location-local D-30 through D+13 window with normalized facts and all 44 dates. */
+/** A location-local D-14 through D+13 window with normalized facts and all 28 dates. */
 class CatalogWindow private constructor(
     val anchorDate: LocalDate,
     val zoneId: ZoneId,
@@ -95,8 +95,12 @@ class CatalogWindow private constructor(
     }
 
     companion object {
+        const val HISTORICAL_DAYS = 14
+        const val FORECAST_DAYS = 14
+        const val TOTAL_DAYS = HISTORICAL_DAYS + FORECAST_DAYS
+
         /**
-         * Builds the fixed 44-local-date window. Expected support is supplied by the caller per
+         * Builds the fixed 28-local-date window. Expected support is supplied by the caller per
          * date and field; this type does not assume a field is supported by every product.
          */
         fun create(
@@ -107,14 +111,14 @@ class CatalogWindow private constructor(
         ): CatalogWindowResult {
             val zone = catalog.location.timeZone
             val anchor = catalog.asOf.atZone(zone).toLocalDate()
-            val dates = (-30L..13L).map(anchor::plusDays)
+            val dates = (-HISTORICAL_DAYS.toLong() until FORECAST_DAYS.toLong()).map(anchor::plusDays)
             val start = dates.first().atStartOfDay(zone).toInstant()
-            val end = anchor.plusDays(14).atStartOfDay(zone).toInstant()
+            val end = anchor.plusDays(FORECAST_DAYS.toLong()).atStartOfDay(zone).toInstant()
             val dateSet = dates.toSet()
 
             if ((expectedSupport.keys + providerDailyAmounts.keys + dailyExpectedSupport.keys + catalog.dailySummaries.map { it.date }).any { it !in dateSet }) {
                 return CatalogWindowResult.Failure(
-                    CatalogWindowError.INVALID_EXPECTED_SUPPORT("Support or daily values name a date outside the 44-day window"),
+                    CatalogWindowError.INVALID_EXPECTED_SUPPORT("Support or daily values name a date outside the 28-day window"),
                 )
             }
 
@@ -128,10 +132,10 @@ class CatalogWindow private constructor(
             var previousEnd: LocalDate? = null
             var previousSegment: CatalogProductSegment? = null
             for (segment in catalog.productSegments) {
-                if (segment.startDateInclusive !in dateSet || segment.endDateExclusive > anchor.plusDays(14) ||
+                if (segment.startDateInclusive !in dateSet || segment.endDateExclusive > anchor.plusDays(FORECAST_DAYS.toLong()) ||
                     segment.startDateInclusive >= segment.endDateExclusive ||
                     (previousEnd != null && segment.startDateInclusive < previousEnd!!)) {
-                    return invalidSupport("Product segments must be ordered, disjoint, and within the 44-date window")
+                    return invalidSupport("Product segments must be ordered, disjoint, and within the 28-date window")
                 }
                 if (previousSegment?.let { it.endDateExclusive == segment.startDateInclusive &&
                         it.productKind == segment.productKind && it.sourceId == segment.sourceId &&
@@ -329,7 +333,7 @@ class CatalogWindow private constructor(
     }
 }
 
-/** One of the 44 local dates, including dates with no facts. */
+/** One of the 28 local dates, including dates with no facts. */
 class CatalogDay internal constructor(
     val date: LocalDate,
     val localStart: Instant,

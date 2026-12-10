@@ -86,7 +86,7 @@ internal object DebugOx05DepthOrderingFixture {
             baseline.expectedSupport,
             dailyExpectedSupport = baseline.dailyExpectedSupport,
         ) is CatalogWindowResult.Success) {
-            "The OX-05 review recording must retain a valid 44-date catalog window"
+            "The OX-05 review recording must retain a valid 28-date catalog window"
         }
         return baseline.copy(catalog = catalog)
     }

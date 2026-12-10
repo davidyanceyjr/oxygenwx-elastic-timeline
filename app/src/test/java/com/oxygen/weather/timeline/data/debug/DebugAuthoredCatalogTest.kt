@@ -128,7 +128,7 @@ class DebugAuthoredCatalogTest {
             local >= definition.startLocal && local < definition.endLocalExclusive
         }
 
-        assertEquals(44, recording.expectedSupport.size)
+        assertEquals(28, recording.expectedSupport.size)
         assertEquals(23, localDayFacts.size)
         assertEquals(listOf(1, 3), changed.map { it.validTime.atZone(location.timeZone).hour })
         changed.forEach {

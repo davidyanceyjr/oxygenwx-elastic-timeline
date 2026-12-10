@@ -377,7 +377,7 @@ class CatalogDebugLifecycleTest : CatalogCoordinatorTestSupport() {
 
         assertEquals(2, live.requests.size)
         assertEquals(a, live.requests.last().location)
-        assertEquals(DatasetId("forecast-44d"), live.requests.last().datasetId)
+        assertEquals(DatasetId("forecast-28d"), live.requests.last().datasetId)
         assertEquals(a, coordinator.state.value.selectedLocation)
         assertEquals(a, coordinator.state.value.active?.location)
         assertEquals(originalInstant, coordinator.state.value.active?.selectedInstant)
@@ -448,7 +448,7 @@ class CatalogDebugLifecycleTest : CatalogCoordinatorTestSupport() {
             validation = launch {
                 runCatalogRequestLifecycle({
                     processCatalogActivationRequest(coordinator, participant,
-                        { CatalogIntentValues(CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG, -1, "a", "LIVE", "forecast-44d", null, true, null) },
+                        { CatalogIntentValues(CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG, -1, "a", "LIVE", "forecast-28d", null, true, null) },
                         { fail("invalid request must not look up a location"); SavedLocationResult.MissingLocation })
                 }, coordinator, participant, { picker++ }, { failures++ })
             }
@@ -469,7 +469,7 @@ class CatalogDebugLifecycleTest : CatalogCoordinatorTestSupport() {
             cancelled = launch {
                 runCatalogRequestLifecycle({
                     processCatalogActivationRequest(coordinator, participant,
-                        { CatalogIntentValues(CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG, 1, "a", "LIVE", "forecast-44d", null, true, null) },
+                        { CatalogIntentValues(CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG, 1, "a", "LIVE", "forecast-28d", null, true, null) },
                         { lookupEntered.complete(Unit); lookup.await() })
                 }, coordinator, participant, { picker++ }, { failures++ })
             }

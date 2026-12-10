@@ -466,9 +466,9 @@ It should avoid implying false precision. Supplied categorical conditions and in
 
 # 14. Time and Catalog Model
 
-The target catalog spans 44 local calendar dates:
+The target catalog spans 28 local calendar dates:
 
-- D−30 through D−1: 30 historical dates
+- D−14 through D−1: 14 historical dates
 - D through D+13: the current local date and 13 later forecast dates
 
 The local date D comes from catalog `asOf` in the selected location's IANA timezone. A larger historical window is a future proposal, not a current catalog guarantee.
@@ -476,10 +476,10 @@ The local date D comes from catalog `asOf` in the selected location's IANA timez
 If every date had 24 supplied hourly states, the arithmetic would be:
 
 ```text
-44 × 24 = 1,056 hypothetical hourly scene inputs
+28 × 24 = 672 hypothetical hourly scene inputs
 ```
 
-Actual coverage varies with DST, partial dates, provider gaps, and independent field support. The 44-date target does not promise 1,056 hourly facts. The engine should not pre-render a complete image for every possible time. See the [date-window and missing-data contract](SPECIFICATION.md#successor-direction-and-durable-boundaries).
+Actual coverage varies with DST, partial dates, provider gaps, and independent field support. The 28-date target does not promise 672 hourly facts. The engine should not pre-render a complete image for every possible time. See the [date-window and missing-data contract](SPECIFICATION.md#successor-direction-and-durable-boundaries).
 
 Instead, each available catalog entry may be prepared as a support-aware scene input. A prepared entry can still yield an unavailable hourly weather claim while retaining independently supported facts and time cues.
 

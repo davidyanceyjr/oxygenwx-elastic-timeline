@@ -79,10 +79,10 @@ class RecordedCatalogTest {
 
     @Test fun partialSupportDoesNotBecomeComplete() = runBlocking {
         val original = captured()
-        val date = original.expectedSupport.keys.first()
+        val date = request.asOf.atZone(request.location.timeZone).toLocalDate()
         val fields = original.expectedSupport[date]!!.toMutableMap()
-        val fact = original.catalog.facts.first()
-        fields[CatalogField.VISIBILITY_KM] = ExpectedFieldSupport.Points(setOf(fact.validTime))
+        val selected = original.catalog.facts.first { it.validTime.atZone(request.location.timeZone).toLocalDate() == date }
+        fields[CatalogField.VISIBILITY_KM] = ExpectedFieldSupport.Points(setOf(selected.validTime))
         val support = original.expectedSupport.toMutableMap().apply { put(date, fields) }
         val bytes = RecordedCatalogCodec.encode(CatalogRecording(original.catalog, support))
         val outcome = CatalogSourceRegistry(listOf(RecordedCatalogSource(bytes))).load(CatalogOrigin.REPLAY, request)

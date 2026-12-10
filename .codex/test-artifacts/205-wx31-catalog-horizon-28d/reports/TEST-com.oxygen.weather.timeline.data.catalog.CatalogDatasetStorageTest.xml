@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.oxygen.weather.timeline.data.catalog.CatalogDatasetStorageTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-10T13:09:29.908Z" hostname="marriot" time="0.685">
+  <properties/>
+  <testcase name="acceptsVersionSixPayload" classname="com.oxygen.weather.timeline.data.catalog.CatalogDatasetStorageTest" time="0.076"/>
+  <testcase name="rejectsMetadataAndPayloadCorruption" classname="com.oxygen.weather.timeline.data.catalog.CatalogDatasetStorageTest" time="0.187"/>
+  <testcase name="versionTwoLiveAndReplayKeepSegmentsDailySupportAndDst" classname="com.oxygen.weather.timeline.data.catalog.CatalogDatasetStorageTest" time="0.154"/>
+  <testcase name="roundTripNamespacesAndFailurePreservePriorRow" classname="com.oxygen.weather.timeline.data.catalog.CatalogDatasetStorageTest" time="0.268"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

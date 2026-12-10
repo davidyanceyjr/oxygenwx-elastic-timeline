@@ -13,8 +13,11 @@ class OpenMeteoCatalogSource(
 
     override suspend fun load(request: CatalogLoadRequest): CatalogLoadResult {
         currentCoroutineContext().ensureActive()
-        return when (val response = transport.fetch(request.location)) {
-            is OpenMeteoTransport.Result.Success -> when (val mapped = OpenMeteoCatalogMapper.map(response.payload, request)) {
+        val response = transport.fetch(request.location)
+        return when (response) {
+            is OpenMeteoTransport.Result.Success -> {
+                val mapped = OpenMeteoCatalogMapper.map(response.payload, request)
+                when (mapped) {
                 is OpenMeteoMappingResult.Success -> {
                     val value = mapped.value
                     val window = CatalogWindow.create(value.catalog, value.expectedSupport, dailyExpectedSupport = value.dailyExpectedSupport)
@@ -35,6 +38,7 @@ class OpenMeteoCatalogSource(
                     TransportFailureReason.INVALID_RESPONSE,
                     CatalogLoadMetadata(detail = "open_meteo:${mapped.reason.take(180)}"),
                 )
+                }
             }
             OpenMeteoTransport.Result.Timeout -> CatalogLoadResult.TransportFailure(TransportFailureReason.TIMEOUT, CatalogLoadMetadata(detail = "open_meteo:timeout"))
             OpenMeteoTransport.Result.Connectivity, is OpenMeteoTransport.Result.HttpError -> CatalogLoadResult.TransportFailure(TransportFailureReason.UNAVAILABLE, CatalogLoadMetadata(detail = "open_meteo:unavailable"))

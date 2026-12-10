@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.oxygen.weather.timeline.data.catalog.CatalogWindowContractTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-10T13:09:31.672Z" hostname="marriot" time="0.035">
+  <properties/>
+  <testcase name="normalizationSortsAndCollapsesOnlyIdenticalFacts" classname="com.oxygen.weather.timeline.data.catalog.CatalogWindowContractTest" time="0.004"/>
+  <testcase name="allowsAccumulationAtExclusiveEndButRejectsPointFactsThere" classname="com.oxygen.weather.timeline.data.catalog.CatalogWindowContractTest" time="0.008"/>
+  <testcase name="expectedSupportIsSnapshottedFromCallerCollections" classname="com.oxygen.weather.timeline.data.catalog.CatalogWindowContractTest" time="0.003"/>
+  <testcase name="providerDailyZeroRemainsSuppliedWhenHourlySupportIsMissing" classname="com.oxygen.weather.timeline.data.catalog.CatalogWindowContractTest" time="0.001"/>
+  <testcase name="localDaysUseTwentyThreeAndTwentyFiveHourlyIntervalsAcrossDst" classname="com.oxygen.weather.timeline.data.catalog.CatalogWindowContractTest" time="0.004"/>
+  <testcase name="createsExactlyTwentyEightLocalDatesAndUsesLocationDateAtAsOf" classname="com.oxygen.weather.timeline.data.catalog.CatalogWindowContractTest" time="0.001"/>
+  <testcase name="derivedDailyAccumulationRequiresExactCompleteDaySupport" classname="com.oxygen.weather.timeline.data.catalog.CatalogWindowContractTest" time="0.005"/>
+  <testcase name="callerSupportDistinguishesCompletePartialMissingAndExplicitZero" classname="com.oxygen.weather.timeline.data.catalog.CatalogWindowContractTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

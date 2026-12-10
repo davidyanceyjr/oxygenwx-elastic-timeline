@@ -17,10 +17,10 @@ class SimulatedCatalogSource : WeatherCatalogSource {
 
     override suspend fun load(request: CatalogLoadRequest): CatalogLoadResult {
         val anchor = request.asOf.atZone(request.location.timeZone).toLocalDate()
-        val facts = ArrayList<CanonicalWeatherFacts>(44 * 25)
-        val dates = (-30L..13L).map(anchor::plusDays)
+        val facts = ArrayList<CanonicalWeatherFacts>(CatalogWindow.TOTAL_DAYS * 25)
+        val dates = (-CatalogWindow.HISTORICAL_DAYS.toLong() until CatalogWindow.FORECAST_DAYS.toLong()).map(anchor::plusDays)
         val windowStart = dates.first().atStartOfDay(request.location.timeZone).toInstant()
-        SEQUENCE.forEachIndexed { index, row ->
+        SEQUENCE.takeLast(CatalogWindow.TOTAL_DAYS).forEachIndexed { index, row ->
             val date = dates[index]
             val zone = request.location.timeZone
             val localStart = date.atStartOfDay(zone).toInstant()
@@ -42,7 +42,7 @@ class SimulatedCatalogSource : WeatherCatalogSource {
                 CatalogOrigin.SIMULATED,
                 CatalogProductKind.SYNTHETIC_METEOROLOGICAL_PRODUCT,
                 sourceId = "oxygen-wx10-simulated",
-                productId = "fixed-44-day-hourly-sequence-v3",
+                productId = "fixed-28-day-hourly-sequence-v4",
             ),
             request.asOf,
             facts,

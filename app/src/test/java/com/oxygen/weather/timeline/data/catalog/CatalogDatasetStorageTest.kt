@@ -54,7 +54,7 @@ class CatalogDatasetStorageTest {
         val dao = MemoryDao()
         val storage = CatalogDatasetStorage(dao)
         val simulated = recording()
-        assertEquals(44, simulated.expectedSupport.size)
+        assertEquals(28, simulated.expectedSupport.size)
         val live = CatalogRecording(CanonicalCatalog(simulated.catalog.location, simulated.catalog.datasetId,
             CatalogProvenance(CatalogOrigin.LIVE, CatalogProductKind.FORECAST, "live-provider", "run", request.asOf),
             simulated.catalog.asOf, simulated.catalog.facts), simulated.expectedSupport)
@@ -98,7 +98,7 @@ class CatalogDatasetStorageTest {
     @Test fun versionTwoLiveAndReplayKeepSegmentsDailySupportAndDst() = runBlocking {
         val base = recording()
         val anchor = request.asOf.atZone(location.timeZone).toLocalDate()
-        val historical = anchor.minusDays(30)
+        val historical = anchor.minusDays(14)
         val segments = listOf(
             CatalogProductSegment(historical, anchor, CatalogProductKind.ARCHIVED_MODEL_FORECAST, "provider", "history", request.asOf.minusSeconds(1)),
             CatalogProductSegment(anchor, anchor.plusDays(14), CatalogProductKind.FORECAST, "provider", "forecast", request.asOf),
@@ -118,7 +118,7 @@ class CatalogDatasetStorageTest {
             val loaded = (storage.load(location, namespace, request.datasetId) as StoredCatalogResult.Found).recording
             assertEquals(catalog, loaded.catalog)
             assertEquals(original.dailyExpectedSupport, loaded.dailyExpectedSupport)
-            assertEquals(44, loaded.expectedSupport.size)
+            assertEquals(28, loaded.expectedSupport.size)
             assertEquals(123456789, loaded.catalog.asOf.nano)
             assertEquals(23, java.time.Duration.between(summary.support.start, summary.support.end).toHours())
             assertEquals(CatalogOrigin.LIVE, loaded.catalog.provenance.origin)

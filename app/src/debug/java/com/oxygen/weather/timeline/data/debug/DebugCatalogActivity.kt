@@ -406,7 +406,7 @@ class DebugCatalogActivity : ComponentActivity() {
             ) {
                 Text("Debug dataset picker", style = MaterialTheme.typography.headlineSmall)
                 OutlinedButton(onClick = { showAuthoredLibrary = true }) { Text("Catalog library and editor") }
-                Text("Catalog activation and 44-date timeline review")
+                Text("Catalog activation and 28-date timeline review")
                 OutlinedButton(
                     enabled = !ox05ReviewLoading && !relay.activation.loading,
                     onClick = { loadOx05ReviewFixture() },
@@ -457,7 +457,7 @@ class DebugCatalogActivity : ComponentActivity() {
                             ) { Text("Verify full-window end clamp") }
                         }
                     }
-                    CatalogOrigin.LIVE -> Text("LIVE · forecast-44d · force refresh selected location")
+                    CatalogOrigin.LIVE -> Text("LIVE · forecast-28d · force refresh selected location")
                     CatalogOrigin.REPLAY -> {
                         Text(fixtureStatus)
                         replayIds.forEach { id ->
@@ -778,7 +778,7 @@ class DebugCatalogActivity : ComponentActivity() {
         const val EXTRA_OPEN_AUTHORED_LIBRARY = "debug_catalog_open_authored_library"
         const val EXTRA_AUTHORED_PREVIEW_ERROR = "debug_catalog_authored_preview_error"
         const val SIMULATED_DATASET_ID = "wx22-debug-simulated-v3"
-        const val LIVE_DATASET_ID = "forecast-44d"
+        const val LIVE_DATASET_ID = "forecast-28d"
         const val CHICAGO_REPLAY_ID = "wx22-chicago-replay-v3"
         const val SG4_GAP_REPLAY_ID = "sg4-canonical-gaps-v8"
         const val SG11_SKY_REPLAY_ID = "sg11-sky-typed-v2"

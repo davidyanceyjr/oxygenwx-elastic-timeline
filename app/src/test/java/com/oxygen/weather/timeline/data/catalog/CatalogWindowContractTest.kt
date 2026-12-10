@@ -13,17 +13,19 @@ class CatalogWindowContractTest {
     private val zone = ZoneId.of("America/Chicago")
 
     @Test
-    fun createsExactlyFortyFourLocalDatesAndUsesLocationDateAtAsOf() {
+    fun createsExactlyTwentyEightLocalDatesAndUsesLocationDateAtAsOf() {
         val result = create("2026-10-28T01:00:00Z")
         val window = result.window()
 
         assertEquals(LocalDate.parse("2026-10-27"), window.anchorDate)
-        assertEquals(44, window.days.size)
-        assertEquals(LocalDate.parse("2026-09-27"), window.days.first().date)
+        assertEquals(28, window.days.size)
+        assertEquals(LocalDate.parse("2026-10-13"), window.days.first().date)
         assertEquals(LocalDate.parse("2026-11-09"), window.days.last().date)
-        assertEquals(LocalDate.parse("2026-09-27").atStartOfDay(zone).toInstant(), window.startInclusive)
+        assertEquals(LocalDate.parse("2026-10-13").atStartOfDay(zone).toInstant(), window.startInclusive)
         assertEquals(LocalDate.parse("2026-11-10").atStartOfDay(zone).toInstant(), window.endExclusive)
-        assertEquals((0L until 44L).map { LocalDate.parse("2026-09-27").plusDays(it) }, window.days.map { it.date })
+        assertEquals((0L until 28L).map { LocalDate.parse("2026-10-13").plusDays(it) }, window.days.map { it.date })
+        assertEquals(14, window.days.count { it.date < window.anchorDate })
+        assertEquals(14, window.days.count { it.date >= window.anchorDate })
         assertTrue(window.days.all { it.facts.isEmpty() })
         assertTrue(window.days.all { it.dayCoverage == CoverageStatus.MISSING })
     }

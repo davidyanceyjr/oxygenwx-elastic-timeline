@@ -21,6 +21,39 @@ data class CatalogRecording(
     val rawCapture: RawResponseCapture? = null,
 )
 
+/** Drops rows outside the current request horizon when an older recording is read. */
+private fun CatalogRecording.clippedToCurrentWindow(): CatalogRecording {
+    val zone = catalog.location.timeZone
+    val anchor = catalog.asOf.atZone(zone).toLocalDate()
+    val firstDate = anchor.minusDays(CatalogWindow.HISTORICAL_DAYS.toLong())
+    val endDateExclusive = anchor.plusDays(CatalogWindow.FORECAST_DAYS.toLong())
+    val start = firstDate.atStartOfDay(zone).toInstant()
+    val end = endDateExclusive.atStartOfDay(zone).toInstant()
+    val dates = generateSequence(firstDate) { it.plusDays(1) }
+        .takeWhile { it < endDateExclusive }.toSet()
+    val segments = catalog.productSegments.mapNotNull { segment ->
+        val clippedStart = maxOf(segment.startDateInclusive, firstDate)
+        val clippedEnd = minOf(segment.endDateExclusive, endDateExclusive)
+        segment.takeIf { clippedStart < clippedEnd }?.copy(
+            startDateInclusive = clippedStart,
+            endDateExclusive = clippedEnd,
+        )
+    }
+    return copy(
+        catalog = CanonicalCatalog(
+            catalog.location,
+            catalog.datasetId,
+            catalog.provenance,
+            catalog.asOf,
+            catalog.facts.filter { it.validTime >= start && it.validTime <= end },
+            segments,
+            catalog.dailySummaries.filter { it.date in dates },
+        ),
+        expectedSupport = expectedSupport.filterKeys { it in dates },
+        dailyExpectedSupport = dailyExpectedSupport.filterKeys { it in dates },
+    )
+}
+
 sealed interface RecordingDecodeResult {
     data class Success(val recording: CatalogRecording) : RecordingDecodeResult
     data class Failure(val kind: RecordingError, val detail: String) : RecordingDecodeResult
@@ -260,7 +293,6 @@ object RecordedCatalogCodec {
                 require(dailySupport.getOrPut(date) { linkedSetOf() }.add(enum(node.required("field")))) { "Duplicate daily support field" }
             }
             require(summaries.all { it.date in dailySupport }) { "Daily summaries require declared daily support" }
-            require(CatalogWindow.create(catalog, support, dailyExpectedSupport = dailySupport) is CatalogWindowResult.Success) { "Invalid window or support" }
             val capture = if (version >= 5) root.required("rawCapture").takeUnless(JsonNode::isNull)?.let { node ->
                 node.fieldsExact("captureContractVersion", "provider", "requestIdentity", "retrievedAt", "responseBase64")
                 RawResponseCapture(
@@ -270,7 +302,18 @@ object RecordedCatalogCodec {
                     node.required("captureContractVersion").integer(),
                 )
             } else null
-            RecordingDecodeResult.Success(CatalogRecording(catalog, Collections.unmodifiableMap(support), dailySupport.mapValues { it.value.toSet() }, capture))
+            val recording = CatalogRecording(
+                catalog,
+                Collections.unmodifiableMap(support),
+                dailySupport.mapValues { it.value.toSet() },
+                capture,
+            ).clippedToCurrentWindow()
+            require(CatalogWindow.create(
+                recording.catalog,
+                recording.expectedSupport,
+                dailyExpectedSupport = recording.dailyExpectedSupport,
+            ) is CatalogWindowResult.Success) { "Invalid window or support" }
+            RecordingDecodeResult.Success(recording)
         } catch (e: Exception) {
             RecordingDecodeResult.Failure(RecordingError.INVALID_VALUE, e.message ?: "Invalid canonical value")
         }
