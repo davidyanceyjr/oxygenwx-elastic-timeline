@@ -1,0 +1,36 @@
+digraph WindBannerTextPlacement {
+  graph [
+    rankdir=TB,
+    bgcolor="#101b2b",
+    pad="0.35",
+    nodesep="0.38",
+    ranksep="0.62",
+    fontname="Arial",
+    fontsize=18,
+    label="Experimental Urban Park Wind Banner — Behavior Contract",
+    labelloc=t,
+    fontcolor="#f2e8d5"
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=11,
+        color="#87b7c7", fillcolor="#193449", fontcolor="#f2e8d5", margin="0.16,0.12"];
+  edge [fontname="Arial", fontsize=9, color="#d0c49f", fontcolor="#f2e8d5", arrowsize=0.75];
+
+  selected [label="Selected forecast instant\nExisting timeline authority"];
+  projected [label="Projected wind reading\nDirection + unit-formatted speed"];
+  availability [shape=diamond, style=filled, label="Each field\navailable?", fillcolor="#243b4b"];
+  formatted [label="Direction / speed line\nExample: W 13 mph\nMissing field: —"];
+  heading [label="Heading: Wind\nExisting UnifrakturCook style"];
+  compose [label="Urban Park flag text\nOne line below heading\nBoth paths centered, then shifted left\n12 local units as a group"];
+  render [label="Painted on the existing\nflag face and perspective"];
+  output [shape=note, style=filled, label="Only the banner text placement\nand size change. The scene,\nforecast facts, and other worlds\nkeep their existing behavior.", fillcolor="#284559"];
+  semantics [shape=note, style=filled, label="Accessibility remains: Wind,\nspoken direction, formatted speed;\nunavailable fields stay unavailable.", fillcolor="#284559"];
+
+  selected -> projected [label="same selected instant"];
+  projected -> availability;
+  availability -> formatted [label="yes / partly / no"];
+  formatted -> compose;
+  heading -> compose;
+  compose -> render [label="larger text; fit within face"];
+  render -> output;
+  formatted -> semantics [style=dashed, label="description unchanged"];
+}

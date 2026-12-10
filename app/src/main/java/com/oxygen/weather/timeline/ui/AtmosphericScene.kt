@@ -712,8 +712,8 @@ private fun createUrbanParkWindBannerSurface(
     val geometry = urbanParkWindBannerGeometry()
     val style = ScenePaintedDataSurfaceStyle(
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-        maxTextSize = 48f,
-        minTextSize = 20f,
+        maxTextSize = 58f,
+        minTextSize = 26f,
         maxLines = 1,
         lineSpacingMultiplier = 1f,
         pigmentStrokeWidth = 1.1f,
@@ -725,20 +725,20 @@ private fun createUrbanParkWindBannerSurface(
         highlightColor = Color.Transparent,
         highlightOffset = Offset.Zero,
         highlightWidth = 0f,
-        textScaleX = .76f,
+        textScaleX = .84f,
     )
 
     val localWidth = 135f
     val localHeight = 220f
     val directionSpeed = createScenePaintedGlyphPath(
         value = reading.directionSpeedLabel,
-        width = localWidth - 18f,
-        height = 66f,
+        width = localWidth,
+        height = 76f,
         style = style,
     )?.apply {
         val bounds = RectF()
         computeBounds(bounds, true)
-        offset(9f - bounds.left, 97f - bounds.top)
+        offset((localWidth - bounds.width()) / 2f - bounds.left - 12f, 97f - bounds.top)
     }
 
     return ScenePaintedPathSurface(
@@ -764,8 +764,8 @@ private fun createUrbanParkWindHeadingSurface(
     val geometry = urbanParkWindBannerGeometry()
     val style = ScenePaintedDataSurfaceStyle(
         typeface = typeface,
-        maxTextSize = 48f,
-        minTextSize = 26f,
+        maxTextSize = 58f,
+        minTextSize = 32f,
         maxLines = 1,
         lineSpacingMultiplier = 1f,
         pigmentStrokeWidth = 1.1f,
@@ -780,7 +780,7 @@ private fun createUrbanParkWindHeadingSurface(
         textScaleX = .92f,
     )
     val path = createScenePaintedGlyphPath("Wind", 135f, 66f, style)
-        ?.apply { offset(0f, 28f) }
+        ?.apply { offset(-12f, 28f) }
         ?: android.graphics.Path()
     return ScenePaintedPathSurface(
         sourcePlaneSize = IntSize(foreground.width, foreground.height),
