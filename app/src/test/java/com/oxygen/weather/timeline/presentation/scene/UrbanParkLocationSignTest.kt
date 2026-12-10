@@ -71,51 +71,36 @@ class UrbanParkLocationSignTest {
         assertEquals("Chicago, IL", sign.locationText)
         assertEquals("Chicago", sign.cityText)
         assertEquals("IL", sign.administrativeAreaText)
-        assertEquals(ScenePlane.FOREGROUND, UrbanParkLocationSurface.locationValue.plane)
+        assertEquals(ScenePlane.MIDDLEGROUND, UrbanParkLocationSurface.locationValue.plane)
     }
 
     @Test
-    fun welcomeAndLocationUseTheirOrderedWoodenFacesAboveTheBlueBoard() {
-        val heading = UrbanParkLocationSurface.welcomeTo
-        val location = UrbanParkLocationSurface.locationValue
+    fun welcomeAndLocationFixturesFitTogetherInsideTheWhiteKioskPlacard() {
         val board = UrbanParkLocationSurface.board
-
-        assertEquals("Welcome To", UrbanParkLocationSurface.WELCOME_TO_LABEL)
-        assertEquals(ScenePlane.FOREGROUND, heading.plane)
-        assertEquals(location.plane, heading.plane)
-        assertTrue(heading.face.bottomLeft.y <= location.face.topLeft.y)
-        assertTrue(heading.textRegion.topLeft.x > heading.face.topLeft.x)
-        assertTrue(heading.textRegion.topRight.x < heading.face.topRight.x)
-        assertTrue(heading.textRegion.topRight.x - heading.textRegion.topLeft.x > .13f)
-        assertTrue(heading.textRegion.topLeft.y > heading.textRegion.topRight.y)
-        assertTrue(location.textRegion.topLeft.x > location.face.topLeft.x)
-        assertTrue(location.textRegion.topRight.x < location.face.topRight.x)
-        assertTrue(location.textRegion.bottomLeft.y < board.topLeft.y)
-    }
-
-    @Test
-    fun populationAndPrecipitationBandsShareTheBlueBoardPlaneInReadingOrder() {
-        val board = UrbanParkLocationSurface.board
-        val regions = listOf(
-            UrbanParkLocationSurface.populationValue.textRegion,
-            UrbanParkLocationSurface.precipitationValue.textRegion,
+        val surfaces = listOf(
+            UrbanParkLocationSurface.welcome,
+            UrbanParkLocationSurface.locationValue,
+            UrbanParkLocationSurface.populationValue,
+            UrbanParkLocationSurface.precipitationValue,
         )
 
-        assertEquals(.775f, board.topLeft.x, 0.0001f)
-        assertEquals(.919f, board.topRight.x, 0.0001f)
-        assertEquals(.920f, board.bottomRight.x, 0.0001f)
-        assertEquals(.591f, board.bottomLeft.y, 0.0001f)
-        assertTrue(regions.zipWithNext().all { (upper, lower) ->
-            upper.bottomLeft.y < lower.topLeft.y && upper.bottomRight.y < lower.topRight.y
-        })
-        assertTrue(regions.all { region ->
+        assertEquals("Welcome", UrbanParkLocationSurface.WELCOME_LABEL)
+        assertEquals(0xFF4A5F7A, UrbanParkLocationSurface.CITYSCAPE_TEXT_COLOR)
+        assertEquals(.618f, board.topLeft.x, 0.0001f)
+        assertEquals(.754f, board.topRight.x, 0.0001f)
+        assertTrue(board.topRight.x < .768f)
+        assertEquals(.636f, board.bottomLeft.y, 0.0001f)
+        assertTrue(surfaces.all { it.plane == ScenePlane.MIDDLEGROUND })
+        assertTrue(surfaces.all { surface ->
+            val region = surface.textRegion
             region.topLeft.x > board.topLeft.x && region.topRight.x < board.topRight.x &&
                 region.bottomLeft.x > board.bottomLeft.x && region.bottomRight.x < board.bottomRight.x &&
                 region.topLeft.y > board.topLeft.y && region.topRight.y > board.topRight.y &&
                 region.bottomLeft.y < board.bottomLeft.y && region.bottomRight.y < board.bottomRight.y
         })
-        assertTrue(regions.all { region ->
-            region.topLeft.y > region.topRight.y && region.bottomLeft.y > region.bottomRight.y
+        val regions = surfaces.map { it.textRegion }
+        assertTrue(regions.zipWithNext().all { (upper, lower) ->
+            upper.bottomLeft.y < lower.topLeft.y && upper.bottomRight.y < lower.topRight.y
         })
     }
 }

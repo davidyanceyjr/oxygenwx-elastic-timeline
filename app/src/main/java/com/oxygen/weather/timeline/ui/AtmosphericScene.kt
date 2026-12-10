@@ -332,33 +332,13 @@ internal fun CatalogUrbanParkScene(
             precipitationChancePercent,
         )
     }
-    val populationTextStyle = remember(foreground) {
-        ScenePaintedDataSurfaceStyle(
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
-            maxTextSize = 32f,
-            minTextSize = 18f,
-            maxLines = 1,
-            lineSpacingMultiplier = 1f,
-            pigmentStrokeWidth = .5f,
-            pigmentTexture = foreground,
-            pigmentTint = Color(0xFFF0E5C9),
-            pigmentAlpha = .96f,
-            shadowColor = Color(0x44251B12),
-            shadowOffset = Offset(1f, 1f),
-            highlightColor = Color.Transparent,
-            highlightOffset = Offset.Zero,
-            highlightWidth = 0f,
-            textScaleX = .82f,
-            preferFewerLines = true,
-        )
+    val locationTextStyle = remember(middleground) {
+        urbanParkPlacardTextStyle(middleground, 22f, 11f, .96f)
     }
-    val cityNameStyle = remember(foreground) {
-        urbanParkSlateTextStyle(foreground, 26f, 12f, 2, .94f, preferFewerLines = true)
-    }
-    val locationValueSurface = remember(foreground, locationSign.locationText, cityNameStyle) {
+    val locationValueSurface = remember(foreground, locationSign.locationText, locationTextStyle) {
         ScenePaintedDataSurface(
             locationSign.locationText, IntSize(foreground.width, foreground.height),
-            UrbanParkLocationSurface.locationValue, cityNameStyle,
+            UrbanParkLocationSurface.locationValue, locationTextStyle,
         )
     }
     val muralReader = remember(composition.wallReader, foreground, locationSign, dateSign) {
@@ -379,51 +359,30 @@ internal fun CatalogUrbanParkScene(
             context.resources.getFont(R.font.unifrakturcook_bold),
         )
     }
-    val welcomeToStyle = remember(foreground, context) {
-        ScenePaintedDataSurfaceStyle(
-            typeface = context.resources.getFont(R.font.unifrakturcook_bold),
-            maxTextSize = 32f,
-            minTextSize = 14f,
-            maxLines = 1,
-            lineSpacingMultiplier = 1f,
-            pigmentStrokeWidth = 1.3f,
-            pigmentTexture = foreground,
-            pigmentTint = Color(0xFFF0E5C9),
-            pigmentAlpha = .96f,
-            shadowColor = Color(0x663B281E),
-            shadowOffset = Offset(1f, 1f),
-            highlightColor = Color.Transparent,
-            highlightOffset = Offset.Zero,
-            highlightWidth = 0f,
-            textScaleX = 1.12f,
-            preferFewerLines = true,
-        )
-    }
-    val welcomeToSurface = remember(foreground, welcomeToStyle) {
+    val welcomeSurface = remember(foreground, locationTextStyle) {
         ScenePaintedDataSurface(
-            value = UrbanParkLocationSurface.WELCOME_TO_LABEL,
+            value = UrbanParkLocationSurface.WELCOME_LABEL,
             sourcePlaneSize = IntSize(foreground.width, foreground.height),
-            geometry = UrbanParkLocationSurface.welcomeTo,
-            style = welcomeToStyle,
+            geometry = UrbanParkLocationSurface.welcome,
+            style = locationTextStyle,
         )
     }
-    val populationValueSurface = remember(foreground, locationSign.populationText, populationTextStyle) {
+    val populationValueSurface = remember(foreground, locationSign.populationText, locationTextStyle) {
         locationSign.populationText?.let { value -> ScenePaintedDataSurface(
             value,
             IntSize(foreground.width, foreground.height),
             UrbanParkLocationSurface.populationValue,
-            populationTextStyle,
+            locationTextStyle,
         ) }
     }
-    val precipitationChanceStyle = remember(foreground) { populationTextStyle }
     val precipitationChanceSurface = remember(
-        foreground, locationSign.precipitationChanceText, precipitationChanceStyle,
+        foreground, locationSign.precipitationChanceText, locationTextStyle,
     ) {
         locationSign.precipitationChanceText?.let { value -> ScenePaintedDataSurface(
             value,
             IntSize(foreground.width, foreground.height),
             UrbanParkLocationSurface.precipitationValue,
-            precipitationChanceStyle,
+            locationTextStyle,
         ) }
     }
     val viewportSize = remember { mutableStateOf(IntSize.Zero) }
@@ -479,21 +438,20 @@ internal fun CatalogUrbanParkScene(
                                 UrbanParkLayer.CLOUD_LAYER_3 -> drawUrbanParkCloudLayer(
                                     UrbanParkCloudLayer.LAYER_3, firstCity.clouds.daylight, composition.selectedInstant,
                                 )
-                                UrbanParkLayer.MIDDLEGROUND -> drawScenePlane(
-                                    planes, ScenePlane.MIDDLEGROUND, planeTransform,
-                                )
+                                UrbanParkLayer.MIDDLEGROUND ->
+                                    drawScenePlane(planes, ScenePlane.MIDDLEGROUND, planeTransform)
                                 UrbanParkLayer.LOCATION_INSCRIPTION -> {
                                     drawScenePaintedDataSurface(planes, planeTransform, locationValueSurface)
-                                }
-                                UrbanParkLayer.FOREGROUND -> {
-                                    drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
+                                    drawScenePaintedDataSurface(planes, planeTransform, welcomeSurface)
                                     populationValueSurface?.let {
                                         drawScenePaintedDataSurface(planes, planeTransform, it)
                                     }
                                     precipitationChanceSurface?.let {
                                         drawScenePaintedDataSurface(planes, planeTransform, it)
                                     }
-                                    drawScenePaintedDataSurface(planes, planeTransform, welcomeToSurface)
+                                }
+                                UrbanParkLayer.FOREGROUND -> {
+                                    drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
                                 }
                                 UrbanParkLayer.DATE_SIGN -> Unit
                                 UrbanParkLayer.MURAL_READER -> drawScenePaintedPathSurface(
@@ -565,30 +523,28 @@ internal fun CatalogUrbanParkScene(
     }
 }
 
-private fun urbanParkSlateTextStyle(
-    foreground: ImageBitmap,
+private fun urbanParkPlacardTextStyle(
+    middleground: ImageBitmap,
     maxTextSize: Float,
     minTextSize: Float,
-    maxLines: Int,
     pigmentAlpha: Float,
-    preferFewerLines: Boolean = false,
 ) = ScenePaintedDataSurfaceStyle(
     typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD),
     maxTextSize = maxTextSize,
     minTextSize = minTextSize,
-    maxLines = maxLines,
+    maxLines = 1,
     lineSpacingMultiplier = 1f,
     pigmentStrokeWidth = .5f,
-    pigmentTexture = foreground,
-    pigmentTint = Color(0xFFF0E5C9),
+    pigmentTexture = middleground,
+    pigmentTint = Color(UrbanParkLocationSurface.CITYSCAPE_TEXT_COLOR),
     pigmentAlpha = pigmentAlpha,
     shadowColor = Color.Transparent,
     shadowOffset = Offset.Zero,
     highlightColor = Color.Transparent,
     highlightOffset = Offset.Zero,
     highlightWidth = 0f,
-    textScaleX = .92f,
-    preferFewerLines = preferFewerLines,
+    textScaleX = .90f,
+    preferFewerLines = true,
 )
 
 private fun com.oxygen.weather.scenecore.ScenePlaneQuadrilateral.projectedBounds(

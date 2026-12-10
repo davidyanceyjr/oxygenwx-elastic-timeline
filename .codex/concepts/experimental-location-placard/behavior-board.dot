@@ -1,0 +1,32 @@
+digraph location_placard_behavior {
+  graph [
+    bgcolor="#f5f3ee",
+    rankdir=LR,
+    pad="0.3",
+    nodesep="0.38",
+    ranksep="0.52",
+    fontname="sans-serif",
+    label="Experimental change — location fixture group on the white kiosk placard",
+    labelloc=t,
+    fontsize=20
+  ];
+  node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=12,
+    color="#76818b", fillcolor="#ffffff", fontcolor="#243241", margin="0.16,0.12"];
+  edge [fontname="sans-serif", fontsize=10, color="#64748b", fontcolor="#34495e", arrowsize=0.75];
+
+  selected [label="Selected location fixture\nFlorence, AL\nPop. 40026 · Precip. 1%", fillcolor="#e8eef2"];
+  projection [label="Project onto the kiosk placard\nMiddleground plane\nInner white writing area", fillcolor="#fff9ef"];
+  group [label="Paint one ordered group\nWelcome\nFlorence, AL\nPop. 40026\nPrecip. 1%", fillcolor="#f4f6f9"];
+  pigment [label="Shared cityscape pigment\n#4A5F7A\nSampled from a dark tower shadow", fillcolor="#e5eaf0"];
+  visible [label="Installed scene\nAll four lines stay within\nthe white placard boundary", fillcolor="#edf3eb"];
+  touch [label="Tap placard\nExisting location-choice action", fillcolor="#f7f1e8"];
+  update [label="New selected location\nSame group recomputes from\nits supplied fixture values", fillcolor="#e8eef2"];
+  optional [shape=note, style=filled, fillcolor="#fffdf7", label="Optional values keep existing rules:\nmissing population or precipitation\nproduces no corresponding line."];
+  unchanged [shape=note, style=filled, fillcolor="#fffdf7", label="Forecast, local time, accessibility\ndescription, and weather facts retain\ntheir existing data and semantics."];
+
+  selected -> projection -> group -> pigment -> visible;
+  visible -> touch [label="existing hit target follows placard"];
+  touch -> update -> projection;
+  group -> optional [style=dashed, arrowhead=none];
+  visible -> unchanged [style=dashed, arrowhead=none];
+}
