@@ -1,0 +1,34 @@
+digraph WallReaderStretch {
+  graph [
+    rankdir=TB,
+    bgcolor="#F4F6F8",
+    pad="0.35",
+    nodesep="0.24",
+    ranksep="0.34",
+    splines=polyline,
+    fontname="DejaVu Sans",
+    label="EXPERIMENTAL IMPLEMENTATION REVIEW  |  BLUE MURAL READER\nDiff-derived behavior board · cycle pointer remains IDLE",
+    labelloc=t,
+    fontsize=20,
+    fontcolor="#17324D"
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11,
+        margin="0.18,0.12", color="#47627D", penwidth=1.4, fontcolor="#17324D"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#47627D", fontcolor="#27445F", penwidth=1.3, arrowsize=0.75];
+
+  selected [label="Selected forecast instant\nExisting selected-time source", fillcolor="#E6F0FA"];
+  facts [label="Wall reader facts\nCurrent Temp · Feels Like\nWeather symbol · description", fillcolor="#E6F0FA"];
+  paths [label="Build painted vector paths\nText and symbol share the\nforeground scene surface", fillcolor="#E6F0FA"];
+  bounds [label="Measure the current group bounds\nfrom the four fixture paths", fillcolor="#FFF4D6"];
+  stretch [label="Stretch vertically\nAdd 2 brick-width units\n(2/5 of local wall width)\nAnchor at group lower edge", fillcolor="#FFF4D6"];
+  lower [label="Lower the group on the wall\nShared vertical offset: 560 local units\nDescription gets 170 extra local units\nfor bottom-label clearance", fillcolor="#FFF4D6"];
+  project [label="Project onto the foreground mural\nKeep the established pigment\nand scene layer", fillcolor="#E9F5ED"];
+  clip [label="Wall boundary\nBlue face clip extends to y = .700\nReader inset sizing quad remains\nanchored to the blue brick area", fillcolor="#E9F5ED"];
+  visible [label="Installed wall state\nAll four fixtures remain grouped\nBottom description sits above shrubs", fillcolor="#DDF2E4", penwidth=2.0];
+  update [label="Scrub to another instant\nValues, symbol, and description update", fillcolor="#E6F0FA"];
+  invariant [shape=note, label="Preserved\n• selected-instant drives facts\n• timeline gesture and zoom behavior\n• existing text, symbol, pigment pipeline", fillcolor="#FFFFFF", color="#9AAABD"];
+
+  selected -> facts -> paths -> bounds -> stretch -> lower -> project -> clip -> visible;
+  visible -> update [label="timeline interaction"];
+  update -> facts [label="same placement rule"];
+}

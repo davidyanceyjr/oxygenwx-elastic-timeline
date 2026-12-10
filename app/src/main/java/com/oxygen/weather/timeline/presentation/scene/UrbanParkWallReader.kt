@@ -44,8 +44,8 @@ internal object UrbanParkWallReaderSurface {
         face = ScenePlaneQuadrilateral(
             topLeft = ScenePlanePoint(.079f, .310f),
             topRight = ScenePlanePoint(.361f, .397f),
-            bottomRight = ScenePlanePoint(.361f, .626f),
-            bottomLeft = ScenePlanePoint(.079f, .617f),
+            bottomRight = ScenePlanePoint(.361f, .700f),
+            bottomLeft = ScenePlanePoint(.079f, .700f),
         ),
         // Anchored to the wall top, the bench top, and verticals just inside the ivy.
         textRegion = ScenePlaneQuadrilateral(
@@ -110,8 +110,9 @@ internal fun createUrbanParkWallReaderSurface(
         foreground = foreground,
         typeface = Typeface.create("sans-serif", Typeface.NORMAL),
         maxTextSize = 140f,
-        minTextSize = 70f,
+        minTextSize = 40f,
         maxLines = 2,
+        lineSpacingMultiplier = 1.5f,
     )
     val feelsLikeStyle = urbanParkParchmentTextStyle(
         foreground = foreground,
@@ -133,10 +134,10 @@ internal fun createUrbanParkWallReaderSurface(
     val sourceCoordinateHeight = 1_430f
     val verticalPositionScale = localHeight / sourceCoordinateHeight
     val boxCorners = floatArrayOf(
-        0f, 535f,
-        localWidth, 412f,
-        localWidth, 1_232f,
-        0f, 1_360f,
+        24f, 890f,
+        localWidth - 24f, 890f,
+        localWidth - 24f, 1_325f,
+        24f, 1_325f,
     )
     val muralGeometry = UrbanParkWallReaderSurface.geometryForBox(
         sourcePlaneSize = IntSize(foreground.width, foreground.height),
@@ -168,11 +169,11 @@ internal fun createUrbanParkWallReaderSurface(
         createParkReaderTextPath(
             value = reader.visibleDescription.uppercase(Locale.US),
             width = localWidth - 30f,
-            height = 170f,
+            height = 200f,
             style = descriptionStyle,
             verticalAlignment = ReaderTextVerticalAlignment.BOTTOM,
             horizontalAlignment = ReaderTextHorizontalAlignment.CENTER,
-        )?.addAt(path, 15f, 1060f)
+        )?.addAt(path, 15f, 1_030f)
     }
     val feelsLikePath = Path().also { path ->
         val label = createParkReaderTextPath(
@@ -236,11 +237,44 @@ internal fun createUrbanParkWallReaderSurface(
                 positioned.copy(path = resized.scaledToBoxPlane())
             }
         }
+    val groupPaths = buildList {
+        add(projectedTemperaturePath)
+        add(projectedFeelsLikePath)
+        add(projectedDescriptionPath)
+        symbolLayers.forEach { add(it.path) }
+    }.filterNot(Path::isEmpty)
+    val readerGroupBounds = RectF().also { bounds ->
+        groupPaths.forEach { path ->
+            val pathBounds = RectF().also { path.computeBounds(it, true) }
+            if (bounds.isEmpty) bounds.set(pathBounds) else bounds.union(pathBounds)
+        }
+    }
+    // Five brick widths span the inset here; add two of those widths to the group's height.
+    // Keep the lower edge as the stretch anchor, then move the complete group down toward the ivy.
+    val addedHeight = localWidth * 2f / 5f
+    val stretchedGroupHeight = readerGroupBounds.height() + addedHeight
+    val verticalScale = stretchedGroupHeight / readerGroupBounds.height()
+    val readerGroupVerticalOffset = 560f
+    fun Path.inBlueInset(verticalAdjustment: Float = 0f): Path {
+        val stretched = Path()
+        transform(
+            Matrix().apply { setScale(1f, verticalScale, 0f, readerGroupBounds.bottom) },
+            stretched,
+        )
+        return Path().also { moved ->
+            stretched.transform(
+                Matrix().apply {
+                    setTranslate(0f, readerGroupVerticalOffset + verticalAdjustment)
+                },
+                moved,
+            )
+        }
+    }
     val pathLayers = buildList {
         if (!projectedTemperaturePath.isEmpty) {
             add(
                 ScenePaintedPathLayer(
-                    projectedTemperaturePath,
+                    projectedTemperaturePath.inBlueInset(),
                     PARK_PARCHMENT,
                 ),
             )
@@ -248,7 +282,7 @@ internal fun createUrbanParkWallReaderSurface(
         if (!projectedFeelsLikePath.isEmpty) {
             add(
                 ScenePaintedPathLayer(
-                    projectedFeelsLikePath,
+                    projectedFeelsLikePath.inBlueInset(),
                     PARK_PARCHMENT,
                     strokeWidth = 1.25f,
                 ),
@@ -257,7 +291,7 @@ internal fun createUrbanParkWallReaderSurface(
         if (!projectedDescriptionPath.isEmpty) {
             add(
                 ScenePaintedPathLayer(
-                    projectedDescriptionPath,
+                    projectedDescriptionPath.inBlueInset(verticalAdjustment = 170f),
                     PARK_PARCHMENT,
                 ),
             )
@@ -265,7 +299,7 @@ internal fun createUrbanParkWallReaderSurface(
         symbolLayers.forEach { layer ->
             add(
                 ScenePaintedPathLayer(
-                    layer.path,
+                    layer.path.inBlueInset(),
                     layer.tint,
                     alpha = .82f,
                     strokeOnly = layer.strokeOnly,
