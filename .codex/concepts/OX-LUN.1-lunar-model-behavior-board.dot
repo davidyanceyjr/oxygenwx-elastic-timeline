@@ -1,0 +1,74 @@
+digraph OXLUN1 {
+  graph [
+    label="OX-LUN.1 — Location-aware lunar astronomical model\nBehavior and code boundary proposal",
+    labelloc=t,
+    fontsize=22,
+    fontname="DejaVu Sans",
+    rankdir=TB,
+    bgcolor="#f7f9fc",
+    pad=0.35,
+    nodesep=0.42,
+    ranksep=0.62,
+    splines=polyline
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11,
+        color="#53657a", fillcolor="#ffffff", margin="0.16,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#53657a", arrowsize=0.75];
+
+  subgraph cluster_inputs {
+    label="Selected scene inputs";
+    color="#8bb8d8";
+    style="rounded,filled";
+    fillcolor="#eaf4fb";
+    selected [label="Timeline selection\nselected Instant is authoritative"];
+    location [label="Catalog observer\nlatitude, longitude\nheight assumption: 0 m"];
+  }
+
+  subgraph cluster_model {
+    label="AstronomyEngineLunarModel — offline and deterministic";
+    color="#7da99a";
+    style="rounded,filled";
+    fillcolor="#edf7f1";
+    utc [label="Convert Instant to UTC fields\nAstronomy Engine Time\nUT1/UTC and TT handled by library"];
+    apparent [label="Topocentric apparent coordinates\nMoon + Sun, equator of date\naberration corrected; no refraction"];
+    position [label="Moon position\nHorizon transform\nazimuth: clockwise from true north\nelevation: geometric degrees"];
+    cycle [label="Phase cycle\ngeocentric apparent ecliptic phase\n0 new → 0.25 first quarter → 0.5 full\n0.75 third quarter → wrap to 0\nangle < 180°: waxing; otherwise waning"];
+    phase [label="Topocentric phase angle\nangle Sun–Moon–observer\nillumination = (1 + cos(angle)) / 2"];
+    limb [label="Bright-limb position angle\nfrom apparent topocentric RA/Dec\n0° celestial north, clockwise toward east\nnull within 1° of conjunction/opposition"];
+  }
+
+  result [label="LunarAstronomicalState\nposition · cycle fraction · phase angle\nillumination · waxing/waning · limb angle",
+          fillcolor="#e7f1ff", color="#4875a5", penwidth=1.6];
+
+  subgraph cluster_scene {
+    label="Typed selected-time reading";
+    color="#a493c8";
+    style="rounded,filled";
+    fillcolor="#f4f0fb";
+    reading [label="SceneReading.calculatedLunarState\ncomputed for this selected Instant"];
+    provider [label="Provider facts remain independent\nlunarDay.phase / rise / set\nlunarEvents unchanged", fillcolor="#fff8e8", color="#b29249"];
+    renderer [label="Drawing and lunar path unchanged\nNo calculated lunar values consumed\nin OX-LUN.1", fillcolor="#f2f4f6", color="#8995a3"];
+  }
+
+  selected -> utc [label="instant"];
+  location -> apparent [label="observer"];
+  utc -> apparent [label="time"];
+  apparent -> position;
+  apparent -> cycle;
+  apparent -> phase;
+  apparent -> limb;
+  position -> result;
+  cycle -> result;
+  phase -> result;
+  limb -> result;
+  result -> reading;
+  provider -> reading [label="separate supplied data", style=dashed];
+  reading -> renderer [label="not wired to renderer", style=dashed];
+
+  note [shape=note, label="Acceptance references\nJPL Horizons DE441 topocentric observer tables\n0.1° position · 0.25° phase angle\n0.005 illumination · 0.01 cycle fraction\n1° bright-limb angle",
+        fillcolor="#fffdf1", color="#c2a94b"];
+  dependencies [shape=note, label="Dependency boundaries\nSG.8: supplied daily facts stay separate\nSG.9: typed selected reading\nOX-131: astronomy adapter precedent",
+        fillcolor="#f7f4ff", color="#9a87bb"];
+  result -> note [style=dotted, arrowhead=none];
+  reading -> dependencies [style=dotted, arrowhead=none];
+}

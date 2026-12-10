@@ -75,6 +75,7 @@ data class SceneReading(
     val solarPathAnchors: SolarPathAnchors? = null,
     val lunarDay: LunarDayFacts? = null,
     val lunarEvents: List<LunarEvent> = emptyList(),
+    val calculatedLunarState: LunarAstronomicalState? = null,
 ) {
     /** Compatibility constructor for existing theme-only callers that supply no weather tracks. */
     @Deprecated("Catalog weather values are carried by the typed SceneReading fields")
@@ -141,6 +142,7 @@ class SemanticScenePlan internal constructor(
             solarPathAnchors = solarPathAnchorsByDate[localDate],
             lunarDay = lunarDaysByDate[localDate],
             lunarEvents = lunarEvents,
+            calculatedLunarState = AstronomyEngineLunarModel.calculate(coordinates, selectedInstant),
         )
     }
 }
@@ -202,6 +204,7 @@ object SemanticSceneGenerator {
             append(precipitationChancePercent).append('|').append(precipitationRate).append('|')
             append(rainAmount).append('|').append(totalPrecipitation).append('|').append(snowfall).append('|')
             append(coordinates).append('|').append(NrelSolarPositionModel.CATALOG_DELTA_T_SECONDS).append('|')
+            append(AstronomyEngineLunarModel.VERSION).append('|')
             append(lights).append('|').append(solarEventsByDate).append('|').append(solarPathAnchorsByDate)
                 .append('|').append(lunarDaysByDate).append('|').append(lunarEvents)
             // Non-scene catalog changes still identify a new snapshot.

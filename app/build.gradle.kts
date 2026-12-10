@@ -50,6 +50,7 @@ dependencies {
     implementation("com.fasterxml.jackson.core:jackson-databind:2.19.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("net.e175.klaus:solarpositioning:2.1.2")
+    implementation("io.github.cosinekitty:astronomy:2.1.19")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
