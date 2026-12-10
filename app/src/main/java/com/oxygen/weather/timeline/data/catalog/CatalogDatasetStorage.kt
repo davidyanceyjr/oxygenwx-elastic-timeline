@@ -1,7 +1,8 @@
 package com.oxygen.weather.timeline.data.catalog
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Storage purpose is separate from the source origin captured inside the recording. */
 enum class CatalogStorageNamespace { LIVE, SIMULATED, REPLAY }
@@ -17,7 +18,7 @@ enum class CatalogPersistResult { PERSISTED, SUPERSEDED }
 /** Validates the entire recording envelope and keeps retrieval metadata outside its payload. */
 class CatalogDatasetStorage(private val dao: CatalogDatasetDao) {
     suspend fun save(namespace: CatalogStorageNamespace, recording: CatalogRecording, storedAt: Instant? = null, liveSnapshotLimit: Int = 2): CatalogPersistResult {
-        val row = encodeRow(namespace, recording, storedAt)
+        val row = withContext(Dispatchers.Default) { encodeRow(namespace, recording, storedAt) }
         if (namespace == CatalogStorageNamespace.LIVE) {
             require(liveSnapshotLimit >= 1)
             return if (dao.persistLive(row, liveSnapshotLimit)) CatalogPersistResult.PERSISTED else CatalogPersistResult.SUPERSEDED
@@ -35,7 +36,7 @@ class CatalogDatasetStorage(private val dao: CatalogDatasetDao) {
             "Storage namespace does not match captured origin"
         }
         val bytes = RecordedCatalogCodec.encode(recording)
-        val version = ObjectMapper().readTree(bytes)["schemaVersion"].intValue()
+        val version = RecordedCatalogCodec.storedSchemaVersion(bytes)
         return CatalogDatasetRow(
             locationId = catalog.location.id.value,
             storageNamespace = namespace.name,
@@ -58,19 +59,21 @@ class CatalogDatasetStorage(private val dao: CatalogDatasetDao) {
     ): StoredCatalogResult {
         val rows = dao.findCandidates(location.id.value, namespace.name, datasetId.value)
         if (rows.isEmpty()) return StoredCatalogResult.Missing
-        val invalid = mutableListOf<String>()
-        for (row in rows) {
-            val recording = validateRow(row, location, namespace, datasetId, invalid) ?: continue
-            val storedAt = if (row.storedAtEpochSecond == null && row.storedAtNano == null) null
-                else if (row.storedAtEpochSecond != null && row.storedAtNano != null && row.storedAtNano in 0..999_999_999)
-                    Instant.ofEpochSecond(row.storedAtEpochSecond, row.storedAtNano.toLong())
-                else {
-                    invalid += "Invalid retrieval timestamp metadata"
-                    continue
-                }
-            return StoredCatalogResult.Found(recording, storedAt, invalid.toList())
+        return withContext(Dispatchers.Default) {
+            val invalid = mutableListOf<String>()
+            for (row in rows) {
+                val recording = validateRow(row, location, namespace, datasetId, invalid) ?: continue
+                val storedAt = if (row.storedAtEpochSecond == null && row.storedAtNano == null) null
+                    else if (row.storedAtEpochSecond != null && row.storedAtNano != null && row.storedAtNano in 0..999_999_999)
+                        Instant.ofEpochSecond(row.storedAtEpochSecond, row.storedAtNano.toLong())
+                    else {
+                        invalid += "Invalid retrieval timestamp metadata"
+                        continue
+                    }
+                return@withContext StoredCatalogResult.Found(recording, storedAt, invalid.toList())
+            }
+            StoredCatalogResult.Invalid(invalid.ifEmpty { listOf("No compatible catalog candidate") })
         }
-        return StoredCatalogResult.Invalid(invalid.ifEmpty { listOf("No compatible catalog candidate") })
     }
 
     private fun validateRow(
@@ -86,7 +89,7 @@ class CatalogDatasetStorage(private val dao: CatalogDatasetDao) {
         if (decoded is RecordingDecodeResult.Failure) return bad("${decoded.kind}: ${decoded.detail}")
         val recording = (decoded as RecordingDecodeResult.Success).recording
         val catalog = recording.catalog
-        val payloadVersion = try { ObjectMapper().readTree(row.payload)["schemaVersion"].intValue() } catch (_: Exception) { -1 }
+        val payloadVersion = try { RecordedCatalogCodec.storedSchemaVersion(row.payload) } catch (_: Exception) { -1 }
         if (payloadVersion != row.payloadFormatVersion ||
             catalog.location.id.value != row.locationId || catalog.location != location ||
             catalog.datasetId.value != row.datasetId || catalog.datasetId != datasetId ||

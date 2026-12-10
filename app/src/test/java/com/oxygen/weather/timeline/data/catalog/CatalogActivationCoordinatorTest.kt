@@ -159,6 +159,37 @@ open class CatalogCoordinatorTestSupport {
 }
 
 class CatalogActivationCoordinatorTest : CatalogCoordinatorTestSupport() {
+    @Test fun startupPublishesStaleCacheBeforeSlowRefreshAndReplacesItWhenRefreshCompletes() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<CatalogLoadResult>()
+        val live = FakeSource(CatalogOrigin.LIVE) { entered.complete(Unit); release.await() }
+        val saved = SavedLocation(a, PlaceSearchCandidate(
+            name = "A", countryName = "United States", countryCode = "US", administrativeAreas = emptyList(),
+            coordinates = a.coordinates, timeZone = a.timeZone, sourceReference = "test",
+            attribution = PlaceSearchAttribution("Test", java.net.URI("https://example.org"), "Test", java.net.URI("https://example.org"), null),
+        ))
+        val h = harness(live = live, restorer = FakeRestorer(SavedLocationResult.Selected(saved)))
+        val cached = (result(CatalogLoadRequest(a, dataset, time.minusSeconds(86_400)), CatalogOrigin.LIVE) as CatalogLoadResult.Success).let {
+            CatalogRecording(it.catalog, it.expectedSupport, it.dailyExpectedSupport)
+        }
+        h.storage.save(CatalogStorageNamespace.LIVE, cached, time.minusSeconds(3_600))
+
+        val coordinator = h.coordinator(this)
+        coordinator.restoreStartup()
+        entered.await()
+        awaitState { coordinator.state.value.active?.location == a }
+
+        val preview = coordinator.state.value
+        assertTrue(preview.loading)
+        assertEquals(CatalogActivationDelivery.CACHE, preview.active?.delivery)
+        assertEquals(CatalogFreshness.STALE, preview.active?.freshness)
+        assertEquals(cached.catalog.asOf, preview.active?.recording?.catalog?.asOf)
+
+        release.complete(result(CatalogLoadRequest(a, dataset, time), CatalogOrigin.LIVE))
+        awaitState { !coordinator.state.value.loading && coordinator.state.value.active?.delivery == CatalogActivationDelivery.SOURCE }
+        assertEquals(time, coordinator.state.value.active?.recording?.catalog?.asOf)
+    }
+
     @Test fun transientViewAndRefreshNeverWriteAndRestartRestoresPersistedChoice() = runBlocking {
         val h = harness()
         val saved = SavedLocation(a, com.oxygen.weather.timeline.data.catalog.PlaceSearchCandidate(

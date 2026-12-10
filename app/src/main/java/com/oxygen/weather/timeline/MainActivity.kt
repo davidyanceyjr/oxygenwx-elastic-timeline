@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -37,6 +38,7 @@ import com.oxygen.weather.timeline.presentation.atmosphere.AtmospherePreview
 import com.oxygen.weather.timeline.ui.AtmosphericScene
 import com.oxygen.weather.timeline.ui.TimeLabScreen
 import com.oxygen.weather.timeline.ui.CatalogTimeLabScreen
+import com.oxygen.weather.timeline.ui.CatalogStartupSummary
 import com.oxygen.weather.timeline.ui.LocationSelectorController
 import com.oxygen.weather.timeline.ui.LocationSelectorPanel
 import com.oxygen.weather.timeline.presentation.CatalogTimelinePresenter
@@ -67,6 +69,8 @@ import com.oxygen.weather.timeline.data.openmeteo.OpenMeteoCatalogSource
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalog
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.Intent
 import java.util.concurrent.atomic.AtomicLong
 
@@ -212,7 +216,14 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
             val activation by activationCoordinator.state.collectAsState()
             val active = activation.active
             val matchingActive = active?.takeIf { it.location == activation.selectedLocation }
-            val presenter = remember(matchingActive?.viewGeneration) { matchingActive?.let(::CatalogTimelinePresenter) }
+            val presenter by produceState<CatalogTimelinePresenter?>(null, matchingActive?.viewGeneration) {
+                value = null
+                val selection = matchingActive
+                value = if (selection == null) null else withContext(Dispatchers.Default) {
+                    CatalogTimelinePresenter(selection)
+                }
+            }
+            val currentPresenter = presenter
             var catalogLocationSelectorOpen by remember { mutableStateOf(openLocationSelector) }
             var locationSelectorFocusSearch by remember { mutableStateOf(false) }
             closeLocationSelectorAction = {
@@ -279,8 +290,8 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                             openLocationSelectorOnLaunch = openLocationSelector,
                             showDebugLocationLauncher = isDebuggable,
                         )
-                        matchingActive != null && presenter != null -> run {
-                            val basePresentation = presenter.scenePresentation(activation)
+                        matchingActive != null && currentPresenter != null -> run {
+                            val basePresentation = currentPresenter.scenePresentation(activation)
                             val variantPresentation = variantDelegate?.catalogScenePresentation(
                                 this@MainActivity, matchingActive, basePresentation,
                             ) ?: basePresentation
@@ -346,6 +357,14 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                                 { packId -> persistInstalledThemeSelection(packId) }
                             } else null,
                         ) }
+                        matchingActive != null -> CatalogStartupSummary(
+                            active = matchingActive,
+                            locationLabel = activation.selectedLocationDisplayLabel
+                                ?: activation.selectedLocationName
+                                ?: matchingActive.location.id.value,
+                            updating = activation.loading,
+                            onChooseLocation = { catalogLocationSelectorOpen = true },
+                        )
                         else -> Box(Modifier.fillMaxSize().background(Color(0xFF11263D))) {
                             Column(
                                 Modifier.align(Alignment.Center).padding(25.dp),

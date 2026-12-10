@@ -217,7 +217,10 @@ class CatalogActivationCoordinator(
                                 selectedLocationPopulation = result.location?.candidate?.population,
                             )
                             result.location?.location?.let {
-                                beginRequest(CatalogActivationRequest(it, CatalogOrigin.LIVE, startupDatasetId))
+                                beginRequest(
+                                    CatalogActivationRequest(it, CatalogOrigin.LIVE, startupDatasetId),
+                                    publishStaleCache = true,
+                                )
                             }
                         }
                         else -> mutableState.value = mutableState.value.copy(
@@ -352,6 +355,7 @@ class CatalogActivationCoordinator(
         transientName: String? = null,
         transientDisplayLabel: String? = null,
         transientPopulation: Int? = null,
+        publishStaleCache: Boolean = false,
     ): Deferred<DebugActivationResult> {
         onRequestStarted?.invoke()
         sequence++
@@ -376,7 +380,18 @@ class CatalogActivationCoordinator(
         signalChange()
         requestJob = scope.launch {
             try {
-                val staged = loadAndValidate(request, requestSequence, completion, savedOnlyPreview, validateSavedMetadata, transient)
+                val staged = loadAndValidate(
+                    request,
+                    requestSequence,
+                    completion,
+                    savedOnlyPreview,
+                    validateSavedMetadata,
+                    transient,
+                ) { recording, storedAt ->
+                    if (publishStaleCache) publishCachedPreview(
+                        request, requestSequence, completion, savedOnlyPreview, transient, recording, storedAt,
+                    )
+                }
                 synchronized(this@CatalogActivationCoordinator) {
                     if (isCurrent(request, requestSequence, completion, savedOnlyPreview, transient)) {
                         val previous = mutableState.value.active
@@ -476,6 +491,7 @@ class CatalogActivationCoordinator(
         savedOnlyPreview: Boolean,
         validateSavedMetadata: ((CatalogRecording) -> Boolean)?,
         transient: Boolean,
+        onStaleCache: suspend (CatalogRecording, Instant?) -> Unit,
     ): StagedCatalog {
         val staged = if (savedOnlyPreview) {
             loadSavedOnly(request, requireNotNull(validateSavedMetadata))
@@ -487,7 +503,12 @@ class CatalogActivationCoordinator(
                 null, status)
         } else when (request.origin) {
             CatalogOrigin.LIVE -> {
-                val result = liveRepository.load(request.location, request.datasetId, request.forceLiveRefresh)
+                val result = liveRepository.load(
+                    request.location,
+                    request.datasetId,
+                    request.forceLiveRefresh,
+                    onStaleCache,
+                )
                 val recording = result.recording ?: throw LiveCatalogUnavailableException(
                     result.refresh, "No valid LIVE catalog is available (${result.refresh.name.lowercase()})",
                 )
@@ -506,7 +527,9 @@ class CatalogActivationCoordinator(
         currentCoroutineSequence(request, requestSequence, completion, savedOnlyPreview, transient)
         // The codec is the canonical whole-recording envelope validator. A source result that
         // cannot be recorded must not become active even if a provider boundary returned it.
-        if (request.origin != CatalogOrigin.REPLAY) RecordedCatalogCodec.encode(staged.recording)
+        if (request.origin != CatalogOrigin.REPLAY && staged.delivery != CatalogActivationDelivery.CACHE) {
+            RecordedCatalogCodec.encode(staged.recording)
+        }
         return staged
     }
 
@@ -533,6 +556,48 @@ class CatalogActivationCoordinator(
             )
             StoredCatalogResult.Missing -> error("Saved ${request.origin.name} catalog was not found")
         }
+    }
+
+    private fun publishCachedPreview(
+        request: CatalogActivationRequest,
+        requestSequence: Long,
+        completion: CompletableDeferred<DebugActivationResult>,
+        savedOnlyPreview: Boolean,
+        transient: Boolean,
+        recording: CatalogRecording,
+        storedAt: Instant?,
+    ) = synchronized(this) {
+        val current = isCurrent(request, requestSequence, completion, savedOnlyPreview, transient)
+        if (!current) return@synchronized
+        val previous = mutableState.value.active?.takeIf { it.location == request.location }
+        val interval = selectionInterval(recording)
+        val selectedInstant = chooseSelectedInstant(
+            previous?.selectedInstant ?: pendingSelectionAnchor,
+            interval,
+            recording,
+            request.origin,
+        )
+        val generation = ++nextViewGeneration
+        activeInterval = interval
+        selectedLocation = request.location
+        mutableState.value = mutableState.value.copy(
+            selectedLocation = request.location,
+            active = ActiveCatalogSelection(
+                location = request.location,
+                recording = recording,
+                origin = request.origin,
+                datasetId = request.datasetId,
+                replayRecordingId = request.replayRecordingId,
+                delivery = CatalogActivationDelivery.CACHE,
+                freshness = CatalogFreshness.STALE,
+                storedAt = storedAt,
+                selectedInstant = selectedInstant,
+                viewGeneration = generation,
+            ),
+            loading = true,
+            lastError = null,
+        )
+        signalChange()
     }
 
     private suspend fun loadIsolated(request: CatalogActivationRequest): StagedCatalog {

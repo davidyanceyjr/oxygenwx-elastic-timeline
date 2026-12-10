@@ -51,7 +51,12 @@ class LiveCatalogRepository(
     private val clock: java.time.Clock,
     private val policy: CatalogRefreshPolicy = CatalogRefreshPolicy(),
 ) {
-    suspend fun load(location: CatalogLocation, datasetId: DatasetId, forceRefresh: Boolean = false): CatalogRepositoryResult {
+    suspend fun load(
+        location: CatalogLocation,
+        datasetId: DatasetId,
+        forceRefresh: Boolean = false,
+        onStaleCache: suspend (recording: CatalogRecording, storedAt: Instant?) -> Unit = { _, _ -> },
+    ): CatalogRepositoryResult {
         val operationInstant = clock.instant()
         val cachedResult = storage.load(location, CatalogStorageNamespace.LIVE, datasetId)
         val cached = (cachedResult as? StoredCatalogResult.Found)
@@ -67,6 +72,12 @@ class LiveCatalogRepository(
             return CatalogRepositoryResult(cachedSnapshot.recording, CatalogDelivery.CACHE,
                 policy.freshness(cachedSnapshot.storedAt, operationInstant), CatalogRefreshStatus.SKIPPED,
                 CatalogPersistenceStatus.NOT_ATTEMPTED, cacheInvalidity = invalidity, storedAt = cachedSnapshot.storedAt)
+        }
+
+        // Let startup publish matching cached weather while the refresh is in flight.
+        // The eventual repository result still decides whether fresh source data replaces it.
+        if (cachedRecording != null) {
+            onStaleCache(cachedRecording, cached.storedAt)
         }
 
         val request = CatalogLoadRequest(location, datasetId, operationInstant)

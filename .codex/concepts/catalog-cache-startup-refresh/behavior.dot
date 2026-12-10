@@ -1,0 +1,36 @@
+digraph CatalogStartup {
+  graph [rankdir=LR, bgcolor="#ffffff", pad="0.28", nodesep="0.42", ranksep="0.62", fontname="Arial", label="Catalog startup: cache, refresh, and first timeline", labelloc=t, fontsize=20];
+  node [shape=box, style="rounded,filled", fillcolor="#F3F7FA", color="#6D8192", fontname="Arial", fontsize=11, margin="0.16,0.11"];
+  edge [fontname="Arial", fontsize=10, color="#42566A", arrowsize=0.8];
+
+  launch [label="App starts\nRestore saved location"];
+  cache [label="Load matching LIVE cache\nfor location + dataset"];
+  policy [shape=diamond, style=filled, fillcolor="#FFF4D6", label="Cache usable and\nrefresh needed?"];
+  immediate [label="Publish cached catalog\nimmediately as active\n(stale, loading=true)", fillcolor="#E5F3FF"];
+  refresh [label="Request LIVE source\nwhile cached forecast is visible"];
+  source [shape=diamond, style=filled, fillcolor="#FFF4D6", label="Usable source result?"];
+  replace [label="Validate and persist source\nActivate refreshed catalog\nKeep selected instant when possible", fillcolor="#E6F5E9"];
+  retain [label="Keep cached catalog active\nResolve loading; expose refresh status\nNo source data replaces it", fillcolor="#FFF0E9"];
+  no_cache [label="No usable matching cache\nUse existing source-load /\nunavailable path", fillcolor="#F5F0F8"];
+  summary [label="Compose startup summary\nfrom active catalog facts\nChoose location remains available", fillcolor="#E5F3FF"];
+  presenter [label="Build timeline presenter\non Dispatchers.Default"];
+  days [label="Project selected day and\nadjacent days first; cache\nhour projections by local date"];
+  timeline [label="Present full forecast timeline\nwith selected-time state preserved", fillcolor="#E6F5E9"];
+
+  launch -> cache;
+  cache -> policy;
+  policy -> immediate [label="yes; refresh due"];
+  immediate -> summary;
+  immediate -> refresh;
+  refresh -> source;
+  source -> replace [label="success / partial usable"];
+  source -> retain [label="failure / no usable data"];
+  replace -> presenter;
+  retain -> presenter;
+  policy -> presenter [label="valid cache; refresh skipped"];
+  presenter -> days -> timeline;
+  cache -> no_cache [label="missing / invalid"];
+  no_cache -> presenter [label="after source activation"];
+  summary -> presenter [label="active view generation changes"];
+  { rank=same; replace; retain; }
+}

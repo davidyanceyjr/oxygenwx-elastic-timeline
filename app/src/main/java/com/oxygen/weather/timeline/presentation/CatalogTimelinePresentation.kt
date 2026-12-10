@@ -32,6 +32,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 data class CatalogHourView(
@@ -204,6 +205,7 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
     private val updateFormat = DateTimeFormatter.ofPattern("MMM d, h:mm a z", Locale.US)
     private val diagnosticTimeFormat = DateTimeFormatter.ofPattern("MMM d, h:mm:ss a z", Locale.US)
     private val diagnosticSupportTimeFormat = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
+    private val hoursByDate = ConcurrentHashMap<LocalDate, List<CatalogHourView>>()
     private val days = window.days.map { day ->
         val anchor = interval.clamp(InstantTimeAxis.dailyOverviewAnchor(day.date, zone))
         val overviewFact = day.facts.firstOrNull { anchor >= it.validTime && anchor < it.validTime.plusSeconds(3600) }
@@ -224,25 +226,7 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
                 append("; high ${overview.dailyHigh.displayTemperature?.displayValue?.rounded()?.let { "$it degrees Fahrenheit" } ?: "unavailable"}")
                 append("; low ${overview.dailyLow.displayTemperature?.displayValue?.rounded()?.let { "$it degrees Fahrenheit" } ?: "unavailable"}")
             },
-            hours = day.facts.asSequence().filter { it.validTime >= day.localStart && it.validTime < day.localEnd }
-                .distinctBy { it.validTime }.sortedBy { it.validTime }.map { fact ->
-                    val projected = CanonicalForecastProjection.project(
-                        catalog, window, fact.validTime, ForecastDisplayUnits.IMPERIAL,
-                        SelectedEventEvidence(fact, fact.validTime, carried = false),
-                    )
-                    CatalogHourView(
-                        instant = fact.validTime,
-                        label = formatTime(fact.validTime),
-                        weatherSymbolId = projected.selectedEvent?.symbolId,
-                        details = buildString {
-                            append(projected.meaning.label())
-                            append("; temperature ${projected.factSample?.temperature?.displayValue?.rounded()?.let { "$it degrees Fahrenheit" } ?: "unavailable"}")
-                            append("; condition ${conditionLabel(projected.factSample?.facts?.conditions) ?: "unavailable"}")
-                            append("; precipitation chance ${projected.factSample?.facts?.precipitationProbabilityPercent?.rounded()?.let { "$it percent" } ?: "unavailable"}")
-                            append("; wind ${projected.factSample?.windSpeed?.displayValue?.rounded()?.let { "$it miles per hour" } ?: "unavailable"}")
-                        },
-                    )
-                }.toList(),
+            hours = emptyList(),
         )
     }
 
@@ -258,11 +242,12 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
         val reading = scenePlan.evaluate(selected)
         val composition = FirstCityTheme.compose(reading, zone)
         val timeline = view(state, selected, reading, composition)
+        val diagnostics = diagnostics(state, selected, timeline)
         return CatalogTimelineScenePresentation(
             timeline = timeline,
             reading = reading,
             composition = composition,
-            diagnostics = diagnostics(state, selected, timeline),
+            diagnostics = diagnostics,
         )
     }
 
@@ -336,6 +321,14 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
         reading: SceneReading,
         composition: FirstCityComposition,
     ): CatalogTimelineView {
+        val selectedDate = selected.atZone(zone).toLocalDate()
+        val selectedDay = window.days.firstOrNull { it.date == selectedDate }
+        val visibleDays = days.map { day ->
+            val dayDistance = kotlin.math.abs(java.time.temporal.ChronoUnit.DAYS.between(selectedDate, day.date))
+            if (dayDistance <= 1L) {
+                day.copy(hours = selectedDayHours(day.date))
+            } else day
+        }
         val conditionEvidence = reading.conditions
         val eventSourceTime = conditionEvidence?.takeIf {
             it.evidence == SceneEvidence.SUPPLIED || it.evidence == SceneEvidence.EXPECTED_MISSING
@@ -440,7 +433,7 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
             selectedInstant = selected,
             interval = interval,
             zone = zone,
-            days = days,
+            days = visibleDays,
             heading = projected.selectedDate.format(dateFormat).uppercase(Locale.US),
             selectedTimeLabel = selected.atZone(zone).format(selectedTimeFormat),
             factTimeLabel = conditionSourceDisclosure ?: sourceFactTime?.let(::formatTime),
@@ -496,6 +489,30 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
             conditionEventSourceTime = projected.selectedEvent?.sourceTime,
             selectedTemperatureBinding = temperatureBinding,
         )
+    }
+
+    /** Keep the selected and adjacent timeline days ready; farther hourly projections are created on demand. */
+    private fun selectedDayHours(date: LocalDate): List<CatalogHourView> = hoursByDate.computeIfAbsent(date) {
+        val day = window.days.firstOrNull { it.date == date } ?: return@computeIfAbsent emptyList()
+        day.facts.asSequence().filter { it.validTime >= day.localStart && it.validTime < day.localEnd }
+            .distinctBy { it.validTime }.sortedBy { it.validTime }.map { fact ->
+                val projected = CanonicalForecastProjection.project(
+                    catalog, window, fact.validTime, ForecastDisplayUnits.IMPERIAL,
+                    SelectedEventEvidence(fact, fact.validTime, carried = false),
+                )
+                CatalogHourView(
+                    instant = fact.validTime,
+                    label = formatTime(fact.validTime),
+                    weatherSymbolId = projected.selectedEvent?.symbolId,
+                    details = buildString {
+                        append(projected.meaning.label())
+                        append("; temperature ${projected.factSample?.temperature?.displayValue?.rounded()?.let { "$it degrees Fahrenheit" } ?: "unavailable"}")
+                        append("; condition ${conditionLabel(projected.factSample?.facts?.conditions) ?: "unavailable"}")
+                        append("; precipitation chance ${projected.factSample?.facts?.precipitationProbabilityPercent?.rounded()?.let { "$it percent" } ?: "unavailable"}")
+                        append("; wind ${projected.factSample?.windSpeed?.displayValue?.rounded()?.let { "$it miles per hour" } ?: "unavailable"}")
+                    },
+                )
+            }.toList()
     }
 
     private fun formatTime(instant: Instant): String = instant.atZone(zone).format(timeFormat)

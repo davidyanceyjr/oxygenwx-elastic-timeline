@@ -39,6 +39,16 @@ object RecordedCatalogCodec {
     )
     private val version6FactFields = factFields + "apparentTemperatureC"
 
+    /** Stored rows are written by this codec with schemaVersion as their first property. */
+    fun storedSchemaVersion(bytes: ByteArray): Int = mapper.factory.createParser(bytes).use { parser ->
+        require(parser.nextToken()?.isStructStart == true) { "Recording must start with an object" }
+        require(parser.nextToken()?.let { it == com.fasterxml.jackson.core.JsonToken.FIELD_NAME && parser.currentName() == "schemaVersion" } == true) {
+            "Recording schemaVersion must be its first property"
+        }
+        require(parser.nextToken()?.isNumeric == true) { "schemaVersion must be numeric" }
+        parser.intValue
+    }
+
     fun encode(recording: CatalogRecording): ByteArray {
         require(recording.catalog.provenance.origin != CatalogOrigin.REPLAY) { "Recording must capture an original catalog" }
         require(recording.catalog.facts.map { it.validTime }.distinct().size == recording.catalog.facts.size)
