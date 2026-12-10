@@ -1,0 +1,23 @@
+digraph UrbanParkBaseLayerReplacement {
+  graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55", label="Urban Park base-layer replacement — behavior and render contract", labelloc=t, fontsize=18, fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fillcolor="#eef4f8", color="#456173", fontname="sans-serif", fontsize=11, margin="0.16,0.10"];
+  edge [color="#425866", fontname="sans-serif", fontsize=10, arrowsize=0.75];
+
+  input_bg [label="design_draft/UrbanPark-Background-Layer.png\n887 × 1774 RGBA"];
+  input_mid [label="design_draft/UrbanPark-MiddleGround-Layer-with-Tower.png\n887 × 1774 RGBA"];
+  input_fg [label="design_draft/UrbanPark-Foreground-Layer.png\n887 × 1774 RGBA"];
+  res_bg [label="urban_park_background\n(base background resource)"];
+  res_mid [label="urban_park_middleground\n(base middle resource)"];
+  res_fg [label="urban_park_foreground + _matte\n(active foreground uses _matte)"];
+  planes [label="ScenePlaneStack\ncenter-crop transform\nshared 887 × 1774 coordinates", fillcolor="#fff3d9"];
+  draw_bg [label="BACKGROUND\ndraw base image", fillcolor="#dcecf8"];
+  draw_mid [label="MIDDLEGROUND\ndraw middle image", fillcolor="#dcecf8"];
+  draw_fg [label="FOREGROUND\ndraw foreground image", fillcolor="#dcecf8"];
+  data [label="Existing forecast overlays\nweather, date, location, wind\nkept in existing order", fillcolor="#f8e6e1"];
+  screen [label="Installed Urban Park scene\nPixel 3 XL capture", fillcolor="#e0f2e2"];
+
+  input_bg -> res_bg -> planes;
+  input_mid -> res_mid -> planes;
+  input_fg -> res_fg -> planes;
+  planes -> draw_bg -> draw_mid -> draw_fg -> data -> screen;
+}
