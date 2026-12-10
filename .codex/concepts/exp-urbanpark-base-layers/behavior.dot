@@ -1,0 +1,17 @@
+digraph UrbanParkBaseLayerExperiment {
+  graph [rankdir=LR, bgcolor="#f6f8fb", pad="0.3", nodesep="0.45", ranksep="0.7", labelloc=t,
+         label="Urban Park base layer replacement · behavior and code boundary", fontname="Arial", fontsize=20];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, color="#58708a", fillcolor="white", margin="0.18,0.12"];
+  edge [fontname="Arial", fontsize=10, color="#58708a", arrowsize=0.8];
+
+  bg [label="Background resource\nurban_park_background\n← UrbanPark-Background-Layer.png"];
+  mid [label="Middleground resource\nurban_park_middleground\n← UrbanPark-MiddleGround-Layer-with-Tower.png"];
+  fg [label="Foreground resource\nurban_park_foreground_matte\n← UrbanPark-Foreground-Layer.png"];
+  stack [label="ScenePlaneStack\nbackground → middleground → foreground"];
+  overlays [label="Existing scene passes\nweather · text/signs · timeline\nunchanged code"];
+  device [label="Installed Pixel 3 XL scene\nnew artwork composed by existing renderer"];
+  unchanged [label="Behavior boundary\nNo interaction, forecast, timing, or layer-order logic changed", fillcolor="#eaf4ef", color="#54846c"];
+
+  bg -> stack; mid -> stack; fg -> stack; stack -> overlays -> device;
+  overlays -> unchanged [style=dashed, arrowhead=none];
+}
