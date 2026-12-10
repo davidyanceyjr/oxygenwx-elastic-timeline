@@ -1,0 +1,14 @@
+digraph UrbanParkLayerReplacement {
+  graph [rankdir=LR, bgcolor="#f5f7fa", pad="0.35", nodesep="0.45", ranksep="0.6", label="Urban Park base layer replacement — behavior and resource flow", labelloc=t, fontsize=20, fontname="Arial"];
+  node [shape=box, style="rounded,filled", fillcolor="#ffffff", color="#64748b", fontname="Arial", fontsize=12, margin="0.18,0.12"];
+  edge [color="#475569", arrowsize=0.8, fontname="Arial", fontsize=10];
+  source [label="Supplied artwork\nForeground • MiddleGround with Tower • Background"];
+  mapped [label="Three rendered resources replaced\nforeground_matte • middleground • background"];
+  stack [label="Existing ScenePlaneStack\nbackground → middleground → foreground"];
+  device [label="Installed Pixel 3 XL\nnew layers visible in Park screen"];
+  overlays [label="Existing data surfaces and behavior\nunchanged code and coordinates", fillcolor="#fff7ed", color="#c2410c"];
+  source -> mapped -> stack -> device;
+  overlays -> device [label="still rendered"];
+  limit [shape=note, label="Observed limitation: replacement artwork moves/removes sign surfaces, while existing date, wind, welcome/location and mural overlays retain their old coordinates.", fillcolor="#ffedd5", color="#c2410c", fontname="Arial", fontsize=11];
+  device -> limit [style=dashed, arrowhead=none];
+}
