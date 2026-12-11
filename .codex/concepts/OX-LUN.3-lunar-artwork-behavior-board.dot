@@ -1,0 +1,69 @@
+digraph OXLUN3Artwork {
+  graph [
+    rankdir=TB,
+    bgcolor="#f5f3ed",
+    pad="0.28",
+    nodesep="0.36",
+    ranksep="0.46",
+    splines=polyline,
+    fontname="Sans",
+    fontsize=19,
+    label="OX-LUN.3 — Transparent lunar master artwork\nAsset generation and acceptance contract",
+    labelloc=t,
+    labeljust=l
+  ];
+  node [shape=box, style="rounded,filled", fontname="Sans", fontsize=11,
+        color="#425266", fillcolor="#ffffff", fontcolor="#172334", margin="0.20,0.14"];
+  edge [color="#52677e", fontname="Sans", fontsize=10, arrowsize=0.75];
+
+  subgraph cluster_inputs {
+    label="Inputs and inherited constraints";
+    style="rounded,filled";
+    color="#a9b5c2";
+    fillcolor="#e8edf1";
+
+    source [label="Committed neutral Moon source\n1254 × 1254 RGBA\nnear-side landmarks, north up\nno phase or glow"];
+    provenance [label="SOURCE.md\nexact prompt + input role\nprovenance + reuse terms\nsource fingerprint"];
+    sg8 [label="SG.8 dependency: DONE\nprovider daily phase/events stay facts\nreference sheet makes no timing,\nposition, or observer-orientation claim", fillcolor="#f4f0df"];
+    screenshot [label="Pixel baseline\ncomposition/scale reference only\nnot source art; not acceptance", fillcolor="#f4f0df"];
+    { rank=same; sg8; screenshot; source; provenance; }
+
+  }
+
+  processor [label="Offline deterministic processor\nImageMagick resize + Python geometry/lighting\nSVG sheet rendered with librsvg\nno network or new image generation needed", fillcolor="#dceaf1"];
+  source -> processor;
+  provenance -> processor [style=dashed];
+
+  subgraph cluster_outputs {
+    label="Generated outputs from the same source";
+    style="rounded,filled";
+    color="#8da99c";
+    fillcolor="#eaf1ec";
+
+    master [label="Production master\nmoon_surface_neutral.png\n512 × 512 RGBA\nalpha bounds 472 × 472\ncenter (256, 256)\nneutral grayscale; no terminator/glow"];
+    glow [label="Independent glow\nmoon_glow.png\n1024 × 1024 RGBA\nalpha bounds 960 × 960\ncenter (512, 512)\npeak alpha 42/255"];
+    phases [label="Eight-phase reference sheet\nNew → waxing crescent → quarter →\nwaxing gibbous → Full → waning\ngibbous → last quarter → waning crescent\nsame landmark registration; light + dark rows"];
+    { rank=same; master; glow; phases; }
+    processor -> master;
+    processor -> glow;
+    processor -> phases;
+  }
+
+  validation [label="Automated and visual checks\nPNG dimensions + color type 6\nalpha bounds and normalized centers\nneutral RGB + transparent edge pixels\nshared phase silhouette + illumination order\nlight/dark compositing + byte-identical rebuild", fillcolor="#e4e8f4"];
+  master -> validation;
+  glow -> validation;
+  phases -> validation;
+
+  decision [shape=diamond, style=filled, fillcolor="#fff2ce", label="All checks pass\nand art reads cleanly?", margin="0.14,0.09"];
+  validation -> decision;
+  revise [label="Revise source or offline shaping\nthen rebuild and rerun checks", fillcolor="#f8e6df"];
+  review [label="Complete implementation evidence\nthen present behavior + artwork boards\nfor owner review; commit remains gated", fillcolor="#dceaf1"];
+  { rank=same; revise; review; }
+  decision -> revise [label="No"];
+  revise -> processor [label="retry"];
+  decision -> review [label="Yes"];
+
+  runtime [shape=note, style=filled, fillcolor="#f4f0df",
+           label="Boundary: assets and references only.\nNo scene integration or runtime renderer choice.\nThe phase sheet's side lighting is illustrative,\nnot future observer-relative limb orientation."];
+  review -> runtime [style=dashed, arrowhead=none];
+}
