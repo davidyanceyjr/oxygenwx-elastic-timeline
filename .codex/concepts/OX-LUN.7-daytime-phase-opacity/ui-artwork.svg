@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="850" viewBox="0 0 1240 850">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8e9aa8"/>
+      <stop offset="1" stop-color="#aec4ca"/>
+    </linearGradient>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#13243a"/>
+      <stop offset="1" stop-color="#52617b"/>
+    </linearGradient>
+    <clipPath id="referenceClip"><rect x="38" y="145" width="330" height="585" rx="18"/></clipPath>
+    <mask id="crescent">
+      <circle cx="0" cy="0" r="44" fill="white"/>
+      <circle cx="23" cy="-1" r="41" fill="black"/>
+    </mask>
+  </defs>
+  <rect width="1240" height="850" fill="#f3f6f8"/>
+  <text x="38" y="52" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#163047">OX-LUN.7 · Daytime Moon</text>
+  <text x="38" y="84" font-family="Arial,sans-serif" font-size="17" fill="#425d71">Urban Park · thin phases stay faint; phase shape remains intact</text>
+
+  <rect x="32" y="122" width="342" height="630" rx="24" fill="#fff" stroke="#c8d4dc"/>
+  <text x="52" y="155" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#163047">Installed result · 4.7% phase</text>
+  <image href="moon-reference-crop.png" x="38" y="169" width="330" height="572" preserveAspectRatio="xMidYMid slice" clip-path="url(#referenceClip)"/>
+  <rect x="55" y="687" width="282" height="44" rx="12" fill="#11263b" fill-opacity=".88"/>
+  <text x="72" y="715" font-family="Arial,sans-serif" font-size="13" fill="white">Pixel 3 XL · clear afternoon · 5.47% alpha</text>
+
+  <g font-family="Arial,sans-serif">
+    <rect x="400" y="122" width="390" height="630" rx="24" fill="#fff" stroke="#c8d4dc"/>
+    <text x="426" y="162" font-size="20" font-weight="700" fill="#163047">Thin crescent</text>
+    <text x="426" y="190" font-size="15" fill="#526b7e">4.7% illuminated · alpha 5.47%</text>
+    <rect x="426" y="216" width="338" height="300" rx="16" fill="url(#sky)"/>
+    <circle cx="596" cy="354" r="47" fill="#26384a" opacity=".055"/>
+    <circle cx="596" cy="354" r="44" fill="#e8e7dd" mask="url(#crescent)" opacity=".055"/>
+    <text x="448" y="558" font-size="15" fill="#344e61">The selected scene shows only a faint crescent.</text>
+    <text x="448" y="585" font-size="15" fill="#344e61">No halo or glow is added in daytime.</text>
+    <text x="448" y="645" font-size="14" fill="#6b7d8b">Phase artwork controls the lit shape;</text>
+    <text x="448" y="669" font-size="14" fill="#6b7d8b">opacity softens the entire daytime body.</text>
+
+    <rect x="816" y="122" width="390" height="630" rx="24" fill="#fff" stroke="#c8d4dc"/>
+    <text x="842" y="162" font-size="20" font-weight="700" fill="#163047">Full phase</text>
+    <text x="842" y="190" font-size="15" fill="#526b7e">100% illuminated · alpha 15%</text>
+    <rect x="842" y="216" width="338" height="300" rx="16" fill="url(#sky)"/>
+    <circle cx="1011" cy="354" r="47" fill="#27394b" opacity=".15"/>
+    <circle cx="1011" cy="354" r="44" fill="#e8e7dd" opacity=".15"/>
+    <text x="864" y="558" font-size="15" fill="#344e61">More illuminated phase, still subdued</text>
+    <text x="864" y="585" font-size="15" fill="#344e61">against a bright daytime sky.</text>
+    <text x="864" y="645" font-size="14" fill="#6b7d8b">Opacity range: 5–15% by phase</text>
+    <text x="864" y="669" font-size="14" fill="#6b7d8b">Nighttime appearance remains unchanged.</text>
+  </g>
+
+  <text x="38" y="800" font-family="Arial,sans-serif" font-size="14" fill="#526b7e">Illustrative phase thumbnails explain alpha range; the installed Pixel capture is the actual thin-crescent output.</text>
+</svg>

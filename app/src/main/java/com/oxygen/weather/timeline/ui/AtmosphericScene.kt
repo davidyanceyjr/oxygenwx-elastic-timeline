@@ -114,6 +114,7 @@ import com.oxygen.weather.timeline.presentation.scene.MinimalOpenLandscapeCompos
 import com.oxygen.weather.timeline.presentation.scene.SceneReading
 import com.oxygen.weather.timeline.presentation.scene.LunarAstronomicalState
 import com.oxygen.weather.timeline.presentation.scene.LightPhase
+import com.oxygen.weather.timeline.presentation.scene.UrbanParkLunarOpacity
 import com.oxygen.weather.timeline.presentation.scene.SceneCloudRenderInput
 import com.oxygen.weather.timeline.presentation.scene.SceneRainRenderInput
 import com.oxygen.weather.timeline.presentation.scene.SceneSnowRenderInput
@@ -2048,7 +2049,9 @@ private fun DrawScope.drawUrbanParkLunarCue(
             (center.y - imageSize / 2f).roundToInt(),
         ),
         dstSize = IntSize(imageSize, imageSize),
-        alpha = if (lightPhase == LightPhase.DAY) .35f else 1f,
+        alpha = if (lightPhase == LightPhase.DAY) {
+            UrbanParkLunarOpacity.daylightAlpha(illumination)
+        } else 1f,
         filterQuality = FilterQuality.Medium,
     )
 }

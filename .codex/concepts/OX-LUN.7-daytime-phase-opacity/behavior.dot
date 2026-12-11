@@ -1,0 +1,22 @@
+digraph daytime_moon_opacity {
+  graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55",
+         label="OX-LUN.7 — Phase-aware daytime Moon opacity", labelloc=t,
+         fontsize=20, fontname="Arial"];
+  node [shape=box, style="rounded,filled", fillcolor="#F4F7FA", color="#52677A",
+        fontname="Arial", fontsize=11, margin="0.16,0.10"];
+  edge [color="#52677A", fontname="Arial", fontsize=10, arrowsize=0.8];
+
+  input [label="Selected-instant lunar state\nilluminated fraction f ∈ [0, 1]"];
+  phase [label="Existing phase renderer\nkeeps crescent / gibbous shape"];
+  daytime [label="DAY\nbody alpha = 0.05 + 0.10 × f\n5–15%; no glow"];
+  night [label="Non-DAY\nbody alpha = 1.0\nexisting phase-scaled glow"];
+  output [label="Urban Park Moon\nposition, size, layers, clouds\nremain unchanged", fillcolor="#E6F4EF"];
+  other [label="First City and other scenes\nunchanged", fillcolor="#FFF4E4"];
+
+  input -> phase;
+  phase -> daytime [label="light phase = DAY"];
+  phase -> night [label="otherwise"];
+  daytime -> output;
+  night -> output;
+  output -> other [style=dashed, label="scope boundary"];
+}
