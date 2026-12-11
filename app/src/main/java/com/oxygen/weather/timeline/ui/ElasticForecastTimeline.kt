@@ -383,7 +383,28 @@ fun ElasticForecastTimeline(
                         canvas.nativeCanvas.drawText(text, dayLabelX, weekdayLabelY, paint)
                     }
                 }
+                if (zoom < .5f) {
+                    val dateText = source.days[day].date.dayOfMonth.toString()
+                    val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = if (selectedDay) android.graphics.Color.rgb(255, 210, 126)
+                            else android.graphics.Color.argb(
+                                (220 * (1f - zoom * 2f)).roundToInt(),
+                                244, 250, 255,
+                            )
+                        textAlign = Paint.Align.CENTER
+                        textSize = 11.dp.toPx()
+                    }
+                    val dateMetrics = datePaint.fontMetrics
+                    val dateBaseline = baseY - (dateMetrics.ascent + dateMetrics.descent) / 2f
+                    drawIntoCanvas { canvas ->
+                        canvas.nativeCanvas.drawText(dateText, dayLabelX, dateBaseline, datePaint)
+                    }
+                }
             }
+        }
+        // Draw over daily date glyphs so the axis appears to cross their center.
+        if (zoom < .5f) {
+            drawLine(Color(0x33D7EBF7), Offset(0f, baseY), Offset(w, baseY), stroke)
         }
         if (hourlyWeekdayLabelVisible) {
             drawIntoCanvas { canvas ->
@@ -465,12 +486,6 @@ fun ElasticForecastTimeline(
                 canvas.nativeCanvas.drawText(selectedTime, playhead.toFloat(), focusedTimeBaseline, paint)
             }
         }
-        // A restrained axis dot marks the fixed selected position without a full-height line.
-        drawCircle(
-            Color(0xD9FFE2A7),
-            radius = 3.dp.toPx(),
-            center = Offset(playhead.toFloat(), baseY),
-        )
     }
 }
 

@@ -1,0 +1,40 @@
+digraph DailyDayNumber {
+  graph [
+    rankdir=LR,
+    bgcolor="#f4f7fb",
+    pad="0.35",
+    nodesep="0.42",
+    ranksep="0.60",
+    splines=ortho,
+    label="EXPERIMENTAL DAILY TIMELINE — DAY-OF-MONTH LABEL\nBehavior contract for review",
+    labelloc=t,
+    fontsize=22,
+    fontname="Arial",
+    fontcolor="#15283b"
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=13,
+        color="#7890a5", fillcolor="#ffffff", fontcolor="#15283b", margin="0.18,0.12"];
+  edge [fontname="Arial", fontsize=11, color="#476176", fontcolor="#344b5f", arrowsize=0.8];
+
+  selection [label="Existing selection changes\nDaily tap / drag / focus motion\nremain authoritative", fillcolor="#e8f0f7"];
+  local_date [label="Resolve focused local date\nfrom selected instant + location zone\n(day 13, 14 … 31)", fillcolor="#e8f0f7"];
+  placement [label="Daily label placement\nActive catalog: under weather icon\ncentered on the horizontal rail\nFixture/debug: on its daily rail"];
+  steady [label="Unfocused date\nDay number stays regular size + weight\nregular light text color"];
+  focused [label="Focused date\nSame size + weight as other dates\ncolor alone changes to warm gold\nWeekday / temperature keep focus motion"];
+  rail [label="Rail crosses the number\nNo fixed center dot or short playhead tick\nFocus is conveyed by animated labels"];
+  now [label="Separate NOW-day context\nBlue local-day tint stays anchored to\nactual now; it does not follow focus", fillcolor="#e9f3ff", color="#6b9ac5"];
+  hourly [label="Hourly transition\nDaily date labels fade away\nexisting hourly labels + selection remain"];
+  invariants [label="Unchanged\nSelected instant, gestures, forecast facts,\nweekday/temp focus, and hourly readout", fillcolor="#edf5ef", color="#83a28b"];
+
+  selection -> local_date [label="selected instant changes"];
+  local_date -> placement;
+  placement -> steady [label="day away from focus"];
+  placement -> focused [label="day under focus"];
+  steady -> rail;
+  focused -> rail;
+  selection -> hourly [label="scale enters hourly"];
+  selection -> now [label="independent current-time context"];
+  rail -> invariants;
+  hourly -> invariants;
+  now -> invariants;
+}

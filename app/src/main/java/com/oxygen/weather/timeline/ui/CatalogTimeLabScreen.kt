@@ -1052,6 +1052,18 @@ private fun CatalogForecastTimeline(
                     day.weatherSymbolId?.let { symbol ->
                         drawWeatherSymbol(symbol, Offset(noonX, dailyIconY), 31.dp.toPx())
                     }
+                    val dateText = day.date.dayOfMonth.toString()
+                    val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = if (selectedDay) android.graphics.Color.rgb(255, 210, 126)
+                            else android.graphics.Color.rgb(244, 250, 255)
+                        textAlign = Paint.Align.CENTER
+                        textSize = 12.dp.toPx()
+                    }
+                    val dateMetrics = datePaint.fontMetrics
+                    val dateBaseline = railY - (dateMetrics.ascent + dateMetrics.descent) / 2f
+                    drawIntoCanvas { canvas ->
+                        canvas.nativeCanvas.drawText(dateText, noonX, dateBaseline, datePaint)
+                    }
                     val high = day.high ?: "—"
                     drawIntoCanvas { canvas ->
                         val native = canvas.nativeCanvas
@@ -1080,6 +1092,9 @@ private fun CatalogForecastTimeline(
                 }
             }
         }
+        // Keep the daily rail visible across the date glyphs, as if it crosses
+        // through their center. Hourly ticks are drawn afterward during transition.
+        drawLine(Color(0x33D7EBF7), Offset(0f, railY), Offset(w, railY), stroke)
         if (hourlyWeekdayLabelVisible) {
             drawIntoCanvas { canvas ->
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1147,9 +1162,6 @@ private fun CatalogForecastTimeline(
                 }
             }
         }
-        drawCircle(Color(0xD9FFE2A7), 4.dp.toPx(), Offset(playhead.toFloat(), railY))
-        drawLine(Color(0xD9FFE2A7), Offset(playhead.toFloat(), railY - 12.dp.toPx()),
-            Offset(playhead.toFloat(), railY + 13.dp.toPx()), 2.dp.toPx())
         drawIntoCanvas { canvas ->
             val native = canvas.nativeCanvas
             val label = view.selectedInstant.atZone(view.zone).format(
