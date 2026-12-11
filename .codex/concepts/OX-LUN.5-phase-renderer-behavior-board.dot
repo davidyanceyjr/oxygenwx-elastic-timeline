@@ -1,0 +1,36 @@
+digraph OXLUN5 {
+  graph [rankdir=TB, bgcolor="#f4f7fb", pad="0.35", nodesep="0.32", ranksep="0.48", splines=polyline,
+         fontname="DejaVu Sans", fontsize=22, labelloc=t,
+         label="OX-LUN.5 · Production lunar phase rendering\nIMPLEMENTATION REVIEW · board approval pending"];
+  node [shape=box, style="rounded,filled", color="#27435e", penwidth=1.3,
+        fontname="DejaVu Sans", fontsize=12, margin="0.18,0.13", fillcolor="#ffffff"];
+  edge [color="#55718e", penwidth=1.4, arrowsize=0.72, fontname="DejaVu Sans", fontsize=10];
+
+  reading [label="Selected SceneReading\nCatalog coordinates + selected instant\ncalculatedLunarState: phase, illumination,\ncycle, waxing/waning, bright-limb PA", fillcolor="#e7f1fb"];
+  provider [shape=note, label="Provider lunar facts stay separate\nDaily phase / rise / set remain supplied facts\nNever used as instantaneous light input", fillcolor="#fff4dd", color="#8d6a2b"];
+  typed [label="Typed composition handoff\nFirstCityTheme → lunarVisualState\nNo astronomy duplicated in Compose", fillcolor="#e7f1fb"];
+  key [label="Lighting-vector cache key\nExact direction from calculated state\nPath, position and zoom excluded", fillcolor="#e9f6ef", color="#3b7653"];
+  hit [shape=diamond, label="Cached image?", style="filled", fillcolor="#f2edff", color="#6d58a3", width=1.55, height=0.9];
+  worker [label="Cancellable CPU worker\n512 px neutral master → 256 px render copy\nShade light/terminator; preserve alpha\nand fixed lunar surface geography", fillcolor="#e9f6ef", color="#3b7653"];
+  cache [label="Bounded LRU\n5 MiB cache · 8 MiB total retained cap\nFinal renderer peak: 6.25 MiB", fillcolor="#e9f6ef", color="#3b7653"];
+  draw [label="Shared Catalog cue draw\nFirst City + Urban Park\nKeep existing position, scale, horizon\nand layer order; body image only", fillcolor="#eeeafb", color="#6d58a3"];
+  absent [label="No calculated state\nNo phase bitmap; existing cue visibility\ncontract remains authoritative", fillcolor="#f2f4f7", color="#677585"];
+
+  reading -> typed [label="calculated state"];
+  provider -> typed [style=dashed, arrowhead=none, label="separate facts"];
+  typed -> key [label="phase lighting"];
+  key -> hit;
+  hit -> draw [label="yes"];
+  hit -> worker [label="no"];
+  worker -> cache [label="ready bitmap"];
+  cache -> draw;
+  typed -> absent [style=dashed, label="state absent"];
+
+  gate [shape=note, label="Renderer gate · Pixel 3 XL / API 31\n831 pooled FrameMetrics frames · p95 15.505 ms\n0% > 33.3 ms · 6.25 MiB · PASS vs OX-LUN.4 limits", fillcolor="#e7f1fb", color="#27435e"];
+  stress [shape=note, label="Full-scene continuous-scrub diagnostics were slower\n39.31 ms p95 live; 51.79 ms fixed-lighting\nNot comparable to renderer-only gate; no app-wide claim", fillcolor="#fff0eb", color="#a44c34"];
+  scope [shape=note, label="Scope ends at the existing First City / Urban Park body\nNo path rewrite · no layer reorder · no OX-LUN.6 glow\nEight installed phases + intermediate + repeat comparison", fillcolor="#f4f7fb", color="#55718e"];
+  { rank=same; gate; stress; scope; }
+  draw -> gate [style=dotted, arrowhead=none];
+  draw -> stress [style=dotted, arrowhead=none];
+  draw -> scope [style=dotted, arrowhead=none];
+}

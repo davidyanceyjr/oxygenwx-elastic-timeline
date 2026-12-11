@@ -1,12 +1,8 @@
 package com.oxygen.weather.timeline.data.debug
 
 import com.oxygen.weather.timeline.presentation.scene.LunarAstronomicalState
-import com.oxygen.weather.timeline.presentation.scene.LunarPhaseTrend
+import com.oxygen.weather.timeline.presentation.scene.LunarPhaseLighting
 import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.sin
-import kotlin.math.pow
-import kotlin.math.roundToInt
 
 /** Pure geometry shared by the debug-only lunar phase candidates. */
 internal object LunarPhaseExperimentMath {
@@ -33,16 +29,11 @@ internal object LunarPhaseExperimentMath {
      * celestial east is left, so the calculated position angle maps to (-sin(PA), cos(PA)).
      */
     fun illuminationDirection(state: LunarAstronomicalState): IlluminationDirection {
-        val fallbackPositionAngle = when (state.phaseTrend) {
-            LunarPhaseTrend.WAXING -> 270.0
-            LunarPhaseTrend.WANING -> 90.0
-        }
-        val positionAngle = Math.toRadians(state.brightLimbPositionAngleDegrees ?: fallbackPositionAngle)
-        val phaseAngle = Math.toRadians(state.phaseAngleDegrees)
+        val direction = LunarPhaseLighting.direction(state)
         return IlluminationDirection(
-            sunX = -sin(positionAngle) * sin(phaseAngle),
-            sunY = cos(positionAngle) * sin(phaseAngle),
-            sunZ = cos(phaseAngle),
+            sunX = direction.sunX,
+            sunY = direction.sunY,
+            sunZ = direction.sunZ,
         )
     }
 
@@ -58,30 +49,23 @@ internal object LunarPhaseExperimentMath {
         normalY: Double,
         normalZ: Double,
         direction: IlluminationDirection,
-    ): Double {
-        val cosine = normalX * direction.sunX + normalY * direction.sunY + normalZ * direction.sunZ
-        return illumination(cosine)
-    }
+    ): Double = LunarPhaseLighting.illumination(
+        normalX,
+        normalY,
+        normalZ,
+        LunarPhaseLighting.Direction(direction.sunX, direction.sunY, direction.sunZ),
+    )
 
-    fun illumination(cosine: Double): Double {
-        val transition = smoothstep(-0.012, 0.012, cosine)
-        val direct = max(0.0, cosine).pow(0.72)
-        return 0.055 * (1.0 - transition) + (0.055 + 0.945 * direct) * transition
-    }
+    fun illumination(cosine: Double): Double = LunarPhaseLighting.illumination(cosine)
 
-    fun illuminationLookupIndex(cosine: Double, tableSize: Int): Int {
-        require(tableSize > 1)
-        return ((cosine.coerceIn(-1.0, 1.0) + 1.0) * 0.5 * (tableSize - 1)).roundToInt()
-    }
+    fun illuminationLookupIndex(cosine: Double, tableSize: Int): Int =
+        LunarPhaseLighting.lookupIndex(cosine, tableSize)
 
     fun makeIlluminationLookup(tableSize: Int = ILLUMINATION_TABLE_SIZE): FloatArray =
-        FloatArray(tableSize) { index ->
-            val cosine = index * 2.0 / (tableSize - 1) - 1.0
-            illumination(cosine).toFloat()
-        }
+        LunarPhaseLighting.makeLookup(tableSize)
 
     fun illuminationFromLookup(cosine: Double, table: FloatArray): Double =
-        table[illuminationLookupIndex(cosine, table.size)].toDouble()
+        LunarPhaseLighting.illuminationFromLookup(cosine, table)
 
     fun phaseTargetIndex(states: List<LunarAstronomicalState>, targetFraction: Double): Int {
         require(states.isNotEmpty())
@@ -91,13 +75,6 @@ internal object LunarPhaseExperimentMath {
             minOf(distance, 1.0 - distance)
         }
     }
-
-    private fun smoothstep(edge0: Double, edge1: Double, value: Double): Double {
-        val t = ((value - edge0) / (edge1 - edge0)).coerceIn(0.0, 1.0)
-        return t * t * (3.0 - 2.0 * t)
-    }
-
-    private fun Double.pow(exponent: Double): Double = Math.pow(this, exponent)
 
     private const val ILLUMINATION_TABLE_SIZE = 4097
 }

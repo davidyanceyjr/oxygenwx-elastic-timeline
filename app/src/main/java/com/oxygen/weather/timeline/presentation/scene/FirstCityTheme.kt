@@ -104,6 +104,7 @@ object FirstCityTheme {
             hasWeatherState = hasWeatherState,
             layerOrder = layerOrder,
             canopyAsset = canopyAsset,
+            lunarVisualState = reading.calculatedLunarState,
         )
     }
 

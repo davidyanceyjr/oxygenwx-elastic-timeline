@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -110,6 +112,7 @@ import com.oxygen.weather.timeline.presentation.scene.OpenLandscapeRainRenderSty
 import com.oxygen.weather.timeline.presentation.scene.OpenLandscapeSnowRenderStyle
 import com.oxygen.weather.timeline.presentation.scene.MinimalOpenLandscapeComposition
 import com.oxygen.weather.timeline.presentation.scene.SceneReading
+import com.oxygen.weather.timeline.presentation.scene.LunarAstronomicalState
 import com.oxygen.weather.timeline.presentation.scene.SceneCloudRenderInput
 import com.oxygen.weather.timeline.presentation.scene.SceneRainRenderInput
 import com.oxygen.weather.timeline.presentation.scene.SceneSnowRenderInput
@@ -173,6 +176,9 @@ fun CatalogAtmosphericScene(
     canopyOverride: ImageBitmap? = null,
     modifier: Modifier = Modifier,
 ) {
+    val lunarImage = rememberLunarPhaseImage(
+        composition.lunarVisualState.takeIf { composition.moonCue.visible },
+    )
     val architecture = ImageBitmap.imageResource(R.drawable.sg2_city_architecture)
     val canopyAsset = composition.canopyRenderInput().asset
     val canopy = canopyOverride ?: ImageBitmap.imageResource(when (canopyAsset) {
@@ -205,7 +211,7 @@ fun CatalogAtmosphericScene(
                         drawCityTimeCue(composition.cue, composition.treatment)
                     }
                     FirstCityLayer.LUNAR_CUE -> if (composition.moonCue.visible) {
-                        drawCityTimeCue(composition.moonCue, composition.treatment)
+                        drawCityLunarCue(composition.moonCue, lunarImage)
                     }
                     FirstCityLayer.BACKGROUND_CLOUDS -> {
                         val input = composition.cloudRenderInput(layer)
@@ -289,6 +295,28 @@ fun CatalogAtmosphericScene(
     }
 }
 
+@Composable
+internal fun rememberLunarPhaseImage(state: LunarAstronomicalState?): ImageBitmap? {
+    val context = LocalContext.current.applicationContext
+    val renderer = remember(context) { LunarPhaseBitmapRenderer(context) }
+    val image = remember(renderer) { mutableStateOf<ImageBitmap?>(null) }
+    val renderKey = state?.let(LunarPhaseRenderKey::from)
+    DisposableEffect(renderer) {
+        onDispose { renderer.release() }
+    }
+    LaunchedEffect(renderer, renderKey) {
+        if (state == null) {
+            renderer.clearDisplayed()
+            image.value = null
+        } else {
+            val bitmap = renderer.render(state)
+            renderer.markDisplayed(bitmap)
+            image.value = bitmap.asImageBitmap()
+        }
+    }
+    return image.value
+}
+
 /** Urban Park keeps First City's resolved weather inputs over its own declared Park composition. */
 @Composable
 internal fun CatalogUrbanParkScene(
@@ -306,6 +334,9 @@ internal fun CatalogUrbanParkScene(
     val middleground = ImageBitmap.imageResource(R.drawable.urban_park_middleground)
     val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground_matte)
     val firstCity = composition.firstCity
+    val lunarImage = rememberLunarPhaseImage(
+        firstCity.lunarVisualState.takeIf { firstCity.moonCue.visible },
+    )
     val planes = ScenePlaneStack(background, middleground, foreground)
     val clock = LocalAppClock.current
     val currentInstant = remember(clock) { mutableStateOf(clock.instant()) }
@@ -428,7 +459,7 @@ internal fun CatalogUrbanParkScene(
                                 )
                                 UrbanParkLayer.STARS -> drawCityStars(firstCity.treatment)
                                 UrbanParkLayer.SUN -> drawCityTimeCue(firstCity.cue, firstCity.treatment)
-                                UrbanParkLayer.MOON -> drawCityTimeCue(firstCity.moonCue, firstCity.treatment)
+                                UrbanParkLayer.MOON -> drawCityLunarCue(firstCity.moonCue, lunarImage)
                                 UrbanParkLayer.CLOUD_LAYER_1 -> drawUrbanParkCloudLayer(
                                     UrbanParkCloudLayer.LAYER_1, firstCity.clouds.daylight, composition.selectedInstant,
                                 )
@@ -1960,6 +1991,44 @@ private fun DrawScope.drawCityTimeCue(
         )
         drawCircle(sun.copy(alpha = .98f), radius * .57f, center)
     }
+}
+
+private const val EXISTING_MOON_BODY_RADIUS = .86f
+private const val MASTER_MOON_BODY_RADIUS = 236f / 256f
+
+private fun DrawScope.drawCityLunarCue(
+    cue: com.oxygen.weather.timeline.presentation.scene.CityCueDecision,
+    lunarImage: ImageBitmap?,
+) {
+    val (x, y) = cue.position ?: return
+    val center = Offset(size.width * x, size.height * y)
+    val radius = size.width * .052f * cue.scale
+    drawCircle(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0f to Color(0x44E7E7DE),
+                .52f to Color(0x20E7E7DE),
+                1f to Color.Transparent,
+            ),
+            center = center,
+            radius = radius * 3.0f,
+        ),
+        radius = radius * 3.0f,
+        center = center,
+    )
+    if (lunarImage == null) return
+    // The transparent master is scaled so its 472 px body matches the existing .86 cue radius.
+    val imageHalfSize = radius * EXISTING_MOON_BODY_RADIUS / MASTER_MOON_BODY_RADIUS
+    val imageSize = (imageHalfSize * 2f).roundToInt().coerceAtLeast(1)
+    drawImage(
+        image = lunarImage,
+        dstOffset = IntOffset(
+            (center.x - imageSize / 2f).roundToInt(),
+            (center.y - imageSize / 2f).roundToInt(),
+        ),
+        dstSize = IntSize(imageSize, imageSize),
+        filterQuality = FilterQuality.Medium,
+    )
 }
 
 /** Compatibility entry point for callers that still provide the original forecast frame. */

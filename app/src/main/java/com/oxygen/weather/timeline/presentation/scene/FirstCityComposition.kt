@@ -329,6 +329,8 @@ data class FirstCityComposition(
     val hasWeatherState: Boolean,
     val layerOrder: List<FirstCityLayer>,
     val canopyAsset: FirstCityCanopyAsset = FirstCityCanopyAsset.OLIVE,
+    /** Calculated instant-specific lighting input; daily provider phase facts stay separate. */
+    val lunarVisualState: LunarAstronomicalState? = weatherDecision.reading.calculatedLunarState,
 ) {
     val selectedInstant: Instant get() = weatherDecision.selectedInstant
     val sky: SceneSkyDecision? get() = weatherDecision.sky

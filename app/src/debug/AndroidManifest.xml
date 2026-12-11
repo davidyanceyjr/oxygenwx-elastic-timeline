@@ -16,5 +16,16 @@
             android:name=".data.debug.DebugLunarPhaseExperimentActivity"
             android:exported="true"
             android:label="OX-LUN.4 lunar renderer experiment" />
+        <activity
+            android:name=".data.debug.DebugLunarProductionSceneActivity"
+            android:exported="true"
+            android:label="OX-LUN.5 production lunar scene">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="oxygenwx" android:host="lunar-production-preview" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

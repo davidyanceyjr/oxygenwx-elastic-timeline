@@ -98,6 +98,21 @@ class FirstCityThemeTest {
         assertTrue(FirstCityTheme.compose(reading, zone).moonCue.visible)
     }
 
+    @Test fun `lunar renderer input carries calculated instant state separately from provider phase`() {
+        val selected = ZonedDateTime.of(2026, 11, 1, 12, 0, 0, 0, zone).toInstant()
+        val calculated = lunarState(210.0, 22.0).copy(phaseCycleFraction = .31)
+        val reading = reading(selected, null).copy(
+            lunarDay = LunarDayFacts(LocalDate.parse("2026-11-01"), .68, null, null),
+            calculatedLunarState = calculated,
+        )
+
+        val composition = FirstCityTheme.compose(reading, zone)
+
+        assertEquals(calculated, composition.lunarVisualState)
+        assertEquals(.68, composition.weatherDecision.reading.lunarDay?.phase!!, 0.0)
+        assertEquals("Waning Gibbous", FirstCityTheme.phaseLabel(reading.lunarDay?.phase))
+    }
+
     @Test fun `cloud layers occlude a supported lunar cue`() {
         val rise = ZonedDateTime.of(2026, 10, 31, 22, 0, 0, 0, zone).toInstant()
         val set = ZonedDateTime.of(2026, 11, 1, 6, 0, 0, 0, zone).toInstant()
