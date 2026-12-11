@@ -62,9 +62,9 @@ The render p95 is state-request-to-bitmap-ready time; it is reported for compari
 
 The installed captures show one centered transparent lunar disc, curved illumination transitions, the calculated limb orientation, and light/dark compositing for all four phase targets. PNG candidates preserve the phase image but rotate surface landmarks as the calculated limb changes. CPU lighting leaves those landmarks fixed. Near-new and near-full states make orientation differences less visually prominent; quarter phases make them easier to compare. The UI board presents the same dark-background states side by side and a light-background edge check.
 
-The owner still needs to decide whether PNG 64, PNG 128, or CPU lighting satisfies the visual contract, or whether none is acceptable. This experiment does not implicitly pick a winner or authorize production wiring. A production decision also needs to carry the measured cache strategy and the whole-sprite rotation tradeoff if a PNG candidate is selected.
+The owner approved the OX-LUN.4 behavior and UI board package on 2026-12-10, then accepted CPU light as the rendering technique for the visual contract. The selected candidate retains fixed surface geography, measured 13.52 ms pooled frame p95, 0.11% of frames above 33.3 ms, and 6 MiB peak retained decoded/cached bitmaps on the tested Pixel 3 XL. Its 10.50 ms state-to-bitmap-ready p95 remains relevant to integration.
 
-The owner approved the OX-LUN.4 behavior and UI board package on 2026-12-10. That approval accepts the comparison and evidence package; it does not select a renderer or authorize production wiring. The renderer decision remains open.
+This closes the OX-LUN.4 comparison decision. It does not itself wire the renderer into production; production integration belongs to OX-LUN.5. The selected CPU treatment, including its tested 5.5% minimum near-new illumination, is the implementation reference unless a later owner-approved board changes that appearance. OX-LUN.4 leaves scene position/path, provider facts, and layer order unchanged.
 
 ## Limits
 
