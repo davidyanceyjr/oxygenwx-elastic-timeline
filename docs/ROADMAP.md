@@ -2227,3 +2227,60 @@ Approved UI artwork board package fingerprints (SHA-256):
 **Slice board(s):** The product owner approved the behavior and UI artwork packages on 2026-12-09. Behavior: `.codex/concepts/catalog-cache-startup-refresh/behavior.dot`, `.svg`, `.png`, and `behavior-contract.md`. UI artwork: `.codex/concepts/catalog-cache-startup-refresh/ui-artwork.svg` and `.png`. The boards distinguish matching cached startup, background refresh success/failure, interim summary, async timeline presentation, and selected/adjacent-day projection priority. SHA-256 fingerprints for every board artifact are recorded in the retrospective plan.
 
 **Owner-authorized sequence and outcome (Cycle 204 / OX-133; 2026-12-09):** The implementation and device evidence preceded board preparation under the owner's explicit out-of-workflow authorization. The product owner then approved the rendered board package and directed this roadmap record and publication. The saved forecast now appears before the full timeline is ready; the approved board package describes the existing implementation and does not add stale/error badges or alter general cache/refresh policy.
+
+## Lunar rendering workstream
+
+The following experimental slices were completed before canonical intake. Their IDs and outcomes are now retained as stable roadmap records so the remaining lunar work has a resolved dependency chain. The experimental sequence, approvals, and evidence limitations are documented in the cited records; canonical intake does not retroactively claim conventional cycle execution.
+
+### OX-LUN.1 — Location-aware lunar astronomical model — DONE
+
+**Objective/scope:** Calculate deterministic selected-instant topocentric lunar position, phase, illumination, waxing/waning, and bright-limb orientation from the catalog location while retaining provider lunar facts separately.
+**Depends on:** SG.8, SG.9, OX-131.
+**Exit:** Reference comparisons met the recorded tolerances; repeated and reversed-order evaluation was deterministic; typed calculated state was carried separately from provider facts.
+**Evidence:** `.codex/test-artifacts/204-ox-lun1-lunar-model/README.md`; `.codex/history/OX-LUN.1-experimental-lunar-model.md`.
+**Slice board(s):** Approved behavior package and fingerprints are recorded in the experimental closeout. No UI board applied because no visible output changed.
+
+### OX-LUN.2 — Correct lunar path mechanics — DONE
+
+**Objective/scope:** Project the calculated selected-instant lunar azimuth and elevation into the scene while preserving the artistic horizon scale cue and provider-event separation.
+**Depends on:** OX-LUN.1.
+**Exit:** Focused projection checks and installed captures recorded deterministic placement, horizon visibility, daytime visibility, cloud/foreground occlusion, and timeline scrubbing in both directions. Unreachable rise/set and upper-transit installed states remain documented limitations.
+**Evidence:** `.codex/test-artifacts/OX-LUN.2-lunar-path/README.md`; `.codex/history/OX-LUN.2-experimental-lunar-path.md`.
+**Slice board(s):** Approved behavior and UI artwork packages and fingerprints are recorded in the experimental closeout.
+
+### OX-LUN.3 — Transparent lunar master artwork — DONE
+
+**Objective/scope:** Create and validate the neutral transparent Moon master, separate glow, and registered phase reference sheet from one documented source.
+**Depends on:** SG.8.
+**Exit:** Production assets and phase references passed recorded dimension, alpha, registration, and light/dark edge review; no runtime renderer was selected by this slice.
+**Evidence:** `.codex/test-artifacts/OX-LUN.3-lunar-artwork/README.md`; `.codex/history/OX-LUN.3-experimental-lunar-artwork.md`; source provenance in `artwork/lunar/SOURCE.md`.
+**Slice board(s):** Approved behavior and UI artwork packages and fingerprints are recorded in the experimental closeout.
+
+### OX-LUN.4 — Experimental phase rendering — DONE
+
+**Objective/scope:** Compare 64-frame PNG, 128-frame PNG, and API-compatible CPU lighting on the installed Pixel using the approved Moon master.
+**Depends on:** OX-LUN.1, OX-LUN.2, OX-LUN.3.
+**Exit:** The owner reviewed the installed comparison, accepted CPU lighting for the unified-body and stable-geography visual contract, and the selected candidate met the recorded renderer-only frame and bitmap limits. This outcome authorizes a production plan, not production implementation by itself.
+**Evidence:** `.codex/test-artifacts/OX-LUN.4-phase-rendering/README.md` and the comparison captures and benchmark logs it indexes; `.codex/history/OX-LUN.4-experimental-phase-rendering.md`.
+**Slice board(s):** Approved behavior and UI artwork packages are retained under `.codex/concepts/OX-LUN.4-phase-rendering-*`.
+
+### OX-LUN.5 — Production lunar phase rendering — DONE
+
+**Objective/scope:** Integrate the accepted CPU-light renderer and neutral master in the shared First City/Urban Park cue path, preserving selected-time astronomy, cue path, visibility, and layer order.
+**Depends on:** OX-LUN.2, OX-LUN.3, OX-LUN.4.
+**Exit:** The renderer is committed in `47af3ee`; recorded Pixel states cover eight phases and an intermediate phase in First City plus Moon states in Urban Park. The renderer-only performance gate passed. Full-scene stress limits were not met or claimed; this slice records no app-wide performance acceptance.
+**Evidence:** `.codex/test-artifacts/OX-LUN.5-phase-renderer/README.md` and its installed captures; `.codex/history/OX-LUN.5-experimental-phase-renderer.md`; implementation commit `47af3ee`.
+**Slice board(s):** Approved behavior and UI artwork packages are retained under `.codex/concepts/OX-LUN.5-phase-renderer-*`.
+
+### OX-LUN.6 — Urban Park lunar glow and apparent size — DONE
+
+**Objective/scope:** In Urban Park only, integrate the separate transparent lunar glow and set the Moon's rendered body diameter to match the unchanged Sun's rendered disk diameter. During daylight, retain the visible Moon at substantially reduced opacity and suppress its glow. Let the existing Urban Park clouds occlude both Moon and glow. Keep changes in the existing celestial scene pass; do not change lunar position, phase, astronomy, provider facts, forecast behavior, or the Sun. Do not add cloud-driven tint/attenuation, atmospheric color grading, light or shadow effects, or changes to other scenes. Treat the equal Moon/Sun size as a fixed visual ratio for this slice; do not calculate distance-driven apparent-size variation.
+**Depends on:** OX-LUN.5, OX-109, OX-131.
+**Exit:** Product-owner-approved behavior and UI artwork boards define the day/night appearance, equal apparent diameter, and cloud occlusion. Installed Urban Park captures show a daytime Moon that remains visible at 35% body opacity with no glow; a clear illuminated non-daylight Moon with its separate glow; a New Moon without glow; and a cloudy Moon/glow occluded by the existing cloud layers. The Sun's appearance is unchanged, the Moon and Sun have equal rendered diameters under the approved visual comparison, and selected-time scrubbing preserves lunar phase/path and forecast readability.
+**Evidence:** `.codex/test-artifacts/206-oxlun6-urban-park-lunar-glow/README.md`, installed Pixel 3 XL captures, and `.codex/history/206-oxlun6-urban-park-lunar-glow.md`.
+**In-scope installed states:** Urban Park daytime with a visible Moon; clear illuminated non-daylight Moon; New Moon without glow; cloudy Moon/cloud overlap; direct timeline selections across daylight and non-daylight states.
+**Visual objective:** Keep the existing Urban Park composition and celestial depth. Make the Moon match the Sun's apparent diameter, show the visible Moon at 35% body opacity by day with its glow off, and let clouds occlude both.
+**Verification:** Inspect the approved states on the installed Pixel 3 XL, compare Moon and Sun disk diameters, and observe direct selected-time changes across day/night and cloud overlap. Run the workflow, contract, and build checks recorded in the finalized plan; automated tests are not authorized unless separately requested. No broad RTL, TalkBack, or system/environment matrix.
+**Slice board(s):** Product owner approved the complete behavior package `.codex/concepts/OX-LUN.6-urban-park-lunar-glow/behavior.dot`, `.svg`, `.png`, and `behavior-contract.md`, plus UI artwork package `.codex/concepts/OX-LUN.6-urban-park-lunar-glow/ui-artwork.svg` and `.png`, on 2026-12-11. Cycle 206 records the approval and full SHA-256 fingerprints for every file.
+
+**Owner scope decisions (2026-12-11):** Restrict OX-LUN.6 to Urban Park. Keep the Moon visible at 35% body opacity during daylight and suppress its glow. Outside daylight, the glow follows illuminated phase and is absent at New Moon. Existing clouds occlude the Moon and glow; cloud-driven attenuation/tint is excluded. Light and shadow effects are deferred to future layers. The Sun is unchanged; the Moon uses a fixed 1:1 rendered-diameter target relative to the Sun. NASA describes both apparent diameters as about 30 arcminutes and provides an example where both measure about 1,865 arcseconds; this supports the visual target but does not add distance-dependent size calculations.

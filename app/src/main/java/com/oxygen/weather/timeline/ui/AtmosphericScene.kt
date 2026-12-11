@@ -113,6 +113,7 @@ import com.oxygen.weather.timeline.presentation.scene.OpenLandscapeSnowRenderSty
 import com.oxygen.weather.timeline.presentation.scene.MinimalOpenLandscapeComposition
 import com.oxygen.weather.timeline.presentation.scene.SceneReading
 import com.oxygen.weather.timeline.presentation.scene.LunarAstronomicalState
+import com.oxygen.weather.timeline.presentation.scene.LightPhase
 import com.oxygen.weather.timeline.presentation.scene.SceneCloudRenderInput
 import com.oxygen.weather.timeline.presentation.scene.SceneRainRenderInput
 import com.oxygen.weather.timeline.presentation.scene.SceneSnowRenderInput
@@ -135,6 +136,7 @@ import kotlin.math.sin
 
 private const val CLOUD_REGION_FRACTION = .33f
 private const val URBAN_PARK_CLOUD_REGION_FRACTION = .40f
+private const val URBAN_PARK_NEW_MOON_GLOW_CUTOFF = .005f
 private const val CITY_RAIN_CLOUD_BASE_FRACTION = .24f
 private const val CITY_RAIN_FIELD_BOTTOM_FRACTION = .87f
 private const val CITY_RAIN_DEFAULT_START_FRACTION = .52f
@@ -337,6 +339,7 @@ internal fun CatalogUrbanParkScene(
     val lunarImage = rememberLunarPhaseImage(
         firstCity.lunarVisualState.takeIf { firstCity.moonCue.visible },
     )
+    val lunarGlow = ImageBitmap.imageResource(R.drawable.moon_glow)
     val planes = ScenePlaneStack(background, middleground, foreground)
     val clock = LocalAppClock.current
     val currentInstant = remember(clock) { mutableStateOf(clock.instant()) }
@@ -459,7 +462,14 @@ internal fun CatalogUrbanParkScene(
                                 )
                                 UrbanParkLayer.STARS -> drawCityStars(firstCity.treatment)
                                 UrbanParkLayer.SUN -> drawCityTimeCue(firstCity.cue, firstCity.treatment)
-                                UrbanParkLayer.MOON -> drawCityLunarCue(firstCity.moonCue, lunarImage)
+                                UrbanParkLayer.MOON -> drawUrbanParkLunarCue(
+                                    cue = firstCity.moonCue,
+                                    referenceScale = firstCity.cue.scale,
+                                    lunarImage = lunarImage,
+                                    glowImage = lunarGlow,
+                                    lightPhase = firstCity.weatherDecision.reading.lightPhase,
+                                    illumination = firstCity.lunarVisualState?.illuminatedFraction,
+                                )
                                 UrbanParkLayer.CLOUD_LAYER_1 -> drawUrbanParkCloudLayer(
                                     UrbanParkCloudLayer.LAYER_1, firstCity.clouds.daylight, composition.selectedInstant,
                                 )
@@ -1995,6 +2005,53 @@ private fun DrawScope.drawCityTimeCue(
 
 private const val EXISTING_MOON_BODY_RADIUS = .86f
 private const val MASTER_MOON_BODY_RADIUS = 236f / 256f
+
+/** Urban Park uses the unchanged Sun disk as its fixed rendered Moon-size reference. */
+private fun DrawScope.drawUrbanParkLunarCue(
+    cue: com.oxygen.weather.timeline.presentation.scene.CityCueDecision,
+    referenceScale: Float,
+    lunarImage: ImageBitmap?,
+    glowImage: ImageBitmap,
+    lightPhase: LightPhase,
+    illumination: Double?,
+) {
+    val (x, y) = cue.position ?: return
+    val center = Offset(size.width * x, size.height * y)
+    val sunCueRadius = size.width * .052f * referenceScale
+    val sunBodyRadius = sunCueRadius * .57f
+
+    val imageHalfSize = sunBodyRadius / MASTER_MOON_BODY_RADIUS
+    val imageSize = (imageHalfSize * 2f).roundToInt().coerceAtLeast(1)
+    val glowSize = (imageSize * 2f).roundToInt()
+    val glowAlpha = illumination?.toFloat()?.coerceIn(0f, 1f)
+    if (
+        lightPhase != LightPhase.DAY &&
+        glowAlpha != null && glowAlpha > URBAN_PARK_NEW_MOON_GLOW_CUTOFF
+    ) {
+        drawImage(
+            image = glowImage,
+            dstOffset = IntOffset(
+                (center.x - glowSize / 2f).roundToInt(),
+                (center.y - glowSize / 2f).roundToInt(),
+            ),
+            dstSize = IntSize(glowSize, glowSize),
+            alpha = glowAlpha,
+            filterQuality = FilterQuality.Medium,
+        )
+    }
+
+    lunarImage ?: return
+    drawImage(
+        image = lunarImage,
+        dstOffset = IntOffset(
+            (center.x - imageSize / 2f).roundToInt(),
+            (center.y - imageSize / 2f).roundToInt(),
+        ),
+        dstSize = IntSize(imageSize, imageSize),
+        alpha = if (lightPhase == LightPhase.DAY) .35f else 1f,
+        filterQuality = FilterQuality.Medium,
+    )
+}
 
 private fun DrawScope.drawCityLunarCue(
     cue: com.oxygen.weather.timeline.presentation.scene.CityCueDecision,

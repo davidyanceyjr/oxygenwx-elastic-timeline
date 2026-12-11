@@ -1,0 +1,53 @@
+digraph OXLUN6 {
+  graph [
+    rankdir=TB,
+    bgcolor="#f6f8fb",
+    pad="0.28",
+    nodesep="0.34",
+    ranksep="0.42",
+    fontname="DejaVu Sans",
+    label="OX-LUN.6 · Urban Park lunar glow and apparent size\nOwner-approved behavior board",
+    labelloc=t,
+    fontsize=22,
+    fontcolor="#17324b"
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, color="#86a0b2", penwidth=1.2, margin="0.14,0.10", fillcolor="#ffffff", fontcolor="#17324b"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#526d80", arrowsize=0.75];
+
+  selected [label="Selected forecast Instant\nremains authoritative", fillcolor="#e8f1f7"];
+  lunar [label="Existing OX-LUN.5 lunar state\nposition + phase image", fillcolor="#e8f1f7"];
+  daylight [label="Existing selected-time solar state\nclassify daylight", fillcolor="#e8f1f7"];
+  size [label="Size target\nMoon rendered diameter = Sun disk diameter\nSun rendering stays unchanged", fillcolor="#fff4d9", color="#d9a94e"];
+
+  day [shape=diamond, label="Daylight?", fillcolor="#fff4d9", color="#d9a94e"];
+  daybody [label="Day: Moon remains visible\nbody opacity set to 35%", fillcolor="#fff8ea", color="#d9a94e"];
+  dayglow [label="Day: glow suppressed\n(no glow pixels)", fillcolor="#fff8ea", color="#d9a94e"];
+  nightbody [label="Non-daylight: retain\nexisting phase-rendered body", fillcolor="#edf5ef", color="#6c9a78"];
+  nightglow [label="Non-daylight: glow follows visible phase\nno glow at New Moon", fillcolor="#edf5ef", color="#6c9a78"];
+
+  compose [label="Urban Park Moon pass\nbody and glow share position, scale,\nand scene depth", fillcolor="#e8f1f7"];
+  clouds [label="Existing cloud layers draw after Moon\ncloud forms occlude body and glow\n(no added dimming or tint)", fillcolor="#eff0fb", color="#817bb5"];
+  structure [label="Middleground / Foreground\ncontinue to occlude celestial layers", fillcolor="#eff0fb", color="#817bb5"];
+  result [label="Reviewable output\nselected-time phase and path unchanged\nforecast readability retained", fillcolor="#e8f1f7"];
+
+  selected -> lunar;
+  selected -> daylight;
+  daylight -> day;
+  lunar -> size;
+  day -> daybody [label="yes"];
+  day -> dayglow [label="yes"];
+  day -> nightbody [label="no"];
+  day -> nightglow [label="no"];
+  size -> compose;
+  lunar -> compose;
+  daybody -> compose;
+  dayglow -> compose;
+  nightbody -> compose;
+  nightglow -> compose;
+  compose -> clouds -> structure -> result;
+
+  scope [shape=note, label="Scope: Urban Park only.\nOut: First City/other themes, Sun changes,\ncloud attenuation/tint, horizon color grading,\nlight or shadow layers, distance-based size changes,\nprovider/forecast changes.", fillcolor="#fff", color="#b1bdc6", fontsize=10];
+  result -> scope [style=dashed, arrowhead=none, color="#98a8b3"];
+  { rank=same; lunar; daylight; }
+  { rank=same; daybody; dayglow; nightbody; nightglow; }
+}
