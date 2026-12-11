@@ -12,5 +12,9 @@
             android:name=".data.debug.DebugOx18SceneReviewActivity"
             android:exported="true"
             android:label="OX-18 scene review" />
+        <activity
+            android:name=".data.debug.DebugLunarPhaseExperimentActivity"
+            android:exported="true"
+            android:label="OX-LUN.4 lunar renderer experiment" />
     </application>
 </manifest>

@@ -1,0 +1,86 @@
+digraph OXLUN4 {
+  graph [
+    rankdir=TB,
+    bgcolor="#111820",
+    pad="0.35",
+    nodesep="0.45",
+    ranksep="0.8",
+    splines=ortho,
+    fontname="DejaVu Sans",
+    fontsize=24,
+    fontcolor="#F4F6FA",
+    label="OX-LUN.4  |  Experimental lunar phase rendering\nSame selected states, three isolated candidates, installed Pixel evidence",
+    labelloc=t,
+    labeljust=l
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=12,
+    margin="0.18,0.12",
+    color="#506477",
+    penwidth=1.5,
+    fillcolor="#202D3B",
+    fontcolor="#F4F6FA"
+  ];
+  edge [
+    color="#8CA3B8",
+    penwidth=1.5,
+    arrowsize=0.8,
+    fontname="DejaVu Sans",
+    fontsize=10,
+    fontcolor="#C4D2E0"
+  ];
+
+  subgraph cluster_inputs {
+    label="Shared, deterministic experiment inputs";
+    color="#4D789B";
+    fontcolor="#D7ECFA";
+    style="rounded";
+    penwidth=1.5;
+    model [label="OX-LUN.1 offline lunar model\nposition, phase angle/cycle, illumination,\ntrend, calculated bright-limb PA", fillcolor="#213A50"];
+    master [label="OX-LUN.3 neutral transparent master\n512 x 512 RGBA\nsame near-side geography", fillcolor="#213A50"];
+    series [label="600 precomputed states\nChicago 41.8781, -87.6298\nfixed UTC lunation; no network or device clock", fillcolor="#213A50"];
+    model -> series [label="one fixed sample series"];
+  }
+
+  subgraph cluster_candidates {
+    label="Candidate renderers (debug source set only)";
+    color="#8468B7";
+    fontcolor="#E4D9F7";
+    style="rounded";
+    penwidth=1.5;
+    png64 [label="A  |  PNG 64\nnearest of 64 phase frames\nrotate whole sprite to calculated PA\nsurface geography rotates", fillcolor="#40365B", color="#A68BE0"];
+    png128 [label="B  |  PNG 128\nnearest of 128 phase frames\nrotate whole sprite to calculated PA\nsurface geography rotates", fillcolor="#40365B", color="#A68BE0"];
+    cpu [label="C  |  CPU light\nshade master from phase angle and PA\npreserve alpha and surface geography\nAPI 26-compatible bitmap path", fillcolor="#244B43", color="#6DB49C"];
+    { rank=same; png64; png128; cpu; }
+  }
+
+  sample [label="Selected lunar state\nphase fraction + phase angle\ncalculated bright-limb PA", fillcolor="#293746", color="#B8C5D2"];
+  compare [label="Installed comparison view\nNew, waxing quarter, full, waning quarter\nlight and dark backgrounds\nsame state across candidates", fillcolor="#293746", color="#B8C5D2"];
+  scrub [label="Repeatable device scrub\n2 s warm-up, then 3 x 10 s per candidate\n600 state samples across one lunation\n60 Hz display; timed preview 232 dp", fillcolor="#493C27", color="#D2A65C"];
+  metrics [label="Measured per candidate\nFrameMetrics TOTAL_DURATION p95\nshare over 33.3 ms\ndecoded/cached bitmap peak\nstate-to-bitmap-ready p95", fillcolor="#493C27", color="#D2A65C"];
+  limits [label="Approved pooled limits\np95 <= 16.7 ms\nframes > 33.3 ms < 1%\nbitmaps <= 8 MiB", fillcolor="#493C27", color="#D2A65C"];
+  result [label="Pixel 3 XL / API 31 pooled results\nPNG 64: 16.67 ms, 0.11%, 5 MiB\nPNG 128: 16.17 ms, 0%, 5 MiB\nCPU: 13.52 ms, 0.11%, 6 MiB", fillcolor="#244B43", color="#6DB49C"];
+  decision [label="Owner visual decision remains open\nCompare geography rotation, terminator,\nlimb orientation, edge compositing\nNo candidate is selected for production", fillcolor="#4B3927", color="#D7A45D", penwidth=2];
+
+  boundary [label="Scope boundary\nExperimental assets, activity, math and tests are under app/src/debug and testDebug.\nProduction renderer, lunar path, providers and scene order are unchanged.\nNo RuntimeShader; no production authorization.", fillcolor="#242A31", color="#7F8A94"];
+
+  series -> sample [label="same timestamps and model values"];
+  master -> png64 [label="offline sequence archive"];
+  master -> png128 [label="offline sequence archive"];
+  master -> cpu [label="neutral master"];
+  sample -> png64 [label="phase + PA"];
+  sample -> png128 [label="phase + PA"];
+  sample -> cpu [label="phase angle + PA"];
+  png64 -> compare;
+  png128 -> compare;
+  cpu -> compare;
+  compare -> scrub;
+  scrub -> metrics;
+  metrics -> limits;
+  limits -> result [label="all pooled candidate limits pass"];
+  result -> decision [label="evidence for owner review"];
+  boundary -> decision [style=dashed, arrowhead=none];
+}

@@ -1,0 +1,13 @@
+--------- beginning of main
+12-10 19:32:24.765  2652  2652 I OXLun4Experiment: PNG 64 run 1: frames=597, p95=17.33ms, >33.3ms=0.34%, render p95=0.61ms, peak bitmaps=5.0MiB (individual run)
+12-10 19:32:35.292  2652  2652 I OXLun4Experiment: PNG 64 run 2: frames=598, p95=16.46ms, >33.3ms=0.00%, render p95=0.66ms, peak bitmaps=5.0MiB (individual run)
+12-10 19:32:45.826  2652  2652 I OXLun4Experiment: PNG 64 run 3: frames=598, p95=16.21ms, >33.3ms=0.00%, render p95=0.63ms, peak bitmaps=5.0MiB (individual run)
+12-10 19:32:59.348  2652  2652 I OXLun4Experiment: PNG 128 run 1: frames=598, p95=16.24ms, >33.3ms=0.00%, render p95=0.69ms, peak bitmaps=5.0MiB (individual run)
+12-10 19:33:09.884  2652  2652 I OXLun4Experiment: PNG 128 run 2: frames=598, p95=15.99ms, >33.3ms=0.00%, render p95=0.72ms, peak bitmaps=5.0MiB (individual run)
+12-10 19:33:20.421  2652  2652 I OXLun4Experiment: PNG 128 run 3: frames=598, p95=16.26ms, >33.3ms=0.00%, render p95=0.71ms, peak bitmaps=5.0MiB (individual run)
+12-10 19:33:33.921  2652  2652 I OXLun4Experiment: CPU light run 1: frames=598, p95=13.57ms, >33.3ms=0.00%, render p95=10.50ms, peak bitmaps=6.0MiB (individual run)
+12-10 19:33:44.452  2652  2652 I OXLun4Experiment: CPU light run 2: frames=598, p95=13.51ms, >33.3ms=0.00%, render p95=10.51ms, peak bitmaps=6.0MiB (individual run)
+12-10 19:33:54.989  2652  2652 I OXLun4Experiment: CPU light run 3: frames=597, p95=13.52ms, >33.3ms=0.34%, render p95=10.38ms, peak bitmaps=6.0MiB (individual run)
+12-10 19:33:55.009  2652  2652 I OXLun4Experiment: PNG 64 pooled 3 × 10s: frames=1793, p95=16.67ms, >33.3ms=0.11%, render p95=0.64ms, peak bitmaps=5.0MiB PASS
+12-10 19:33:55.009  2652  2652 I OXLun4Experiment: PNG 128 pooled 3 × 10s: frames=1794, p95=16.17ms, >33.3ms=0.00%, render p95=0.71ms, peak bitmaps=5.0MiB PASS
+12-10 19:33:55.009  2652  2652 I OXLun4Experiment: CPU light pooled 3 × 10s: frames=1793, p95=13.52ms, >33.3ms=0.11%, render p95=10.50ms, peak bitmaps=6.0MiB PASS
