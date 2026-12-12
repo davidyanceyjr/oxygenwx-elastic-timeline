@@ -3,6 +3,7 @@ package com.oxygen.weather.timeline.presentation
 import com.oxygen.weather.timeline.data.SampleForecast
 import com.oxygen.weather.timeline.data.catalog.*
 import com.oxygen.weather.timeline.presentation.scene.SceneEvidence
+import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -133,6 +134,66 @@ class CanonicalForecastProjectionTest {
         val metric = CanonicalForecastProjection.project(catalog, window, selected, ForecastDisplayUnits.METRIC)
         assertEquals(20.0, metric.factSample!!.temperature!!.displayValue, 0.0)
         assertEquals(16.09344, metric.factSample.windSpeed!!.displayValue, 0.0)
+    }
+
+    @Test
+    fun catalogEventMarkersUseExpectedSupportExactIdentityAndBreaks() {
+        val date = LocalDate.parse("2026-10-28")
+        val times = listOf(9, 10, 11, 12, 14, 15, 16, 17, 18, 19)
+            .map { date.atTime(it, 0).atZone(zone).toInstant() }
+        fun fact(index: Int, event: WeatherEventId, supported: Boolean = true) = CanonicalWeatherFacts(
+            validTime = times[index],
+            conditions = if (supported) setOf(WeatherCondition.CLEAR) else emptySet(),
+            events = listOf(WeatherEventFact(event, provider = "test")),
+        )
+        val facts = listOf(
+            fact(0, WeatherEventId.SUNNY),
+            fact(1, WeatherEventId.SUNNY),
+            // Expected point 11 is deliberately absent.
+            fact(3, WeatherEventId.SUNNY),
+            // A two-hour elapsed gap restarts the same event.
+            fact(4, WeatherEventId.SUNNY),
+            fact(5, WeatherEventId.CLEAR_NIGHT),
+            fact(6, WeatherEventId.MOSTLY_SUNNY),
+            fact(7, WeatherEventId.MOSTLY_CLEAR_NIGHT),
+            fact(8, WeatherEventId.SUNNY, supported = false),
+            fact(9, WeatherEventId.RAIN),
+        )
+        val expectedSupport = mapOf(date to mapOf(
+            CatalogField.CONDITIONS to ExpectedFieldSupport.Points(times.toSet()),
+        ))
+        val (catalog, window) = snapshot(date, facts, support = expectedSupport)
+
+        val markers = catalogHourlyWeatherChangeMarkers(catalog, window, date)
+
+        assertEquals(listOf(times[0], times[3], times[4], times[5], times[6], times[7], times[9]), markers.map { it.time })
+        assertEquals(
+            listOf(
+                WeatherEventId.SUNNY,
+                WeatherEventId.SUNNY,
+                WeatherEventId.SUNNY,
+                WeatherEventId.CLEAR_NIGHT,
+                WeatherEventId.MOSTLY_SUNNY,
+                WeatherEventId.MOSTLY_CLEAR_NIGHT,
+                WeatherEventId.RAIN,
+            ),
+            markers.map { it.eventIdentity },
+        )
+        assertEquals(WeatherSymbolId.CLEAR_NIGHT, markers[3].symbolId)
+    }
+
+    @Test
+    fun catalogEventMarkersStayEmptyWithoutConditionPointSupport() {
+        val date = LocalDate.parse("2026-10-28")
+        val (catalog, window) = snapshot(date, listOf(
+            CanonicalWeatherFacts(
+                date.atTime(9, 0).atZone(zone).toInstant(),
+                conditions = setOf(WeatherCondition.CLEAR),
+                events = listOf(WeatherEventFact(WeatherEventId.SUNNY, provider = "test")),
+            ),
+        ))
+
+        assertTrue(catalogHourlyWeatherChangeMarkers(catalog, window, date).isEmpty())
     }
 
     @Test

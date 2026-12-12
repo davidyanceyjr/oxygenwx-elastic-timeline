@@ -12,6 +12,8 @@ import org.junit.Test
 class FixedLocalDayAxisTest {
     private val chicago = ZoneId.of("America/Chicago")
 
+    private enum class MarkerEvent { CLEAR, NIGHT, RAIN }
+
     @Test
     fun normalDayUsesFullWidthAndExcludesTerminalMidnightFromSelection() {
         val date = LocalDate.parse("2026-06-15")
@@ -75,26 +77,42 @@ class FixedLocalDayAxisTest {
     }
 
     @Test
-    fun eventMarkersShowFirstAndChangedSupportedSymbolsOnly() {
+    fun eventMarkersRestartAfterMissingSamplesAndCompareEventIdentity() {
         val candidates = listOf(
-            0 to WeatherSymbolId.SUNNY,
-            1 to WeatherSymbolId.SUNNY,
-            2 to null,
-            3 to WeatherSymbolId.SUNNY,
-            4 to WeatherSymbolId.RAIN,
-            5 to null,
-            6 to WeatherSymbolId.CLOUDY_OVERCAST,
-            7 to WeatherSymbolId.CLOUDY_OVERCAST,
+            HourlyWeatherCandidate(0, MarkerEvent.CLEAR, WeatherSymbolId.SUNNY),
+            HourlyWeatherCandidate(1, MarkerEvent.CLEAR, WeatherSymbolId.SUNNY),
+            HourlyWeatherCandidate<Int, MarkerEvent>(2, null, null),
+            HourlyWeatherCandidate(3, MarkerEvent.CLEAR, WeatherSymbolId.SUNNY),
+            // Distinct source events remain distinct even when their rendered glyph is shared.
+            HourlyWeatherCandidate(4, MarkerEvent.NIGHT, WeatherSymbolId.SUNNY),
+            HourlyWeatherCandidate(5, MarkerEvent.NIGHT, WeatherSymbolId.SUNNY),
+            HourlyWeatherCandidate(6, MarkerEvent.RAIN, WeatherSymbolId.RAIN, startsNewSequence = true),
         )
 
         assertEquals(
             listOf(
-                HourlyWeatherMarker(0, WeatherSymbolId.SUNNY),
-                HourlyWeatherMarker(4, WeatherSymbolId.RAIN),
-                HourlyWeatherMarker(6, WeatherSymbolId.CLOUDY_OVERCAST),
+                HourlyWeatherMarker(0, MarkerEvent.CLEAR, WeatherSymbolId.SUNNY),
+                HourlyWeatherMarker(3, MarkerEvent.CLEAR, WeatherSymbolId.SUNNY),
+                HourlyWeatherMarker(4, MarkerEvent.NIGHT, WeatherSymbolId.SUNNY),
+                HourlyWeatherMarker(6, MarkerEvent.RAIN, WeatherSymbolId.RAIN),
             ),
             hourlyWeatherChangeMarkers(candidates),
         )
+    }
+
+    @Test
+    fun fixtureMarkersRetainSourceHourAndOnlyMarkConditionChanges() {
+        val source = ForecastSource.sample
+        val expected = source.hours.mapIndexedNotNull { index, hour ->
+            if (index == 0 || hour.condition != source.hours[index - 1].condition) {
+                hour.time to hour.condition
+            } else null
+        }
+
+        val markers = fixtureHourlyWeatherChangeMarkers(source)
+
+        assertEquals(expected, markers.map { it.time to it.eventIdentity })
+        assertTrue(markers.all { marker -> source.hours.any { it.time == marker.time } })
     }
 
     @Test

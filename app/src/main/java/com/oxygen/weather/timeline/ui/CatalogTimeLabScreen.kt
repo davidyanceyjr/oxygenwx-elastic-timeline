@@ -1336,8 +1336,7 @@ private fun DrawScope.drawFixedCatalogHourlyTimeline(
         val x = axisX(marker.time)
         val lane = index % 2
         val centerY = (49 + lane * 18).dp.toPx()
-        drawLine(Color(0x99FFD27E), Offset(x, centerY + 8.dp.toPx()), Offset(x, railY - 2.dp.toPx()), stroke)
-        drawWeatherSymbol(marker.symbolId, Offset(x, centerY), 16.dp.toPx())
+        drawFixedDayWeatherMarker(x, centerY, railY, marker.symbolId, 16.dp.toPx(), stroke)
     }
 
     drawIntoCanvas { canvas ->
@@ -1360,6 +1359,27 @@ private fun DrawScope.drawFixedCatalogHourlyTimeline(
         )
         native.drawText(label, badgeLeft + badgeWidth / 2f, badgeTop + 14.dp.toPx(), textPaint)
     }
+}
+
+/** Keep an edge-time tether on its true axis coordinate while keeping the glyph fully visible. */
+internal fun DrawScope.drawFixedDayWeatherMarker(
+    markerX: Float,
+    centerY: Float,
+    railY: Float,
+    symbolId: com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId,
+    symbolSizePx: Float,
+    strokePx: Float,
+) {
+    val radius = symbolSizePx / 2f
+    val iconCenterX = if (size.width >= symbolSizePx) {
+        markerX.coerceIn(radius, size.width - radius)
+    } else size.width / 2f
+    val stemStartY = centerY + radius
+    if (iconCenterX != markerX) {
+        drawLine(Color(0x99FFD27E), Offset(markerX, stemStartY), Offset(iconCenterX, stemStartY), strokePx)
+    }
+    drawLine(Color(0x99FFD27E), Offset(markerX, stemStartY), Offset(markerX, railY - 2.dp.toPx()), strokePx)
+    drawWeatherSymbol(symbolId, Offset(iconCenterX, centerY), symbolSizePx)
 }
 
 private fun dailyNowBounds(

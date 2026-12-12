@@ -74,6 +74,7 @@ data class SelectedEventEvidence(
 
 data class PresentedWeatherEvent(
     val symbolId: WeatherSymbolId,
+    val eventId: WeatherEventId,
     val accessibleName: String,
     val sourceTime: Instant,
     val carried: Boolean,
@@ -151,7 +152,7 @@ object CanonicalForecastProjection {
                 val id = selected?.id ?: legacyEventId(source, day, selectedInstant)
                 id?.let { stableId ->
                     val symbol = WeatherSymbolId.valueOf(stableId.name)
-                    PresentedWeatherEvent(symbol, symbol.label, requireNotNull(evidence.sourceTime),
+                    PresentedWeatherEvent(symbol, stableId, symbol.label, requireNotNull(evidence.sourceTime),
                         evidence.carried, selected?.sourceCode ?: source.sourceWeatherCode)
                 }
             },

@@ -144,19 +144,59 @@ data class LocalHourTick(
     val ambiguous: Boolean,
 )
 
-data class HourlyWeatherMarker<T>(val time: T, val symbolId: WeatherSymbolId)
+data class HourlyWeatherCandidate<T, E : Any>(
+    val time: T,
+    val eventIdentity: E?,
+    val symbolId: WeatherSymbolId?,
+    val startsNewSequence: Boolean = false,
+)
 
-/** Keep the first supported mapped symbol and later symbol changes; missing symbols do not reset it. */
-fun <T> hourlyWeatherChangeMarkers(
-    candidates: Iterable<Pair<T, WeatherSymbolId?>>,
-): List<HourlyWeatherMarker<T>> {
-    var previousSupported: WeatherSymbolId? = null
+data class HourlyWeatherMarker<T, E : Any>(
+    val time: T,
+    val eventIdentity: E,
+    val symbolId: WeatherSymbolId,
+)
+
+/** Keep the first supported event and later identity changes; missing samples restart the sequence. */
+fun <T, E : Any> hourlyWeatherChangeMarkers(
+    candidates: Iterable<HourlyWeatherCandidate<T, E>>,
+): List<HourlyWeatherMarker<T, E>> {
+    var previousSupported: E? = null
     return buildList {
-        candidates.forEach { (time, symbol) ->
-            if (symbol != null && symbol != previousSupported) {
-                add(HourlyWeatherMarker(time, symbol))
+        candidates.forEach { candidate ->
+            if (candidate.startsNewSequence) previousSupported = null
+            val identity = candidate.eventIdentity
+            val symbol = candidate.symbolId
+            if (identity == null || symbol == null) {
+                previousSupported = null
+            } else {
+                if (identity != previousSupported) {
+                    add(HourlyWeatherMarker(candidate.time, identity, symbol))
+                }
+                previousSupported = identity
             }
-            if (symbol != null) previousSupported = symbol
         }
     }
+}
+
+/** Fixture hours are complete source samples, so their event markers retain each source timestamp. */
+fun fixtureHourlyWeatherChangeMarkers(
+    source: ForecastSource,
+): List<HourlyWeatherMarker<LocalDateTime, PresentedCondition>> = hourlyWeatherChangeMarkers(
+    source.hours.map { hour ->
+        HourlyWeatherCandidate(
+            time = hour.time,
+            eventIdentity = hour.condition,
+            symbolId = hour.condition.fixtureTimelineSymbol(),
+        )
+    },
+)
+
+private fun PresentedCondition.fixtureTimelineSymbol(): WeatherSymbolId? = when (this) {
+    PresentedCondition.CLEAR -> WeatherSymbolId.SUNNY
+    PresentedCondition.PARTLY_CLOUDY -> WeatherSymbolId.PARTLY_SUNNY_CLOUDY
+    PresentedCondition.CLOUDY -> WeatherSymbolId.CLOUDY_OVERCAST
+    PresentedCondition.RAIN -> WeatherSymbolId.RAIN
+    PresentedCondition.SNOW -> WeatherSymbolId.SNOW
+    PresentedCondition.STORM -> WeatherSymbolId.THUNDERSTORM
 }

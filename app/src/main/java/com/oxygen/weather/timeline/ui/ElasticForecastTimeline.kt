@@ -46,7 +46,7 @@ import com.oxygen.weather.timeline.presentation.ForecastProjection
 import com.oxygen.weather.timeline.presentation.ForecastSource
 import com.oxygen.weather.timeline.presentation.PresentedCondition
 import com.oxygen.weather.timeline.presentation.HourlyWeatherMarker
-import com.oxygen.weather.timeline.presentation.hourlyWeatherChangeMarkers
+import com.oxygen.weather.timeline.presentation.fixtureHourlyWeatherChangeMarkers
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
 import com.oxygen.weather.timeline.presentation.symbol.drawWeatherSymbol
 import kotlinx.coroutines.Job
@@ -164,11 +164,7 @@ fun ElasticForecastTimeline(
     }
     val latestPauseTapMotion by rememberUpdatedState(pauseTapMotion)
     val accessibleView = ForecastProjection.fromHourOffset(selectedHour, expanded, source)
-    val hourlyEventMarkers = remember(source) {
-        hourlyWeatherChangeMarkers(source.hours.mapIndexed { index, hour ->
-            index to hour.condition.timelineSymbol()
-        })
-    }
+    val hourlyEventMarkers = remember(source) { fixtureHourlyWeatherChangeMarkers(source) }
 
     fun widthForHour(zoom: Float): Double =
         compactDayPx / 24.0 + (expandedPx - compactDayPx / 24.0) * zoom
@@ -523,7 +519,7 @@ fun ElasticForecastTimeline(
 private fun DrawScope.drawFixedFixtureHourlyTimeline(
     source: ForecastSource,
     selectedHour: Double,
-    markers: List<HourlyWeatherMarker<Int>>,
+    markers: List<HourlyWeatherMarker<LocalDateTime, PresentedCondition>>,
     rtl: Boolean,
 ) {
     val w = size.width
@@ -592,12 +588,12 @@ private fun DrawScope.drawFixedFixtureHourlyTimeline(
     }
 
     markers.asSequence()
-        .filter { it.time.toDouble() >= dayStart && it.time.toDouble() < dayStart + 24.0 }
+        .filter { it.time.toLocalDate() == date }
         .forEachIndexed { index, marker ->
-            val x = xForHour(marker.time.toDouble())
+            val hourOffset = marker.time.toLocalTime().toSecondOfDay() / 3600.0
+            val x = xForHour(dayStart + hourOffset)
             val centerY = (34 + (index % 2) * 14).dp.toPx()
-            drawLine(Color(0x99FFD27E), Offset(x, centerY + 7.dp.toPx()), Offset(x, railY - 2.dp.toPx()), stroke)
-            drawWeatherSymbol(marker.symbolId, Offset(x, centerY), 14.dp.toPx())
+            drawFixedDayWeatherMarker(x, centerY, railY, marker.symbolId, 14.dp.toPx(), stroke)
         }
 
     val selectedX = xForHour(selectedHour)

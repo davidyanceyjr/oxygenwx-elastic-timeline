@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+  <title id="title">P.2.32 fixed-day weather event marker artwork</title>
+  <desc id="desc">A selected local date on a stationary full-width hourly axis. Weather event symbols sit at first supported source samples and event changes. The selected-time selector moves independently. A midnight marker glyph is inset while its tether remains at midnight.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#142b43"/>
+      <stop offset="1" stop-color="#071522"/>
+    </linearGradient>
+    <linearGradient id="rail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7691a7"/>
+      <stop offset="1" stop-color="#b9cbd6"/>
+    </linearGradient>
+    <g id="sun" fill="none" stroke="#ffd37d" stroke-width="3" stroke-linecap="round">
+      <circle cx="0" cy="0" r="9" fill="#ffca68"/>
+      <path d="M0-19v-7M0 19v7M-19 0h-7M19 0h7M-13.5-13.5l-5-5M13.5 13.5l5 5M13.5-13.5l5-5M-13.5 13.5l-5 5"/>
+    </g>
+    <g id="moon" fill="#f5d68d">
+      <path d="M8-18A20 20 0 1 0 19 10 17 17 0 0 1 8-18Z"/>
+      <circle cx="-8" cy="-5" r="1.4" fill="#796b54"/>
+      <circle cx="-1" cy="4" r="1" fill="#796b54"/>
+    </g>
+    <g id="cloud" fill="#d8e8f1" stroke="#f4fbff" stroke-width="1.4">
+      <path d="M-21 7c0-6 5-10 11-10 2-8 13-11 19-5 6-1 11 3 11 9 6 1 9 4 9 8H-18c-2 0-3-1-3-2Z"/>
+    </g>
+    <g id="rain" fill="none" stroke="#86d9f5" stroke-width="3" stroke-linecap="round">
+      <path d="M-12 14l-3 8M0 14l-3 8M12 14l-3 8"/>
+    </g>
+  </defs>
+  <rect width="1200" height="650" rx="24" fill="url(#bg)"/>
+  <text x="54" y="48" fill="#ffd37d" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2">P.2.32 · UI ARTWORK · AS BUILT</text>
+  <text x="54" y="91" fill="#f3f8fc" font-family="Inter, Arial, sans-serif" font-size="31" font-weight="700">One marker per supported event start or change</text>
+  <text x="54" y="120" fill="#b8cbd8" font-family="Inter, Arial, sans-serif" font-size="16">Exact sample times stay on the fixed axis; moving the selector does not move the event projection.</text>
+
+  <rect x="52" y="156" width="1096" height="374" rx="18" fill="#0b1b2a" stroke="#34516a" stroke-width="1.5"/>
+  <text x="600" y="192" text-anchor="middle" fill="#f2f7fb" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="1.5">SATURDAY, OCT 3</text>
+  <text x="600" y="218" text-anchor="middle" fill="#91a9bc" font-family="Inter, Arial, sans-serif" font-size="12" letter-spacing="1">SUPPORTED EVENT SAMPLES · SOURCE TIMES</text>
+
+  <!-- Moving selector at 10:00; source event markers and the rail do not move. -->
+  <line x1="517" y1="237" x2="517" y2="478" stroke="#ffd37d" stroke-width="2.5"/>
+  <rect x="477" y="228" width="80" height="24" rx="12" fill="#34475a"/>
+  <text x="517" y="245" text-anchor="middle" fill="#ffe3a2" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700">10:00 AM</text>
+
+  <!-- Marker anchors at 00:00, 07:00, 11:00, 14:00 and 16:00. The midnight glyph is inset; its anchor is still x=100. -->
+  <g stroke="#dcae5f" stroke-width="1.5" fill="none">
+    <line x1="100" y1="314" x2="100" y2="405"/>
+    <line x1="392" y1="345" x2="392" y2="405"/>
+    <line x1="558" y1="314" x2="558" y2="405"/>
+    <line x1="683" y1="345" x2="683" y2="405"/>
+    <line x1="767" y1="314" x2="767" y2="405"/>
+    <line x1="100" y1="314" x2="122" y2="314" stroke-dasharray="3 3"/>
+  </g>
+  <use href="#moon" x="122" y="291"/>
+  <use href="#sun" x="392" y="322"/>
+  <g transform="translate(558 290)"><use href="#sun" x="-4" y="-3"/><use href="#cloud" x="10" y="8" transform="scale(.58)"/></g>
+  <g transform="translate(683 321)"><use href="#cloud"/><use href="#rain"/></g>
+  <g transform="translate(767 290)"><use href="#cloud"/><use href="#rain"/></g>
+
+  <!-- The missing 15:00 point is shown as an annotation only, never as a weather marker. -->
+  <rect x="689" y="240" width="72" height="28" rx="8" fill="#382f23" stroke="#b78c4a" stroke-dasharray="4 3"/>
+  <text x="725" y="258" text-anchor="middle" fill="#f3d7a0" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="700">15:00 GAP</text>
+  <path d="M725 268v26" stroke="#b78c4a" stroke-width="1.2" stroke-dasharray="3 3"/>
+
+  <line x1="100" y1="405" x2="1100" y2="405" stroke="url(#rail)" stroke-width="2"/>
+  <g stroke="#dbe7ee" stroke-width="1.2" opacity=".8">
+    <path d="M100 392v26M142 398v15M183 398v15M225 398v15M267 392v26M308 398v15M350 398v15M392 398v15M433 392v26M475 398v15M517 398v15M558 398v15M600 392v26M642 398v15M683 398v15M725 398v15M767 392v26M808 398v15M850 398v15M892 398v15M933 392v26M975 398v15M1017 398v15M1058 398v15M1100 392v26"/>
+  </g>
+  <g fill="#c6d5de" font-family="Inter, Arial, sans-serif" font-size="12" text-anchor="middle">
+    <text x="100" y="448">12 AM</text><text x="225" y="448">3 AM</text><text x="350" y="448">6 AM</text>
+    <text x="475" y="448">9 AM</text><text x="600" y="448">12 PM</text><text x="725" y="448">3 PM</text>
+    <text x="850" y="448">6 PM</text><text x="975" y="448">9 PM</text><text x="1100" y="448">12 AM</text>
+  </g>
+  <g fill="#ffe0a0" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" text-anchor="middle">
+    <text x="139" y="482">12:00 AM</text><text x="392" y="482">7:00 AM</text><text x="558" y="482">11:00 AM</text>
+    <text x="683" y="482">2:00 PM</text><text x="767" y="482">4:00 PM</text>
+  </g>
+
+  <rect x="52" y="550" width="1096" height="68" rx="14" fill="#14283a" stroke="#34516a"/>
+  <text x="76" y="578" fill="#ffd37d" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700">MARKER RULE</text>
+  <text x="204" y="578" fill="#dce8ef" font-family="Inter, Arial, sans-serif" font-size="14">Missing / unsupported point or gap &gt; 1 elapsed hour restarts the sequence.</text>
+  <text x="76" y="601" fill="#91a9bc" font-family="Inter, Arial, sans-serif" font-size="12">Distinct day/night event IDs remain distinct · the next same event gets a marker after a break · glyph may inset, tether stays on source time.</text>
+</svg>

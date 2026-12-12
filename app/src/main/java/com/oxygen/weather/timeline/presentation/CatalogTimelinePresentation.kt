@@ -4,12 +4,14 @@ import com.oxygen.weather.timeline.data.PrecipitationAmount
 import com.oxygen.weather.timeline.data.SkyCondition
 import com.oxygen.weather.timeline.data.catalog.ActiveCatalogSelection
 import com.oxygen.weather.timeline.data.catalog.CatalogActivationState
+import com.oxygen.weather.timeline.data.catalog.CanonicalCatalog
 import com.oxygen.weather.timeline.data.catalog.CanonicalWeatherFacts
 import com.oxygen.weather.timeline.data.catalog.CatalogField
 import com.oxygen.weather.timeline.data.catalog.CatalogWindow
 import com.oxygen.weather.timeline.data.catalog.CatalogWindowResult
 import com.oxygen.weather.timeline.data.catalog.ExpectedFieldSupport
 import com.oxygen.weather.timeline.data.catalog.WeatherCondition
+import com.oxygen.weather.timeline.data.catalog.WeatherEventId
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmospherePreview
 import com.oxygen.weather.timeline.presentation.atmosphere.DepictionKind
@@ -27,6 +29,7 @@ import com.oxygen.weather.timeline.presentation.scene.SceneReading
 import com.oxygen.weather.timeline.presentation.scene.SemanticSceneGenerator
 import com.oxygen.weather.timeline.presentation.scene.SemanticScenePlan
 import com.oxygen.weather.timeline.presentation.scene.representativeCellForExpectedPoint
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -49,7 +52,7 @@ data class CatalogDayView(
     val hours: List<CatalogHourView>,
     val high: String? = null,
     val weatherSymbolId: WeatherSymbolId? = null,
-    val hourlyEventMarkers: List<HourlyWeatherMarker<Instant>> = emptyList(),
+    val hourlyEventMarkers: List<HourlyWeatherMarker<Instant, WeatherEventId>> = emptyList(),
 )
 
 private data class SupportedFieldPoint(
@@ -111,6 +114,41 @@ private fun CanonicalWeatherFacts.supportsValue(field: CatalogField): Boolean = 
     CatalogField.SURFACE_PRESSURE_HPA -> surfacePressureHpa != null
     CatalogField.MEAN_SEA_LEVEL_PRESSURE_HPA -> meanSeaLevelPressureHpa != null
     CatalogField.VISIBILITY_KM -> visibilityKm != null
+}
+
+/** Project only exact expected condition samples; missing values and long support gaps restart events. */
+internal fun catalogHourlyWeatherChangeMarkers(
+    catalog: CanonicalCatalog,
+    window: CatalogWindow,
+    date: LocalDate,
+): List<HourlyWeatherMarker<Instant, WeatherEventId>> {
+    val day = window.days.firstOrNull { it.date == date } ?: return emptyList()
+    val expected = (day.expectedFieldSupport()[CatalogField.CONDITIONS] as? ExpectedFieldSupport.Points)
+        ?.instants?.sorted().orEmpty()
+    if (expected.isEmpty()) return emptyList()
+
+    var previousExpected: Instant? = null
+    val candidates = expected.map { instant ->
+        val previous = previousExpected
+        previousExpected = instant
+        val fact = supportedPointFactAt(window, instant, CatalogField.CONDITIONS)
+        val event = fact?.let {
+            CanonicalForecastProjection.project(
+                catalog,
+                window,
+                instant,
+                ForecastDisplayUnits.IMPERIAL,
+                SelectedEventEvidence(it, instant, carried = false),
+            ).selectedEvent
+        }
+        HourlyWeatherCandidate(
+            time = instant,
+            eventIdentity = event?.eventId,
+            symbolId = event?.symbolId,
+            startsNewSequence = previous != null && Duration.between(previous, instant) > Duration.ofHours(1),
+        )
+    }
+    return hourlyWeatherChangeMarkers(candidates)
 }
 
 enum class SelectedTemperatureAvailability { SUPPORTED, UNAVAILABLE }
@@ -207,7 +245,7 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
     private val diagnosticTimeFormat = DateTimeFormatter.ofPattern("MMM d, h:mm:ss a z", Locale.US)
     private val diagnosticSupportTimeFormat = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
     private val hoursByDate = ConcurrentHashMap<LocalDate, List<CatalogHourView>>()
-    private val eventMarkersByDate = ConcurrentHashMap<LocalDate, List<HourlyWeatherMarker<Instant>>>()
+    private val eventMarkersByDate = ConcurrentHashMap<LocalDate, List<HourlyWeatherMarker<Instant, WeatherEventId>>>()
     private val days = window.days.map { day ->
         val anchor = interval.clamp(InstantTimeAxis.dailyOverviewAnchor(day.date, zone))
         val overviewFact = day.facts.firstOrNull { anchor >= it.validTime && anchor < it.validTime.plusSeconds(3600) }
@@ -520,9 +558,9 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
             }.toList()
     }
 
-    private fun selectedDayEventMarkers(date: LocalDate): List<HourlyWeatherMarker<Instant>> =
+    private fun selectedDayEventMarkers(date: LocalDate): List<HourlyWeatherMarker<Instant, WeatherEventId>> =
         eventMarkersByDate.computeIfAbsent(date) {
-            hourlyWeatherChangeMarkers(selectedDayHours(date).map { it.instant to it.weatherSymbolId })
+            catalogHourlyWeatherChangeMarkers(catalog, window, date)
         }
 
     private fun formatTime(instant: Instant): String = instant.atZone(zone).format(timeFormat)

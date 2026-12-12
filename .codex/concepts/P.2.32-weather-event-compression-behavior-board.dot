@@ -1,0 +1,64 @@
+digraph P232EventMarkers {
+  graph [
+    rankdir=TB,
+    bgcolor="#f7f9fc",
+    pad="0.28",
+    nodesep="0.38",
+    ranksep="0.58",
+    fontname="Inter",
+    label="P.2.32 · Supported event marker projection",
+    labelloc=t,
+    fontsize=22,
+    fontcolor="#17334a"
+  ];
+  node [shape=box, style="rounded,filled", color="#8aa1b2", fillcolor="#ffffff",
+    fontname="Inter", fontsize=11, fontcolor="#17334a", margin="0.16,0.11"];
+  edge [fontname="Inter", fontsize=9, color="#486579", fontcolor="#36556a", arrowsize=0.75];
+
+  daily [label="DAILY\nMoving tape, current selection\nand artwork stay authoritative", fillcolor="#eaf2f7"];
+  enter [label="Recognized daily double-tap\nResolve touched date and existing\n7 AM / coverage rule"];
+  hourly [label="HOURLY\nFixed local-date axis\nSelector follows selected time", fillcolor="#e3f2ec"];
+  exit [label="Hourly double-tap or\nmain-area single tap\nReturn at exact selection"];
+  daily -> enter -> hourly -> exit -> daily;
+
+  date [label="Derive date from selected Instant\n(or existing fixture fraction)\nNo competing date/time state"];
+  support [label="Catalog: declared CONDITIONS\nexpected points for this date\nFixture: complete source hours"];
+  ordered [label="Visit source points in\nchronological instant order"];
+  hourly -> date [label="date follows selection"];
+  date -> support -> ordered;
+
+  gap [label="Before point: elapsed gap\n> 1 hour? Start a new sequence", fillcolor="#fff3d8"];
+  exact [label="Exact expected sample has a\nsupported condition and mapped event?", shape=diamond, fillcolor="#eef4fa"];
+  no [label="No marker; clear prior identity\n(missing, empty, unsupported,\nor unmapped point)", fillcolor="#fff0ed"];
+  project [label="Existing canonical projection\nselects event using existing\npriority and fallback"];
+  identity [label="Compare exact identity:\nWeatherEventId for catalog;\nPresentedCondition for fixture"];
+  first [label="No prior supported identity\nEmit first event marker"];
+  changed [label="Identity changed\nEmit event marker"];
+  same [label="Identity unchanged\nNo marker"];
+  marker [label="Anchor at source sample time\n(use that event's existing symbol)\nMarker is not a verified onset", fillcolor="#e3f2ec"];
+  advance [label="Advance to next expected point\nor finish this date", fillcolor="#eef4fa"];
+  gap -> exact;
+  ordered -> gap;
+  exact -> no [label="no"];
+  exact -> project [label="yes"];
+  project -> identity;
+  identity -> first [label="sequence start"];
+  identity -> changed [label="different ID"];
+  identity -> same [label="same ID"];
+  first -> marker;
+  changed -> marker;
+  no -> advance [label="clear prior identity"];
+  same -> advance [label="no marker"];
+  marker -> advance [label="keep current identity"];
+  advance -> ordered [label="next point", constraint=false];
+
+  selector [label="Scrub moves selector only\nDate heading, ticks and event\nanchors remain stationary", fillcolor="#fff3d8"];
+  external [label="External selection changes\nselected date; hourly projection\nfollows that selection"];
+  hourly -> selector;
+  external -> date;
+
+  boundaries [label="Retained P.2.30 rules\nTrue 23/24/25-hour local day\nTerminal midnight is not selectable\nSticky Now block is daily-only", fillcolor="#eef4fa"];
+  hourly -> boundaries [style=dashed, arrowhead=none];
+
+  { rank=same; daily; enter; hourly; exit; }
+}
