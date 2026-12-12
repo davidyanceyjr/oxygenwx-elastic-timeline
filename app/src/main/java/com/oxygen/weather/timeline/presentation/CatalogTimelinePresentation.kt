@@ -49,6 +49,7 @@ data class CatalogDayView(
     val hours: List<CatalogHourView>,
     val high: String? = null,
     val weatherSymbolId: WeatherSymbolId? = null,
+    val hourlyEventMarkers: List<HourlyWeatherMarker<Instant>> = emptyList(),
 )
 
 private data class SupportedFieldPoint(
@@ -206,6 +207,7 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
     private val diagnosticTimeFormat = DateTimeFormatter.ofPattern("MMM d, h:mm:ss a z", Locale.US)
     private val diagnosticSupportTimeFormat = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
     private val hoursByDate = ConcurrentHashMap<LocalDate, List<CatalogHourView>>()
+    private val eventMarkersByDate = ConcurrentHashMap<LocalDate, List<HourlyWeatherMarker<Instant>>>()
     private val days = window.days.map { day ->
         val anchor = interval.clamp(InstantTimeAxis.dailyOverviewAnchor(day.date, zone))
         val overviewFact = day.facts.firstOrNull { anchor >= it.validTime && anchor < it.validTime.plusSeconds(3600) }
@@ -326,7 +328,10 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
         val visibleDays = days.map { day ->
             val dayDistance = kotlin.math.abs(java.time.temporal.ChronoUnit.DAYS.between(selectedDate, day.date))
             if (dayDistance <= 1L) {
-                day.copy(hours = selectedDayHours(day.date))
+                day.copy(
+                    hours = selectedDayHours(day.date),
+                    hourlyEventMarkers = selectedDayEventMarkers(day.date),
+                )
             } else day
         }
         val conditionEvidence = reading.conditions
@@ -514,6 +519,11 @@ class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
                 )
             }.toList()
     }
+
+    private fun selectedDayEventMarkers(date: LocalDate): List<HourlyWeatherMarker<Instant>> =
+        eventMarkersByDate.computeIfAbsent(date) {
+            hourlyWeatherChangeMarkers(selectedDayHours(date).map { it.instant to it.weatherSymbolId })
+        }
 
     private fun formatTime(instant: Instant): String = instant.atZone(zone).format(timeFormat)
 

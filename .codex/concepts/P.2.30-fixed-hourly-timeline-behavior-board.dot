@@ -1,0 +1,50 @@
+digraph P230 {
+  graph [
+    label="P.2.30 · Fixed hourly date interaction contract\nOwner-authorized experimental sequence · board prepared after implementation and installed review",
+    labelloc=t, fontsize=24, fontname="Inter", bgcolor="#F4F7FB",
+    rankdir=TB, pad=0.35, nodesep=0.42, ranksep=0.65, splines=polyline
+  ];
+  node [shape=box, style="rounded,filled", fontname="Inter", fontsize=14,
+        color="#60748A", fillcolor="#FFFFFF", fontcolor="#12263A", margin="0.22,0.16"];
+  edge [fontname="Inter", fontsize=11, color="#526B83", fontcolor="#30475D", arrowsize=0.85];
+
+  daily [label="DAILY · RETAINED\nMoving date tape and established artwork\nTap travel, drag, and selection behavior stay intact\nSticky Now is active only while daily owns the timeline", fillcolor="#EAF2FA"];
+  double_tap [label="Recognized daily timeline double-tap\nResolve the completing tap to its local date"];
+  seven [shape=diamond, label="Is touched-date 7 AM\nselectable?", fillcolor="#FFF4D8"];
+  coverage [shape=diamond, label="Does touched date have\na selectable interval?", fillcolor="#FFF4D8"];
+
+  direct [label="YES\nEnter at 7:00 AM", fillcolor="#EAF2FA"];
+  clamp [label="NO · DATE HAS COVERAGE\nClamp to nearest selectable instant\nwithin that date; show adjustment", fillcolor="#FFF4D8"];
+  fallback [label="DATE OUTSIDE CATALOG\nUse earliest in-catalog 7:00 AM\nIf none exists, earliest selectable instant + notice", fillcolor="#FFF4D8"];
+
+  axis [label="HOURLY · FIXED LOCAL-DATE AXIS\nOne selected calendar date spans midnight to midnight\nTrue elapsed span: 23 / 24 / 25 hours\nNext midnight is a visible boundary, never selectable", fillcolor="#E2F3F6"];
+  selector [label="SELECTOR + GESTURES\nPosition derives from selected catalog Instant or existing fixture fraction\nLTR right advances later; RTL mirrors\nOnly selector moves; no date crossing or event snapping", fillcolor="#EAF2FA"];
+  markers [label="WEATHER EVENT MARKERS\nFirst supported mapped condition, then mapped changes\nAt each source fact's actual time\nMissing symbols add no marker and do not reset change detection", fillcolor="#F2ECFA"];
+  sticky [label="STICKY NOW · DAILY ONLY\nNo hourly fill, docking, hit region, tap callback,\nor block-specific accessibility action\nDaily behavior resumes on return", fillcolor="#FFF0E8"];
+  tap_rules [label="NO-OP INPUTS + ACCESSIBILITY\nHourly single tap and stationary hold do nothing\nCoordinate-free scale entry keeps current selection\nMain-area single tap or hourly double-tap returns to daily", fillcolor="#F3F5F7"];
+  external [label="External selection may choose another date\nThe hourly axis follows the selected-time authority", fillcolor="#F3F5F7"];
+  returned [label="RETURN TO DAILY\nKeep the exact selected instant\nRestore daily Sticky Now ownership", fillcolor="#EAF2FA"];
+  implementation [shape=note, label="IMPLEMENTATION MAP\nFixedLocalDayAxis.kt: local day projection, bounds, DST ticks, fixture axis, entry resolution, event changes\nCatalogTimelinePresentation.kt + CatalogTimeLabScreen.kt: actual-time catalog markers, fixed axis, selection clamp, daily-only Sticky Now\nElasticForecastTimeline.kt: fixture/debug fixed axis and fractional selection\nTests: fixed-axis and existing time-axis focused classes; installed Pixel checks on both routes\nNo provider, scene-engine, new artwork, alerts, minute facts, or detailed weather display", fillcolor="#FFFFFF"];
+
+  daily -> double_tap [label="timeline double-tap"];
+  double_tap -> seven;
+  seven -> direct [label="yes"];
+  seven -> coverage [label="no"];
+  coverage -> clamp [label="yes"];
+  coverage -> fallback [label="no"];
+  direct -> axis;
+  clamp -> axis;
+  fallback -> axis;
+  daily -> axis [label="accessible scale entry · retain selection", constraint=false];
+  external -> axis [label="selection changes date", constraint=false];
+
+  { rank=same; direct; clamp; fallback; }
+  { rank=same; selector; markers; sticky; tap_rules; }
+  axis -> selector;
+  axis -> markers;
+  axis -> sticky;
+  axis -> tap_rules;
+  selector -> returned [label="hourly double-tap / main-area single tap"];
+  returned -> daily [label="daily ownership resumes", constraint=false];
+  returned -> implementation [style=dashed, arrowhead=none];
+}

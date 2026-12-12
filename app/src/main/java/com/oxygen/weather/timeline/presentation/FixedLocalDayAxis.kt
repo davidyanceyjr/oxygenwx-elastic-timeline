@@ -1,0 +1,162 @@
+package com.oxygen.weather.timeline.presentation
+
+import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import kotlin.math.floor
+
+/** A real local-day timeline projected from its midnight boundary across a fixed viewport. */
+object FixedLocalDayAxis {
+    fun xForInstant(instant: Instant, bounds: LocalDayBounds, width: Double): Double {
+        require(width.isFinite() && width > 0.0)
+        val elapsed = InstantTimeAxis.elapsedSecondsBetween(bounds.startInclusive, bounds.endExclusive)
+        val position = InstantTimeAxis.elapsedSecondsBetween(bounds.startInclusive, instant)
+        return (position / elapsed * width).coerceIn(0.0, width)
+    }
+
+    /**
+     * Invert a fixed-day coordinate. The exclusive next-midnight boundary is visible at the
+     * right edge but never becomes a selectable instant. Catalog support is intersected with
+     * the day before returning a result.
+     */
+    fun instantAtX(
+        x: Double,
+        bounds: LocalDayBounds,
+        width: Double,
+        supported: SupportedTimeInterval,
+    ): Instant {
+        require(width.isFinite() && width > 0.0)
+        val selectableStart = maxOf(bounds.startInclusive, supported.startInclusive)
+        val selectableEnd = minOf(bounds.endExclusive.minusNanos(1), supported.endInclusive)
+        require(!selectableEnd.isBefore(selectableStart)) { "Supported interval does not intersect local day" }
+
+        val secondsPerPixel =
+            InstantTimeAxis.elapsedSecondsBetween(bounds.startInclusive, bounds.endExclusive) / width
+        val projected = InstantTimeAxis.instantAtXUnbounded(
+            x.coerceIn(0.0, width), bounds.startInclusive, 0.0, 1.0 / secondsPerPixel,
+        ).coerceIn(selectableStart, selectableEnd)
+        return projected
+    }
+
+    /** Hour boundaries that really occur in [date], including both offsets in a repeated hour. */
+    fun hourlyTicks(date: LocalDate, zone: ZoneId): List<LocalHourTick> {
+        val bounds = InstantTimeAxis.localDayBounds(date, zone)
+        val endLocal = date.plusDays(1).atStartOfDay()
+        val ticks = mutableListOf<LocalHourTick>()
+        var local = date.atStartOfDay()
+        while (local < endLocal) {
+            val offsets = zone.rules.getValidOffsets(local)
+            offsets.forEach { offset ->
+                val instant = local.toInstant(offset)
+                if (instant >= bounds.startInclusive && instant < bounds.endExclusive) {
+                    ticks += LocalHourTick(instant, local, offset, offsets.size > 1)
+                }
+            }
+            local = local.plusHours(1)
+        }
+        return ticks.sortedBy { it.instant }
+    }
+
+    /** Fixed 24-hour fixture mapping; fixture sources have no timezone or DST rules. */
+    fun xForFixtureHour(hourOffset: Double, dayStartHour: Double, width: Double): Double {
+        require(width.isFinite() && width > 0.0)
+        val fraction = ((hourOffset - dayStartHour) / HOURS_PER_FIXTURE_DAY).coerceIn(0.0, 1.0)
+        return fraction * width
+    }
+
+    fun fixtureHourAtX(
+        x: Double,
+        dayStartHour: Double,
+        width: Double,
+        maxSelectableHour: Double,
+    ): Double {
+        require(width.isFinite() && width > 0.0)
+        val fraction = (x / width).coerceIn(0.0, 1.0)
+        return (dayStartHour + fraction * HOURS_PER_FIXTURE_DAY).coerceIn(0.0, maxSelectableHour)
+    }
+
+    fun fixtureDayStart(hourOffset: Double): Double =
+        floor(hourOffset / HOURS_PER_FIXTURE_DAY) * HOURS_PER_FIXTURE_DAY
+
+    private const val HOURS_PER_FIXTURE_DAY = 24.0
+}
+
+enum class CatalogHourlyEntryNotice { COVERAGE_CLAMPED, OUT_OF_WINDOW_FALLBACK, NO_IN_CATALOG_SEVEN_AM }
+
+data class CatalogHourlyEntrySelection(
+    val instant: Instant,
+    val requestedInstant: Instant,
+    val notice: CatalogHourlyEntryNotice? = null,
+)
+
+/** Resolve the P.2.22 7 AM entry target against one true local date and catalog support. */
+fun resolveCatalogHourlyEntry(
+    touchedDate: LocalDate,
+    zone: ZoneId,
+    catalogDates: Iterable<LocalDate>,
+    supported: SupportedTimeInterval,
+): CatalogHourlyEntrySelection {
+    fun supportedDay(date: LocalDate): Pair<Instant, Instant>? {
+        val bounds = InstantTimeAxis.localDayBounds(date, zone)
+        val start = maxOf(bounds.startInclusive, supported.startInclusive)
+        val end = minOf(bounds.endExclusive.minusNanos(1), supported.endInclusive)
+        return if (end.isBefore(start)) null else start to end
+    }
+
+    fun sevenAm(date: LocalDate): Instant = date.atTime(7, 0).atZone(zone).toInstant()
+    val requested = sevenAm(touchedDate)
+    val touchedBounds = supportedDay(touchedDate)
+    if (touchedBounds != null) {
+        val selected = requested.coerceIn(touchedBounds.first, touchedBounds.second)
+        return CatalogHourlyEntrySelection(
+            instant = selected,
+            requestedInstant = requested,
+            notice = if (selected == requested) null else CatalogHourlyEntryNotice.COVERAGE_CLAMPED,
+        )
+    }
+
+    val coveredDates = catalogDates.distinct().sorted().mapNotNull { date ->
+        supportedDay(date)?.let { date to it }
+    }
+    val fallback = coveredDates.firstOrNull { (date, bounds) -> sevenAm(date) in bounds.first..bounds.second }
+    if (fallback != null) {
+        return CatalogHourlyEntrySelection(
+            instant = sevenAm(fallback.first),
+            requestedInstant = requested,
+            notice = CatalogHourlyEntryNotice.OUT_OF_WINDOW_FALLBACK,
+        )
+    }
+    val earliest = coveredDates.firstOrNull()?.second?.first ?: supported.startInclusive
+    return CatalogHourlyEntrySelection(
+        instant = earliest,
+        requestedInstant = requested,
+        notice = CatalogHourlyEntryNotice.NO_IN_CATALOG_SEVEN_AM,
+    )
+}
+
+data class LocalHourTick(
+    val instant: Instant,
+    val localDateTime: LocalDateTime,
+    val offset: ZoneOffset,
+    val ambiguous: Boolean,
+)
+
+data class HourlyWeatherMarker<T>(val time: T, val symbolId: WeatherSymbolId)
+
+/** Keep the first supported mapped symbol and later symbol changes; missing symbols do not reset it. */
+fun <T> hourlyWeatherChangeMarkers(
+    candidates: Iterable<Pair<T, WeatherSymbolId?>>,
+): List<HourlyWeatherMarker<T>> {
+    var previousSupported: WeatherSymbolId? = null
+    return buildList {
+        candidates.forEach { (time, symbol) ->
+            if (symbol != null && symbol != previousSupported) {
+                add(HourlyWeatherMarker(time, symbol))
+            }
+            if (symbol != null) previousSupported = symbol
+        }
+    }
+}
