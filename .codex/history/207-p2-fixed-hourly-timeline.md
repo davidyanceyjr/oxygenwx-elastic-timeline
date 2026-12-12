@@ -18,7 +18,7 @@ The owner authorized this experimental sequence with implementation and verifica
 - `python scripts/dev.py run --serial 8AKY0M32X`: build, install, and launch passed (`BUILD SUCCESSFUL in 5s`; `Success`).
 - Installed checks passed for daily-to-hourly entry, rightward later-time scrub, fixed axes and markers, hourly single tap, hourly double tap, main-area return, location sign action, fixture/debug fractional selection, Sticky Now restoration, and a 1.2-second stationary hold on each surface. Before/after hold screenshots were pixel-identical.
 - `python scripts/dev.py workflow`: `Workflow scaffold: OK`; the standard pointer remains `IDLE`.
-- `git diff --check`: passed before the final cycle records; rerun during closeout.
+- `git diff --cached --check` and `git diff --check`: both passed after all P.2.30 artifacts were staged and immediately before commit.
 - `python scripts/dev.py contract`: failed on the existing shared-worktree debug manifest allowlist assertion for `.data.debug.DebugLunarPhaseExperimentActivity`, outside P.2.30.
 - Earlier full suite: 332 tests, 8 failures, 2 skipped, all outside P.2.30. The exact failure groups and limitations are listed in `.codex/test-artifacts/207-p2-fixed-hourly-timeline/README.md`.
 
