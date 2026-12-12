@@ -2,6 +2,8 @@
 
 **Status:** Completed experimentally on 2026-12-12. Owner authorized implementation and focused verification before behavior/UI artwork boards. Boards and specification text were then prepared to document the as-built behavior.
 
+**Implementation/evidence commit:** `bc776e8` — pushed to `origin/main` on 2026-12-12. The final closeout record is committed separately after the implementation/evidence package.
+
 ## Outcome
 
 Catalog hourly event markers now derive from exact selected-date `CONDITIONS` support points and the existing canonical event projection. The selected `WeatherEventId` is carried in the presentation value and compared exactly, so day/night event identities remain distinct. An expected point with missing, empty, unsupported, or unmapped conditions resets continuity. A gap greater than one elapsed hour between consecutive expected support points also resets it; exactly one hour remains continuous. The next supported sample starts a marker even if it repeats the earlier identity.
