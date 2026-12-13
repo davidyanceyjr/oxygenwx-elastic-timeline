@@ -781,7 +781,7 @@ class DebugCatalogActivity : ComponentActivity() {
         const val EXTRA_DEBUG_SESSION = "debug_catalog_session_active"
         const val EXTRA_OPEN_AUTHORED_LIBRARY = "debug_catalog_open_authored_library"
         const val EXTRA_AUTHORED_PREVIEW_ERROR = "debug_catalog_authored_preview_error"
-        const val SIMULATED_DATASET_ID = "wx22-debug-simulated-v3"
+        const val SIMULATED_DATASET_ID = "wx22-debug-simulated-v4"
         const val LIVE_DATASET_ID = "forecast-28d"
         const val CHICAGO_REPLAY_ID = "wx22-chicago-replay-v3"
         const val SG4_GAP_REPLAY_ID = "sg4-canonical-gaps-v8"

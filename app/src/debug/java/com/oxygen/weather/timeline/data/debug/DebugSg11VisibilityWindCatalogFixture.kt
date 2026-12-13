@@ -41,7 +41,7 @@ internal object DebugSg11VisibilityWindCatalogFixture {
         require(instants.all { time -> baseline.catalog.facts.any { it.validTime == time } })
         val eventByTime = instants.indices.associate { instants[it] to expectedEvents[it] }
         val facts = baseline.catalog.facts.map { fact ->
-            val event = eventByTime[fact.validTime] ?: return@map fact
+            val event = eventByTime[fact.validTime] ?: return@map fact.withEvents(emptyList(), null)
             fact.withEvents(listOf(event), 0,
                 if (event.id == WeatherEventId.FOG || event.id == WeatherEventId.FREEZING_FOG)
                     setOf(WeatherCondition.CLOUDY) else emptySet())

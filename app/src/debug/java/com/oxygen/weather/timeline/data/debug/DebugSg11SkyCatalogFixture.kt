@@ -36,7 +36,7 @@ internal object DebugSg11SkyCatalogFixture {
         val idsByTime = instants.zip(ids).toMap()
         val facts = baseline.catalog.facts.map { fact ->
             val id = idsByTime[fact.validTime]
-            if (id == null) fact else fact.withEvents(
+            if (id == null) fact.withEvents(emptyList(), null) else fact.withEvents(
                 listOf(WeatherEventFact(id, provider = "oxygen-debug-sg11")), 0,
                 when (id) {
                     WeatherEventId.SUNNY, WeatherEventId.CLEAR_NIGHT -> setOf(WeatherCondition.CLEAR)

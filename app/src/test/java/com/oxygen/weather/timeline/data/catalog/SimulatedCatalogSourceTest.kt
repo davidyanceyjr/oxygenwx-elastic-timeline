@@ -74,6 +74,37 @@ class SimulatedCatalogSourceTest {
         assertTrue(window.days.flatMap { it.facts }.all { it.totalPrecipitationMillimeters == null })
     }
 
+    @Test fun supportedSyntheticConditionSamplesCarryTypedEventIdentities() {
+        val (catalog, window) = load()
+        val facts = window.days.flatMap { day -> day.facts.filter { it.validTime < day.localEnd } }
+        assertEquals(catalog.facts.size, facts.size)
+        assertTrue(facts.all { fact ->
+            fact.conditions.isNotEmpty() && fact.events.size == 1 && fact.primaryEventIndex == 0 &&
+                fact.events.single().provider == "oxygen-wx10-simulated"
+        })
+
+        fun event(where: (CanonicalWeatherFacts) -> Boolean) = facts.first(where).events.single().id
+        assertEquals(WeatherEventId.FOG, event { WeatherPhenomenon.FOG in it.phenomena })
+        assertEquals(WeatherEventId.FREEZING_RAIN, event { WeatherPhenomenon.FREEZING_RAIN in it.phenomena })
+        assertEquals(WeatherEventId.ICE_PELLETS, event { WeatherPhenomenon.ICE_PELLETS in it.phenomena })
+        assertEquals(WeatherEventId.THUNDERSTORM_WITH_RAIN,
+            event { WeatherCondition.STORM in it.conditions && WeatherCondition.RAIN in it.conditions })
+        assertEquals(WeatherEventId.SNOW, event { WeatherCondition.SNOW in it.conditions })
+        assertEquals(WeatherEventId.RAIN,
+            event {
+                WeatherCondition.RAIN in it.conditions && WeatherCondition.STORM !in it.conditions &&
+                    WeatherCondition.SNOW !in it.conditions && it.phenomena.isEmpty()
+            })
+        assertEquals(WeatherEventId.CLOUDY_OVERCAST,
+            event { WeatherCondition.CLOUDY in it.conditions && WeatherPhenomenon.FOG !in it.phenomena })
+
+        val zone = chicago.timeZone
+        val clearNight = facts.first { it.conditions == setOf(WeatherCondition.CLEAR) && it.validTime.atZone(zone).hour == 0 }
+        val clearDay = facts.first { it.conditions == setOf(WeatherCondition.CLEAR) && it.validTime.atZone(zone).hour == 12 }
+        assertEquals(WeatherEventId.CLEAR_NIGHT, clearNight.events.single().id)
+        assertEquals(WeatherEventId.SUNNY, clearDay.events.single().id)
+    }
+
     @Test fun springAndFallDstUseLocalDatesAndOneHourIntervals() {
         listOf("2026-03-10T18:00:00Z", "2026-11-03T18:00:00Z").forEach { asOf ->
             val (catalog, window) = load(request(asOf))

@@ -62,7 +62,7 @@ internal object DebugSg11StormFallbackCatalogFixture {
                 fact.validTime in handoffTimes -> fact.withEvents(
                     listOf(handoffEvent), 0, setOf(WeatherCondition.PARTLY_CLOUDY),
                 )
-                else -> fact
+                else -> fact.withEvents(emptyList(), null)
             }
         }
         val source = baseline.catalog

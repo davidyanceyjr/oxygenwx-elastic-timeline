@@ -14,6 +14,7 @@ import com.oxygen.weather.timeline.data.catalog.DatasetId
 import com.oxygen.weather.timeline.data.catalog.GeoCoordinates
 import com.oxygen.weather.timeline.data.catalog.LocationId
 import com.oxygen.weather.timeline.data.catalog.SimulatedCatalogSource
+import com.oxygen.weather.timeline.data.catalog.simulatedWeatherEvent
 import com.oxygen.weather.timeline.data.catalog.WeatherCondition
 import java.time.Instant
 import java.time.ZoneId
@@ -130,8 +131,12 @@ internal object DebugOx05DepthOrderingFixture {
         surfacePressureHpa = surfacePressureHpa,
         meanSeaLevelPressureHpa = meanSeaLevelPressureHpa,
         visibilityKm = visibilityKm,
-        events = events,
-        primaryEventIndex = primaryEventIndex,
+        events = listOfNotNull(simulatedWeatherEvent(
+            conditions,
+            phenomena,
+            night = validTime.atZone(location.timeZone).hour < 9 || validTime.atZone(location.timeZone).hour >= 21,
+        )),
+        primaryEventIndex = 0,
         sourceWeatherCode = sourceWeatherCode,
         apparentTemperatureC = apparentTemperatureC,
     )

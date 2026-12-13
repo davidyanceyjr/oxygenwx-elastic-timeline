@@ -11,6 +11,37 @@ import com.oxygen.weather.timeline.data.catalog.WeatherCondition.RAIN
 import com.oxygen.weather.timeline.data.catalog.WeatherCondition.SNOW
 import com.oxygen.weather.timeline.data.catalog.WeatherCondition.STORM
 
+private const val SIMULATED_SOURCE_ID = "oxygen-wx10-simulated"
+
+/** Map the simulator's supplied categories to its typed display event at that sample. */
+internal fun simulatedWeatherEvent(
+    conditions: Set<WeatherCondition>,
+    phenomena: Set<WeatherPhenomenon>,
+    night: Boolean,
+): WeatherEventFact? {
+    val eventId = when {
+        WeatherCondition.STORM in conditions -> when {
+            WeatherCondition.RAIN in conditions -> WeatherEventId.THUNDERSTORM_WITH_RAIN
+            WeatherCondition.SNOW in conditions -> WeatherEventId.THUNDERSTORM_WITH_SNOW
+            else -> WeatherEventId.THUNDERSTORM
+        }
+        WeatherPhenomenon.FREEZING_RAIN in phenomena -> WeatherEventId.FREEZING_RAIN
+        WeatherPhenomenon.ICE_PELLETS in phenomena -> WeatherEventId.ICE_PELLETS
+        WeatherPhenomenon.FOG in phenomena -> WeatherEventId.FOG
+        WeatherPhenomenon.HAZE in phenomena -> WeatherEventId.HAZE_SMOKE
+        WeatherCondition.RAIN in conditions && WeatherCondition.SNOW in conditions -> WeatherEventId.RAIN_AND_SNOW
+        WeatherCondition.RAIN in conditions -> WeatherEventId.RAIN
+        WeatherCondition.SNOW in conditions -> WeatherEventId.SNOW
+        WeatherCondition.CLOUDY in conditions -> WeatherEventId.CLOUDY_OVERCAST
+        WeatherCondition.PARTLY_CLOUDY in conditions ->
+            if (night) WeatherEventId.PARTLY_CLOUDY_NIGHT else WeatherEventId.PARTLY_SUNNY_CLOUDY
+        WeatherCondition.CLEAR in conditions ->
+            if (night) WeatherEventId.CLEAR_NIGHT else WeatherEventId.SUNNY
+        else -> null
+    }
+    return eventId?.let { WeatherEventFact(it, provider = SIMULATED_SOURCE_ID) }
+}
+
 /** One fixed, request-anchored synthetic diagnostic sequence. No clock or scenario input. */
 class SimulatedCatalogSource : WeatherCatalogSource {
     override val origin = CatalogOrigin.SIMULATED
@@ -41,8 +72,8 @@ class SimulatedCatalogSource : WeatherCatalogSource {
             CatalogProvenance(
                 CatalogOrigin.SIMULATED,
                 CatalogProductKind.SYNTHETIC_METEOROLOGICAL_PRODUCT,
-                sourceId = "oxygen-wx10-simulated",
-                productId = "fixed-28-day-hourly-sequence-v4",
+                sourceId = SIMULATED_SOURCE_ID,
+                productId = "fixed-28-day-hourly-sequence-v5",
             ),
             request.asOf,
             facts,
@@ -74,10 +105,13 @@ private data class Row(
 ) {
     fun fact(time: Instant, night: Boolean, includeAccumulatedAmounts: Boolean): CanonicalWeatherFacts {
         val interval = AccumulationInterval(time.minusSeconds(3600), time)
+        val factConditions = if (night) nightConditions ?: conditions else conditions
+        val factPhenomena = if (night) nightPhenomena ?: phenomena else phenomena
+        val event = simulatedWeatherEvent(factConditions, factPhenomena, night)
         return CanonicalWeatherFacts(
             validTime = time,
-            conditions = if (night) nightConditions ?: conditions else conditions,
-            phenomena = if (night) nightPhenomena ?: phenomena else phenomena,
+            conditions = factConditions,
+            phenomena = factPhenomena,
             temperatureC = if (night) nightTemperatureC ?: temperatureC else temperatureC,
             cloudCoverPercent = if (night) nightCloudCoverPercent ?: cloudCoverPercent else cloudCoverPercent,
             precipitationProbabilityPercent = precipitationProbabilityPercent ?: 0.0,
@@ -91,6 +125,8 @@ private data class Row(
             windSpeedKph = windSpeed ?: 0.0,
             windGustKph = gust,
             visibilityKm = if (night) nightVisibility ?: visibility else visibility,
+            events = listOfNotNull(event),
+            primaryEventIndex = event?.let { 0 },
         )
     }
 }

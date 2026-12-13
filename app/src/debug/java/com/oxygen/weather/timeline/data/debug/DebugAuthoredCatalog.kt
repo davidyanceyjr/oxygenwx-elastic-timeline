@@ -110,7 +110,7 @@ data class DebugAuthoredWeatherValues(
 /** Materializes a full canonical 28-local-date catalog, overriding baseline facts only in the authored range. */
 object DebugAuthoredCatalogMaterializer {
     suspend fun materialize(definition: DebugAuthoredCatalog): CatalogRecording {
-        require(definition.datasetId.value != "wx22-debug-simulated-v3") {
+        require(definition.datasetId.value !in setOf("wx22-debug-simulated-v3", "wx22-debug-simulated-v4")) {
             "Authored recordings require an identity distinct from the fixed SIMULATED fixture"
         }
         val baselineResult = SimulatedCatalogSource().load(

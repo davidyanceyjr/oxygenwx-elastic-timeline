@@ -15,6 +15,7 @@ import com.oxygen.weather.timeline.data.catalog.ProviderDailySummary
 import com.oxygen.weather.timeline.data.catalog.DatasetId
 import com.oxygen.weather.timeline.data.catalog.SimulatedCatalogSource
 import com.oxygen.weather.timeline.data.catalog.WeatherCondition
+import com.oxygen.weather.timeline.data.catalog.simulatedWeatherEvent
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -61,9 +62,15 @@ internal suspend fun sg4GapRecording(request: CatalogLoadRequest): CatalogRecord
         catalog.provenance, catalog.asOf,
         catalog.facts.filterNot { it.validTime in absent }.map { fact ->
             when {
-                fact.validTime == intervalOnly -> fact.withConditions(emptySet())
+                fact.validTime == intervalOnly -> fact.withConditions(
+                    emptySet(),
+                    night = fact.validTime.atZone(zone).hour < 9 || fact.validTime.atZone(zone).hour >= 21,
+                )
                 fact.validTime == typedConflict -> fact.withTypedPrecipitationConflict()
-                fact.validTime in sequence -> fact.withConditions(setOf(sequence.getValue(fact.validTime)))
+                fact.validTime in sequence -> fact.withConditions(
+                    setOf(sequence.getValue(fact.validTime)),
+                    night = fact.validTime.atZone(zone).hour < 9 || fact.validTime.atZone(zone).hour >= 21,
+                )
                 else -> fact
             }
         },
@@ -97,7 +104,7 @@ private fun CanonicalWeatherFacts.withTypedPrecipitationConflict(): CanonicalWea
     )
 }
 
-private fun CanonicalWeatherFacts.withConditions(values: Set<WeatherCondition>) = CanonicalWeatherFacts(
+private fun CanonicalWeatherFacts.withConditions(values: Set<WeatherCondition>, night: Boolean) = CanonicalWeatherFacts(
     validTime = validTime, conditions = values, phenomena = phenomena,
     precipitationProbabilityPercent = if (WeatherCondition.RAIN in values) 75.0 else precipitationProbabilityPercent,
     temperatureC = temperatureC,
@@ -109,4 +116,6 @@ private fun CanonicalWeatherFacts.withConditions(values: Set<WeatherCondition>) 
     snowfallCentimeters = snowfallCentimeters, snowDepthCentimeters = snowDepthCentimeters,
     surfacePressureHpa = surfacePressureHpa, meanSeaLevelPressureHpa = meanSeaLevelPressureHpa,
     visibilityKm = visibilityKm,
+    events = listOfNotNull(simulatedWeatherEvent(values, phenomena, night)),
+    primaryEventIndex = if (values.isEmpty()) null else 0,
 )

@@ -45,7 +45,7 @@ internal object DebugSg11SnowMixedCatalogFixture {
         require(instants.all { time -> baseline.catalog.facts.any { it.validTime == time } })
         val eventByTime = instants.indices.associate { instants[it] to expectedEvents[it] }
         val facts = baseline.catalog.facts.map { fact ->
-            val event = eventByTime[fact.validTime] ?: return@map fact
+            val event = eventByTime[fact.validTime] ?: return@map fact.withEvents(emptyList(), null)
             fact.withEvents(listOf(event), 0, setOf(WeatherCondition.SNOW))
         }
         val source = baseline.catalog

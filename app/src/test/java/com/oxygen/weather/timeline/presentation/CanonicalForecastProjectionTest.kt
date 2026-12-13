@@ -13,6 +13,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.roundToInt
+import kotlinx.coroutines.runBlocking
 
 class CanonicalForecastProjectionTest {
     private val zone = ZoneId.of("America/Chicago")
@@ -194,6 +195,36 @@ class CanonicalForecastProjectionTest {
         ))
 
         assertTrue(catalogHourlyWeatherChangeMarkers(catalog, window, date).isEmpty())
+    }
+
+    @Test fun simulatedAnchorDateProjectsDayNightEventsAtSourceTimes() = runBlocking {
+        val request = CatalogLoadRequest(
+            CatalogLocation(LocationId("simulated-marker-review"), GeoCoordinates(41.88, -87.63), zone),
+            DatasetId("simulated-marker-review-v1"),
+            Instant.parse("2026-12-13T18:00:00Z"),
+        )
+        val result = SimulatedCatalogSource().load(request) as CatalogLoadResult.Success
+        val window = (CatalogWindow.create(result.catalog, result.expectedSupport) as CatalogWindowResult.Success).window
+        val date = window.anchorDate
+
+        val markers = catalogHourlyWeatherChangeMarkers(result.catalog, window, date)
+
+        assertEquals(
+            listOf(
+                date.atStartOfDay(zone).toInstant(),
+                date.atTime(9, 0).atZone(zone).toInstant(),
+                date.atTime(21, 0).atZone(zone).toInstant(),
+            ),
+            markers.map { it.time },
+        )
+        assertEquals(
+            listOf(
+                WeatherEventId.PARTLY_CLOUDY_NIGHT,
+                WeatherEventId.PARTLY_SUNNY_CLOUDY,
+                WeatherEventId.PARTLY_CLOUDY_NIGHT,
+            ),
+            markers.map { it.eventIdentity },
+        )
     }
 
     @Test
