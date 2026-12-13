@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.oxygen.weather.timeline.AppClock
+import com.oxygen.weather.timeline.LocalAppClock
 import com.oxygen.weather.timeline.ui.TimeLabScreen
 
 /** Explicit debug tooling entry point; it has no launcher filter and no immersive-screen control. */
@@ -25,18 +28,20 @@ class DebugForecastActivity : ComponentActivity() {
         }
         val profile = profileId?.let(DebugForecastProfiles::get)
         setContent {
-            MaterialTheme {
-                if (profile == null) {
-                    ProfilePicker { selected ->
-                        startActivity(newIntent(this, selected))
-                        finish()
+            CompositionLocalProvider(LocalAppClock provides AppClock.clock) {
+                MaterialTheme {
+                    if (profile == null) {
+                        ProfilePicker { selected ->
+                            startActivity(newIntent(this, selected))
+                            finish()
+                        }
+                    } else {
+                        TimeLabScreen(
+                            forecastSource = profile.toForecastSource(),
+                            initialSelectedHour = profile.samples.indexOfFirst { it.validTime == profile.referenceTime }.toDouble(),
+                            initialPrecisionMode = false,
+                        )
                     }
-                } else {
-                    TimeLabScreen(
-                        forecastSource = profile.toForecastSource(),
-                        initialSelectedHour = profile.samples.indexOfFirst { it.validTime == profile.referenceTime }.toDouble(),
-                        initialPrecisionMode = false,
-                    )
                 }
             }
         }

@@ -1,0 +1,16 @@
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: FATAL EXCEPTION: main
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: Process: com.oxygen.weather.timeline, PID: 25962
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: java.lang.IllegalArgumentException: Failed requirement.
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: 	at com.oxygen.weather.timeline.data.catalog.RecordedCatalogCodec.encode(RecordedCatalog.kt:89)
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: 	at com.oxygen.weather.timeline.data.catalog.CatalogDatasetStorage.encodeRow(CatalogDatasetStorage.kt:38)
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: 	at com.oxygen.weather.timeline.data.catalog.CatalogDatasetStorage.access$encodeRow(CatalogDatasetStorage.kt:19)
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: 	at com.oxygen.weather.timeline.data.catalog.CatalogDatasetStorage$save$row$1.invokeSuspend(CatalogDatasetStorage.kt:21)
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:829)
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+12-13 09:56:01.728 25962 25962 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@b1344ac, Dispatchers.Main.immediate]
+12-13 09:56:01.730  1888 31773 I DropBoxManagerService: add tag=data_app_crash isTagEnabled=true flags=0x2
+12-13 09:56:01.730  1888  3636 W ActivityTaskManager:   Force finishing activity com.oxygen.weather.timeline/.data.debug.DebugCatalogActivity

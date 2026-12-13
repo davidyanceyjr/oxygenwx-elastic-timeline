@@ -1,0 +1,95 @@
+Reusing configuration cache.
+> Task :app:preBuild UP-TO-DATE
+> Task :scene-core:preBuild UP-TO-DATE
+> Task :scene-core:preDebugBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :scene-core:generateDebugResources UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :scene-core:processDebugNavigationResources UP-TO-DATE
+> Task :scene-core:javaPreCompileDebug UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :scene-core:packageDebugResources UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :scene-core:parseDebugLocalResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :scene-core:writeDebugAarMetadata UP-TO-DATE
+> Task :scene-core:generateDebugRFile UP-TO-DATE
+> Task :scene-core:compileDebugKotlin UP-TO-DATE
+> Task :scene-core:compileDebugJavaWithJavac NO-SOURCE
+> Task :scene-core:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :scene-core:extractDeepLinksDebug UP-TO-DATE
+> Task :scene-core:processDebugManifest UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :scene-core:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :scene-core:compileDebugLibraryResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :scene-core:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :scene-core:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:kspDebugKotlin UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:kspDebugUnitTestKotlin UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:copyRoomSchemas NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+DebugOx05AstronomySidecarTest > authored sidecar is fixture scoped and recomposes both approved selected states FAILED
+    java.lang.AssertionError at DebugOx05AstronomySidecarTest.kt:57
+
+OpenMeteoCatalogSourceTest > captured response is published as partial catalog FAILED
+    java.lang.AssertionError at OpenMeteoCatalogSourceTest.kt:32
+
+ScenePackResourceValidatorTest > acceptsBaselineAndOliveBuilderArtifactsAndMatchesBuilderIdentity FAILED
+    java.lang.AssertionError at ScenePackResourceValidatorTest.kt:389
+
+SharedSceneWeatherDecisionTest > cloud-cover slot leaves missing cover unavailable despite carried rain and chance FAILED
+    java.lang.IllegalStateException at SharedSceneWeatherDecisionTest.kt:207
+
+SharedSceneWeatherDecisionTest > reversible world composition keeps the precise reading and weather evidence FAILED
+    java.lang.IllegalStateException at SharedSceneWeatherDecisionTest.kt:207
+
+SharedSceneWeatherDecisionTest > both vegetation adapters consume the shared declaration shape and decision FAILED
+    java.lang.IllegalStateException at SharedSceneWeatherDecisionTest.kt:207
+
+SharedSceneWeatherDecisionTest > eligible carried rain keeps its source time and does not infer cloud cover FAILED
+    java.lang.IllegalStateException at SharedSceneWeatherDecisionTest.kt:207
+
+SharedSceneWeatherDecisionTest > supplied rain decisions share one reading and retain independent probability FAILED
+    java.lang.IllegalStateException at SharedSceneWeatherDecisionTest.kt:207
+
+339 tests completed, 8 failed, 2 skipped
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/opsman/project_git/oxygenwx-elastic-timeline/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 25s
+43 actionable tasks: 1 executed, 42 up-to-date
+Configuration cache entry reused.
+Error: Command '['/home/opsman/project_git/oxygenwx-elastic-timeline/gradlew', ':app:testDebugUnitTest']' returned non-zero exit status 1.

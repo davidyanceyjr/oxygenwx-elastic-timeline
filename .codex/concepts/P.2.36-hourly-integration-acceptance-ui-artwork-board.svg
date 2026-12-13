@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1480" viewBox="0 0 2200 1480">
+  <defs>
+    <style>
+      .bg { fill: #f4f7fb; }
+      .card { fill: #fff; stroke: #b8c8d8; stroke-width: 2; }
+      .ink { fill: #153852; font-family: Arial, sans-serif; }
+      .muted { fill: #536c80; font-family: Arial, sans-serif; }
+      .tag { fill: #e6f1f8; stroke: #bfd5e4; stroke-width: 1.5; }
+      .rule { stroke: #d6e1ea; stroke-width: 2; }
+    </style>
+  </defs>
+  <rect class="bg" width="2200" height="1480"/>
+
+  <text class="ink" x="64" y="76" font-size="42" font-weight="700">FIXED HOURLY TIMELINE</text>
+  <text class="ink" x="64" y="122" font-size="27" font-weight="600">Integration acceptance · installed appearance across active and fixture routes</text>
+  <text class="muted" x="64" y="158" font-size="18">Cycle 210 · Pixel 3 XL · Screens are installed captures, scaled without altering their content</text>
+  <rect class="tag" x="1730" y="48" width="390" height="62" rx="18"/>
+  <text class="ink" x="1770" y="88" font-size="21" font-weight="700">Owner-approved package · 2026-12-13</text>
+
+  <g transform="translate(60,190)">
+    <rect class="card" width="500" height="680" rx="22"/>
+    <text class="ink" x="26" y="43" font-size="22" font-weight="700">DAILY RETURN · ACTIVE</text>
+    <text class="muted" x="26" y="73" font-size="16">Daily ownership resumes after hourly double-tap</text>
+    <image href="P.2.36-hourly-integration-acceptance-ui-assets/active-daily-return.png" x="125" y="92" width="250" height="514" preserveAspectRatio="xMidYMid meet"/>
+    <line class="rule" x1="26" y1="620" x2="474" y2="620"/>
+    <text class="ink" x="26" y="650" font-size="16">Selected time: 2:15 PM · exact selection retained</text>
+  </g>
+
+  <g transform="translate(600,190)">
+    <rect class="card" width="500" height="680" rx="22"/>
+    <text class="ink" x="26" y="43" font-size="22" font-weight="700">ACTIVE CATALOG · LTR</text>
+    <text class="muted" x="26" y="73" font-size="16">Full local-date axis; selector moves over fixed marks</text>
+    <image href="P.2.36-hourly-integration-acceptance-ui-assets/active-hourly-ltr.png" x="125" y="92" width="250" height="514" preserveAspectRatio="xMidYMid meet"/>
+    <line class="rule" x1="26" y1="620" x2="474" y2="620"/>
+    <text class="ink" x="26" y="650" font-size="16">Single tap leaves the selected Instant unchanged</text>
+  </g>
+
+  <g transform="translate(1140,190)">
+    <rect class="card" width="500" height="680" rx="22"/>
+    <text class="ink" x="26" y="43" font-size="22" font-weight="700">FIXTURE · STORM · LTR</text>
+    <text class="muted" x="26" y="73" font-size="16">DEMO DATA stays visible; source facts stay readable</text>
+    <image href="P.2.36-hourly-integration-acceptance-ui-assets/fixture-storm-ltr.png" x="125" y="92" width="250" height="514" preserveAspectRatio="xMidYMid meet"/>
+    <line class="rule" x1="26" y1="620" x2="474" y2="620"/>
+    <text class="ink" x="26" y="650" font-size="16">Hourly mode follows an externally selected date</text>
+  </g>
+
+  <g transform="translate(1680,190)">
+    <rect class="card" width="460" height="680" rx="22"/>
+    <text class="ink" x="24" y="43" font-size="22" font-weight="700">FIXTURE · RTL · NIGHT</text>
+    <text class="muted" x="24" y="73" font-size="16">Mirrored chronology and dark-scene legibility</text>
+    <image href="P.2.36-hourly-integration-acceptance-ui-assets/fixture-storm-rtl.png" x="105" y="92" width="250" height="514" preserveAspectRatio="xMidYMid meet"/>
+    <line class="rule" x1="24" y1="620" x2="436" y2="620"/>
+    <text class="ink" x="24" y="650" font-size="16">Physical drag direction mirrors in RTL</text>
+  </g>
+
+  <g transform="translate(60,910)">
+    <rect class="card" width="700" height="500" rx="22"/>
+    <text class="ink" x="26" y="44" font-size="22" font-weight="700">NARROW VIEWPORT + LARGER FONT</text>
+    <text class="muted" x="26" y="75" font-size="16">The fixed rail and selected-time cue remain on screen</text>
+    <image href="P.2.36-hourly-integration-acceptance-ui-assets/narrow-rtl.png" x="56" y="94" width="170" height="350" preserveAspectRatio="xMidYMid meet"/>
+    <image href="P.2.36-hourly-integration-acceptance-ui-assets/large-font-rtl.png" x="282" y="94" width="170" height="350" preserveAspectRatio="xMidYMid meet"/>
+    <text class="ink" x="470" y="190" font-size="17" font-weight="700">Narrow</text>
+    <text class="muted" x="470" y="220" font-size="15">1080 px effective</text>
+    <text class="ink" x="470" y="300" font-size="17" font-weight="700">Large text</text>
+    <text class="muted" x="470" y="330" font-size="15">Font scale 1.3</text>
+  </g>
+
+  <g transform="translate(790,910)">
+    <rect class="card" width="650" height="500" rx="22"/>
+    <text class="ink" x="26" y="44" font-size="22" font-weight="700">LANDSCAPE</text>
+    <text class="muted" x="26" y="75" font-size="16">Axis, labels, selected time, and forecast values remain visible</text>
+    <image href="P.2.36-hourly-integration-acceptance-ui-assets/landscape-rtl.png" x="72" y="118" width="506" height="246" preserveAspectRatio="xMidYMid meet"/>
+    <line class="rule" x1="26" y1="394" x2="624" y2="394"/>
+    <text class="ink" x="26" y="428" font-size="16">No main-view redesign is part of this acceptance package.</text>
+    <text class="muted" x="26" y="460" font-size="15">Contrast review uses the captured day and storm-night states.</text>
+  </g>
+
+  <g transform="translate(1470,910)">
+    <rect class="card" width="670" height="500" rx="22"/>
+    <text class="ink" x="26" y="44" font-size="22" font-weight="700">VISUAL INVARIANTS UNDER TEST</text>
+    <line class="rule" x1="26" y1="67" x2="644" y2="67"/>
+    <circle cx="42" cy="112" r="8" fill="#3684b0"/><text class="ink" x="64" y="119" font-size="18">Date header, ticks, and event markers stay stationary</text>
+    <circle cx="42" cy="164" r="8" fill="#3684b0"/><text class="ink" x="64" y="171" font-size="18">Only the selector follows hourly scrubbing</text>
+    <circle cx="42" cy="216" r="8" fill="#3684b0"/><text class="ink" x="64" y="223" font-size="18">Markers remain anchored to supported source times</text>
+    <circle cx="42" cy="268" r="8" fill="#3684b0"/><text class="ink" x="64" y="275" font-size="18">Hourly mode has no Sticky Now block or block action</text>
+    <circle cx="42" cy="320" r="8" fill="#3684b0"/><text class="ink" x="64" y="327" font-size="18">Daily return restores daily navigation and block behavior</text>
+    <rect x="26" y="366" width="618" height="90" rx="14" fill="#fff3dd" stroke="#e0c280" stroke-width="1.5"/>
+    <text class="ink" x="44" y="401" font-size="17" font-weight="700">Acceptance result: incomplete</text>
+    <text class="muted" x="44" y="431" font-size="15">The replay picker crash and TalkBack traversal limit are documented.</text>
+  </g>
+
+  <text class="muted" x="64" y="1450" font-size="15">Artwork references: original installed captures in .codex/test-artifacts/210-p2-hourly-integration-acceptance/</text>
+</svg>

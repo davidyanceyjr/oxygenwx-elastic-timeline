@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/opsman/project_git/oxygenwx-elastic-timeline/scripts/dev.py", line 150, in <module>
+    main()
+  File "/home/opsman/project_git/oxygenwx-elastic-timeline/scripts/dev.py", line 116, in main
+    contract()
+  File "/home/opsman/project_git/oxygenwx-elastic-timeline/scripts/dev.py", line 90, in contract
+    assert node.get(android + "name") in allowed_activities, (path, node.get(android + "name"))
+AssertionError: (PosixPath('/home/opsman/project_git/oxygenwx-elastic-timeline/app/src/debug/AndroidManifest.xml'), '.data.debug.DebugLunarPhaseExperimentActivity')

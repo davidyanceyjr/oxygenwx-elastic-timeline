@@ -1,0 +1,48 @@
+digraph P236 {
+  graph [
+    rankdir=TB,
+    bgcolor="#f5f8fc",
+    pad="0.28",
+    nodesep="0.28",
+    ranksep="0.48",
+    splines=ortho,
+    labelloc=t,
+    label="P.2.36 — Fixed hourly timeline integration acceptance\nApproved acceptance package · Cycle 210 · Pixel 3 XL",
+    fontsize=22,
+    fontname="Arial",
+    fontcolor="#123552"
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=11,
+        color="#96abc0", fillcolor="#ffffff", fontcolor="#17344e", margin="0.16,0.10"];
+  edge [color="#52748f", penwidth=1.5, arrowsize=0.75];
+
+  start [shape=oval, fillcolor="#dceefa", label="Begin acceptance\nUse current P.2.30 / P.2.32 / P.2.35 behavior"];
+  setup [fillcolor="#eaf3fa", label="Record build, device, zone, font scale, motion, locale,\nviewport, accessibility services, and exact commands"];
+  routes [shape=diamond, fillcolor="#fff2cf", label="Which integrated surface?\nExercise both routes"];
+  active [fillcolor="#e5f4ed", label="ACTIVE CATALOG\nDaily → hourly → daily; selected Instant remains authority\nExternal selection and catalog-context changes follow selection"];
+  fixture [fillcolor="#e5f4ed", label="FIXTURE / DEBUG\nDEMO DATA remains disclosed; fractional selected hour retained\nMain-view date changes reproject the hourly date"];
+  merge [shape=diamond, fillcolor="#fff2cf", label="Run the shared acceptance matrix"];
+
+  time [fillcolor="#edf4fb", label="TIME + DATA\nQuiet / changed conditions; gaps / partial coverage; midnight;\n23 h / 25 h local days; actual event source-time anchors;\nunderlying forecast facts remain independently selectable"];
+  gesture [fillcolor="#edf4fb", label="GESTURES + SELECTION\nDaily double-tap focuses current local time on touched date;\nhourly tap and stationary hold are no-ops; LTR / RTL drag;\nhourly double-tap and main-area tap return at exact selection"];
+  context [fillcolor="#edf4fb", label="CONTEXT + MOTION\nNarrow / landscape; larger font; bright / dark scene; reduced motion;\ninterrupted transition; external selection; LIVE / SIMULATED / REPLAY replacement"];
+  access [fillcolor="#edf4fb", label="ACCESSIBILITY + DAILY INVARIANTS\nForecast browser and scale action; TalkBack traversal;\nSticky Now acts only in daily mode and resumes after hourly exit;\nmain-view behavior outside selection integration remains unchanged"];
+  inspect [shape=diamond, fillcolor="#fff2cf", label="Does each required case have\nactual evidence and a passing result?"];
+  done [shape=oval, fillcolor="#d7f2df", color="#4a9870", label="PASS / eligible for DONE\nAll applicable criteria evidenced"];
+  incomplete [shape=oval, fillcolor="#ffe2dc", color="#bc6657", label="INCOMPLETE\nPreserve exact pass / fail / unverified results;\ndo not claim TEST exit"];
+  followup [fillcolor="#fff0e8", label="Route each concrete blocker to a bounded correction\nthen resume only the unmet acceptance checks"];
+
+  start -> setup -> routes;
+  routes -> active;
+  routes -> fixture;
+  active -> merge;
+  fixture -> merge;
+  merge -> time -> gesture -> context -> access -> inspect;
+  inspect -> done [xlabel="yes", fontname="Arial", fontsize=10, color="#438466"];
+  inspect -> incomplete [xlabel="no", fontname="Arial", fontsize=10, color="#ad584c"];
+  incomplete -> followup;
+
+  result [shape=note, fillcolor="#fff8e8", color="#d1a651",
+          label="Observed in cycle 210\nPASS: installed active + fixture hourly layouts; selector / date behavior;\nLTR and RTL drag direction; daily return; reduced motion; narrow, landscape, 1.3× font.\nLIMIT: debug replay picker crashes while preparing SG.4 recording;\nTalkBack traversal not established by ADB automation; DST was unit-tested,\nnot installed; full unit suite and contract check retain unrelated failures."];
+  incomplete -> result [style=dashed, arrowhead=none, color="#b9904d"];
+}
