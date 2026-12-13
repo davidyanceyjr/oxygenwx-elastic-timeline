@@ -94,8 +94,17 @@ class FirstCityThemeTest {
         assertNull(FirstCityTheme.phaseLabel(null))
 
         assertNull(FirstCityTheme.lunarPosition(reading.copy(calculatedLunarState = null)))
-        assertNull(FirstCityTheme.lunarPosition(reading.copy(calculatedLunarState = lunarState(90.0, -.01))))
+        assertNotNull(FirstCityTheme.lunarPosition(reading.copy(calculatedLunarState = lunarState(90.0, -.01))))
         assertTrue(FirstCityTheme.compose(reading, zone).moonCue.visible)
+        val belowHorizonReading = reading.copy(calculatedLunarState = lunarState(90.0, -.01))
+        val belowHorizonCity = FirstCityTheme.compose(belowHorizonReading, zone)
+        val belowHorizonPark = UrbanParkComposition(
+            firstCity = belowHorizonCity,
+            selectedWeatherSymbolId = null,
+            wallReader = UrbanParkWallReader(belowHorizonReading.selectedInstant, null, null, null, null),
+        )
+        assertTrue(belowHorizonCity.moonCue.visible)
+        assertTrue(UrbanParkLayer.MOON in belowHorizonPark.layerOrder)
     }
 
     @Test fun `lunar renderer input carries calculated instant state separately from provider phase`() {

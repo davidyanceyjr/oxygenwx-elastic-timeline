@@ -13,7 +13,6 @@ internal object LunarPathProjection {
     fun position(state: LunarAstronomicalState?): Pair<Float, Float>? {
         val position = state?.position ?: return null
         val elevation = position.geometricElevationDegrees
-        if (elevation < 0.0) return null
 
         val azimuthRadians = Math.toRadians(position.azimuthDegrees)
         val eastWestComponent = sin(azimuthRadians)

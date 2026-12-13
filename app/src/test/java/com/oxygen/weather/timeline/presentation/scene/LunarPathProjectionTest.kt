@@ -21,6 +21,17 @@ class LunarPathProjectionTest {
         assertEquals(LunarPathProjection.SCENE_HORIZON_Y, west.second, .001f)
     }
 
+    @Test fun `moon projection continues below the geometric horizon`() {
+        val justBelow = position(90.0, -.5)
+        val fullyBelow = position(90.0, -6.0)
+
+        assertNotNull(justBelow)
+        assertNotNull(fullyBelow)
+        assertEquals(LunarPathProjection.SCENE_HORIZON_Y + .5f / 90f * .38f, justBelow!!.second, .001f)
+        assertTrue(justBelow.second > LunarPathProjection.SCENE_HORIZON_Y)
+        assertTrue(fullyBelow!!.second > justBelow.second)
+    }
+
     @Test fun `north and south transits map to the scene center`() {
         val north = position(0.0, 60.0)
         val south = position(180.0, 60.0)

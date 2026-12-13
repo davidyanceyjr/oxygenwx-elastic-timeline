@@ -76,6 +76,18 @@ object FirstCityTheme {
             kind = CityCueKind.MOON,
             visible = moonPosition != null,
         )
+        val sunPosition = SolarPathProjection.cuePosition(
+            selectedInstant = reading.selectedInstant,
+            events = reading.solarEvents,
+            selectedPosition = reading.solarPosition,
+            anchors = reading.solarPathAnchors,
+        )
+        val sunCue = CityCueDecision(
+            position = sunPosition,
+            scale = cueScale(reading, zone, treatment),
+            kind = CityCueKind.SUN,
+            visible = sunPosition != null,
+        )
         val hasWeatherState = sky != null || clouds.visible || precipitation != CityPrecipitation.NONE
         val visibleLayers = buildSet {
             add(FirstCityLayer.SKY)
@@ -104,6 +116,7 @@ object FirstCityTheme {
             hasWeatherState = hasWeatherState,
             layerOrder = layerOrder,
             canopyAsset = canopyAsset,
+            sunCue = sunCue,
             lunarVisualState = reading.calculatedLunarState,
         )
     }

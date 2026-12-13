@@ -114,6 +114,7 @@ import com.oxygen.weather.timeline.presentation.scene.MinimalOpenLandscapeCompos
 import com.oxygen.weather.timeline.presentation.scene.SceneReading
 import com.oxygen.weather.timeline.presentation.scene.LunarAstronomicalState
 import com.oxygen.weather.timeline.presentation.scene.LightPhase
+import com.oxygen.weather.timeline.presentation.scene.SolarPathProjection
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLunarOpacity
 import com.oxygen.weather.timeline.presentation.scene.SceneCloudRenderInput
 import com.oxygen.weather.timeline.presentation.scene.SceneRainRenderInput
@@ -451,15 +452,29 @@ internal fun CatalogUrbanParkScene(
                                     planes, ScenePlane.BACKGROUND, planeTransform,
                                 )
                                 UrbanParkLayer.STARS -> drawCityStars(firstCity.treatment)
-                                UrbanParkLayer.SUN -> drawCityTimeCue(firstCity.cue, firstCity.treatment)
-                                UrbanParkLayer.MOON -> drawUrbanParkLunarCue(
-                                    cue = firstCity.moonCue,
-                                    referenceScale = firstCity.cue.scale,
-                                    lunarImage = lunarImage,
-                                    glowImage = lunarGlow,
-                                    lightPhase = firstCity.weatherDecision.reading.lightPhase,
-                                    illumination = firstCity.lunarVisualState?.illuminatedFraction,
-                                )
+                                UrbanParkLayer.SUN -> clipRect(
+                                    left = 0f,
+                                    top = 0f,
+                                    right = size.width,
+                                    bottom = size.height * SolarPathProjection.SCENE_HORIZON_Y,
+                                ) {
+                                    drawCityTimeCue(firstCity.sunCue, firstCity.treatment)
+                                }
+                                UrbanParkLayer.MOON -> clipRect(
+                                    left = 0f,
+                                    top = 0f,
+                                    right = size.width,
+                                    bottom = size.height * SolarPathProjection.SCENE_HORIZON_Y,
+                                ) {
+                                    drawUrbanParkLunarCue(
+                                        cue = firstCity.moonCue,
+                                        referenceScale = firstCity.sunCue.scale,
+                                        lunarImage = lunarImage,
+                                        glowImage = lunarGlow,
+                                        lightPhase = firstCity.weatherDecision.reading.lightPhase,
+                                        illumination = firstCity.lunarVisualState?.illuminatedFraction,
+                                    )
+                                }
                                 UrbanParkLayer.CLOUD_LAYER_1 -> drawUrbanParkCloudLayer(
                                     UrbanParkCloudLayer.LAYER_1, firstCity.clouds.daylight, composition.selectedInstant,
                                 )

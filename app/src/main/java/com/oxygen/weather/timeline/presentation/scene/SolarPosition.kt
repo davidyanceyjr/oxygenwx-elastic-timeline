@@ -87,21 +87,29 @@ internal object SolarPathProjection {
         if (events == null || !events.hasCompleteDaylight || selectedPosition == null || anchors == null) return null
         val sunrise = requireNotNull(events.sunriseInstant)
         val sunset = requireNotNull(events.sunsetInstant)
-        if (selectedInstant < sunrise || selectedInstant > sunset) return null
-
+        val sweep = clockwiseDistance(anchors.sunrise.azimuthDegrees, anchors.sunset.azimuthDegrees)
+        if (sweep <= 1e-9) return null
+        val offset = when {
+            selectedInstant < sunrise -> -clockwiseDistance(
+                selectedPosition.azimuthDegrees,
+                anchors.sunrise.azimuthDegrees,
+            )
+            else -> clockwiseDistance(anchors.sunrise.azimuthDegrees, selectedPosition.azimuthDegrees)
+        }
         val x = when (selectedInstant) {
             sunrise -> LEFT_X
             sunset -> RIGHT_X
             else -> {
-                val sweep = clockwiseDistance(anchors.sunrise.azimuthDegrees, anchors.sunset.azimuthDegrees)
-                if (sweep <= 1e-9) return null
-                val offset = clockwiseDistance(anchors.sunrise.azimuthDegrees, selectedPosition.azimuthDegrees)
-                LEFT_X + (RIGHT_X - LEFT_X) * (offset / sweep).coerceIn(0.0, 1.0).toFloat()
+                val progress = offset / sweep
+                LEFT_X + (RIGHT_X - LEFT_X) * if (selectedInstant in sunrise..sunset) {
+                    progress.coerceIn(0.0, 1.0).toFloat()
+                } else {
+                    progress.toFloat()
+                }
             }
         }
-        val y = (SCENE_HORIZON_Y -
-            (selectedPosition.geometricElevationDegrees / 90.0).toFloat() * (SCENE_HORIZON_Y - SKY_TOP_Y))
-            .coerceIn(SKY_TOP_Y, SCENE_HORIZON_Y)
+        val y = SCENE_HORIZON_Y -
+            (selectedPosition.geometricElevationDegrees / 90.0).toFloat() * (SCENE_HORIZON_Y - SKY_TOP_Y)
         return x to y
     }
 

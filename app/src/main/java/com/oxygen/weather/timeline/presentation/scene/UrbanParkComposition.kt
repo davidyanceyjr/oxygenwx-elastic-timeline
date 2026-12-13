@@ -58,7 +58,7 @@ internal data class UrbanParkComposition(
         add(UrbanParkLayer.SKY_UNDERLAY)
         add(UrbanParkLayer.BACKGROUND)
         add(UrbanParkLayer.STARS)
-        if (firstCity.cue.visible) add(UrbanParkLayer.SUN)
+        if (firstCity.sunCue.visible) add(UrbanParkLayer.SUN)
         if (firstCity.moonCue.visible) add(UrbanParkLayer.MOON)
         cloudLayers.forEach { add(it.sceneLayer) }
         add(UrbanParkLayer.MIDDLEGROUND)
