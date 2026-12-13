@@ -126,9 +126,7 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.oxygen.weather.timeline.R
-import com.oxygen.weather.timeline.LocalAppClock
 import android.animation.ValueAnimator
-import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.min
@@ -342,26 +340,17 @@ internal fun CatalogUrbanParkScene(
     )
     val lunarGlow = ImageBitmap.imageResource(R.drawable.moon_glow)
     val planes = ScenePlaneStack(background, middleground, foreground)
-    val clock = LocalAppClock.current
-    val currentInstant = remember(clock) { mutableStateOf(clock.instant()) }
-    LaunchedEffect(clock) {
-        while (true) {
-            val now = clock.instant()
-            currentInstant.value = now
-            val millisIntoMinute = now.toEpochMilli() % 60_000L
-            delay(60_000L - millisIntoMinute)
-        }
-    }
-    val dateSign = remember(currentInstant.value, locationTimeZone) {
-        UrbanParkDateSign(currentInstant.value, locationTimeZone)
+    val focusedInstant = composition.selectedInstant
+    val dateSign = remember(focusedInstant, locationTimeZone) {
+        UrbanParkDateSign(focusedInstant, locationTimeZone)
     }
     val locationSign = remember(
         selectedLocationDisplayLabel, selectedLocationPopulation, precipitationChancePercent,
-        currentInstant.value, locationTimeZone,
+        focusedInstant, locationTimeZone,
     ) {
         UrbanParkLocationSign(
             selectedLocationDisplayLabel ?: selectedLocationName,
-            currentInstant.value,
+            focusedInstant,
             locationTimeZone,
             selectedLocationPopulation,
             precipitationChancePercent,

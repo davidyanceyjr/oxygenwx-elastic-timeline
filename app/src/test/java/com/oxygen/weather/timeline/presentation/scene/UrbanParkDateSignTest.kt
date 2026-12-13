@@ -56,6 +56,17 @@ internal class UrbanParkDateSignTest {
     }
 
     @Test
+    fun muralDateAndClockCanBothReflectTheFocusedInstantAcrossLocalMidnight() {
+        val zone = ZoneId.of("America/Chicago")
+        val focused = Instant.parse("2025-01-29T06:30:00Z")
+        val date = UrbanParkDateSign(focused, zone)
+        val clock = UrbanParkLocationSign("Chicago, IL", focused, zone)
+
+        assertEquals("JANUARY 29", date.monthDayLabel)
+        assertEquals("12:30 AM", clock.currentTimeLabel)
+    }
+
+    @Test
     fun followsTheCurrentLocationZoneAcrossMonthAndYearBoundary() {
         val zone = ZoneId.of("America/Chicago")
         val beforeNewYear = UrbanParkDateSign(

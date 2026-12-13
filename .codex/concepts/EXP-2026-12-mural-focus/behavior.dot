@@ -1,0 +1,15 @@
+digraph mural_focus {
+  graph [rankdir=LR, bgcolor="#f7f4ec", pad=0.25, nodesep=0.45, ranksep=0.6, label="Experimental behavior board · Urban Park mural focus", labelloc=t, fontsize=22, fontname="Arial"];
+  node [shape=box, style="rounded,filled", fillcolor="#ffffff", color="#536879", fontname="Arial", fontsize=12, margin="0.18,0.12"];
+  edge [color="#526779", fontname="Arial", fontsize=10, arrowsize=0.8];
+  focus [label="Timeline focus changes\nselected Instant", fillcolor="#dceaf3"];
+  scene [label="Urban Park composition\nselectedInstant is authoritative"];
+  zone [label="Use selected location's\nIANA time zone"];
+  labels [label="Mural date + tower clock\nformat the same focused Instant", fillcolor="#f4e6bd"];
+  visible [label="Visible labels and accessible\ndescription stay in sync", fillcolor="#e1eedc"];
+  weather [label="Weather reader values remain\nbound to supplied forecast facts", fillcolor="#f2e3df"];
+  boundary [label="At local midnight, both date\nand time change with focus", fillcolor="#dceaf3"];
+  focus -> scene -> zone -> labels -> visible;
+  labels -> boundary [label="focus crosses midnight"];
+  scene -> weather [label="preserve"];
+}
