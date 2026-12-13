@@ -2,6 +2,7 @@ package com.oxygen.weather.timeline.presentation
 
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -74,6 +75,11 @@ class FixedLocalDayAxisTest {
         )
         assertEquals(47.0, FixedLocalDayAxis.fixtureHourAtX(360.0, 24.0, 360.0, 47.0), 0.0)
         assertEquals(24.0, FixedLocalDayAxis.fixtureDayStart(47.75), 0.0)
+        assertEquals(
+            24.0 + 8.0 + 15.0 / 60.0 + 30.0 / 3600.0,
+            FixedLocalDayAxis.fixtureHourForDayAndTime(24.0, LocalTime.of(8, 15, 30)),
+            0.0000001,
+        )
     }
 
     @Test
@@ -116,28 +122,38 @@ class FixedLocalDayAxisTest {
     }
 
     @Test
-    fun hourlyEntryClampsWithinPartialDateAndReportsOutOfWindowFallback() {
+    fun hourlyEntryTargetsCurrentLocalTimeAndClampsOrFallsBackWithinCoverage() {
         val date = LocalDate.parse("2026-06-15")
         val bounds = InstantTimeAxis.localDayBounds(date, chicago)
-        val coverageStart = date.atTime(8, 0).atZone(chicago).toInstant()
+        val now = date.atTime(10, 30).atZone(chicago).toInstant()
+        val coverageStart = date.atTime(11, 0).atZone(chicago).toInstant()
         val coverageEnd = date.plusDays(1).atStartOfDay(chicago).toInstant().minusNanos(1)
         val interval = SupportedTimeInterval(coverageStart, coverageEnd)
 
-        val partialDate = resolveCatalogHourlyEntry(date, chicago, listOf(date), interval)
+        val completeDay = InstantTimeAxis.localDayBounds(date, chicago)
+        val fullDateSelection = resolveCatalogHourlyEntry(
+            date, now, chicago, listOf(date),
+            SupportedTimeInterval(completeDay.startInclusive, completeDay.endExclusive.minusNanos(1)),
+        )
+        assertEquals(now, fullDateSelection.instant)
+        assertEquals(null, fullDateSelection.notice)
+
+        val partialDate = resolveCatalogHourlyEntry(date, now, chicago, listOf(date), interval)
         assertEquals(coverageStart, partialDate.instant)
         assertEquals(CatalogHourlyEntryNotice.COVERAGE_CLAMPED, partialDate.notice)
+        assertEquals(now, partialDate.requestedInstant)
 
         val nextDate = date.plusDays(1)
         val fallbackInterval = SupportedTimeInterval(
             date.atTime(6, 0).atZone(chicago).toInstant(), coverageEnd,
         )
-        val fallback = resolveCatalogHourlyEntry(nextDate, chicago, listOf(date), fallbackInterval)
-        assertEquals(date.atTime(7, 0).atZone(chicago).toInstant(), fallback.instant)
+        val fallback = resolveCatalogHourlyEntry(nextDate, now, chicago, listOf(date), fallbackInterval)
+        assertEquals(date.atTime(10, 30).atZone(chicago).toInstant(), fallback.instant)
         assertEquals(CatalogHourlyEntryNotice.OUT_OF_WINDOW_FALLBACK, fallback.notice)
         assertTrue(fallback.requestedInstant > bounds.endExclusive)
 
-        val noSevenAm = resolveCatalogHourlyEntry(nextDate, chicago, listOf(date), interval)
-        assertEquals(coverageStart, noSevenAm.instant)
-        assertEquals(CatalogHourlyEntryNotice.NO_IN_CATALOG_SEVEN_AM, noSevenAm.notice)
+        val noTargetTime = resolveCatalogHourlyEntry(nextDate, now, chicago, listOf(date), interval)
+        assertEquals(coverageStart, noTargetTime.instant)
+        assertEquals(CatalogHourlyEntryNotice.NO_IN_CATALOG_TARGET_TIME, noTargetTime.notice)
     }
 }

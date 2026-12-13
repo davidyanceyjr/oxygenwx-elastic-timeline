@@ -1,0 +1,83 @@
+digraph P235HourlyModeTransition {
+  graph [
+    label="P.2.35 — Hourly mode transition and selection context",
+    labelloc=t,
+    fontsize=24,
+    fontname="DejaVu Sans",
+    rankdir=LR,
+    bgcolor="#f7f9fc",
+    pad=0.35,
+    nodesep=0.35,
+    ranksep=0.65,
+    splines=polyline
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12,
+        color="#31506b", fillcolor="#ffffff", fontcolor="#15283c", margin="0.18,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#496c89", fontcolor="#24435c", arrowsize=0.75];
+
+  subgraph cluster_daily {
+    label="Daily ownership";
+    fontname="DejaVu Sans";
+    fontsize=14;
+    color="#9bb4c8";
+    style="rounded";
+    daily [label="DAILY — settled\nDaily navigation, artwork, tap travel,\nand selected-time behavior remain intact\nSticky Now block is active"];
+    entry [label="Recognized timeline double-tap\nResolve touched local date\nEntry target is current local time"];
+    target [label="Current-time target\nCatalog: exact now if touched date is\ntoday in catalog zone; otherwise map\nlocal wall time onto touched date\nFixture: device-local wall time on\ntouched fixture date; keep fractional hour", fillcolor="#e7f1fa"];
+    cover [shape=diamond, label="Catalog date\nhas selectable\ncoverage?", fillcolor="#fff4dc"];
+    clamp [label="Target outside partial-day coverage\nClamp within touched date and\ncommunicate adjusted time", fillcolor="#fff4dc"];
+    fallback [label="Touched date outside coverage\nChoose first covered date supporting\ncurrent wall time; if none, earliest\nselectable instant; communicate adjustment", fillcolor="#fff4dc"];
+    daily -> entry [label="double-tap"];
+    entry -> target;
+    target -> cover [label="active catalog"];
+    cover -> clamp [label="yes, target unsupported"];
+    cover -> fallback [label="no"];
+    cover -> enter [label="yes, target supported"];
+    clamp -> enter;
+    fallback -> enter;
+  }
+
+  subgraph cluster_transition {
+    label="Entry / exit transition — 260 ms baseline";
+    fontname="DejaVu Sans";
+    fontsize=14;
+    color="#6b91ae";
+    style="rounded,filled";
+    fillcolor="#e9f2f8";
+    enter [label="ENTERING HOURLY\nExpand touched day from its visible daily\nposition to the stationary full-width axis\nCarry selector to selected-time coordinate"];
+    gated [label="Timeline taps and drags are consumed\nthrough the transition\nAnimation frames never change selection\nHourly semantics own timeline\nSticky Now remains inactive", fillcolor="#fff7e9"];
+    retarget [label="Interrupted mode request\nStart from currently visible frame\nReduced motion: settle immediately", fillcolor="#f0ebfa"];
+    enter -> gated;
+    gated -> hourly [label="settled"];
+    gated -> retarget [label="accessible mode action"];
+    retarget -> enter [label="request hourly"];
+    retarget -> exit [label="request daily"];
+  }
+
+  subgraph cluster_hourly {
+    label="Hourly ownership";
+    fontname="DejaVu Sans";
+    fontsize=14;
+    color="#9bb4c8";
+    style="rounded";
+    hourly [label="HOURLY — settled\nFixed selected-date axis and event markers\nSelector follows authoritative selection\nTimeline single tap stays a no-op\nHourly drag scrubs within the date\nSticky Now block stays inactive"];
+    ext [label="External selection remains available\nMain-view routes may choose another date;\nhourly projection follows that selection", fillcolor="#edf7ed"];
+    generation [label="Catalog generation replacement\nKeep hourly mode; bind to coordinator's\npreserved/clamped Instant and existing notice", fillcolor="#edf7ed"];
+    exit [label="RETURNING TO DAILY\nHourly timeline double-tap or existing\nmain-area single tap\nPreserve exact selected time"];
+    hourly -> ext [label="selection route"];
+    ext -> hourly [label="reproject date and selector"];
+    hourly -> generation [label="context replaced"];
+    generation -> hourly [label="preserve mode and selection semantics"];
+    hourly -> exit [label="return request"];
+    exit -> gated [label="timeline taps/drags gated;\nSticky Now still inactive"];
+  }
+
+  resume [label="DAILY — settled again\nDaily behavior and Sticky Now block resume\nIndependent main-view return-to-now and\nnon-block reset routes keep prior semantics", fillcolor="#e7f1fa"];
+  exit -> resume [label="settled"];
+  daily -> ext [style=dashed, label="external selection may update authority"];
+
+  note [shape=note, label="Selection and data invariants\n• Selected Instant / fixture fractional hour remains the sole time authority.\n• Entry target is the only mode transition that intentionally retargets selection.\n• Scale action without a touch coordinate preserves selection.\n• In-window dates with missing facts still open; weather facts remain at source support.\n• No separate persistent date/time state or minute-resolution weather facts.",
+        fillcolor="#fffdf4", color="#c8aa66", fontsize=10];
+  note -> target [style=dotted, arrowhead=none];
+  note -> gated [style=dotted, arrowhead=none];
+}

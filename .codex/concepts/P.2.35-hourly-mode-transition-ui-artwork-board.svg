@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1840" height="1660" viewBox="0 0 1840 1660" role="img" aria-labelledby="title desc">
+  <title id="title">P.2.35 Hourly mode transition UI artwork board</title>
+  <desc id="desc">Installed active-catalog and fixture screenshots showing daily, transition, hourly, return, reduced-motion, and catalog replacement states.</desc>
+  <defs>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f8fb"/>
+      <stop offset="1" stop-color="#e7eef4"/>
+    </linearGradient>
+    <linearGradient id="callout" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f4f8fb"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#27445b" flood-opacity="0.12"/>
+    </filter>
+    <style>
+      text { font-family: "DejaVu Sans", sans-serif; fill: #183247; }
+      .title { font-size: 34px; font-weight: 700; letter-spacing: .4px; }
+      .subtitle { font-size: 17px; fill: #526a7d; }
+      .section { font-size: 19px; font-weight: 700; letter-spacing: 1px; fill: #2d5878; }
+      .cardTitle { font-size: 18px; font-weight: 700; }
+      .caption { font-size: 14px; fill: #526a7d; }
+      .callTitle { font-size: 16px; font-weight: 700; }
+      .callText { font-size: 13px; fill: #435d71; }
+      .arrow { stroke: #4c7797; stroke-width: 3; fill: none; marker-end: url(#arrowhead); }
+      .tag { font-size: 12px; font-weight: 700; letter-spacing: .4px; fill: #315c7b; }
+      .footerTitle { font-size: 19px; font-weight: 700; fill: #f0f6fa; }
+      .footerCopy { font-size: 16px; fill: #e1edf5; }
+      .footerNote { font-size: 12px; fill: #abc2d2; }
+      .pillText { font-size: 13px; font-weight: 700; fill: #fff1c9; }
+    </style>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4c7797"/>
+    </marker>
+  </defs>
+
+  <rect width="1840" height="1660" fill="url(#page)"/>
+  <text class="title" x="64" y="72">P.2.35 — Hourly mode transition</text>
+  <text class="subtitle" x="66" y="106">Installed appearance · active catalog and fixture/debug · current-time entry follows the authoritative selection</text>
+  <rect x="1450" y="54" width="320" height="44" rx="22" fill="#e1edf5" stroke="#9fb6c8"/>
+  <text class="tag" x="1610" y="81" text-anchor="middle">260 ms · FRAME-BASED TRANSITION</text>
+
+  <text class="section" x="64" y="155">ACTIVE CATALOG</text>
+  <g filter="url(#shadow)">
+    <rect x="52" y="174" width="548" height="310" rx="18" fill="#fff" stroke="#afc2d1"/>
+    <rect x="646" y="174" width="548" height="310" rx="18" fill="#fff" stroke="#afc2d1"/>
+    <rect x="1240" y="174" width="548" height="310" rx="18" fill="#fff" stroke="#afc2d1"/>
+    <image href="P.2.35-hourly-mode-transition-ui-assets/ui-active-daily.png" x="66" y="225" width="520" height="217" preserveAspectRatio="xMidYMid meet"/>
+    <image href="P.2.35-hourly-mode-transition-ui-assets/ui-active-hourly.png" x="1254" y="225" width="520" height="217" preserveAspectRatio="xMidYMid meet"/>
+  </g>
+  <text class="cardTitle" x="78" y="208">Daily · current selection</text>
+  <text class="cardTitle" x="672" y="208">Entry · current-time target</text>
+  <text class="cardTitle" x="1266" y="208">Hourly · selector at 8:18 AM</text>
+  <text class="caption" x="78" y="465">Daily tape and existing weather artwork</text>
+  <text class="caption" x="672" y="465">Current target is resolved before transition</text>
+  <text class="caption" x="1266" y="465">Stationary date, ticks, event markers</text>
+  <rect x="674" y="232" width="492" height="186" rx="14" fill="#e8f2f8" stroke="#a8bfd0"/>
+  <text class="tag" x="920" y="264" text-anchor="middle">ENTER / EXIT · 260 MS</text>
+  <text class="cardTitle" x="920" y="296" text-anchor="middle">Daily view expands into a fixed date axis</text>
+  <line x1="718" y1="345" x2="1122" y2="345" stroke="#6e8da5" stroke-width="2"/>
+  <line x1="744" y1="335" x2="744" y2="355" stroke="#6e8da5" stroke-width="2"/>
+  <line x1="798" y1="338" x2="798" y2="352" stroke="#6e8da5" stroke-width="2"/>
+  <line x1="852" y1="335" x2="852" y2="355" stroke="#6e8da5" stroke-width="2"/>
+  <line x1="906" y1="338" x2="906" y2="352" stroke="#6e8da5" stroke-width="2"/>
+  <line x1="960" y1="335" x2="960" y2="355" stroke="#6e8da5" stroke-width="2"/>
+  <line x1="1014" y1="338" x2="1014" y2="352" stroke="#6e8da5" stroke-width="2"/>
+  <line x1="1068" y1="335" x2="1068" y2="355" stroke="#6e8da5" stroke-width="2"/>
+  <line x1="886" y1="321" x2="886" y2="382" stroke="#d8a449" stroke-width="4"/>
+  <rect x="832" y="380" width="108" height="25" rx="13" fill="#27445b"/>
+  <text class="pillText" x="886" y="398" text-anchor="middle">CURRENT TIME</text>
+  <path class="arrow" d="M 605 330 L 633 330"/>
+  <path class="arrow" d="M 1199 330 L 1227 330"/>
+
+  <text class="section" x="64" y="535">FIXTURE / DEBUG</text>
+  <g filter="url(#shadow)">
+    <rect x="52" y="554" width="548" height="310" rx="18" fill="#fff" stroke="#afc2d1"/>
+    <rect x="646" y="554" width="548" height="310" rx="18" fill="#fff" stroke="#afc2d1"/>
+    <rect x="1240" y="554" width="548" height="310" rx="18" fill="#fff" stroke="#afc2d1"/>
+    <image href="P.2.35-hourly-mode-transition-ui-assets/ui-fixture-daily.png" x="66" y="605" width="520" height="217" preserveAspectRatio="xMidYMid meet"/>
+    <image href="P.2.35-hourly-mode-transition-ui-assets/ui-fixture-transition.png" x="660" y="605" width="520" height="217" preserveAspectRatio="xMidYMid meet"/>
+    <image href="P.2.35-hourly-mode-transition-ui-assets/ui-fixture-hourly.png" x="1254" y="605" width="520" height="217" preserveAspectRatio="xMidYMid meet"/>
+  </g>
+  <text class="cardTitle" x="78" y="588">Daily · fixture forecast</text>
+  <text class="cardTitle" x="672" y="588">Transition · selected 8:43 AM</text>
+  <text class="cardTitle" x="1266" y="588">Hourly · same 8:43 AM selection</text>
+  <text class="caption" x="78" y="845">Existing day navigation stays in place</text>
+  <text class="caption" x="672" y="845">Selector is carried; animation does not advance time</text>
+  <text class="caption" x="1266" y="845">Minute label; facts remain source-hour data</text>
+  <path class="arrow" d="M 605 710 L 633 710"/>
+  <path class="arrow" d="M 1199 710 L 1227 710"/>
+
+  <text class="section" x="64" y="915">TRANSITION RULES SHOWN BY THE INSTALLED STATES</text>
+  <g filter="url(#shadow)">
+    <rect x="52" y="938" width="548" height="298" rx="18" fill="url(#callout)" stroke="#afc2d1"/>
+    <rect x="646" y="938" width="548" height="298" rx="18" fill="url(#callout)" stroke="#afc2d1"/>
+    <rect x="1240" y="938" width="548" height="298" rx="18" fill="url(#callout)" stroke="#afc2d1"/>
+    <image href="P.2.35-hourly-mode-transition-ui-assets/ui-fixture-return.png" x="68" y="1006" width="516" height="195" preserveAspectRatio="xMidYMid meet"/>
+    <image href="P.2.35-hourly-mode-transition-ui-assets/ui-reduced-motion.png" x="662" y="1006" width="516" height="195" preserveAspectRatio="xMidYMid meet"/>
+    <image href="P.2.35-hourly-mode-transition-ui-assets/ui-location-continuity.png" x="1256" y="1006" width="516" height="195" preserveAspectRatio="xMidYMid meet"/>
+  </g>
+  <text class="cardTitle" x="78" y="972">Return · daily ownership resumes</text>
+  <text class="cardTitle" x="672" y="972">Reduced motion · settles directly</text>
+  <text class="cardTitle" x="1266" y="972">Catalog replacement · hourly persists</text>
+  <text class="caption" x="78" y="1220">Daily artwork and Sticky Now behavior return</text>
+  <text class="caption" x="672" y="1220">Animator scale zero lands in hourly mode</text>
+  <text class="caption" x="1266" y="1220">Coordinator selection is preserved or clamped</text>
+
+  <rect x="52" y="1280" width="1736" height="300" rx="22" fill="#17364d"/>
+  <text class="footerTitle" x="82" y="1328">Current-time entry and selection invariants</text>
+  <text class="footerCopy" x="82" y="1374">
+    <tspan x="82" dy="0">Active catalog: if the touched date is today in the catalog zone, use the exact current Instant. On another touched date, map current local wall time to that date.</tspan>
+    <tspan x="82" dy="29">Fixture/debug: apply device-local wall time to the touched fixture date and retain fractional selection. Show minute time; keep weather facts at source-hour support.</tspan>
+    <tspan x="82" dy="29">Partial coverage clamps within the touched date. Outside coverage, use the first date supporting current wall time, then earliest selectable time if needed.</tspan>
+    <tspan x="82" dy="29">Timeline taps and drags are consumed during entry/exit; accessible scale and external selection remain available. Animation does not write selection.</tspan>
+    <tspan x="82" dy="29">Sticky Now stays inactive through exit and returns with daily ownership. Hourly return preserves exact selection; no competing date/time state is introduced.</tspan>
+  </text>
+  <text class="footerNote" x="82" y="1545">Screens are installed Pixel 3 XL captures; cropped timeline areas are retained alongside full screenshots in the cycle evidence folder.</text>
+</svg>

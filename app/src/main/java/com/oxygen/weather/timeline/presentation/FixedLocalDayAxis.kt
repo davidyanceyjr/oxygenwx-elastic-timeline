@@ -4,9 +4,11 @@ import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.math.floor
+import kotlin.math.roundToLong
 
 /** A real local-day timeline projected from its midnight boundary across a fixed viewport. */
 object FixedLocalDayAxis {
@@ -81,10 +83,17 @@ object FixedLocalDayAxis {
     fun fixtureDayStart(hourOffset: Double): Double =
         floor(hourOffset / HOURS_PER_FIXTURE_DAY) * HOURS_PER_FIXTURE_DAY
 
+    fun fixtureHourForDayAndTime(dayStartHour: Double, time: LocalTime): Double =
+        dayStartHour + time.toNanoOfDay().toDouble() / NANOS_PER_HOUR
+
+    fun fixtureDateTimeAtHour(hourOffset: Double, firstHour: LocalDateTime): LocalDateTime =
+        firstHour.plusNanos((hourOffset * NANOS_PER_HOUR).roundToLong())
+
     private const val HOURS_PER_FIXTURE_DAY = 24.0
+    private const val NANOS_PER_HOUR = 3_600_000_000_000.0
 }
 
-enum class CatalogHourlyEntryNotice { COVERAGE_CLAMPED, OUT_OF_WINDOW_FALLBACK, NO_IN_CATALOG_SEVEN_AM }
+enum class CatalogHourlyEntryNotice { COVERAGE_CLAMPED, OUT_OF_WINDOW_FALLBACK, NO_IN_CATALOG_TARGET_TIME }
 
 data class CatalogHourlyEntrySelection(
     val instant: Instant,
@@ -92,9 +101,10 @@ data class CatalogHourlyEntrySelection(
     val notice: CatalogHourlyEntryNotice? = null,
 )
 
-/** Resolve the P.2.22 7 AM entry target against one true local date and catalog support. */
+/** Resolve the current local wall-clock entry target against one true date and catalog support. */
 fun resolveCatalogHourlyEntry(
     touchedDate: LocalDate,
+    now: Instant,
     zone: ZoneId,
     catalogDates: Iterable<LocalDate>,
     supported: SupportedTimeInterval,
@@ -106,8 +116,13 @@ fun resolveCatalogHourlyEntry(
         return if (end.isBefore(start)) null else start to end
     }
 
-    fun sevenAm(date: LocalDate): Instant = date.atTime(7, 0).atZone(zone).toInstant()
-    val requested = sevenAm(touchedDate)
+    val localNow = now.atZone(zone)
+    fun target(date: LocalDate): Instant = if (date == localNow.toLocalDate()) {
+        now
+    } else {
+        date.atTime(localNow.toLocalTime()).atZone(zone).toInstant()
+    }
+    val requested = target(touchedDate)
     val touchedBounds = supportedDay(touchedDate)
     if (touchedBounds != null) {
         val selected = requested.coerceIn(touchedBounds.first, touchedBounds.second)
@@ -121,10 +136,10 @@ fun resolveCatalogHourlyEntry(
     val coveredDates = catalogDates.distinct().sorted().mapNotNull { date ->
         supportedDay(date)?.let { date to it }
     }
-    val fallback = coveredDates.firstOrNull { (date, bounds) -> sevenAm(date) in bounds.first..bounds.second }
+    val fallback = coveredDates.firstOrNull { (date, bounds) -> target(date) in bounds.first..bounds.second }
     if (fallback != null) {
         return CatalogHourlyEntrySelection(
-            instant = sevenAm(fallback.first),
+            instant = target(fallback.first),
             requestedInstant = requested,
             notice = CatalogHourlyEntryNotice.OUT_OF_WINDOW_FALLBACK,
         )
@@ -133,7 +148,7 @@ fun resolveCatalogHourlyEntry(
     return CatalogHourlyEntrySelection(
         instant = earliest,
         requestedInstant = requested,
-        notice = CatalogHourlyEntryNotice.NO_IN_CATALOG_SEVEN_AM,
+        notice = CatalogHourlyEntryNotice.NO_IN_CATALOG_TARGET_TIME,
     )
 }
 

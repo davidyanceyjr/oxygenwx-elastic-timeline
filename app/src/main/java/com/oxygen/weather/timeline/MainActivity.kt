@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -214,6 +215,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
         } else null
         setContent {
             val activation by activationCoordinator.state.collectAsState()
+            var catalogHourlyMode by rememberSaveable { mutableStateOf(false) }
             val active = activation.active
             val matchingActive = active?.takeIf { it.location == activation.selectedLocation }
             val presenter by produceState<CatalogTimelinePresenter?>(null, matchingActive?.viewGeneration) {
@@ -305,6 +307,8 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                             } ?: scenePresentation
                             CatalogTimeLabScreen(
                             presentation = treatmentPresentation,
+                            hourlyMode = catalogHourlyMode,
+                            onHourlyModeChange = { catalogHourlyMode = it },
                             onSelectInstant = activationCoordinator::selectInstant,
                             onReturnToNow = {
                                 activationCoordinator.selectInstant(

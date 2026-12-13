@@ -1,11 +1,13 @@
 package com.oxygen.weather.timeline.ui
 
+import android.animation.ValueAnimator
 import android.graphics.Paint
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -55,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
@@ -95,6 +98,7 @@ import com.oxygen.weather.timeline.presentation.InstantTimeAxis
 import com.oxygen.weather.timeline.presentation.CatalogHourlyEntryNotice
 import com.oxygen.weather.timeline.presentation.CatalogHourlyEntrySelection
 import com.oxygen.weather.timeline.presentation.FixedLocalDayAxis
+import com.oxygen.weather.timeline.presentation.TimelineModeTransition
 import com.oxygen.weather.timeline.presentation.resolveCatalogHourlyEntry
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolIcon
@@ -135,8 +139,12 @@ fun CatalogTimeLabScreen(
     onBrowseCatalogs: (() -> Unit)? = null,
     onChooseLocation: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
+    hourlyMode: Boolean? = null,
+    onHourlyModeChange: ((Boolean) -> Unit)? = null,
 ) = CatalogTimeLabScreenContent(
     view, null, null, onSelectInstant, onReturnToNow, onBrowseCatalogs, onChooseLocation, onRefresh, null,
+    hourlyMode = hourlyMode,
+    onHourlyModeChange = onHourlyModeChange,
 )
 
 @Composable
@@ -156,6 +164,8 @@ fun CatalogTimeLabScreen(
     resolveInstalledScenePack: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGeneration?)? = null,
     selectedInstalledThemeId: String? = null,
     onInstalledThemeSelectionChanged: ((String?) -> Unit)? = null,
+    hourlyMode: Boolean? = null,
+    onHourlyModeChange: ((Boolean) -> Unit)? = null,
 ) = CatalogTimeLabScreenContent(
     presentation.timeline,
     presentation.reading,
@@ -169,6 +179,8 @@ fun CatalogTimeLabScreen(
     resolveInstalledScenePack,
     selectedInstalledThemeId,
     onInstalledThemeSelectionChanged,
+    hourlyMode,
+    onHourlyModeChange,
 )
 
 @Composable
@@ -190,8 +202,14 @@ private fun CatalogTimeLabScreenContent(
     resolveInstalledScenePack: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGeneration?)? = null,
     selectedInstalledThemeId: String? = null,
     onInstalledThemeSelectionChanged: ((String?) -> Unit)? = null,
+    hourlyMode: Boolean? = null,
+    onHourlyModeChange: ((Boolean) -> Unit)? = null,
 ) {
-    var precision by remember(view.generation) { mutableStateOf(false) }
+    var localPrecision by remember { mutableStateOf(false) }
+    val precision = hourlyMode ?: localPrecision
+    fun setPrecision(value: Boolean) {
+        if (onHourlyModeChange != null) onHourlyModeChange(value) else localPrecision = value
+    }
     var hourlyEntryNotice by remember(view.generation) { mutableStateOf<Pair<Instant, String>?>(null) }
     var browserOpen by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
@@ -322,9 +340,9 @@ private fun CatalogTimeLabScreenContent(
                 onDragCancel = { totalDrag = 0f },
             )
         }
-        .pointerInput(view.generation) {
+            .pointerInput(view.generation) {
             detectTapGestures(
-                onTap = { precision = false; hourlyEntryNotice = null },
+                onTap = { setPrecision(false); hourlyEntryNotice = null },
                 onDoubleTap = { onReturnToNow() },
             )
         }
@@ -346,7 +364,7 @@ private fun CatalogTimeLabScreenContent(
         val responsiveScale = (maxWidth.value / 411f).coerceIn(.75f, 1f)
         val hourlyMainAreaTap = if (precision && isUrbanPark) {
             Modifier.pointerInput(Unit) {
-                detectTapGestures(onTap = { precision = false; hourlyEntryNotice = null })
+                detectTapGestures(onTap = { setPrecision(false); hourlyEntryNotice = null })
             }
         } else Modifier
         Box(Modifier.fillMaxSize().then(hourlyMainAreaTap)) {
@@ -581,12 +599,12 @@ private fun CatalogTimeLabScreenContent(
                 },
                 onSetPrecision = {
                     hourlyEntryNotice = null
-                    precision = it
+                    setPrecision(it)
                 },
                 onDailyDoubleTap = {
                     onSelectInstant(it.instant, view.generation)
                     hourlyEntryNotice = hourlyEntryNoticeText(it, view.zone)?.let { notice -> it.instant to notice }
-                    precision = true
+                    setPrecision(true)
                 },
                 onBrowse = { browserOpen = true },
             )
@@ -596,7 +614,7 @@ private fun CatalogTimeLabScreenContent(
                 view = view,
                 precision = precision,
                 onSelect = { onSelectInstant(it, view.generation) },
-                onSetPrecision = { precision = it },
+                onSetPrecision = { setPrecision(it) },
                 onDismiss = { browserOpen = false },
             )
         }
@@ -771,9 +789,16 @@ private fun CatalogForecastTimeline(
 ) {
     val animation by animateFloatAsState(
         targetValue = if (precision) 1f else 0f,
-        animationSpec = tween(durationMillis = 260),
+        animationSpec = if (ValueAnimator.areAnimatorsEnabled()) {
+            tween(durationMillis = TimelineModeTransition.DURATION_MILLIS)
+        } else {
+            snap()
+        },
         label = "Catalog hourly scale",
     )
+    val targetAnimation = if (precision) 1f else 0f
+    val isTransitioning = abs(animation - targetAnimation) > 0.001f
+    val hourlyOwnsTimeline = precision || animation > 0.001f
     val density = LocalDensity.current
     val compactDayPx = with(density) { 55.dp.toPx().toDouble() }
     val expandedHourPx = with(density) { 48.dp.toPx().toDouble() }
@@ -837,7 +862,7 @@ private fun CatalogForecastTimeline(
     val latestPauseTapMotion by rememberUpdatedState(pauseTapMotion)
     fun pixelsPerSecond(zoom: Float) =
         (compactDayPx / 24.0 + (expandedHourPx - compactDayPx / 24.0) * zoom) / 3600.0
-    Canvas(
+    Box(
         modifier.fillMaxWidth().height(148.dp).testTag("catalogTimeline")
             .semantics {
                 val factTimeDescription = when {
@@ -848,15 +873,20 @@ private fun CatalogForecastTimeline(
                     view.factTimeLabel != null -> "Fact sample ${view.factTimeLabel}"
                     else -> "No hourly fact for selected hour"
                 }
-                contentDescription = "${if (precision) "${view.heading}. " else ""}" +
+                contentDescription = "${if (hourlyOwnsTimeline) "${view.heading}. " else ""}" +
                     "${view.meaning} timeline. Selected ${view.selectedTimeLabel}. " +
                     "${view.temperature ?: "Temperature unavailable"}; ${view.condition ?: "condition unavailable"}. " +
                     "$factTimeDescription. ${entryNotice?.let { "$it. " } ?: ""}Activate to browse."
                 role = Role.Button
-                stateDescription = if (precision) "Hourly scale" else "Daily scale"
+                stateDescription = when {
+                    isTransitioning && precision -> "Entering hourly scale"
+                    isTransitioning -> "Returning to daily scale"
+                    hourlyOwnsTimeline -> "Hourly scale"
+                    else -> "Daily scale"
+                }
                 onClick(label = "Browse forecast values") { latestBrowse(); true }
                 customActions = buildList {
-                    if (!precision) add(CustomAccessibilityAction("Return to now") {
+                    if (!hourlyOwnsTimeline) add(CustomAccessibilityAction("Return to now") {
                         latestSelect(clock.instant())
                         true
                     })
@@ -866,7 +896,17 @@ private fun CatalogForecastTimeline(
                     add(CustomAccessibilityAction("Browse forecast values") { latestBrowse(); true })
                 }
             }
-            .pointerInput(view.generation, rtl) {
+            .pointerInput(view.generation, rtl, isTransitioning) {
+                if (isTransitioning) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false).consume()
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            event.changes.forEach { it.consume() }
+                            if (event.changes.none { it.pressed }) break
+                        }
+                    }
+                } else {
                 val doubleTapDetector = TimelineDoubleTapDetector()
                 var pendingSingle: (() -> Unit)? = null
                 var pendingSingleJob: kotlinx.coroutines.Job? = null
@@ -921,7 +961,8 @@ private fun CatalogForecastTimeline(
                                             )
                                             val touchedDate = touched.atZone(view.zone).toLocalDate()
                                             latestDailyDoubleTap(resolveCatalogHourlyEntry(
-                                                touchedDate, view.zone, view.days.map { it.date }, view.interval,
+                                                touchedDate, latestNow, view.zone,
+                                                view.days.map { it.date }, view.interval,
                                             ))
                                         }
                                     } else {
@@ -998,14 +1039,32 @@ private fun CatalogForecastTimeline(
                         }
                     }
                 }
+                }
             },
     ) {
+        Canvas(
+            Modifier.matchParentSize().graphicsLayer {
+                val viewportWidth = size.width.toDouble()
+                val date = view.selectedInstant.atZone(view.zone).toLocalDate()
+                val bounds = InstantTimeAxis.localDayBounds(date, view.zone)
+                val duration = java.time.Duration.between(bounds.startInclusive, bounds.endExclusive)
+                val dailyPixelsPerSecond = compactDayPx / 24.0 / 3600.0
+                val dayWidth = duration.seconds.toDouble() * dailyPixelsPerSecond
+                val dayMidpoint = bounds.startInclusive.plusNanos(duration.toNanos() / 2L)
+                val dayCenterLogical = viewportWidth / 2.0 +
+                    InstantTimeAxis.elapsedSecondsBetween(view.selectedInstant, dayMidpoint) * dailyPixelsPerSecond
+                val dayCenter = if (rtl) viewportWidth - dayCenterLogical else dayCenterLogical
+                val transform = TimelineModeTransition.expandTouchedDay(
+                    animation.toDouble(), viewportWidth, dayWidth, dayCenter,
+                )
+                alpha = 1f - animation
+                scaleX = transform.scaleX.toFloat()
+                translationX = transform.translationX.toFloat()
+            },
+        ) {
+        val animation = 0f
         val w = size.width
         val h = size.height
-        if (precision) {
-            drawFixedCatalogHourlyTimeline(view, entryNotice, rtl)
-            return@Canvas
-        }
         val playhead = w / 2.0
         val dateY = 30.dp.toPx()
         val weekdayLabelProgress = (animation / .5f).coerceIn(0f, 1f)
@@ -1035,7 +1094,7 @@ private fun CatalogForecastTimeline(
         val nowBounds = dailyNowBounds(
             now, view, view.selectedInstant, w.toDouble(), scale, rtl,
         )
-        if (animation < .01f && nowBounds != null) {
+        if (!hourlyOwnsTimeline && nowBounds != null) {
             drawRect(
                 color = Color(0x553C9CF4),
                 topLeft = Offset(nowBounds.first, 4.dp.toPx()),
@@ -1196,7 +1255,7 @@ private fun CatalogForecastTimeline(
                 }
             }
         }
-        drawIntoCanvas { canvas ->
+        if (!isTransitioning) drawIntoCanvas { canvas ->
             val native = canvas.nativeCanvas
             val label = view.selectedInstant.atZone(view.zone).format(
                 DateTimeFormatter.ofPattern("h:mm a", Locale.US),
@@ -1220,6 +1279,51 @@ private fun CatalogForecastTimeline(
             )
             native.drawText(label, playhead.toFloat(), badgeTop + 15.dp.toPx(), textPaint)
         }
+        }
+        Canvas(Modifier.matchParentSize().graphicsLayer { alpha = animation }) {
+            drawFixedCatalogHourlyTimeline(view, entryNotice, rtl, drawSelectedCue = !isTransitioning)
+        }
+        if (isTransitioning) {
+            Canvas(Modifier.matchParentSize()) {
+                val w = size.width
+                val h = size.height
+                val bounds = InstantTimeAxis.localDayBounds(
+                    view.selectedInstant.atZone(view.zone).toLocalDate(), view.zone,
+                )
+                val fixedX = FixedLocalDayAxis.xForInstant(view.selectedInstant, bounds, w.toDouble())
+                val fixedScreenX = fixedX.toFloat()
+                val targetX = if (rtl) w - fixedScreenX else fixedScreenX
+                val selectorX = w / 2f + (targetX - w / 2f) * animation
+                val badgeWidth = 70.dp.toPx()
+                val badgeHeight = 21.dp.toPx()
+                val badgeLeft = (selectorX - badgeWidth / 2f).coerceIn(0f, (w - badgeWidth).coerceAtLeast(0f))
+                val badgeTop = h - badgeHeight - 2.dp.toPx()
+                drawLine(
+                    Color(0xFFFFD27E), Offset(selectorX, 36.dp.toPx()),
+                    Offset(selectorX, badgeTop - 2.dp.toPx()), 1.5.dp.toPx(),
+                )
+                drawIntoCanvas { canvas ->
+                    val native = canvas.nativeCanvas
+                    val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.argb(232, 26, 42, 57)
+                    }
+                    val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.rgb(255, 240, 201)
+                        textAlign = Paint.Align.CENTER
+                        textSize = 11.dp.toPx()
+                        isFakeBoldText = true
+                    }
+                    native.drawRoundRect(
+                        badgeLeft, badgeTop, badgeLeft + badgeWidth, badgeTop + badgeHeight,
+                        10.dp.toPx(), 10.dp.toPx(), badgePaint,
+                    )
+                    val label = view.selectedInstant.atZone(view.zone).format(
+                        DateTimeFormatter.ofPattern("h:mm a", Locale.US),
+                    )
+                    native.drawText(label, badgeLeft + badgeWidth / 2f, badgeTop + 14.dp.toPx(), textPaint)
+                }
+            }
+        }
     }
 }
 
@@ -1229,17 +1333,19 @@ private fun hourlyEntryNoticeText(
 ): String? {
     val selectedTime = entry.instant.atZone(zone)
         .format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
+    val requestedTime = entry.requestedInstant.atZone(zone)
+        .format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
     return when (entry.notice) {
         null -> null
         CatalogHourlyEntryNotice.COVERAGE_CLAMPED ->
-            "7 AM outside coverage · showing $selectedTime"
+            "$requestedTime outside coverage · showing $selectedTime"
         CatalogHourlyEntryNotice.OUT_OF_WINDOW_FALLBACK -> {
             val selectedDate = entry.instant.atZone(zone)
                 .format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US))
             "Outside coverage · showing $selectedDate, $selectedTime"
         }
-        CatalogHourlyEntryNotice.NO_IN_CATALOG_SEVEN_AM ->
-            "No in-window 7 AM · showing earliest: $selectedTime"
+        CatalogHourlyEntryNotice.NO_IN_CATALOG_TARGET_TIME ->
+            "No in-window current-time match · showing earliest: $selectedTime"
     }
 }
 
@@ -1247,6 +1353,7 @@ private fun DrawScope.drawFixedCatalogHourlyTimeline(
     view: CatalogTimelineView,
     entryNotice: String?,
     rtl: Boolean,
+    drawSelectedCue: Boolean = true,
 ) {
     val w = size.width
     val h = size.height
@@ -1325,13 +1432,6 @@ private fun DrawScope.drawFixedCatalogHourlyTimeline(
         }
     }
 
-    val selectedX = axisX(view.selectedInstant)
-    val badgeWidth = 70.dp.toPx()
-    val badgeHeight = 21.dp.toPx()
-    val badgeLeft = (selectedX - badgeWidth / 2f).coerceIn(0f, (w - badgeWidth).coerceAtLeast(0f))
-    val badgeTop = h - badgeHeight - 2.dp.toPx()
-    drawLine(Color(0xFFFFD27E), Offset(selectedX, 36.dp.toPx()), Offset(selectedX, badgeTop - 2.dp.toPx()), 1.5.dp.toPx())
-
     selectedDay?.hourlyEventMarkers?.forEachIndexed { index, marker ->
         val x = axisX(marker.time)
         val lane = index % 2
@@ -1339,25 +1439,33 @@ private fun DrawScope.drawFixedCatalogHourlyTimeline(
         drawFixedDayWeatherMarker(x, centerY, railY, marker.symbolId, 16.dp.toPx(), stroke)
     }
 
-    drawIntoCanvas { canvas ->
-        val native = canvas.nativeCanvas
-        val label = view.selectedInstant.atZone(view.zone).format(
-            DateTimeFormatter.ofPattern("h:mm a", Locale.US),
-        )
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.rgb(255, 240, 201)
-            textAlign = Paint.Align.CENTER
-            textSize = 11.dp.toPx()
-            isFakeBoldText = true
+    if (drawSelectedCue) {
+        val selectedX = axisX(view.selectedInstant)
+        val badgeWidth = 70.dp.toPx()
+        val badgeHeight = 21.dp.toPx()
+        val badgeLeft = (selectedX - badgeWidth / 2f).coerceIn(0f, (w - badgeWidth).coerceAtLeast(0f))
+        val badgeTop = h - badgeHeight - 2.dp.toPx()
+        drawLine(Color(0xFFFFD27E), Offset(selectedX, 36.dp.toPx()), Offset(selectedX, badgeTop - 2.dp.toPx()), 1.5.dp.toPx())
+        drawIntoCanvas { canvas ->
+            val native = canvas.nativeCanvas
+            val label = view.selectedInstant.atZone(view.zone).format(
+                DateTimeFormatter.ofPattern("h:mm a", Locale.US),
+            )
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.rgb(255, 240, 201)
+                textAlign = Paint.Align.CENTER
+                textSize = 11.dp.toPx()
+                isFakeBoldText = true
+            }
+            val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.argb(232, 26, 42, 57)
+            }
+            native.drawRoundRect(
+                badgeLeft, badgeTop, badgeLeft + badgeWidth, badgeTop + badgeHeight,
+                10.dp.toPx(), 10.dp.toPx(), badgePaint,
+            )
+            native.drawText(label, badgeLeft + badgeWidth / 2f, badgeTop + 14.dp.toPx(), textPaint)
         }
-        val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.argb(232, 26, 42, 57)
-        }
-        native.drawRoundRect(
-            badgeLeft, badgeTop, badgeLeft + badgeWidth, badgeTop + badgeHeight,
-            10.dp.toPx(), 10.dp.toPx(), badgePaint,
-        )
-        native.drawText(label, badgeLeft + badgeWidth / 2f, badgeTop + 14.dp.toPx(), textPaint)
     }
 }
 

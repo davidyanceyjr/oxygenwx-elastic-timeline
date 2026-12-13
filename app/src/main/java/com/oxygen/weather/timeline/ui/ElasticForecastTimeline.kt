@@ -1,14 +1,17 @@
 package com.oxygen.weather.timeline.ui
 
+import android.animation.ValueAnimator
 import android.graphics.Paint
 import android.graphics.Rect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -23,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -42,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.oxygen.weather.timeline.presentation.ElasticTimeAxis
 import com.oxygen.weather.timeline.presentation.FixedLocalDayAxis
+import com.oxygen.weather.timeline.presentation.TimelineModeTransition
 import com.oxygen.weather.timeline.presentation.ForecastProjection
 import com.oxygen.weather.timeline.presentation.ForecastSource
 import com.oxygen.weather.timeline.presentation.PresentedCondition
@@ -88,7 +93,7 @@ internal class TimelineDoubleTapDetector(
 
 /**
  * One gesture owner, not two competing recognizers.
- * Daily double-tap selects the completing tap's date at 7 AM before entering hourly
+ * Daily double-tap selects the completing tap's date at the current local time before entering hourly
  * scale. Hourly double-tap returns to daily while preserving selection. Drag moves
  * the tape beneath the fixed playhead. Single taps and holds do nothing.
  * State always stores absolute hour offsets, never screen coordinates.
@@ -101,16 +106,23 @@ fun ElasticForecastTimeline(
     expanded: Boolean,
     onSelectedHour: (Double) -> Unit,
     onTogglePrecision: () -> Unit,
-    onDailyDoubleTap: (Double) -> Unit,
+    onDailyDoubleTap: (Int) -> Unit,
     onBrowseForecasts: () -> Unit,
     onGestureEnded: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val animation by animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = tween(durationMillis = 260),
+        animationSpec = if (ValueAnimator.areAnimatorsEnabled()) {
+            tween(durationMillis = TimelineModeTransition.DURATION_MILLIS)
+        } else {
+            snap()
+        },
         label = "Hourly precision scale",
     )
+    val targetAnimation = if (expanded) 1f else 0f
+    val isTransitioning = abs(animation - targetAnimation) > 0.001f
+    val hourlyOwnsTimeline = expanded || animation > 0.001f
     val density = LocalDensity.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val compactDayPx = with(density) { 55.dp.toPx().toDouble() }
@@ -168,17 +180,22 @@ fun ElasticForecastTimeline(
 
     fun widthForHour(zoom: Float): Double =
         compactDayPx / 24.0 + (expandedPx - compactDayPx / 24.0) * zoom
-    Canvas(
+    Box(
         modifier
             .fillMaxWidth()
-            .height(if (expanded) 112.dp else 84.dp) // preserve the wide gesture target in both modes
+            .height(84.dp + 28.dp * animation) // interpolate the gesture target with the artwork
             .testTag("elasticTimeline")
             .semantics {
                 contentDescription = "Forecast timeline. ${accessibleView.heading}, " +
                     "${accessibleView.timeLabel}. ${accessibleView.temperatureF} degrees, " +
                     "${accessibleView.conditionsLabel}. Activate to browse forecast values."
                 role = Role.Button
-                stateDescription = if (expanded) "Hourly scale" else "Daily scale"
+                stateDescription = when {
+                    isTransitioning && expanded -> "Entering hourly scale"
+                    isTransitioning -> "Returning to daily scale"
+                    hourlyOwnsTimeline -> "Hourly scale"
+                    else -> "Daily scale"
+                }
                 onClick(label = "Browse forecast values") {
                     latestBrowseForecasts()
                     true
@@ -200,7 +217,17 @@ fun ElasticForecastTimeline(
                     ),
                 )
             }
-            .pointerInput(isRtl) {
+            .pointerInput(isRtl, isTransitioning) {
+                if (isTransitioning) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false).consume()
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            event.changes.forEach { it.consume() }
+                            if (event.changes.none { it.pressed }) break
+                        }
+                    }
+                } else {
                 val doubleTapDetector = TimelineDoubleTapDetector()
                 var pendingSingle: (() -> Unit)? = null
                 var pendingSingleJob: Job? = null
@@ -254,9 +281,7 @@ fun ElasticForecastTimeline(
                                             touchedHour / ElasticTimeAxis.HOURS_PER_DAY,
                                         ).toInt()
                                         val targetDay = touchedDay.takeIf { it in source.days.indices } ?: 0
-                                        latestDailyDoubleTap(
-                                            targetDay * ElasticTimeAxis.HOURS_PER_DAY + 7.0,
-                                        )
+                                        latestDailyDoubleTap(targetDay)
                                     }
                                 } else if (!latestExpanded) {
                                     val logicalX = if (isRtl) size.width - down.position.x
@@ -322,21 +347,29 @@ fun ElasticForecastTimeline(
                         }
                     }
                     if (dragging) latestEnded(inPrecision)
+                    }
                 }
                 }
             },
     ) {
+        Canvas(
+            Modifier.matchParentSize().graphicsLayer {
+                val viewportWidth = size.width.toDouble()
+                val dayStart = FixedLocalDayAxis.fixtureDayStart(selectedHour)
+                val dailyPixelsPerHour = compactDayPx / 24.0
+                val dayCenterLogical = viewportWidth / 2.0 + (dayStart + 12.0 - selectedHour) * dailyPixelsPerHour
+                val dayCenter = if (isRtl) viewportWidth - dayCenterLogical else dayCenterLogical
+                val transform = TimelineModeTransition.expandTouchedDay(
+                    animation.toDouble(), viewportWidth, compactDayPx, dayCenter,
+                )
+                alpha = 1f - animation
+                scaleX = transform.scaleX.toFloat()
+                translationX = transform.translationX.toFloat()
+            },
+        ) {
+        val animation = 0f
         val w = size.width
         val h = size.height
-        if (expanded) {
-            drawFixedFixtureHourlyTimeline(
-                source = source,
-                selectedHour = selectedHour,
-                markers = hourlyEventMarkers,
-                rtl = isRtl,
-            )
-            return@Canvas
-        }
         val playhead = w / 2.0
         val zoom = animation
         // Precision mode changes the whole tape to an hourly scale. No single day
@@ -513,6 +546,56 @@ fun ElasticForecastTimeline(
                 canvas.nativeCanvas.drawText(selectedTime, playhead.toFloat(), focusedTimeBaseline, paint)
             }
         }
+        }
+        Canvas(Modifier.matchParentSize().graphicsLayer { alpha = animation }) {
+            drawFixedFixtureHourlyTimeline(
+                source = source,
+                selectedHour = selectedHour,
+                markers = hourlyEventMarkers,
+                rtl = isRtl,
+                drawSelectedCue = !isTransitioning,
+            )
+        }
+        if (isTransitioning) {
+            Canvas(Modifier.matchParentSize()) {
+                val w = size.width
+                val h = size.height
+                val dayStart = FixedLocalDayAxis.fixtureDayStart(selectedHour)
+                val logicalTargetX = FixedLocalDayAxis.xForFixtureHour(selectedHour, dayStart, w.toDouble()).toFloat()
+                val targetX = if (isRtl) w - logicalTargetX else logicalTargetX
+                val selectorX = w / 2f + (targetX - w / 2f) * animation
+                val badgeWidth = 66.dp.toPx()
+                val badgeHeight = 19.dp.toPx()
+                val badgeLeft = (selectorX - badgeWidth / 2f).coerceIn(0f, (w - badgeWidth).coerceAtLeast(0f))
+                val badgeTop = h - badgeHeight - 1.dp.toPx()
+                drawLine(
+                    Color(0xFFFFD27E), Offset(selectorX, 25.dp.toPx()),
+                    Offset(selectorX, badgeTop - 2.dp.toPx()), 1.5.dp.toPx(),
+                )
+                val selectedTime = FixedLocalDayAxis.fixtureDateTimeAtHour(
+                    selectedHour.coerceIn(0.0, source.lastIndex.toDouble()), source.hours.first().time,
+                ).format(
+                    DateTimeFormatter.ofPattern("h:mm a", Locale.US),
+                ).replace(":00 ", " ")
+                drawIntoCanvas { canvas ->
+                    val native = canvas.nativeCanvas
+                    val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.argb(232, 26, 42, 57)
+                    }
+                    val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.rgb(255, 240, 201)
+                        textAlign = Paint.Align.CENTER
+                        textSize = 10.dp.toPx()
+                        isFakeBoldText = true
+                    }
+                    native.drawRoundRect(
+                        badgeLeft, badgeTop, badgeLeft + badgeWidth, badgeTop + badgeHeight,
+                        9.dp.toPx(), 9.dp.toPx(), badgePaint,
+                    )
+                    native.drawText(selectedTime, badgeLeft + badgeWidth / 2f, badgeTop + 13.dp.toPx(), textPaint)
+                }
+            }
+        }
     }
 }
 
@@ -521,6 +604,7 @@ private fun DrawScope.drawFixedFixtureHourlyTimeline(
     selectedHour: Double,
     markers: List<HourlyWeatherMarker<LocalDateTime, PresentedCondition>>,
     rtl: Boolean,
+    drawSelectedCue: Boolean = true,
 ) {
     val w = size.width
     val h = size.height
@@ -596,31 +680,34 @@ private fun DrawScope.drawFixedFixtureHourlyTimeline(
             drawFixedDayWeatherMarker(x, centerY, railY, marker.symbolId, 14.dp.toPx(), stroke)
         }
 
-    val selectedX = xForHour(selectedHour)
-    val badgeWidth = 66.dp.toPx()
-    val badgeHeight = 19.dp.toPx()
-    val badgeLeft = (selectedX - badgeWidth / 2f).coerceIn(0f, (w - badgeWidth).coerceAtLeast(0f))
-    val badgeTop = h - badgeHeight - 1.dp.toPx()
-    drawLine(Color(0xFFFFD27E), Offset(selectedX, 25.dp.toPx()), Offset(selectedX, badgeTop - 2.dp.toPx()), 1.5.dp.toPx())
-    val selectedSample = source.hours[selectedHour.roundToInt().coerceIn(0, source.lastIndex)]
-    val selectedTime = selectedSample.time.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
-        .replace(":00 ", " ")
-    drawIntoCanvas { canvas ->
-        val native = canvas.nativeCanvas
-        val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.argb(232, 26, 42, 57)
+    if (drawSelectedCue) {
+        val selectedX = xForHour(selectedHour)
+        val badgeWidth = 66.dp.toPx()
+        val badgeHeight = 19.dp.toPx()
+        val badgeLeft = (selectedX - badgeWidth / 2f).coerceIn(0f, (w - badgeWidth).coerceAtLeast(0f))
+        val badgeTop = h - badgeHeight - 1.dp.toPx()
+        drawLine(Color(0xFFFFD27E), Offset(selectedX, 25.dp.toPx()), Offset(selectedX, badgeTop - 2.dp.toPx()), 1.5.dp.toPx())
+        val selectedTime = FixedLocalDayAxis.fixtureDateTimeAtHour(
+            selectedHour.coerceIn(0.0, source.lastIndex.toDouble()), source.hours.first().time,
+        ).format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
+            .replace(":00 ", " ")
+        drawIntoCanvas { canvas ->
+            val native = canvas.nativeCanvas
+            val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.argb(232, 26, 42, 57)
+            }
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.rgb(255, 240, 201)
+                textAlign = Paint.Align.CENTER
+                textSize = 10.dp.toPx()
+                isFakeBoldText = true
+            }
+            native.drawRoundRect(
+                badgeLeft, badgeTop, badgeLeft + badgeWidth, badgeTop + badgeHeight,
+                9.dp.toPx(), 9.dp.toPx(), badgePaint,
+            )
+            native.drawText(selectedTime, badgeLeft + badgeWidth / 2f, badgeTop + 13.dp.toPx(), textPaint)
         }
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.rgb(255, 240, 201)
-            textAlign = Paint.Align.CENTER
-            textSize = 10.dp.toPx()
-            isFakeBoldText = true
-        }
-        native.drawRoundRect(
-            badgeLeft, badgeTop, badgeLeft + badgeWidth, badgeTop + badgeHeight,
-            9.dp.toPx(), 9.dp.toPx(), badgePaint,
-        )
-        native.drawText(selectedTime, badgeLeft + badgeWidth / 2f, badgeTop + 13.dp.toPx(), textPaint)
     }
 }
 

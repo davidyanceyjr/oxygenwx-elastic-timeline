@@ -53,7 +53,10 @@ object ForecastProjection {
         val factSample = source.hours[if (precision) selectedIndex else day.noonSampleIndex]
         val sky = if (precision) interpolate(clamped, source) else factSample.scene
         val dayLabel = day.date.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US))
-        val hourLabel = selectedTime.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
+        val labelTime = if (precision) {
+            FixedLocalDayAxis.fixtureDateTimeAtHour(clamped, source.hours.first().time)
+        } else selectedTime
+        val hourLabel = labelTime.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
             .replace(":00 ", " ")
         return ForecastView(
             heading = dayLabel.uppercase(Locale.US),

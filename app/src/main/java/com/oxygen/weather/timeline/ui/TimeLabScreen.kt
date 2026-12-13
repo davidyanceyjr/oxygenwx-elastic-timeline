@@ -1,5 +1,6 @@
 package com.oxygen.weather.timeline.ui
 
+import com.oxygen.weather.timeline.LocalAppClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.oxygen.weather.timeline.presentation.ElasticTimeAxis
 import com.oxygen.weather.timeline.presentation.ForecastProjection
 import com.oxygen.weather.timeline.presentation.ForecastSource
+import com.oxygen.weather.timeline.presentation.FixedLocalDayAxis
 import com.oxygen.weather.timeline.presentation.CompassDirection
 import com.oxygen.weather.timeline.presentation.PresentedWarning
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmosphereInput
@@ -64,6 +66,7 @@ import com.oxygen.weather.timeline.data.catalog.PlaceSearcher
 import com.oxygen.weather.timeline.data.catalog.SavedLocation
 import java.time.Duration
 import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -99,6 +102,7 @@ fun TimeLabScreen(
         }
     } else null
     val haptics = LocalHapticFeedback.current
+    val clock = LocalAppClock.current
     val swipeThresholdPx = with(LocalDensity.current) { 48.dp.toPx() }
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
@@ -309,8 +313,11 @@ fun TimeLabScreen(
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
                 },
-                onDailyDoubleTap = { hourOffset ->
-                    selectedHour = hourOffset.coerceIn(0.0, forecastSource.lastIndex.toDouble())
+                onDailyDoubleTap = { touchedDay ->
+                    val currentLocalTime = clock.instant().atZone(ZoneId.systemDefault()).toLocalTime()
+                    selectedHour = FixedLocalDayAxis.fixtureHourForDayAndTime(
+                        touchedDay * ElasticTimeAxis.HOURS_PER_DAY, currentLocalTime,
+                    ).coerceIn(0.0, forecastSource.lastIndex.toDouble())
                     focusDay = ElasticTimeAxis.dayIndex(selectedHour).coerceIn(0, forecastSource.days.lastIndex)
                     precisionMode = true
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)

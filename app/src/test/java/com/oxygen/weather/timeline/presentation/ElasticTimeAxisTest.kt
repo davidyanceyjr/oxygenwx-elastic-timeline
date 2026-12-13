@@ -57,7 +57,9 @@ class ElasticTimeAxisTest {
         assertTrue(SampleForecast.hours.zipWithNext().all { (a,b) -> a.time.isBefore(b.time) })
         val day = ForecastProjection.fromHourOffset(36.0, false)
         val hour = ForecastProjection.fromHourOffset(36.0, true)
+        val currentTimeFocus = ForecastProjection.fromHourOffset(56.25, true)
         assertEquals("DAY OVERVIEW · SELECTED 12 PM", day.timeLabel)
         assertTrue(hour.timeLabel.contains("PM"))
+        assertEquals("8:15 AM", currentTimeFocus.timeLabel)
     }
 }
