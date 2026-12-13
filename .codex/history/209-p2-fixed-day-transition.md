@@ -2,7 +2,7 @@
 
 **Record type:** owner-approved P.2.35 slice closeout.
 **Date:** 2026-12-13
-**Status:** both boards approved; verification and slice exit complete. Commit/push is being performed under the user's authorization.
+**Status:** both boards approved; verification and slice exit complete. Implementation/evidence commit `ce4508f` was pushed to `origin/main` on 2026-12-13.
 
 ## Owner direction
 
