@@ -467,16 +467,20 @@ class DebugCatalogActivity : ComponentActivity() {
                         }
                         if (selectedReplay == SG4_GAP_REPLAY_ID) {
                             val zone = selectedLocation?.location?.timeZone
-                            val rainDay = zone?.let {
-                                Instant.parse(CHICAGO_REPLAY_AS_OF).atZone(it).toLocalDate().minusDays(24)
+                            val rainDay = selectedLocation?.location?.let { location ->
+                                sg4GapRainDate(CatalogLoadRequest(
+                                    location = location,
+                                    datasetId = DatasetId(SG4_GAP_REPLAY_ID),
+                                    asOf = Instant.parse(CHICAGO_REPLAY_AS_OF),
+                                ))
                             }
                             val zeroDay = zone?.let {
-                                Instant.parse(CHICAGO_REPLAY_AS_OF).atZone(it).toLocalDate().minusDays(30)
+                                Instant.parse(CHICAGO_REPLAY_AS_OF).atZone(it).toLocalDate().plusDays(5)
                             }
                             if (zone != null && rainDay != null) {
                                 Text("SG.4 exact-time inspection · ${rainDay}")
                                 val inspectionTargets = buildList {
-                                    if (zeroDay != null) add("Sep 28 01:00 · explicit zero rain amount" to
+                                    if (zeroDay != null) add("$zeroDay 01:00 · explicit zero rain amount" to
                                         zeroDay.atTime(1, 0).atZone(zone).toInstant())
                                     addAll(listOf(
                                     "09:30:00 · tie uses earlier value" to rainDay.atTime(9, 30).atZone(zone).toInstant(),

@@ -23,7 +23,7 @@ class SharedSceneWeatherDecisionTest {
     private val zone = ZoneId.of("America/Chicago")
 
     @Test fun `reversible world composition keeps the precise reading and weather evidence`() = runBlocking {
-        val selected = Instant.parse("2026-10-04T15:30:00.123456789Z")
+        val selected = DebugOx18ReviewScenario.selectedInstant.plusNanos(123456789)
         val reading = sg4Reading(selected)
         val decision = SceneWeatherDecision.resolve(reading, zone)
         val firstCity = FirstCityTheme.compose(decision, zone)
@@ -47,7 +47,7 @@ class SharedSceneWeatherDecisionTest {
     }
 
     @Test fun `both vegetation adapters consume the shared declaration shape and decision`() = runBlocking {
-        val selected = Instant.parse("2026-10-04T15:30:00Z")
+        val selected = DebugOx18ReviewScenario.selectedInstant
         val decision = SceneWeatherDecision.resolve(sg4Reading(selected), zone)
         val city = FirstCityTheme.compose(decision, zone)
         val landscape = MinimalOpenLandscapeTheme.compose(decision)
@@ -91,7 +91,7 @@ class SharedSceneWeatherDecisionTest {
     }
 
     @Test fun `cloud-cover slot leaves missing cover unavailable despite carried rain and chance`() = runBlocking {
-        val selected = Instant.parse("2026-10-04T16:30:00Z")
+        val selected = DebugOx18ReviewScenario.selectedInstant.plusSeconds(3600)
         val decision = SceneWeatherDecision.resolve(sg4Reading(selected), zone)
         val slot = CloudCoverInputSlot.from(decision)
 
@@ -101,12 +101,12 @@ class SharedSceneWeatherDecisionTest {
         assertNull(slot.source?.value)
         assertNull(slot.source?.sourceValidTime)
         assertEquals(SceneEvidence.EXPECTED_MISSING, decision.reading.conditions?.evidence)
-        assertEquals(Instant.parse("2026-10-04T15:00:00Z"), decision.reading.conditions?.sourceValidTime)
+        assertEquals(DebugOx18ReviewScenario.selectedInstant.minusSeconds(1800), decision.reading.conditions?.sourceValidTime)
         assertEquals(ScenePrecipitation.RAIN, decision.precipitation)
     }
 
     @Test fun `supplied rain decisions share one reading and retain independent probability`() = runBlocking {
-        val selected = Instant.parse("2026-10-04T15:30:00Z")
+        val selected = DebugOx18ReviewScenario.selectedInstant
         val reading = sg4Reading(selected)
         val decision = SceneWeatherDecision.resolve(reading, zone)
         val city = FirstCityTheme.compose(decision, zone)
@@ -125,7 +125,7 @@ class SharedSceneWeatherDecisionTest {
     }
 
     @Test fun `eligible carried rain keeps its source time and does not infer cloud cover`() = runBlocking {
-        val selected = Instant.parse("2026-10-04T16:30:00Z")
+        val selected = DebugOx18ReviewScenario.selectedInstant.plusSeconds(3600)
         val reading = sg4Reading(selected)
         val decision = SceneWeatherDecision.resolve(reading, zone)
         val city = FirstCityTheme.compose(decision, zone)
@@ -134,7 +134,7 @@ class SharedSceneWeatherDecisionTest {
         assertSharedDecision(decision, city, landscape, selected)
         assertEquals(setOf(WeatherCondition.RAIN), reading.conditions?.value)
         assertEquals(SceneEvidence.EXPECTED_MISSING, reading.conditions?.evidence)
-        assertEquals(Instant.parse("2026-10-04T15:00:00Z"), reading.conditions?.sourceValidTime)
+        assertEquals(DebugOx18ReviewScenario.selectedInstant.minusSeconds(1800), reading.conditions?.sourceValidTime)
         assertEquals(ScenePrecipitation.RAIN, city.precipitation)
         assertEquals(ScenePrecipitation.RAIN, landscape.precipitation)
         assertNull(reading.cloudCoverPercent?.value)

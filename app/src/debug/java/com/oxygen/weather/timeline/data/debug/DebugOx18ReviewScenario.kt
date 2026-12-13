@@ -19,16 +19,15 @@ internal object DebugOx18ReviewScenario {
         coordinates = GeoCoordinates(41.85003, -87.65005),
         timeZone = ZoneId.of("America/Chicago"),
     )
-    val selectedInstant: Instant = Instant.parse("2026-10-04T15:30:00Z")
+    private val request = CatalogLoadRequest(
+        location = location,
+        datasetId = DatasetId(DebugCatalogActivity.SG4_GAP_REPLAY_ID),
+        asOf = Instant.parse(DebugCatalogActivity.CHICAGO_REPLAY_AS_OF),
+    )
+    val selectedInstant: Instant = sg4GapRainDate(request).atTime(10, 30).atZone(location.timeZone).toInstant()
 
     suspend fun reading(): SceneReading {
-        val recording = sg4GapRecording(
-            CatalogLoadRequest(
-                location = location,
-                datasetId = DatasetId(DebugCatalogActivity.SG4_GAP_REPLAY_ID),
-                asOf = Instant.parse(DebugCatalogActivity.CHICAGO_REPLAY_AS_OF),
-            ),
-        )
+        val recording = sg4GapRecording(request)
         val window = when (val result = CatalogWindow.create(
             catalog = recording.catalog,
             expectedSupport = recording.expectedSupport,

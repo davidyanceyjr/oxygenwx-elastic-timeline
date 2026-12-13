@@ -6,6 +6,7 @@ import com.oxygen.weather.timeline.data.catalog.AccumulatedSnowfallCentimeters
 import com.oxygen.weather.timeline.data.catalog.CatalogLoadRequest
 import com.oxygen.weather.timeline.data.catalog.CatalogLoadResult
 import com.oxygen.weather.timeline.data.catalog.CatalogRecording
+import com.oxygen.weather.timeline.data.catalog.CatalogWindow
 import com.oxygen.weather.timeline.data.catalog.CatalogField
 import com.oxygen.weather.timeline.data.catalog.ExpectedFieldSupport
 import com.oxygen.weather.timeline.data.catalog.AccumulationInterval
@@ -14,6 +15,7 @@ import com.oxygen.weather.timeline.data.catalog.ProviderDailySummary
 import com.oxygen.weather.timeline.data.catalog.DatasetId
 import com.oxygen.weather.timeline.data.catalog.SimulatedCatalogSource
 import com.oxygen.weather.timeline.data.catalog.WeatherCondition
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /** Debug-only canonical replay with declared expected slots but absent hourly records. */
@@ -21,9 +23,10 @@ internal suspend fun sg4GapRecording(request: CatalogLoadRequest): CatalogRecord
     val source = SimulatedCatalogSource().load(request) as CatalogLoadResult.Success
     val catalog = source.catalog
     val zone = catalog.location.timeZone
-    val anchor = request.asOf.atZone(zone).toLocalDate()
-    val rainDay = anchor.minusDays(24).atStartOfDay(zone).toInstant()
-    val nextDay = anchor.minusDays(23).atStartOfDay(zone).toInstant()
+    val rainDate = sg4GapRainDate(request)
+    val nextDate = rainDate.plusDays(1)
+    val rainDay = rainDate.atStartOfDay(zone).toInstant()
+    val nextDay = nextDate.atStartOfDay(zone).toInstant()
     val absent = setOf(rainDay.plus(11, ChronoUnit.HOURS), nextDay)
     val intervalOnly = rainDay.plus(14, ChronoUnit.HOURS)
     val typedConflict = rainDay.plus(15, ChronoUnit.HOURS)
@@ -36,7 +39,7 @@ internal suspend fun sg4GapRecording(request: CatalogLoadRequest): CatalogRecord
         19L to WeatherCondition.CLEAR,
         20L to WeatherCondition.RAIN,
     ).mapKeys { rainDay.plus(it.key, ChronoUnit.HOURS) }
-    val dailySummaries = listOf(anchor.minusDays(24), anchor.minusDays(23)).map { date ->
+    val dailySummaries = listOf(rainDate, nextDate).map { date ->
         val start = date.atStartOfDay(zone).toInstant()
         val end = date.plusDays(1).atStartOfDay(zone).toInstant()
         val temperatures = catalog.facts.filter { it.validTime >= start && it.validTime < end }
@@ -72,6 +75,11 @@ internal suspend fun sg4GapRecording(request: CatalogLoadRequest): CatalogRecord
     return CatalogRecording(fixture, expectedSupport, dailySupport)
 }
 
+/** First non-boundary historical date in the canonical window, shared by replay and inspections. */
+internal fun sg4GapRainDate(request: CatalogLoadRequest): LocalDate =
+    request.asOf.atZone(request.location.timeZone).toLocalDate()
+        .minusDays((CatalogWindow.HISTORICAL_DAYS - 1).toLong())
+
 private fun CanonicalWeatherFacts.withTypedPrecipitationConflict(): CanonicalWeatherFacts {
     val interval = AccumulationInterval(validTime.minus(1, ChronoUnit.HOURS), validTime)
     return CanonicalWeatherFacts(
@@ -91,7 +99,8 @@ private fun CanonicalWeatherFacts.withTypedPrecipitationConflict(): CanonicalWea
 
 private fun CanonicalWeatherFacts.withConditions(values: Set<WeatherCondition>) = CanonicalWeatherFacts(
     validTime = validTime, conditions = values, phenomena = phenomena,
-    temperatureC = temperatureC, precipitationProbabilityPercent = precipitationProbabilityPercent,
+    precipitationProbabilityPercent = if (WeatherCondition.RAIN in values) 75.0 else precipitationProbabilityPercent,
+    temperatureC = temperatureC,
     thunderstormProbabilityPercent = thunderstormProbabilityPercent,
     relativeHumidityPercent = relativeHumidityPercent, cloudCoverPercent = cloudCoverPercent,
     windSpeedKph = windSpeedKph, windGustKph = windGustKph,
