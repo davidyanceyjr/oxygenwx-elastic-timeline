@@ -1,0 +1,26 @@
+digraph UrbanParkLayerRefresh {
+  graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55", label="Experimental Urban Park layer refresh — behavior and code contract", labelloc=t, fontsize=18, fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=11, margin="0.16,0.12", color="#536878", fillcolor="#eef4f6"];
+  edge [fontname="sans-serif", fontsize=10, color="#405b6c", arrowsize=0.7];
+
+  bg_src [label="UrbanPark-Background-Layer.png\n887 × 1774 RGBA", fillcolor="#e5f0f7"];
+  mg_src [label="UrbanPark-MiddleGround-Layer-with-Tower.png\n887 × 1774 RGBA", fillcolor="#e5f0f7"];
+  fg_src [label="UrbanPark-Foreground-Layer.png\n887 × 1774 RGBA", fillcolor="#e5f0f7"];
+
+  bg_res [label="urban_park_background.png\nexisting resource identity"];
+  mg_res [label="urban_park_middleground.png\nexisting resource identity"];
+  fg_res [label="urban_park_foreground.png\nexisting resource identity"];
+
+  src [label="Existing renderer and presentation behavior\nunchanged", fillcolor="#f6f0df"];
+  order [label="Background → Middleground → Foreground\nshared viewport transform", fillcolor="#e5f2e8"];
+  outputs [label="Only the three plane pixels change\nNo overlay geometry, weather, timeline, or data changes", fillcolor="#f6f0df"];
+
+  bg_src -> bg_res [label="byte-identical"];
+  mg_src -> mg_res [label="byte-identical"];
+  fg_src -> fg_res [label="byte-identical"];
+  bg_res -> order;
+  mg_res -> order;
+  fg_res -> order;
+  src -> order [label="preserved"];
+  order -> outputs;
+}
