@@ -1,0 +1,142 @@
+digraph OXLGT4Geometry {
+  graph [
+    rankdir=TB, bgcolor="#f5f7fb", pad="0.30", nodesep="0.35", ranksep="0.48",
+    splines=ortho, labelloc="t",
+    label="OX-LGT.4 · Registered Urban Park geometry\nNormalized source-plane geometry and virtual celestial mapping · no live lighting",
+    fontsize=22, fontname="DejaVu Sans", fontcolor="#17253d"
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11,
+        color="#6c7b95", fontcolor="#17253d", margin="0.16,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#5c6e8a", fontcolor="#35465f", arrowsize=0.75];
+
+  subgraph cluster_authority {
+    label="Inherited constraints"; color="#91a6bd"; style="rounded,filled"; fillcolor="#eaf1f8"; fontsize=15;
+    dependency1 [fillcolor="#fff8e7", label=<
+      <b>OX-LGT.1 approved audit</b><br/>
+      Three actual Park plates<br/>
+      Shared 887 × 1774 source dimensions<br/>
+      One scale-to-cover center-crop transform
+    >];
+    dependency3 [fillcolor="#edf5ee", label=<
+      <b>OX-LGT.3 approved state contract</b><br/>
+      Sun/Moon azimuth and geometric elevation<br/>
+      Remain in the astronomy frame<br/>
+      Theme owns later scene mapping
+    >];
+    scope [fillcolor="#fff0d9", label=<
+      <b>OX-LGT.4 scope</b><br/>
+      Register Park receivers, anchors and caster proxies<br/>
+      Preserve plate, forecast UI and hit regions<br/>
+      No production lighting integration
+    >];
+    { rank=same; dependency1; dependency3; scope; }
+  }
+
+  subgraph cluster_frame {
+    label="Registered source geometry"; color="#7da997"; style="rounded,filled"; fillcolor="#edf6f1"; fontsize=15;
+    frame [fillcolor="#dcefe5", label=<
+      <b>Shared Park frame</b><br/>
+      x right · y down for source points<br/>
+      Normalized origin at source top-left<br/>
+      All points are fractions in [0, 1]
+    >];
+    depth [fillcolor="#ffffff", label=<
+      <b>Plane depth and transform</b><br/>
+      0 Background → 1 Middleground → 2 Foreground<br/>
+      Later planes are nearer<br/>
+      Every plane uses ScenePlaneStack.centerCropTransform
+    >];
+    receivers [shape=plain, label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#90b2a2">
+        <TR><TD BGCOLOR="#d8eaf4"><B>Receiver group</B></TD><TD BGCOLOR="#d8eaf4"><B>Source plane</B></TD><TD BGCOLOR="#d8eaf4"><B>Normal · scene frame</B></TD></TR>
+        <TR><TD ALIGN="LEFT">Grass</TD><TD>Middleground</TD><TD>(0, +1, 0)</TD></TR>
+        <TR><TD ALIGN="LEFT">Kiosk sign/front</TD><TD>Middleground</TD><TD>(0, 0, −1)</TD></TR>
+        <TR><TD ALIGN="LEFT">Kiosk side</TD><TD>Middleground</TD><TD>(+.447, 0, −.894)</TD></TR>
+        <TR><TD ALIGN="LEFT">Mural wall</TD><TD>Foreground</TD><TD>(0, 0, −1)</TD></TR>
+        <TR><TD ALIGN="LEFT">Pathway and water</TD><TD>Foreground</TD><TD>(0, +1, 0)</TD></TR>
+        <TR><TD ALIGN="LEFT">Banner cloth</TD><TD>Foreground</TD><TD>(0, 0, −1)</TD></TR>
+      </TABLE>
+    >];
+    geometry [fillcolor="#ffffff", label=<
+      <b>Theme-owned manifest</b><br/>
+      Receiver polygons are local to the source plane.<br/>
+      Kiosk, wall lamp, street lamp and banner have<br/>
+      coarse caster proxies and base anchors.<br/>
+      Foliage has landmarks only; no receiver masks yet.
+    >];
+    { rank=same; frame; depth; }
+    { rank=same; receivers; geometry; }
+    frame -> receivers;
+    frame -> geometry;
+    depth -> receivers;
+  }
+
+  subgraph cluster_direction {
+    label="Celestial direction mapping"; color="#b39cc7"; style="rounded,filled"; fillcolor="#f4eef8"; fontsize=15;
+    input [fillcolor="#e7e0f4", label=<
+      <b>Existing selected-time direction</b><br/>
+      Sun SolarPosition or Moon LunarPosition<br/>
+      Existing event pair and solar path anchors<br/>
+      No new astronomy or inferred events
+    >];
+    sweep [shape=component, fillcolor="#e5d9f1", label=<
+      <b>SolarPathProjection.sweepProgress</b><br/>
+      Reuses the existing azimuth sweep<br/>
+      p = 0 at sunrise · p = 1 at sunset<br/>
+      p remains below 0 or above 1 offscreen
+    >];
+    mapped [fillcolor="#eee7fa", label=<
+      <b>UrbanParkDirectionMapping</b><br/>
+      X = (2p − 1) cos(e)<br/>
+      Y = sin(e) · Z = cos(e)<br/>
+      Z points away from camera<br/>
+      Raw theme coordinates; normalize for later lighting math
+    >];
+    unavailable [shape=note, fillcolor="#fff9f5", label=<
+      <b>Missing solar events / anchors</b><br/>
+      Geometry mapping stays unavailable.<br/>
+      No rise/set event is invented.<br/>
+      Existing Sun cue placement is unchanged.
+    >];
+    input -> sweep;
+    sweep -> mapped;
+    sweep -> unavailable [style=dashed, label="incomplete inputs"];
+  }
+
+  subgraph cluster_review {
+    label="Installed registration review"; color="#c6a971"; style="rounded,filled"; fillcolor="#fbf7ed"; fontsize=15;
+    draw [shape=component, fillcolor="#d9f0ed", label=<
+      <b>DebugUrbanParkGeometryActivity</b><br/>
+      Draw each source plate with its real shared transform.<br/>
+      Overlay receivers after their plane;<br/>
+      nearer planes occlude earlier geometry.
+    >];
+    reference [fillcolor="#fff8e7", label=< <b>Pixel 3 XL reference</b><br/>Installed capture · 1440 × 2960 >];
+    alternate [fillcolor="#edf1f8", label=< <b>Pixel portrait crop</b><br/>Installed capture · 1080 × 1920 override<br/>Display size reset after capture >];
+    exit [shape=note, fillcolor="#ffffff", label=<
+      <b>Review acceptance</b><br/>
+      Receiver boundaries stay on their artwork.<br/>
+      Sky has no receiver mask; the banner remains<br/>
+      a cloth receiver above the skyline.<br/>
+      No plate distortion or production hit-region change.
+    >];
+    { rank=same; reference; alternate; }
+    draw -> reference;
+    draw -> alternate;
+    reference -> exit;
+    alternate -> exit;
+  }
+
+  production [shape=note, fillcolor="#fce7e6", label=<
+    <b>Production lighting remains unwired</b><br/>
+    No illumination, shadow projection, tint or<br/>
+    production render call site is added in OX-LGT.4.
+  >];
+  dependency1 -> frame;
+  dependency3 -> input;
+  scope -> geometry;
+  receivers -> draw;
+  geometry -> draw;
+  mapped -> production [style=dashed, label="mapping contract only"];
+  exit -> production [style=dashed, label="review view is debug-only"];
+}
