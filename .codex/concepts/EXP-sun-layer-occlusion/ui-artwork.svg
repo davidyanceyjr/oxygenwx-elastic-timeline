@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="650" viewBox="0 0 1180 650">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8ca6b2"/><stop offset="1" stop-color="#a9c1c6"/></linearGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#526777"/><stop offset="1" stop-color="#182b3d"/></linearGradient>
+    <clipPath id="scene"><rect x="40" y="115" width="1100" height="470" rx="18"/></clipPath>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #14283a; }
+      .small { font-size: 16px; }
+      .label { font-size: 18px; font-weight: 700; }
+    </style>
+  </defs>
+  <rect width="1180" height="650" fill="#f5f8fb"/>
+  <text x="40" y="48" font-size="28" font-weight="700">Urban Park · SUN overlaps the scene horizon</text>
+  <text x="40" y="78" font-size="16">Same solar cue position and 42% scene horizon; later planes provide occlusion.</text>
+  <g clip-path="url(#scene)">
+    <rect x="40" y="115" width="1100" height="470" fill="url(#sky)"/>
+    <circle cx="590" cy="320" r="106" fill="#ffd98c" stroke="#fff0bd" stroke-width="5"/>
+    <path d="M40 348 C145 314 238 357 335 332 C439 305 507 350 610 326 C720 302 808 354 900 327 C1010 294 1076 345 1140 320 L1140 455 L40 455Z" fill="#d5bcb6"/>
+    <path d="M40 406 C154 373 243 420 356 393 C458 368 565 417 666 391 C785 360 885 420 987 387 C1062 364 1101 390 1140 378 L1140 475 L40 475Z" fill="#9b929d"/>
+    <path d="M40 478 L1140 478 L1140 585 L40 585Z" fill="url(#water)"/>
+    <path d="M40 478 C230 462 370 490 560 475 C747 459 935 490 1140 469" fill="none" stroke="#ddccb0" stroke-width="13"/>
+    <path d="M492 468 L515 478 L555 476 L583 488 L616 477 L645 480 L671 468" fill="none" stroke="#253c4d" stroke-width="11"/>
+    <path d="M732 461 L750 470 L775 468 L799 480 L827 476 L851 461" fill="none" stroke="#253c4d" stroke-width="12"/>
+  </g>
+  <line x1="40" y1="312" x2="1140" y2="312" stroke="#ef8d63" stroke-width="2" stroke-dasharray="9 8"/>
+  <rect x="54" y="286" width="318" height="30" rx="8" fill="#fff8f2" opacity=".94"/>
+  <text x="66" y="307" class="small" fill="#8b4c32">42% scene horizon · cue center unchanged</text>
+  <path d="M912 233 C955 217 995 205 1039 199" fill="none" stroke="#24394a" stroke-width="2"/>
+  <rect x="827" y="145" width="282" height="58" rx="10" fill="#ffffff" opacity=".92"/>
+  <text x="845" y="170" class="label">No straight sun cutoff</text>
+  <text x="845" y="191" class="small">cloud and foreground edges cover it</text>
+  <text x="40" y="620" class="small">Layer order: BACKGROUND → SUN → MIDDLEGROUND → FOREGROUND · Moon clipping is unchanged.</text>
+</svg>
