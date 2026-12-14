@@ -54,7 +54,7 @@ the independent typed inputs without creating an event or a Sun cue.
 
 - Behavior board source/render: `.codex/concepts/OX-LGT.3-lighting-state-contract/behavior.dot`, `.svg`, `.png`.
 - No UI artwork board applies because visible output is unchanged.
-- The behavior board was rendered and displayed after implementation. Owner approval is not recorded in this evidence.
+- The behavior board was rendered and displayed after implementation. The product owner approved the current behavior board package on 2026-12-14. Approval applies to the package fingerprints below and the contract scope shown; it does not claim installed visual acceptance or production lighting integration.
 
 SHA-256 fingerprints:
 
