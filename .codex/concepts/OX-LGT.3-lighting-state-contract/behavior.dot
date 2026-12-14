@@ -1,0 +1,96 @@
+digraph OX_LGT_3 {
+  graph [
+    rankdir=LR,
+    bgcolor="#f5f7fb",
+    pad="0.28",
+    nodesep="0.42",
+    ranksep="0.58",
+    splines=ortho,
+    labelloc="t",
+    label="OX-LGT.3 · Deterministic lighting state contract\nPure selected-time adaptation; no production drawing change",
+    fontsize=22,
+    fontname="DejaVu Sans",
+    fontcolor="#17253d"
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11,
+        color="#6c7b95", fontcolor="#17253d", margin="0.16,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#5c6e8a", fontcolor="#35465f", arrowsize=0.75];
+
+  reading [fillcolor="#e4efff", label=<
+    <b>Existing SceneReading</b><br/>
+    selected absolute Instant<br/>
+    solar position · phase · event pair<br/>
+    calculated lunar state
+  >];
+  atmosphere [fillcolor="#e8f5ec", label=<
+    <b>Existing SceneVisualState</b><br/>
+    cloud fraction: 0…1 or unavailable<br/>
+    explicit preview label retained<br/>
+    legacy local-hour daylight ignored
+  >];
+  theme [fillcolor="#fff0d9", label=<
+    <b>Theme declarations</b><br/>
+    stable theme ID + local light ID<br/>
+    geometry and activation stay theme-owned
+  >];
+
+  adapter [shape=component, fillcolor="#dce6f7", label=<
+    <b>SceneLightingStateAdapter</b><br/>
+    copies existing typed values<br/>
+    no clock, astronomy, or weather math
+  >];
+
+  state [shape=record, fillcolor="#e9e2ff", label="{Immutable selected-time state|{<sun> Natural · Sun|<moon> Natural · Moon|Solar phase + exact event pair|Cloud cover: known or unavailable|<fixtures> Theme-local sources|Preview identity}}"];
+
+  sunRules [fillcolor="#fce7e6", label=<
+    <b>Sun availability</b><br/>
+    Calculated direction passes through on its own.<br/>
+    Missing events remain missing;<br/>
+    phase remains UNAVAILABLE.<br/>
+    No horizon event is inferred.
+  >];
+  moonRules [fillcolor="#e6f2ff", label=<
+    <b>Moon availability</b><br/>
+    Existing OX-LUN.1 position and phase pass through.<br/>
+    Null astronomy stays unavailable.<br/>
+    No brightness curve is applied.
+  >];
+  cloudRules [fillcolor="#ecf5e8", label=<
+    <b>Cloud input</b><br/>
+    Finite fraction in [0, 1] is retained.<br/>
+    Null or invalid values stay unavailable,<br/>
+    distinct from clear (0).
+  >];
+  identity [fillcolor="#fff5dd", label=<
+    <b>Independent source identities</b><br/>
+    Natural(SUN) · Natural(MOON)<br/>
+    ThemeLocal(themeId, lightId)<br/>
+    Unique theme IDs; immutable copied list
+  >];
+
+  backend [shape=component, fillcolor="#d9f0ed", label=<
+    <b>Compose Canvas backend seam</b><br/>
+    consumes resolved state only<br/>
+    theme owns call site, clip, and transform<br/>
+    optional backend can implement same boundary
+  >];
+  unchanged [shape=note, fillcolor="#ffffff", label=<
+    <b>Production renderer unchanged</b><br/>
+    No call site added in OX-LGT.3.<br/>
+    No new visible lighting effect.
+  >];
+
+  { rank=same; reading; atmosphere; theme; }
+  { rank=same; sunRules; moonRules; cloudRules; identity; }
+
+  reading -> adapter;
+  atmosphere -> adapter;
+  theme -> adapter;
+  adapter -> state;
+  state:sun -> sunRules;
+  state:moon -> moonRules;
+  state -> cloudRules;
+  state:fixtures -> identity;
+  state -> backend;
+  backend -> unchanged [style=dashed, label="boundary only"];
+}
