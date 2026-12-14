@@ -1,0 +1,20 @@
+digraph MiddleGroundReplacement {
+  graph [rankdir=LR, bgcolor="white", pad="0.35", nodesep="0.5", ranksep="0.7", label="Urban Park middle-ground replacement — behavior and code boundary", labelloc=t, fontsize=20, fontname="Arial"];
+  node [shape=box, style="rounded,filled", fillcolor="#f3f6f8", color="#536675", fontname="Arial", fontsize=12, margin="0.18,0.12"];
+  edge [color="#536675", fontname="Arial", fontsize=10, arrowsize=0.8];
+
+  source [label="Design source\nUrbanPark-MiddleGround-Layer-with-Tower.png\n887 × 1774 RGBA"];
+  resource [label="Android drawable resource\nR.drawable.urban_park_middleground\nSame resource path and dimensions"];
+  scene [label="CatalogUrbanParkScene\nloads the middle-ground bitmap"];
+  stack [label="ScenePlaneStack\n(background, middle-ground, foreground)"];
+  render [label="Installed Urban Park scene\nnew park + skyline plane appears"];
+  texture [label="Existing use retained\nbitmap also supplies placard text pigment texture"];
+  boundary [shape=note, fillcolor="#fff8e6", label="Scope boundary\nOnly the middle-ground PNG changes.\nNo composition, projection, weather, gesture, or label logic changed."];
+
+  source -> resource [label="byte-for-byte copy"];
+  resource -> scene [label="same resource ID"];
+  scene -> stack [label="existing load path"];
+  stack -> render [label="existing plane order"];
+  scene -> texture [style=dashed, label="existing texture reference"];
+  boundary -> resource [style=dotted, arrowhead=none];
+}
