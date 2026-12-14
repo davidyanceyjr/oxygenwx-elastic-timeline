@@ -227,7 +227,8 @@ data class CatalogDiagnosticPresentation(
 )
 
 /** Construct once per published dataset; selected projections remain cheap during scrubbing. */
-class CatalogTimelinePresenter(private val active: ActiveCatalogSelection) {
+class CatalogTimelinePresenter(val selection: ActiveCatalogSelection) {
+    private val active = selection
     private val catalog = active.recording.catalog
     private val window: CatalogWindow = (CatalogWindow.create(
         catalog, active.recording.expectedSupport,

@@ -1,0 +1,37 @@
+digraph StartupPresenterHandoff {
+  graph [
+    rankdir=LR,
+    bgcolor="#f4f7fb",
+    pad="0.35",
+    nodesep="0.5",
+    ranksep="0.7",
+    fontname="Arial",
+    label="Startup scene handoff — behavior",
+    labelloc=t,
+    fontsize=24
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=13,
+        color="#9aabc0", fillcolor="#ffffff", margin="0.2,0.14"];
+  edge [fontname="Arial", fontsize=11, color="#506783", arrowsize=0.8];
+
+  restore [label="Restore saved catalog\n(or load first source catalog)", fillcolor="#e9f1fa"];
+  summary [label="Startup summary\nWeather facts while first presenter builds"];
+  scene [label="Timeline scene visible\nPrepared catalog + presenter match"];
+  refresh [label="Same identity updates\nlocation, dataset, origin, replay ID match"];
+  retain [label="Keep prepared scene mounted\nUse latest generation + selected instant\nwith prepared recording during handoff", fillcolor="#d9f2ec"];
+  build [label="Build replacement presenter\non worker dispatcher"];
+  swap [label="Atomically use replacement\npresenter and refreshed catalog", fillcolor="#d9f2ec"];
+  changed [label="Different location or catalog identity", fillcolor="#fff1d5"];
+  other [label="Use startup summary\nwhile matching presenter builds"];
+
+  restore -> summary [label="no ready presenter"];
+  summary -> scene [label="first presenter ready"];
+  scene -> refresh [label="source refresh completes"];
+  refresh -> retain [label="identity matches"];
+  retain -> build;
+  build -> swap [label="ready"];
+  swap -> scene [label="new generation ready"];
+  refresh -> changed [label="identity differs"];
+  changed -> other;
+  other -> scene [label="presenter ready"];
+}

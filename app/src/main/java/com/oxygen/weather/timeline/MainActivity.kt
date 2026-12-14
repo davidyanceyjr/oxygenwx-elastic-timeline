@@ -219,13 +219,29 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
             val active = activation.active
             val matchingActive = active?.takeIf { it.location == activation.selectedLocation }
             val presenter by produceState<CatalogTimelinePresenter?>(null, matchingActive?.viewGeneration) {
-                value = null
+                // Retain the last prepared presenter while a matching replacement is built.
                 val selection = matchingActive
-                value = if (selection == null) null else withContext(Dispatchers.Default) {
+                value = if (selection == null) {
+                    null
+                } else withContext(Dispatchers.Default) {
                     CatalogTimelinePresenter(selection)
                 }
             }
             val currentPresenter = presenter
+            val preparedSelection = currentPresenter?.selection
+            val presentationSelection = matchingActive?.takeIf { requested ->
+                preparedSelection?.let { prepared ->
+                    prepared.location == requested.location &&
+                        prepared.datasetId == requested.datasetId &&
+                        prepared.origin == requested.origin &&
+                        prepared.replayRecordingId == requested.replayRecordingId
+                } == true
+            }
+            val presentationActivation = if (presentationSelection != null) {
+                activation.copy(active = presentationSelection.copy(
+                    recording = requireNotNull(preparedSelection).recording,
+                ))
+            } else activation
             var catalogLocationSelectorOpen by remember { mutableStateOf(openLocationSelector) }
             var locationSelectorFocusSearch by remember { mutableStateOf(false) }
             closeLocationSelectorAction = {
@@ -292,8 +308,8 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                             openLocationSelectorOnLaunch = openLocationSelector,
                             showDebugLocationLauncher = isDebuggable,
                         )
-                        matchingActive != null && currentPresenter != null -> run {
-                            val basePresentation = currentPresenter.scenePresentation(activation)
+                        matchingActive != null && currentPresenter != null && presentationSelection != null -> run {
+                            val basePresentation = currentPresenter.scenePresentation(presentationActivation)
                             val variantPresentation = variantDelegate?.catalogScenePresentation(
                                 this@MainActivity, matchingActive, basePresentation,
                             ) ?: basePresentation
