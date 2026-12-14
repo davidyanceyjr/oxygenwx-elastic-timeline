@@ -1,0 +1,26 @@
+digraph LightingPreview {
+  graph [rankdir=LR, bgcolor="#f4f7fa", pad="0.25", nodesep="0.42", ranksep="0.58", labelloc=t,
+    label="OX-LGT.2 · Isolated Urban Park lighting preview\nDeterministic scene controls; separate per-source receiver and caster visibility",
+    fontsize=20, fontname="Arial"];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=11, color="#40556a", fillcolor="#ffffff", margin="0.15,0.1"];
+  edge [fontname="Arial", fontsize=9, color="#49627a", arrowsize=0.7];
+
+  plates [label="Existing Urban Park plates\nbackground → middleground → foreground", fillcolor="#e4edf5"];
+  ambient [label="Dim ambient baseline\napplied before any source"];
+  user [label="Debug controls\nSun scene direction 0°–180°\nlocal lamp ON / OFF", fillcolor="#fff1cc"];
+  projection [label="Pure Kotlin projection\nSun horizontal direction\nshadow opposite the Sun; shorter near high Sun"];
+  path [label="Sun source A\nclip to curved path receiver\nexclude only A's caster shadow", fillcolor="#fff4dc"];
+  local [label="Local source B\nradial lamp contribution\nclip to local receiver; exclude B's caster shadow", fillcolor="#ffedda"];
+  compose [label="Canvas source composition\nA then B; no global post-light shadow", fillcolor="#e1f2e8"];
+  display [label="Debug-only preview screen\nproduction route unchanged", fillcolor="#e4edf5"];
+  device [label="Pixel 3 XL · API 31\ninstalled comparison captures", shape=note, fillcolor="#eef0f7"];
+  limit [label="AGSL comparison unavailable\nAPI 33+ device not present", shape=note, fillcolor="#fbe7e7"];
+
+  plates -> ambient -> path;
+  user -> projection -> path;
+  user -> local [label="toggle"];
+  path -> compose;
+  local -> compose;
+  compose -> display -> device;
+  device -> limit [style=dashed, arrowhead=none];
+}
