@@ -452,14 +452,10 @@ internal fun CatalogUrbanParkScene(
                                     planes, ScenePlane.BACKGROUND, planeTransform,
                                 )
                                 UrbanParkLayer.STARS -> drawCityStars(firstCity.treatment)
-                                UrbanParkLayer.SUN -> clipRect(
-                                    left = 0f,
-                                    top = 0f,
-                                    right = size.width,
-                                    bottom = size.height * SolarPathProjection.SCENE_HORIZON_Y,
-                                ) {
-                                    drawCityTimeCue(firstCity.sunCue, firstCity.treatment)
-                                }
+                                UrbanParkLayer.SUN -> drawCityTimeCue(
+                                    firstCity.sunCue,
+                                    firstCity.treatment,
+                                )
                                 UrbanParkLayer.MOON -> clipRect(
                                     left = 0f,
                                     top = 0f,

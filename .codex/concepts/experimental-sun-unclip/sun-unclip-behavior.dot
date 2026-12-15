@@ -1,0 +1,16 @@
+digraph SunUnclip {
+  graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55", fontname="sans-serif", label="Sun cue draw behavior — experimental clip fix", labelloc=t, fontsize=20];
+  node [shape=box, style="rounded,filled", fillcolor="#eef5fa", color="#557488", fontname="sans-serif", fontsize=12, margin="0.14,0.10"];
+  edge [fontname="sans-serif", fontsize=10, color="#465c68", arrowsize=0.8];
+
+  input [label="Selected instant\nSolar path computes x/y\nSCENE_HORIZON_Y stays 0.42"];
+  background [label="Background layers\nSky + background plane"];
+  sun [label="SUN pass\nDraw cue without horizon clip\nCanvas bounds still apply"];
+  cloud [label="Cloud passes\nDraw after Sun; can occlude it"];
+  structures [label="Middleground + foreground\nDraw after clouds; natural occlusion"];
+  other [label="MOON pass\nExisting 0.42 clip remains"];
+  output [shape=note, fillcolor="#e8f5e9", color="#4f7d55", label="Acceptance\nSun pixels continue below 42%\nLater scene layers retain depth order\nProjection, Moon, assets unchanged"];
+
+  input -> background -> sun -> cloud -> structures -> output;
+  sun -> other [style=dashed, label="independent pass; unchanged"];
+}

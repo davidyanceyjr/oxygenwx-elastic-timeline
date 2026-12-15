@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="640" viewBox="0 0 1180 640" role="img" aria-labelledby="title desc">
+  <title id="title">Sun cue clipping before and after</title>
+  <desc id="desc">Two scene diagrams compare the old 42 percent sun clip with the updated unclipped sun draw. Later cloud, middle-ground, and foreground layers retain their occluding order.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#7ea4ba"/><stop offset="1" stop-color="#bdd4d9"/></linearGradient>
+    <linearGradient id="hills" x2="0" y2="1"><stop stop-color="#70858a"/><stop offset="1" stop-color="#35545a"/></linearGradient>
+    <clipPath id="oldClip"><rect x="52" y="118" width="492" height="430"/></clipPath>
+    <style>
+      text { font-family: sans-serif; fill: #183247; }
+      .panel { fill: #f8fbfc; stroke: #9bb6c3; stroke-width: 2; }
+      .caption { font-size: 19px; font-weight: 700; }
+      .note { font-size: 14px; }
+      .small { font-size: 12px; }
+    </style>
+  </defs>
+  <rect width="1180" height="640" fill="#edf3f6"/>
+  <text x="40" y="44" font-size="26" font-weight="700">Urban Park sun cue — intended draw result</text>
+  <text x="40" y="73" class="note">The 42% line still anchors the solar path. Only the SUN pass clip is removed.</text>
+
+  <rect class="panel" x="35" y="100" width="540" height="500" rx="14"/>
+  <rect class="panel" x="605" y="100" width="540" height="500" rx="14"/>
+  <text x="58" y="137" class="caption">Before · SUN clipped at 42%</text>
+  <text x="628" y="137" class="caption">After · SUN drawn through scene height</text>
+
+  <!-- scene fields -->
+  <rect x="52" y="158" width="506" height="390" fill="url(#sky)"/>
+  <rect x="622" y="158" width="506" height="390" fill="url(#sky)"/>
+  <!-- sun extends beneath the horizon anchor in both panels -->
+  <circle cx="352" cy="346" r="55" fill="#ffd56a" stroke="#f2ae3b" stroke-width="3" clip-path="url(#oldClip)"/>
+  <circle cx="922" cy="346" r="55" fill="#ffd56a" stroke="#f2ae3b" stroke-width="3"/>
+  <!-- 42% anchor line -->
+  <line x1="52" y1="322" x2="558" y2="322" stroke="#b33c35" stroke-width="2" stroke-dasharray="8 6"/>
+  <line x1="622" y1="322" x2="1128" y2="322" stroke="#b33c35" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="60" y="314" class="small" fill="#8f2924">42% path anchor</text>
+  <text x="630" y="314" class="small" fill="#8f2924">42% path anchor</text>
+  <!-- Clouds and city silhouettes are later passes, so they overlap the sun naturally. -->
+  <path d="M52 370 Q100 330 148 370 Q182 328 220 369 Q270 330 312 372 Q350 335 394 373 Q438 331 484 370 Q525 340 558 370 L558 425 L52 425Z" fill="#9ca9b0" opacity=".92"/>
+  <path d="M622 370 Q670 330 718 370 Q752 328 790 369 Q840 330 882 372 Q920 335 964 373 Q1008 331 1054 370 Q1095 340 1128 370 L1128 425 L622 425Z" fill="#9ca9b0" opacity=".92"/>
+  <path d="M52 442 L100 442 L100 412 L128 412 L128 442 L164 442 L164 400 L196 400 L196 442 L235 442 L235 418 L267 418 L267 442 L308 442 L308 405 L342 405 L342 442 L386 442 L386 416 L422 416 L422 442 L464 442 L464 408 L495 408 L495 442 L558 442 L558 548 L52 548Z" fill="#52717a"/>
+  <path d="M622 442 L670 442 L670 412 L698 412 L698 442 L734 442 L734 400 L766 400 L766 442 L805 442 L805 418 L837 418 L837 442 L878 442 L878 405 L912 405 L912 442 L956 442 L956 416 L992 416 L992 442 L1034 442 L1034 408 L1065 408 L1065 442 L1128 442 L1128 548 L622 548Z" fill="#52717a"/>
+  <rect x="52" y="475" width="506" height="73" fill="url(#hills)"/>
+  <rect x="622" y="475" width="506" height="73" fill="url(#hills)"/>
+  <line x1="52" y1="425" x2="558" y2="425" stroke="#e3edf0" stroke-width="2"/>
+  <line x1="622" y1="425" x2="1128" y2="425" stroke="#e3edf0" stroke-width="2"/>
+  <text x="58" y="574" class="note">Lower sun segment is cut at the dashed clip edge.</text>
+  <text x="628" y="574" class="note">Clouds and structures still pass in front by draw order.</text>
+  <text x="40" y="620" class="small">Schematic of the renderer contract; actual installed reference captures are in test-artifacts/experimental-sun-unclip/.</text>
+</svg>
