@@ -1,0 +1,14 @@
+digraph MoonUnclip {
+  graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55", fontname="sans-serif", label="Celestial cue depth — moon clip fix", labelloc=t, fontsize=20];
+  node [shape=box, style="rounded,filled", fillcolor="#eef5fa", color="#557488", fontname="sans-serif", fontsize=12, margin="0.14,0.10"];
+  edge [fontname="sans-serif", fontsize=10, color="#465c68", arrowsize=0.8];
+
+  input [label="Selected instant\nSun and Moon paths\n42% remains a path anchor"];
+  background [label="Background pass\nSky + base city plane"];
+  cues [label="SUN and MOON passes\nDraw through scene height\nNo horizon rectangle clip"];
+  clouds [label="Cloud passes\nRender after celestial cues"];
+  structures [label="Middleground + foreground\nWall and transparent city matte\nRender in front of cues"];
+  output [shape=note, fillcolor="#e8f5e9", color="#4f7d55", label="Expected behavior\nRise from behind the wall\nSet behind the city\n42% remains the path anchor"];
+
+  input -> background -> cues -> clouds -> structures -> output;
+}

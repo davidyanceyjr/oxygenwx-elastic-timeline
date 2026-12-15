@@ -456,21 +456,14 @@ internal fun CatalogUrbanParkScene(
                                     firstCity.sunCue,
                                     firstCity.treatment,
                                 )
-                                UrbanParkLayer.MOON -> clipRect(
-                                    left = 0f,
-                                    top = 0f,
-                                    right = size.width,
-                                    bottom = size.height * SolarPathProjection.SCENE_HORIZON_Y,
-                                ) {
-                                    drawUrbanParkLunarCue(
-                                        cue = firstCity.moonCue,
-                                        referenceScale = firstCity.sunCue.scale,
-                                        lunarImage = lunarImage,
-                                        glowImage = lunarGlow,
-                                        lightPhase = firstCity.weatherDecision.reading.lightPhase,
-                                        illumination = firstCity.lunarVisualState?.illuminatedFraction,
-                                    )
-                                }
+                                UrbanParkLayer.MOON -> drawUrbanParkLunarCue(
+                                    cue = firstCity.moonCue,
+                                    referenceScale = firstCity.sunCue.scale,
+                                    lunarImage = lunarImage,
+                                    glowImage = lunarGlow,
+                                    lightPhase = firstCity.weatherDecision.reading.lightPhase,
+                                    illumination = firstCity.lunarVisualState?.illuminatedFraction,
+                                )
                                 UrbanParkLayer.CLOUD_LAYER_1 -> drawUrbanParkCloudLayer(
                                     UrbanParkCloudLayer.LAYER_1, firstCity.clouds.daylight, composition.selectedInstant,
                                 )
