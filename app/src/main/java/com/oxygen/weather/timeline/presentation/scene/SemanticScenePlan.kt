@@ -18,6 +18,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
 
 /** Display bounds are illustrative. Their endpoints are never reported weather-event times. */
 data class RepresentativeCell(val startInclusive: Instant, val endExclusive: Instant) {
@@ -113,16 +114,39 @@ class SemanticScenePlan internal constructor(
     private val rainAmount: List<SceneInterval<AccumulatedMillimeters>>,
     private val totalPrecipitation: List<SceneInterval<AccumulatedMillimeters>>,
     private val snowfall: List<SceneInterval<AccumulatedSnowfallCentimeters>>,
-    private val lightIntervals: List<LightInterval>,
+    private val days: List<CatalogDay>,
     private val coordinates: GeoCoordinates,
     private val solarEventsByDate: Map<LocalDate, SolarDayEvents>,
-    private val solarPathAnchorsByDate: Map<LocalDate, SolarPathAnchors>,
     private val lunarDaysByDate: Map<LocalDate, LunarDayFacts>,
     private val lunarEvents: List<LunarEvent>,
 ) {
+    /** Generate the costly twilight boundaries only when a date is first selected. */
+    private val lightIntervalsByDate = ConcurrentHashMap<LocalDate, List<LightInterval>>()
+    /** Solar path anchors use the same NREL model and are generated only for selected dates. */
+    private val solarPathAnchorsByDate = ConcurrentHashMap<LocalDate, SolarPathAnchors>()
+
     fun evaluate(selectedInstant: Instant): SceneReading {
         require(selectedInstant >= windowStart && selectedInstant < windowEnd)
         val localDate = selectedInstant.atZone(zoneId).toLocalDate()
+        val lights = lightIntervalsByDate.computeIfAbsent(localDate) { date ->
+            lightIntervals(
+                windowStart,
+                windowEnd,
+                zoneId,
+                days.filter { it.date == date },
+                coordinates,
+                solarEventsByDate.filterKeys { it == date },
+            )
+        }
+        val events = solarEventsByDate[localDate]
+        val solarPathAnchors = if (events?.hasCompleteDaylight == true) {
+            solarPathAnchorsByDate.computeIfAbsent(localDate) {
+                SolarPathAnchors(
+                    sunrise = NrelSolarPositionModel.calculate(coordinates, requireNotNull(events.sunriseInstant)),
+                    sunset = NrelSolarPositionModel.calculate(coordinates, requireNotNull(events.sunsetInstant)),
+                )
+            }
+        } else null
         return SceneReading(
             selectedInstant = selectedInstant,
             conditions = conditions.at(selectedInstant),
@@ -133,13 +157,13 @@ class SemanticScenePlan internal constructor(
             rainAmount = rainAmount.at(selectedInstant),
             totalPrecipitation = totalPrecipitation.at(selectedInstant),
             snowfall = snowfall.at(selectedInstant),
-            lightInterval = requireNotNull(lightIntervals.firstOrNull {
+            lightInterval = requireNotNull(lights.firstOrNull {
                 selectedInstant >= it.startInclusive && selectedInstant < it.endExclusive
             }),
             solarEvents = solarEventsByDate[localDate],
             coordinates = coordinates,
             solarPosition = NrelSolarPositionModel.calculate(coordinates, selectedInstant),
-            solarPathAnchors = solarPathAnchorsByDate[localDate],
+            solarPathAnchors = solarPathAnchors,
             lunarDay = lunarDaysByDate[localDate],
             lunarEvents = lunarEvents,
             calculatedLunarState = AstronomyEngineLunarModel.calculate(coordinates, selectedInstant),
@@ -148,7 +172,7 @@ class SemanticScenePlan internal constructor(
 }
 
 object SemanticSceneGenerator {
-    const val VERSION = "sg9-typed-selected-scene-v3"
+    const val VERSION = "sg9-typed-selected-scene-v4"
 
     fun generate(catalog: CanonicalCatalog, window: CatalogWindow, start: Instant, end: Instant): SemanticScenePlan {
         require(start < end && start >= window.startInclusive && end <= window.endExclusive)
@@ -185,16 +209,6 @@ object SemanticSceneGenerator {
             summary.moonsetInstant?.let { LunarEvent(summary.date, LunarEventKind.SET, it) },
         ) }.sortedBy { it.instant }
         val coordinates = catalog.location.coordinates
-        val solarPathAnchorsByDate = solarEventsByDate.mapNotNull { (date, events) ->
-            if (!events.hasCompleteDaylight) return@mapNotNull null
-            val sunrise = requireNotNull(events.sunriseInstant)
-            val sunset = requireNotNull(events.sunsetInstant)
-            date to SolarPathAnchors(
-                sunrise = NrelSolarPositionModel.calculate(coordinates, sunrise),
-                sunset = NrelSolarPositionModel.calculate(coordinates, sunset),
-            )
-        }.toMap()
-        val lights = lightIntervals(start, end, window.zoneId, window.days, coordinates, solarEventsByDate)
         val canonical = buildString {
             append(VERSION).append('|').append(catalog.datasetId.value).append('|')
             append(catalog.location).append('|').append(catalog.provenance).append('|').append(catalog.asOf)
@@ -205,7 +219,8 @@ object SemanticSceneGenerator {
             append(rainAmount).append('|').append(totalPrecipitation).append('|').append(snowfall).append('|')
             append(coordinates).append('|').append(NrelSolarPositionModel.CATALOG_DELTA_T_SECONDS).append('|')
             append(AstronomyEngineLunarModel.VERSION).append('|')
-            append(lights).append('|').append(solarEventsByDate).append('|').append(solarPathAnchorsByDate)
+            append(SolarPhaseRules.CIVIL_TWILIGHT_ELEVATION_DEGREES).append('|')
+                .append(solarEventsByDate)
                 .append('|').append(lunarDaysByDate).append('|').append(lunarEvents)
             // Non-scene catalog changes still identify a new snapshot.
             append('|').append(catalog.facts.map { it.toString() }).append('|').append(catalog.dailySummaries)
@@ -225,10 +240,9 @@ object SemanticSceneGenerator {
             rainAmount = rainAmount,
             totalPrecipitation = totalPrecipitation,
             snowfall = snowfall,
-            lightIntervals = lights,
+            days = window.days,
             coordinates = coordinates,
             solarEventsByDate = solarEventsByDate,
-            solarPathAnchorsByDate = solarPathAnchorsByDate,
             lunarDaysByDate = lunarDaysByDate,
             lunarEvents = lunarEvents,
         )
@@ -363,6 +377,7 @@ private fun lightIntervals(
     solarEventsByDate: Map<LocalDate, SolarDayEvents>,
 ): List<LightInterval> {
     val boundaries = mutableListOf(start, end)
+    val civilBoundariesByDate = mutableMapOf<LocalDate, Pair<Instant?, Instant?>>()
     for (day in days) {
         if (day.localStart > start && day.localStart < end) boundaries += day.localStart
         if (day.localEnd > start && day.localEnd < end) boundaries += day.localEnd
@@ -371,7 +386,10 @@ private fun lightIntervals(
         if (!events.hasCompleteDaylight) continue
         val sunrise = requireNotNull(events.sunriseInstant)
         val sunset = requireNotNull(events.sunsetInstant)
-        findCivilBoundary(sunrise, rising = true, coordinates)?.let { boundary ->
+        val dawnStart = findCivilBoundary(sunrise, rising = true, coordinates)
+        val duskEnd = findCivilBoundary(sunset, rising = false, coordinates)
+        civilBoundariesByDate[events.date] = dawnStart to duskEnd
+        dawnStart?.let { boundary ->
             if (boundary > start && boundary < end) boundaries += boundary
         }
         if (sunrise > start && sunrise < end) boundaries += sunrise
@@ -380,25 +398,35 @@ private fun lightIntervals(
             val afterSunset = sunset.plusNanos(1)
             if (afterSunset > start && afterSunset < end) boundaries += afterSunset
         }
-        findCivilBoundary(sunset, rising = false, coordinates)?.let { boundary ->
+        duskEnd?.let { boundary ->
             if (boundary > start && boundary < end) boundaries += boundary
         }
     }
     return boundaries.distinct().sorted().zipWithNext { from, to ->
         val midpoint = from.plusNanos(Duration.between(from, to).toNanos() / 2L)
-        LightInterval(from, to, lightAt(midpoint, zone, coordinates, solarEventsByDate))
+        LightInterval(from, to, phaseForGeneratedSegment(midpoint, zone, solarEventsByDate, civilBoundariesByDate))
     }
 }
 
-private fun lightAt(
+/** Generated boundaries already divide each day into exact solar phase bands. */
+private fun phaseForGeneratedSegment(
     instant: Instant,
     zone: ZoneId,
-    coordinates: GeoCoordinates,
     solarEventsByDate: Map<LocalDate, SolarDayEvents>,
+    civilBoundariesByDate: Map<LocalDate, Pair<Instant?, Instant?>>,
 ): LightPhase {
-    val events = solarEventsByDate[instant.atZone(zone).toLocalDate()]
-    val position = NrelSolarPositionModel.calculate(coordinates, instant)
-    return SolarPhaseRules.phaseAt(events, instant, position.geometricElevationDegrees)
+    val date = instant.atZone(zone).toLocalDate()
+    val events = solarEventsByDate[date]
+    if (events == null || !events.hasCompleteDaylight) return LightPhase.UNAVAILABLE
+    val sunrise = requireNotNull(events.sunriseInstant)
+    val sunset = requireNotNull(events.sunsetInstant)
+    val (dawnStart, duskEnd) = civilBoundariesByDate[date] ?: (null to null)
+    return when {
+        instant >= sunrise && instant <= sunset -> LightPhase.DAY
+        instant < sunrise && dawnStart != null && instant >= dawnStart -> LightPhase.DAWN
+        instant > sunset && duskEnd != null && instant < duskEnd -> LightPhase.DUSK
+        else -> LightPhase.NIGHT
+    }
 }
 
 /** Find the first instant entering or leaving the approved geometric civil-twilight band. */
@@ -436,7 +464,7 @@ private fun firstAtOrAboveCivilThreshold(
     var low = below
     var high = atOrAbove
     val threshold = SolarPhaseRules.CIVIL_TWILIGHT_ELEVATION_DEGREES
-    while (Duration.between(low, high).toMillis() > 10L) {
+    while (Duration.between(low, high).toMillis() > 1_000L) {
         val middle = low.plusNanos(Duration.between(low, high).toNanos() / 2L)
         if (NrelSolarPositionModel.calculate(coordinates, middle).geometricElevationDegrees >= threshold) high = middle
         else low = middle
@@ -452,7 +480,7 @@ private fun firstBelowCivilThreshold(
     var low = atOrAbove
     var high = below
     val threshold = SolarPhaseRules.CIVIL_TWILIGHT_ELEVATION_DEGREES
-    while (Duration.between(low, high).toMillis() > 10L) {
+    while (Duration.between(low, high).toMillis() > 1_000L) {
         val middle = low.plusNanos(Duration.between(low, high).toNanos() / 2L)
         if (NrelSolarPositionModel.calculate(coordinates, middle).geometricElevationDegrees < threshold) high = middle
         else low = middle

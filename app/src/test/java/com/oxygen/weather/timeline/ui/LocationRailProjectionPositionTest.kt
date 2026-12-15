@@ -73,7 +73,7 @@ class LocationRailProjectionPositionTest {
     private fun recording(
         temperatureC: Double? = 10.0,
         origin: CatalogOrigin = CatalogOrigin.LIVE,
-        datasetId: DatasetId = DatasetId("forecast-44d"),
+        datasetId: DatasetId = DatasetId("forecast-28d"),
     ): CatalogRecording {
         val fact = CanonicalWeatherFacts(selectedInstant, temperatureC = temperatureC)
         val catalog = CanonicalCatalog(

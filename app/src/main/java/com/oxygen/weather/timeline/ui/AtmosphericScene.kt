@@ -116,6 +116,8 @@ import com.oxygen.weather.timeline.presentation.scene.LunarAstronomicalState
 import com.oxygen.weather.timeline.presentation.scene.LightPhase
 import com.oxygen.weather.timeline.presentation.scene.SolarPathProjection
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLunarOpacity
+import com.oxygen.weather.timeline.presentation.scene.SunVisualFrame
+import com.oxygen.weather.timeline.presentation.scene.SunVisualStage
 import com.oxygen.weather.timeline.presentation.scene.SceneCloudRenderInput
 import com.oxygen.weather.timeline.presentation.scene.SceneRainRenderInput
 import com.oxygen.weather.timeline.presentation.scene.SceneSnowRenderInput
@@ -448,9 +450,12 @@ internal fun CatalogUrbanParkScene(
                                         }
                                     }
                                 }
-                                UrbanParkLayer.BACKGROUND -> drawScenePlane(
-                                    planes, ScenePlane.BACKGROUND, planeTransform,
-                                )
+                                UrbanParkLayer.BACKGROUND -> {
+                                    drawScenePlane(planes, ScenePlane.BACKGROUND, planeTransform)
+                                    // Tint the opaque base-sky plane from above, while remaining
+                                    // below the Sun, middleground, and foreground scene passes.
+                                    firstCity.sunVisual?.let { drawSunStageSkyTint(it) }
+                                }
                                 UrbanParkLayer.STARS -> drawCityStars(firstCity.treatment)
                                 UrbanParkLayer.SUN -> drawCityTimeCue(
                                     firstCity.sunCue,
@@ -1952,6 +1957,28 @@ private fun DrawScope.drawCityTimeCue(
         )
         drawCircle(sun.copy(alpha = .98f), radius * .57f, center)
     }
+}
+
+private fun DrawScope.drawSunStageSkyTint(frame: SunVisualFrame) {
+    val tint = Color(frame.skyTint)
+    val colors = if (frame.lower == SunVisualStage.DAWN && frame.upper == SunVisualStage.DAWN) {
+        arrayOf(
+            0f to Color.Transparent,
+            .31f to Color.Transparent,
+            .40f to tint,
+            .47f to tint.copy(alpha = tint.alpha * .60f),
+            .57f to Color.Transparent,
+            1f to Color.Transparent,
+        )
+    } else {
+        arrayOf(
+            0f to tint,
+            .35f to tint.copy(alpha = tint.alpha * .54f),
+            .53f to Color.Transparent,
+            1f to Color.Transparent,
+        )
+    }
+    drawRect(brush = Brush.verticalGradient(*colors))
 }
 
 private fun DrawScope.drawCityTimeCue(

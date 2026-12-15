@@ -29,3 +29,7 @@ TalkBack traversal and accessibility action invocation were not established by A
 ## Follow-up
 
 Proposed next work: correct the SG.4 replay fixture's out-of-window dates, then resume the blocked P.2.36 catalog replacement checks and remaining accessibility/DST acceptance. This proposal is not an approved slice or code-change authorization.
+
+## Owner scope update (2026-12-13)
+
+The owner removed TalkBack traversal and accessibility-action invocation from this hourly-timeline roadmap's acceptance scope. The failed/unverified attempt above remains an accurate record of Cycle 210, but it is not a remaining P.2.36 obligation. Cycle 211 corrected the SG.4 replay fixture and verified SIMULATED ↔ REPLAY replacement. Remaining installed acceptance is the full LIVE/SIMULATED/REPLAY replacement matrix and a DST-transition date capture. P.2.36 remains INCOMPLETE pending those checks or an explicit disposition.

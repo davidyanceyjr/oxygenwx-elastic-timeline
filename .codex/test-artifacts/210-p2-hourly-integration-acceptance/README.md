@@ -6,7 +6,7 @@
 
 **Device:** Pixel 3 XL (`8AKY0M32X`), Android, 1440×2960 physical display, density 560, `America/Chicago`
 
-**Outcome:** **INCOMPLETE**. The active and fixture hourly interactions exercised here passed, but the required source-replacement and TalkBack portions did not reach a passing installed result. P.2.36 is not marked DONE.
+**Outcome:** **INCOMPLETE**. The active and fixture hourly interactions exercised here passed, but source-replacement checks were blocked before they could run. P.2.36 is not marked DONE. The owner later excluded TalkBack traversal and accessibility-action invocation from this roadmap's acceptance; the recorded attempt below is retained as historical evidence, not an open requirement.
 
 ## Scope and owner decisions
 
@@ -38,8 +38,8 @@ The debug catalog picker revealed a separate blocker described below. It remains
 | Narrow, landscape, and larger font | Pass for visible fit/readability | `fixture-narrow-rtl-hourly.png/xml` at 1080×2960 effective size; `fixture-landscape-rtl-hourly.png/xml`; `fixture-fontscale-rtl-hourly-entered.png/xml` at font scale 1.3. |
 | Reduced motion | Pass for direct settling | `fixture-reduced-motion-daily.png`, `fixture-reduced-motion-hourly.png/xml`, captured with animator duration scale 0.0. P.2.35 has additional transition-level reduced-motion evidence. |
 | Day/night readability | Qualitative observation only | Daytime active/fixture screenshots and `fixture-rtl-storm-night-late.png` are readable at the captured sizes. No formal contrast ratio measurement was made. |
-| TalkBack | Not verified | TalkBack was enabled and its tutorial completed; `fixture-talkback-finished.png`, `fixture-talkback-hourly-focus.png/xml`, `fixture-talkback-next-focus.png`, and `talkback-welcome.xml` preserve the attempt. ADB synthetic touch did not establish TalkBack focus traversal or action invocation. TalkBack was disabled afterward. |
-| Browser / scale accessibility actions | Not verified in this run | Existing semantics are visible in the hierarchy, but this run did not establish TalkBack traversal or invoke the browser/scale actions as an accessibility user. |
+| TalkBack | Excluded from roadmap acceptance by owner direction | The historical attempt is preserved: TalkBack was enabled and its tutorial completed; `fixture-talkback-finished.png`, `fixture-talkback-hourly-focus.png/xml`, `fixture-talkback-next-focus.png`, and `talkback-welcome.xml` are retained. ADB synthetic touch did not establish TalkBack focus traversal or action invocation. TalkBack was disabled afterward. |
+| Browser / scale accessibility actions | Not tested; excluded from TalkBack verification scope | Existing semantics are visible in the hierarchy. TalkBack traversal/action invocation is outside this roadmap's acceptance. |
 | DST installed date | Not run | Focused `FixedLocalDayAxisTest` passed, including local day-boundary geometry; no installed 23-hour or 25-hour date was forced on the device. |
 | Marker source-time and independent fact selection | Partial | Focused projection tests passed and prior P.2.32 evidence remains available in cycle 208. This run did not separately record a source-event-to-marker timestamp trace or a TalkBack/browser selection walk. |
 | LIVE / SIMULATED / REPLAY replacement | Blocked in installed flow | The debug catalog picker crashes during automatic SG.4 replay preparation before a source can be selected. Prior P.2.35 evidence covers hourly continuity during a location/catalog-context replacement, but it does not complete this source-origin matrix. |
@@ -104,4 +104,4 @@ After the matrix, the device was returned to physical 1440×2960 at density 560;
 - The owner approved both boards on 2026-12-13. The rendered boards were also opened on the shared `DISPLAY=:0` with `feh` for inspection.
 - Earlier hourly transition/context evidence is in `.codex/test-artifacts/209-p2-fixed-day-transition/README.md`; prior event projection evidence is in cycle 208.
 
-**Terminal disposition:** INCOMPLETE. Keep the demonstrated active and fixture interaction passes. Do not claim P.2.36 acceptance exit until the replay fixture is corrected, the installed source-replacement matrix is completed, and the TalkBack/accessibility and DST installed obligations are resolved or explicitly dispositioned by the owner.
+**Terminal disposition:** INCOMPLETE. Keep the demonstrated active and fixture interaction passes. At the time of this run, the replay-fixture defect blocked the installed source-replacement matrix and no installed DST date was captured. The owner subsequently excluded TalkBack traversal and accessibility-action invocation from P.2.36; those unverified results are not exit obligations. Cycle 211 corrected the replay fixture and verified SIMULATED ↔ REPLAY replacement. Remaining P.2.36 installed acceptance is completion of the LIVE/SIMULATED/REPLAY matrix and a DST-transition date capture, or an explicit owner disposition.

@@ -1,0 +1,44 @@
+digraph OX132SunStages {
+  graph [rankdir=TB, bgcolor="#f7f8fa", pad="0.30", nodesep="0.42", ranksep="0.55",
+    splines=polyline, fontname="DejaVu Sans", fontsize=18,
+    label="OX-132 · Selected-time Sun-stage artwork\nREVISED BEHAVIOR BOARD · OPTION 3 / OWNER REVIEW", labelloc=t, labeljust=l];
+  node [shape=box, style="rounded,filled", color="#506070", penwidth=1.2, fillcolor="#ffffff",
+    fontname="DejaVu Sans", fontsize=12, margin="0.18,0.14"];
+  edge [color="#617387", penwidth=1.35, arrowsize=0.8, fontname="DejaVu Sans", fontsize=10];
+
+  input [label="Selected-time scene reading\nabsolute selected Instant\nOX-131 elevation + solar phase\nsupplied sunrise / sunset pair", fillcolor="#eaf2fb"];
+  valid [shape=diamond, style=filled, label="Complete valid event pair?\n(sunrise < sunset)", fillcolor="#fff4d5"];
+  unavailable [label="OX-131 UNAVAILABLE behavior\nno inferred event or Sun path\nno OX-132 stage selection", fillcolor="#fff0ed", color="#b15d48"];
+  outside [shape=diamond, style=filled, label="Outside supplied sunrise–sunset interval?", fillcolor="#fff4d5"];
+  twilight [shape=diamond, style=filled, label="Within visual twilight elevation range?", fillcolor="#fff4d5"];
+  blue [label="BLUE HOUR\npre-sunrise: −12° ≤ elevation < −6°\npost-sunset: −12° ≤ elevation < 0°\ncool sky tint", fillcolor="#e6eef9"];
+  dawn [label="DAWN\nBefore sunrise, −6° ≤ elevation ≤ 0°\nrestrained warm horizon tint", fillcolor="#ffedda"];
+  night [label="Existing NIGHT / other outside-stage appearance\nbelow −12° or outside stage ranges\nkeep OX-131 meaning", fillcolor="#e9eef8"];
+  progress [label="Inside supplied event interval\nu = (selected − sunrise) / (sunset − sunrise)\nclamped to [0, 1]", fillcolor="#e9f6ef"];
+  sunrise [label="SUNRISE · 0 ≤ u < 0.15\npeach sky tint", fillcolor="#ffeddc"];
+  midday [label="MIDDAY · 0.15 ≤ u < 0.70\nsubtle cool / blue sky tint", fillcolor="#e6f0f5"];
+  evening [label="EVENING · 0.70 ≤ u < 0.90\nwarm sky tint", fillcolor="#ffedda"];
+  sunset [label="SUNSET · 0.90 ≤ u ≤ 1\ndeep warm / red sky tint", fillcolor="#ffe6d4"];
+  blend [shape=note, style=filled, label="VISUAL TRANSITIONS\nCross-fade neighboring in-interval tints in a 4% daylight-progress band centered at u = 0.15, 0.70, and 0.90.\nStage choice uses selected Instant; no wall-clock drift.", fillcolor="#fff6dc", color="#c48b22", fontsize=10];
+  stack [shape=note, style=filled, label="FIXED SCENE DEPTH · owner-directed\nSKY / BACKGROUND → SUN → MIDDLEGROUND → FOREGROUND\nSun disk can be fully occluded by buildings. No visible disk is required; sky tint alone carries stage acceptance. Never move Sun above buildings or alter OX-131 coordinates.", fillcolor="#f1ebfa", color="#8066a3", fontsize=10];
+  preserve [shape=note, style=filled, label="PRESERVED OX-131 CONTRACT\nPath coordinates and supplied endpoints; DAY / DAWN / DUSK / NIGHT / UNAVAILABLE; selected Instant and location; no new provider inputs or event times.\nColor is illustrative scene art. Other themes, Moon/weather art, forecast facts, labels, controls, and timeline behavior stay unchanged.", fillcolor="#edf5ed", color="#6b9875", fontsize=10];
+  render [label="Apply selected tint in sky underlay\nNo disk/glow visibility criterion\nPreserve existing scene hierarchy", fillcolor="#e5f3f4"];
+
+  input -> valid;
+  valid -> unavailable [xlabel="missing / invalid"];
+  valid -> outside [xlabel="complete pair"];
+  outside -> progress [xlabel="inside event interval"];
+  progress -> sunrise [xlabel="0 ≤ u < .15"];
+  progress -> midday [xlabel=".15 ≤ u < .70"];
+  progress -> evening [xlabel=".70 ≤ u < .90"];
+  progress -> sunset [xlabel=".90 ≤ u ≤ 1"];
+  { rank=same; sunrise; midday; evening; sunset; }
+  outside -> twilight [xlabel="outside interval"];
+  twilight -> blue; twilight -> dawn; twilight -> night [xlabel="otherwise"];
+  { rank=same; blue; dawn; night; }
+  sunrise -> render; midday -> render; evening -> render; sunset -> render;
+  blue -> render; dawn -> render; night -> render; unavailable -> render;
+  blend -> progress [style=dashed, arrowhead=none, color="#c48b22", constraint=false];
+  render -> stack [style=dashed, arrowhead=none, color="#8066a3"];
+  stack -> preserve [style=dashed, arrowhead=none, color="#6b9875"];
+}

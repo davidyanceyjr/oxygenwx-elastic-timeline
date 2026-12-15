@@ -116,6 +116,7 @@ object FirstCityTheme {
             hasWeatherState = hasWeatherState,
             layerOrder = layerOrder,
             canopyAsset = canopyAsset,
+            sunVisual = SunVisualStageProjection.project(reading),
             sunCue = sunCue,
             lunarVisualState = reading.calculatedLunarState,
         )

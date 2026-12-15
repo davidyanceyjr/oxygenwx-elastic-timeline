@@ -19,4 +19,4 @@ Installed replay evidence shows hourly mode remains active through SIMULATED →
 
 ## Remaining acceptance
 
-TalkBack traversal/custom-action invocation and an installed DST-transition date were not established. Unit coverage verifies the 23/25-hour geometry and event-gap behavior. Because these installed obligations remain open, this record does not mark P.2.36 complete.
+The owner has excluded TalkBack traversal and accessibility-action invocation from this hourly-timeline roadmap; their absence is not an open P.2.36 obligation. No DST-transition date was forced on the installed device. Unit coverage verifies the 23/25-hour geometry and event-gap behavior. The LIVE/SIMULATED/REPLAY replacement matrix is also not complete: this follow-up verified SIMULATED ↔ REPLAY, while LIVE remains unverified. P.2.36 remains incomplete pending the remaining scoped installed acceptance or an explicit owner disposition.

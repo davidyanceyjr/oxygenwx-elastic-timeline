@@ -10,6 +10,8 @@
 
 **Disposition:** INCOMPLETE; acceptance remains open for corrective follow-up.
 
+**Owner scope direction (2026-12-13):** TalkBack traversal and accessibility-action invocation are excluded from P.2.36 acceptance. Do not treat their absence as an open obligation for this hourly-timeline roadmap. The original approved boards and test attempt are retained as historical artifacts; this direction supersedes their TalkBack test clauses for P.2.36 only. It does not change accessibility behavior or broader product accessibility requirements.
+
 ## Objective and authorized order
 
 Verify the integrated fixed-day hourly timeline on both active-catalog and fixture/debug routes against the P.2.30 and P.2.32 contracts and P.2.35 transition/selection ownership. The owner explicitly authorized the experimental workflow sequence and tests, selected current-local-time entry focus, hourly-mode continuity across catalog context replacement, retargeting from the visible frame, and gating timeline taps/drags during transition. The owner approved both P.2.36 boards on 2026-12-13.
@@ -20,7 +22,7 @@ The execution followed the owner's reversed sequence: acceptance and implementat
 
 The test matrix covered active and fixture hourly layouts, selection continuity, timeline gestures, date changes from the main view, LTR/RTL, reduced motion, narrow/landscape viewports, larger fonts, and readable day/night examples. The fixture Activity lacked its required application clock; the debug-only entry now supplies `LocalAppClock` and focused tests plus installed fixture interaction passed.
 
-The debug catalog picker then crashed while automatically constructing the SG.4 replay, before source-origin replacement could be exercised. `sg4GapRecording` uses anchor−24 and anchor−23, outside `CatalogWindow`'s anchor−14 through anchor+13 date envelope. The defect is retained as a bounded correction rather than silently broadening this acceptance record. TalkBack traversal was not established with device automation; no installed DST date was forced; and the full suite/contract check did not pass. These gaps prevent P.2.36 from reaching DONE.
+The debug catalog picker then crashed while automatically constructing the SG.4 replay, before source-origin replacement could be exercised. `sg4GapRecording` uses anchor−24 and anchor−23, outside `CatalogWindow`'s anchor−14 through anchor+13 date envelope. The defect is retained as a bounded correction rather than silently broadening this acceptance record. No installed DST date was forced, and the full suite/contract check did not pass. TalkBack was attempted, but its traversal/action checks are excluded from P.2.36 by the owner direction above. The remaining acceptance gaps prevent P.2.36 from reaching DONE.
 
 ## Verification authorization and results
 
@@ -55,8 +57,12 @@ Both rendered boards were displayed using `DISPLAY=:0 feh --auto-zoom`.
 
 ## Follow-up proposal
 
-First correct the bounded SG.4 debug replay date/support construction so its recorded catalog fits the canonical window, then resume only the blocked LIVE/SIMULATED/REPLAY replacement checks. Continue the P.2.36 matrix for TalkBack/browser/scale actions and installed DST coverage, and disposition the unrelated full-suite and manifest-contract failures without claiming them as hourly passes. This follow-up is a proposal; it is not a new approved slice or authorization to change provider/catalog behavior.
+The SG.4 replay date/support construction was corrected in Cycle 211. Resume the blocked LIVE/SIMULATED/REPLAY replacement checks and obtain an installed DST-date capture. TalkBack/browser/scale accessibility-action invocation is outside P.2.36 scope under the owner direction above. Disposition the unrelated full-suite and manifest-contract failures without claiming them as hourly passes. This follow-up proposal is not a new slice or authorization to change provider/catalog behavior.
 
 ## Terminal record
 
 P.2.36 has a terminal experimental result of **INCOMPLETE**, not DONE. Actual passing evidence, exact failures, and unmet obligations are preserved in `.codex/test-artifacts/210-p2-hourly-integration-acceptance/README.md`. The canonical roadmap and current pointer were not changed.
+
+## Owner scope update
+
+The owner later removed TalkBack traversal and accessibility-action invocation from this roadmap's acceptance scope. Cycle 210's failed/unverified TalkBack attempt remains historical evidence only; it is not a P.2.36 exit criterion. After Cycle 211, the remaining installed acceptance is the LIVE/SIMULATED/REPLAY replacement matrix and a DST-transition date capture. P.2.36 remains INCOMPLETE until those scoped checks are completed or dispositioned.
