@@ -80,8 +80,6 @@ def contract() -> None:
                 PACKAGE + ".data.debug.DebugCatalogActivity",
                 ".data.debug.DebugOx18SceneReviewActivity",
                 PACKAGE + ".data.debug.DebugOx18SceneReviewActivity",
-                ".data.debug.DebugLightingPreviewActivity",
-                PACKAGE + ".data.debug.DebugLightingPreviewActivity",
                 "androidx.activity.ComponentActivity",
                 "androidx.compose.ui.tooling.PreviewActivity",
             }
