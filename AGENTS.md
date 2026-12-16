@@ -5,7 +5,7 @@ The owner assigns scope and makes product decisions. The agent owns orchestratio
 ## Scope and skills
 
 - Work on one authorized slice and cycle at a time. Respect dependencies and stable slice IDs; do not start later work automatically.
-- Select, repeat, or combine relevant skills as needed. Give each only the inputs it needs and evaluate its outputs. Skills do not select work, advance lifecycle state, publish, or approve on the owner's behalf.
+- Discover relevant repository-local skills under `.agents/skills/` as optional capabilities. Select, repeat, or combine them as needed. Give each only the inputs it needs and evaluate its outputs. Skills do not select work, advance lifecycle state, publish, or approve on the owner's behalf.
 - Preserve unrelated changes and use existing records, commands, and conventions. Avoid speculative requirements and duplicate process documentation.
 - Keep each bounded task within 70% of available context and reserve 30% for corrections. Estimate before approval. If execution nears the limit, checkpoint and resume the same scope; obtain approval before splitting or changing it.
 
