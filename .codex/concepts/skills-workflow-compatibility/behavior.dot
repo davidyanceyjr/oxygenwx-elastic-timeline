@@ -1,0 +1,52 @@
+digraph workflow {
+  graph [rankdir=TB, bgcolor="#ffffff", pad="0.35", nodesep="0.38", ranksep="0.62", fontname="Helvetica", label="Oxygen capabilities and compatible publication gates", labelloc=t, fontsize=22];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, color="#49627a", fillcolor="#f4f8fb", margin="0.20,0.14"];
+  edge [fontname="Helvetica", fontsize=11, color="#49627a", arrowsize=0.8];
+
+  agent [label="Agent\nassigned objective + constraints\nchooses and composes capabilities", fillcolor="#e9f0f6"];
+  plan [label="Plan capability\nobjective → bounded plan\nno board / cycle prerequisite"];
+  review [label="Review & analysis capabilities\nfindings · ambiguity · context · rating\nindependent, optional operations"];
+  gate1 [label="Gate 1 · owner approves\nreviewed plan fingerprint\nbefore implementation", fillcolor="#fff2c9", color="#a77b18"];
+  gate1_feedback [label="Plan revision from owner feedback\nreject-plan records instructions\nrevise, review, resubmit", fillcolor="#fff8e8", color="#a77b18"];
+  execute [label="Implement approved plan\nscoped source changes"];
+  verify [label="Verify approved outcomes\nauthorized checks + actual evidence"];
+  iterate [label="Implementation / verification loop\nfix in-scope issues, rerun relevant checks\nrepeat until results satisfy approved plan"];
+  replan [label="Material deviation or changed scope\nreopen-plan; revise and review", fillcolor="#fce8e6", color="#b44b3f"];
+  capture [label="Installed capture I/O\ntarget + requested visible state + path\nactual PNG + available metadata"];
+  docs [label="Documentation capability\nactual source / diff / traces\noptional captures; logic-only allowed"];
+  gate2 [label="Gate 2 · owner approves\nactual behavior board\nUI board only when applicable", fillcolor="#fff2c9", color="#a77b18"];
+  gate2_feedback [label="Board revision from owner feedback\nreject-board records instructions\nrevise, render, resubmit", fillcolor="#fff8e8", color="#a77b18"];
+  prepare [label="Publication preparation\nexact files + message + remote + branch"];
+  gate3 [label="Gate 3 · owner approves\nmessage + file fingerprints + target", fillcolor="#fff2c9", color="#a77b18"];
+  gate3_feedback [label="Publication revision from owner feedback\nreject-publication records instructions\nrevise exact candidate and resubmit", fillcolor="#fff8e8", color="#a77b18"];
+  publish [label="Publication check\nthen commit + push\nno action before Gate 3"];
+  result [label="Outcome record\npublished → close\nfailed → pending; block next cycle", fillcolor="#e9f0f6"];
+  legacy [label="Legacy schema v1\nboard-first validation preserved\nhistorical records unchanged", fillcolor="#f7f7f7", color="#888888"];
+
+  agent -> plan [label="supplies objective"];
+  agent -> review [label="uses as needed"];
+  plan -> review [label="draft"];
+  review -> gate1 [label="reviewed plan"];
+  gate1 -> gate1_feedback [label="disapproved + owner instructions"];
+  gate1_feedback -> plan [label="revise"];
+  gate1 -> execute [label="approved plan"];
+  execute -> verify;
+  verify -> iterate [label="gap within approved scope"];
+  iterate -> execute [label="apply correction"];
+  verify -> replan [label="material deviation"];
+  replan -> review [label="revise plan; Gate 1 approval again"];
+  verify -> docs [label="verified result meets approved plan"];
+  execute -> capture [label="when useful / authorized"];
+  capture -> docs [label="optional originals + metadata"];
+  docs -> gate2 [label="rendered editable boards"];
+  gate2 -> gate2_feedback [label="disapproved + owner instructions"];
+  gate2_feedback -> docs [label="revise and render"];
+  gate2 -> execute [label="reject-board --implementation-defect"];
+  gate2 -> prepare [label="approved docs"];
+  prepare -> gate3 [label="bound candidate"];
+  gate3 -> gate3_feedback [label="disapproved + owner instructions"];
+  gate3_feedback -> prepare [label="revise scope/message/target"];
+  gate3 -> publish [label="approved exact scope"];
+  publish -> result [label="actual result"];
+  legacy -> agent [style=dashed, label="separate profile"];
+}

@@ -11,8 +11,9 @@ import re
 from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-STAGES = ("SLICE", "BOARDS", "DRAFT", "REVIEW", "EXECUTE", "CLOSEOUT")
+STAGES = ("SLICE", "BOARDS", "DRAFT", "REVIEW", "EXECUTE", "DOCUMENT", "PUBLISH", "CLOSEOUT")
 PLANNING_STAGES = STAGES[:4]
+THREE_GATE_PROFILE = "three_gate"
 TERMINAL_SLICE_STATES = {"DONE", "BLOCKED", "CANCELLED", "SUPERSEDED", "DEFERRED"}
 SLICE_STATES = TERMINAL_SLICE_STATES | {"PLANNED", "ACTIVE"}
 RESOLVED_DEPENDENCY_STATES = {"DONE", "CANCELLED", "SUPERSEDED"}
@@ -66,6 +67,207 @@ def _read_json_block(text: str, start: str, end: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise WorkflowError(f"Structured record must be a JSON object: {start}")
     return value
+
+
+def _plan_content_digest(text: str) -> str:
+    """Fingerprint plan prose and stable scope while excluding later workflow mutations."""
+    manifest = _read_json_block(text, MANIFEST_START, MANIFEST_END)
+    manifest.pop("active_slice", None)
+    manifest.pop("closeout", None)
+    approvals = manifest.get("approvals")
+    if isinstance(approvals, dict):
+        manifest.pop("approvals", None)
+        ui_required = approvals.get("boards", {}).get("ui_artwork_required")
+        if ui_required is not None:
+            manifest["ui_artwork_required"] = ui_required
+    for entry in manifest.get("slices", []):
+        for mutable in ("status", "outcome", "evidence"):
+            entry.pop(mutable, None)
+    canonical_manifest = json.dumps(manifest, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    text = re.sub(re.escape(MANIFEST_START) + r".*?" + re.escape(MANIFEST_END),
+                  MANIFEST_START + canonical_manifest + MANIFEST_END, text, flags=re.S)
+    text = re.sub(re.escape(CHECKPOINT_START) + r".*?" + re.escape(CHECKPOINT_END), "", text, flags=re.S)
+    text = re.sub(r"(?m)^State: (?:PLANNED|ACTIVE|CLOSED)\s*$", "State: <workflow-state>", text)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _validate_three_gate_manifest(root: pathlib.Path, manifest: dict[str, Any], plan_text: str,
+                                  stage: str) -> None:
+    if manifest.get("schema_version") != 2 or manifest.get("workflow_profile") != THREE_GATE_PROFILE:
+        raise WorkflowError("Unsupported three-gate workflow manifest")
+    if not isinstance(manifest.get("cycle_id"), str) or not manifest["cycle_id"].strip():
+        raise WorkflowError("Three-gate manifest requires cycle_id")
+    if manifest.get("plan_maturity") not in {"DRAFT", "FINAL"}:
+        raise WorkflowError("Three-gate plan_maturity must be DRAFT or FINAL")
+    if stage == "REVIEW" and manifest.get("plan_maturity") != "FINAL":
+        raise WorkflowError("REVIEW requires a FINAL plan")
+    slices = manifest.get("slices")
+    if not isinstance(slices, list) or len(slices) != 1 or not isinstance(slices[0], dict):
+        raise WorkflowError("Three-gate cycles contain exactly one bounded slice")
+    entry = slices[0]
+    slice_id = entry.get("id")
+    roadmap = _roadmap_items(root)
+    if not isinstance(slice_id, str) or slice_id not in roadmap:
+        raise WorkflowError("Three-gate cycle slice must exist in docs/ROADMAP.md")
+    if entry.get("status") not in SLICE_STATES:
+        raise WorkflowError(f"Invalid three-gate slice status: {entry.get('status')}")
+    deps = entry.get("depends_on")
+    if not isinstance(deps, list) or set(deps) != set(roadmap[slice_id]["dependencies"]):
+        raise WorkflowError(f"Three-gate dependencies for {slice_id} do not match the roadmap")
+    for dep in deps:
+        if dep not in roadmap or roadmap[dep]["status"] not in RESOLVED_DEPENDENCY_STATES:
+            raise WorkflowError(f"Three-gate dependency {dep} for {slice_id} is unresolved")
+    if manifest.get("active_slice") not in {None, slice_id}:
+        raise WorkflowError("Three-gate active_slice must identify the single roster slice")
+    if (entry["status"] == "ACTIVE") != (manifest.get("active_slice") == slice_id):
+        raise WorkflowError("Three-gate slice status and active_slice disagree")
+    approvals = manifest.get("approvals")
+    if not isinstance(approvals, dict):
+        raise WorkflowError("Three-gate manifest requires approval records")
+    plan_approval = approvals.get("plan")
+    boards = approvals.get("boards")
+    publication = _load_publication_record(root, manifest["cycle_id"])
+    if not isinstance(plan_approval, dict) or not isinstance(boards, dict) or not isinstance(publication, dict):
+        raise WorkflowError("Three-gate approval records must include plan, boards, and publication")
+    plan_status = plan_approval.get("status", "pending")
+    if plan_status not in {"pending", "rejected", "approved"}:
+        raise WorkflowError("Plan approval status must be pending, rejected, or approved")
+    _validate_rejections(plan_approval, "Gate 1")
+    if plan_status == "rejected" and not plan_approval.get("rejections"):
+        raise WorkflowError("A rejected Gate 1 plan must retain owner feedback")
+    if plan_status == "approved":
+        digest = _plan_content_digest(plan_text)
+        if plan_approval.get("sha256") != digest or not plan_approval.get("approved_by") or not plan_approval.get("approved_on"):
+            raise WorkflowError("Plan approval is missing its owner record or no longer matches the approved plan")
+    if stage in {"EXECUTE", "DOCUMENT", "PUBLISH", "CLOSEOUT"} and plan_status != "approved":
+        raise WorkflowError("Implementation requires Gate 1 plan approval")
+    ui_required = boards.get("ui_artwork_required")
+    if not isinstance(ui_required, bool):
+        raise WorkflowError("Three-gate boards must state whether UI artwork documentation applies")
+    if entry.get("ui_artwork_required") != ui_required:
+        raise WorkflowError("Three-gate UI artwork applicability disagrees between plan and approval records")
+    for kind in ("behavior", "ui_artwork"):
+        board = boards.get(kind)
+        required = kind == "behavior" or ui_required
+        if not isinstance(board, dict):
+            raise WorkflowError(f"Three-gate manifest requires a {kind} board record")
+        _validate_rejections(board, f"Gate 2 {kind}")
+        if board.get("status") == "rejected" and not board.get("rejections"):
+            raise WorkflowError(f"A rejected Gate 2 {kind} board must retain owner feedback")
+        if not required:
+            continue
+        approved = board.get("approved") is True
+        if stage in {"PUBLISH", "CLOSEOUT"} and not approved:
+            raise WorkflowError(f"Gate 2 requires approved {kind} documentation before publication")
+        if approved:
+            if not board.get("approved_by") or not board.get("approved_on") or not board.get("artifacts"):
+                raise WorkflowError(f"Approved {kind} board record is incomplete")
+            paths = set()
+            for artifact in board["artifacts"]:
+                if not isinstance(artifact, dict) or not isinstance(artifact.get("path"), str):
+                    raise WorkflowError(f"Malformed {kind} board artifact record")
+                path = _inside_repo(root, artifact["path"])
+                if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != artifact.get("sha256"):
+                    raise WorkflowError(f"Approved {kind} documentation changed or is missing: {artifact['path']}")
+                paths.add(artifact["path"])
+            if board.get("path") not in paths:
+                raise WorkflowError(f"Primary {kind} board is not in its fingerprinted package")
+    pub_status = publication.get("status", "pending")
+    if pub_status not in {"pending", "rejected", "approved", "publication_pending", "published"}:
+        raise WorkflowError("Invalid Gate 3 publication status")
+    _validate_rejections(publication, "Gate 3")
+    if pub_status == "rejected" and not publication.get("rejections"):
+        raise WorkflowError("A rejected Gate 3 publication must retain owner feedback")
+    if pub_status in {"approved", "publication_pending", "published"}:
+        for key in ("message", "remote", "branch", "scope_sha256", "approved_by", "approved_on"):
+            if not isinstance(publication.get(key), str) or not publication[key].strip():
+                raise WorkflowError(f"Gate 3 record requires {key}")
+        if not re.fullmatch(r"[0-9a-f]{64}", publication["scope_sha256"]):
+            raise WorkflowError("Gate 3 scope_sha256 must be a SHA-256 digest")
+        files = publication.get("files")
+        if not isinstance(files, list) or not files:
+            raise WorkflowError("Gate 3 approval requires a fingerprinted file scope")
+        for item in files:
+            if not isinstance(item, dict) or not isinstance(item.get("path"), str):
+                raise WorkflowError("Malformed Gate 3 publication file record")
+            path = _inside_repo(root, item["path"])
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != item.get("sha256"):
+                raise WorkflowError(f"Gate 3 approved publication input changed: {item['path']}")
+        expected_scope = hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+        if expected_scope != publication["scope_sha256"]:
+            raise WorkflowError("Gate 3 publication scope fingerprint is inconsistent")
+    if stage == "CLOSEOUT" and pub_status != "published":
+        raise WorkflowError("Closeout requires confirmed publication; failed publication remains pending")
+
+
+def validate_bootstrap_checkpoint(root: pathlib.Path = ROOT) -> None:
+    """Validate the non-roadmap compatibility task's explicit approval record."""
+    path = root / ".codex/bootstrap/skills-workflow-compatibility.json"
+    if not path.exists():
+        return
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise WorkflowError(f"Invalid compatibility bootstrap checkpoint: {exc}") from exc
+    if record.get("workstream_id") is not None or record.get("roadmap_adopted") is not False:
+        raise WorkflowError("Bootstrap compatibility task must not claim a roadmap slice or adoption")
+    gate1 = record.get("gate1")
+    if not isinstance(gate1, dict) or gate1.get("status") != "approved":
+        raise WorkflowError("Bootstrap checkpoint requires explicit Gate 1 plan approval")
+    plan_path = _inside_repo(root, gate1.get("plan", ""))
+    if not plan_path.is_file() or hashlib.sha256(plan_path.read_bytes()).hexdigest() != gate1.get("sha256"):
+        raise WorkflowError("Bootstrap Gate 1 plan is missing or changed after approval")
+    if not gate1.get("approved_by") or not gate1.get("approved_on"):
+        raise WorkflowError("Bootstrap Gate 1 approval requires owner and date")
+    gate2 = record.get("gate2")
+    if not isinstance(gate2, dict) or gate2.get("status") not in {"pending", "rejected", "approved"}:
+        raise WorkflowError("Bootstrap Gate 2 status must be pending or approved")
+    if gate2.get("required_boards") != ["behavior"]:
+        raise WorkflowError("Bootstrap compatibility task requires only its behavior board")
+    _validate_rejections(gate2, "Bootstrap Gate 2")
+    if gate2.get("status") == "rejected" and not gate2.get("rejections"):
+        raise WorkflowError("A rejected bootstrap Gate 2 board must retain owner feedback")
+    artifacts = gate2.get("artifacts")
+    if not isinstance(artifacts, list) or not artifacts:
+        raise WorkflowError("Bootstrap Gate 2 requires the generated board package")
+    artifact_paths = set()
+    for artifact in artifacts:
+        item = _inside_repo(root, artifact.get("path", ""))
+        if not item.is_file() or hashlib.sha256(item.read_bytes()).hexdigest() != artifact.get("sha256"):
+            raise WorkflowError(f"Bootstrap Gate 2 board changed or is missing: {artifact.get('path')}")
+        artifact_paths.add(artifact["path"])
+    if gate2.get("primary") not in artifact_paths:
+        raise WorkflowError("Bootstrap Gate 2 primary board is absent from its fingerprinted package")
+    if gate2["status"] == "approved":
+        if not gate2.get("approved_by") or not gate2.get("approved_on"):
+            raise WorkflowError("Approved bootstrap Gate 2 requires fingerprinted board files and owner/date")
+    gate3 = _load_publication_record(root, "bootstrap")
+    allowed = {"pending", "rejected", "approved", "publication_pending", "published"}
+    if not isinstance(gate3, dict) or gate3.get("status") not in allowed:
+        raise WorkflowError("Bootstrap Gate 3 has an invalid status")
+    _validate_rejections(gate3, "Bootstrap Gate 3")
+    if gate3.get("status") == "rejected" and not gate3.get("rejections"):
+        raise WorkflowError("A rejected bootstrap Gate 3 publication must retain owner feedback")
+    if gate3["status"] in {"approved", "publication_pending", "published"}:
+        if gate2.get("status") != "approved" or not gate2.get("approved_by") or not gate2.get("approved_on"):
+            raise WorkflowError("Bootstrap Gate 3 requires an explicitly approved Gate 2 behavior board")
+        for key in ("message", "remote", "branch", "approved_by", "approved_on", "scope_sha256"):
+            if not gate3.get(key):
+                raise WorkflowError(f"Bootstrap Gate 3 requires {key}")
+        files = gate3.get("files")
+        if not isinstance(files, list) or not files:
+            raise WorkflowError("Bootstrap Gate 3 requires a fingerprinted publication scope")
+        scope = []
+        for artifact in files:
+            item = _inside_repo(root, artifact.get("path", ""))
+            if not item.is_file() or hashlib.sha256(item.read_bytes()).hexdigest() != artifact.get("sha256"):
+                raise WorkflowError(f"Bootstrap Gate 3 approved file changed or is missing: {artifact.get('path')}")
+            scope.append(artifact)
+        digest = hashlib.sha256(json.dumps(scope, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+        if digest != gate3["scope_sha256"]:
+            raise WorkflowError("Bootstrap Gate 3 scope no longer matches its approval")
+    if gate3["status"] == "published" and (not gate3.get("commit") or not gate3.get("push_result")):
+        raise WorkflowError("Published bootstrap requires commit identity and confirmed push result")
 
 
 def load_plan_records(plan: pathlib.Path) -> tuple[str, dict[str, Any], dict[str, Any]]:
@@ -360,6 +562,7 @@ def validate_workflow(root: pathlib.Path = ROOT) -> None:
     current = root / ".codex/current.md"
     if not current.is_file():
         raise WorkflowError("Missing .codex/current.md")
+    validate_bootstrap_checkpoint(root)
     fields = _read_fields(current)
     state = fields.get("State")
     if state not in {"IDLE", "PLANNED", "ACTIVE", "PAUSED"}:
@@ -422,9 +625,12 @@ def validate_workflow(root: pathlib.Path = ROOT) -> None:
         raise WorkflowError("Execution/closeout checkpoint requires an ACTIVE cycle")
     _validate_checkpoint(checkpoint, manifest)
     require_final = expected_plan_state == "ACTIVE" or checkpoint.get("stage") == "REVIEW"
-    _validate_manifest(root, manifest, plan_text, require_final=require_final)
-    if checkpoint.get("stage") == "DRAFT":
-        _validate_approved_boards(root, manifest)
+    if manifest.get("workflow_profile") == THREE_GATE_PROFILE:
+        _validate_three_gate_manifest(root, manifest, plan_text, checkpoint.get("stage"))
+    else:
+        _validate_manifest(root, manifest, plan_text, require_final=require_final)
+        if checkpoint.get("stage") == "DRAFT":
+            _validate_approved_boards(root, manifest)
     approved_paths = set(_board_approval_paths(manifest))
     if not set(checkpoint["accepted_boards"]).issubset(approved_paths):
         raise WorkflowError("Checkpoint lists a board as accepted without a matching approved roster record")
@@ -433,22 +639,42 @@ def validate_workflow(root: pathlib.Path = ROOT) -> None:
 
 
 def _template_plan(cycle_id: str, slice_ids: list[str], objective: str,
-                   dependencies: dict[str, list[str]]) -> tuple[str, dict[str, Any], dict[str, Any]]:
+                   dependencies: dict[str, list[str]], profile: str = "legacy") -> tuple[str, dict[str, Any], dict[str, Any]]:
     slices = []
     for slice_id in slice_ids:
-        slices.append({
+        entry = {
             "id": slice_id,
             "depends_on": dependencies.get(slice_id, []),
             "status": "PLANNED",
             "exit": "TODO: copy the observable roadmap exit for this slice",
-            "boards": {
-                "behavior": {"path": None, "approved": False, "approved_by": None, "approved_on": None, "artifacts": []},
-                "ui_artwork": {"required": True, "path": None, "approved": False, "approved_by": None, "approved_on": None, "artifacts": []},
-            },
             "outcome": None,
             "evidence": [],
-        })
-    manifest = {"schema_version": 1, "cycle_id": cycle_id, "plan_maturity": "DRAFT", "active_slice": None, "slices": slices}
+        }
+        if profile == THREE_GATE_PROFILE:
+            entry["ui_artwork_required"] = True
+        else:
+            entry["boards"] = {
+                "behavior": {"path": None, "approved": False, "approved_by": None, "approved_on": None, "artifacts": []},
+                "ui_artwork": {"required": True, "path": None, "approved": False, "approved_by": None, "approved_on": None, "artifacts": []},
+            }
+        slices.append(entry)
+    if profile == THREE_GATE_PROFILE:
+        manifest = {
+            "schema_version": 2, "workflow_profile": THREE_GATE_PROFILE,
+            "cycle_id": cycle_id, "plan_maturity": "DRAFT", "active_slice": None,
+            "slices": slices,
+            "approvals": {
+                "plan": {"status": "pending", "rejections": []},
+                "boards": {
+                    "ui_artwork_required": slices[0]["ui_artwork_required"],
+                    "behavior": {"path": None, "approved": False, "artifacts": [], "rejections": []},
+                    "ui_artwork": {"path": None, "approved": False, "artifacts": [], "rejections": []},
+                },
+                "publication": {"status": "pending"},
+            },
+        }
+    else:
+        manifest = {"schema_version": 1, "cycle_id": cycle_id, "plan_maturity": "DRAFT", "active_slice": None, "slices": slices}
     checkpoint = {
         "cycle_id": cycle_id,
         "slice_ids": slice_ids,
@@ -461,7 +687,7 @@ def _template_plan(cycle_id: str, slice_ids: list[str], objective: str,
         "completed_outputs": [],
         "evidence": [],
         "next_stage_read_set": ["AGENTS.md", "docs/ROADMAP_SPECIFICATION.md", "docs/ROADMAP.md"],
-        "next_action": "Confirm the eligible roadmap slices, dependencies, and objective-specific board needs.",
+        "next_action": "Prepare the bounded plan and identify applicable constraints and verification.",
     }
     text = f"""# Cycle plan — {cycle_id}
 
@@ -471,11 +697,12 @@ Cycle ID: `{cycle_id}`
 Roadmap items: {', '.join(slice_ids)}
 Objective: {objective}
 
-## Cycle roster and board approvals
+## Cycle roster and approval records
 
-Edit the structured roster below. Record each slice's dependency order, concrete exit,
-approved behavior board, and UI artwork applicability/approval before finalizing.
-The activation command rejects incomplete or unapproved records.
+Edit the structured roster below. For the legacy profile, retain the existing
+board-first record requirements. The three_gate profile binds Gate 1 to this
+plan, records boards after implementation at Gate 2, and binds publication at
+Gate 3. It does not require board inputs to draft or approve a plan.
 
 {MANIFEST_START}
 ```json
@@ -510,16 +737,103 @@ def _plan_path(root: pathlib.Path, fields: dict[str, str]) -> pathlib.Path:
     return path
 
 
+def _publication_record_path(root: pathlib.Path, cycle_id: str) -> pathlib.Path:
+    return root / ".codex/approvals" / f"{cycle_id}-publication.json"
+
+
+def _load_publication_record(root: pathlib.Path, cycle_id: str) -> dict[str, Any]:
+    path = _publication_record_path(root, cycle_id)
+    if not path.is_file():
+        return {"status": "pending"}
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise WorkflowError(f"Invalid publication approval record: {exc}") from exc
+    if not isinstance(value, dict):
+        raise WorkflowError("Publication approval record must be a JSON object")
+    return value
+
+
+def _save_publication_record(root: pathlib.Path, cycle_id: str, value: dict[str, Any]) -> None:
+    path = _publication_record_path(root, cycle_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _archived_plan_path(root: pathlib.Path, cycle_id: str) -> pathlib.Path:
+    path = root / ".codex/history/plans" / f"{cycle_id}.md"
+    if not path.is_file():
+        raise WorkflowError(f"Archived plan for cycle {cycle_id} does not exist")
+    return path
+
+
+def _ensure_no_pending_publication(root: pathlib.Path) -> None:
+    directory = root / ".codex/approvals"
+    if not directory.is_dir():
+        return
+    pending = []
+    for path in directory.glob("*-publication.json"):
+        if path.name == "bootstrap-publication.json":
+            continue
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            raise WorkflowError(f"Cannot start work while publication record is unreadable: {path}")
+        if record.get("status") != "published":
+            pending.append(path.stem.removesuffix("-publication"))
+    if pending:
+        raise WorkflowError("Prior publication is unresolved; do not start another cycle: " + ", ".join(pending))
+
+
 def approve_board(root: pathlib.Path, slice_id: str, kind: str, paths: list[str],
                   approved_by: str, approved_on: str) -> None:
     fields = _read_fields(root / ".codex/current.md")
     paused = fields.get("State") == "PAUSED"
+    plan = _plan_path(root, fields)
+    text, manifest, checkpoint = load_plan_records(plan)
+    if manifest.get("workflow_profile") == THREE_GATE_PROFILE:
+        if fields.get("State") != "ACTIVE" or checkpoint.get("stage") not in {"DOCUMENT", "PUBLISH"}:
+            raise WorkflowError("Gate 2 board approval is recorded after implementation at DOCUMENT")
+        if kind not in {"behavior", "ui_artwork"} or not paths or len(set(paths)) != len(paths) or not approved_by.strip() or not approved_on.strip():
+            raise WorkflowError("Board approval requires kind, package paths, approver, and approval date")
+        entry = manifest["slices"][0]
+        if slice_id != entry["id"]:
+            raise WorkflowError(f"Slice {slice_id} is not in the current cycle")
+        boards = manifest["approvals"]["boards"]
+        if kind == "ui_artwork" and not boards["ui_artwork_required"]:
+            raise WorkflowError(f"UI artwork documentation is not applicable to {slice_id}")
+        artifacts = []
+        for relative in paths:
+            path = _inside_repo(root, relative)
+            if not path.is_file():
+                raise WorkflowError(f"Board package file does not exist: {relative}")
+            artifacts.append({"path": relative, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+        rejections = boards[kind].get("rejections", [])
+        boards[kind] = {"path": paths[0], "approved": True, "status": "approved",
+                        "approved_by": approved_by.strip(), "approved_on": approved_on.strip(),
+                        "artifacts": artifacts, "rejections": rejections}
+        checkpoint["accepted_boards"] = [artifact["path"]
+                                         for board_record in boards.values() if isinstance(board_record, dict) and board_record.get("approved") is True
+                                         for artifact in board_record.get("artifacts", [])]
+        checkpoint["completed_gates"] = [gate for gate in checkpoint["completed_gates"] if gate != f"gate2_{kind}_approved"]
+        if checkpoint.get("stage") == "PUBLISH":
+            checkpoint["stage"] = "DOCUMENT"
+            pub_record = _load_publication_record(root, manifest["cycle_id"])
+            if pub_record.get("status") != "pending":
+                _save_publication_record(root, manifest["cycle_id"], {
+                    "status": "pending", "rejections": pub_record.get("rejections", [])})
+        checkpoint["accepted_boards"] = _append_unique(checkpoint["accepted_boards"], paths)
+        checkpoint["completed_gates"] = _append_unique(checkpoint["completed_gates"], [f"gate2_{kind}_approved"])
+        checkpoint["completed_outputs"] = _append_unique(checkpoint["completed_outputs"], [f"Recorded Gate 2 {kind} approval."])
+        save_plan_records(plan, text, manifest, checkpoint)
+        if fields.get("Stage") == "PUBLISH":
+            _write_current(root, "ACTIVE", fields["Cycle ID"], [entry["id"]], manifest.get("active_slice"), "DOCUMENT", fields["Plan"])
+        validate_workflow(root)
+        return
     if fields.get("State") != "PLANNED" and not paused:
         raise WorkflowError("Board approval can be recorded during planning or while a changed board is paused")
     if paused and fields.get("Resume state") not in {"PLANNED", "ACTIVE"}:
         raise WorkflowError("Paused cycle has no valid prior state")
-    plan = _plan_path(root, fields)
-    text, manifest, checkpoint = load_plan_records(plan)
     if fields.get("State") == "PLANNED" and checkpoint.get("stage") != "BOARDS":
         raise WorkflowError("Board approval can be recorded only at the BOARDS stage")
     if kind not in {"behavior", "ui_artwork"} or not paths or len(set(paths)) != len(paths) or not approved_by.strip() or not approved_on.strip():
@@ -549,11 +863,361 @@ def approve_board(root: pathlib.Path, slice_id: str, kind: str, paths: list[str]
     validate_workflow(root)
 
 
-def start_cycle(root: pathlib.Path, cycle_id: str, slice_ids: list[str], objective: str) -> None:
+def reject_board(root: pathlib.Path, cycle_id: str, slice_id: str | None, kind: str,
+                 feedback: str, rejected_by: str, rejected_on: str,
+                 implementation_defect: bool = False) -> None:
+    if not feedback.strip() or not rejected_by.strip() or not rejected_on.strip():
+        raise WorkflowError("Board rejection requires owner feedback, approver, and date")
+    if cycle_id == "bootstrap":
+        if kind != "behavior" or implementation_defect:
+            raise WorkflowError("Bootstrap rejection supports its behavior board only")
+        checkpoint_path = root / ".codex/bootstrap/skills-workflow-compatibility.json"
+        checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+        gate2 = checkpoint.get("gate2", {})
+        if gate2.get("status") not in {"pending", "approved", "rejected"} or not gate2.get("artifacts"):
+            raise WorkflowError("Bootstrap behavior board is not ready for review")
+        gate2["status"] = "rejected"
+        gate2["rejections"] = _append_rejection(gate2, feedback, rejected_by, rejected_on)
+        gate2.pop("approved_by", None)
+        gate2.pop("approved_on", None)
+        publication = _load_publication_record(root, "bootstrap")
+        if publication.get("status") == "published":
+            raise WorkflowError("A published bootstrap package cannot be rejected retroactively")
+        if publication.get("status") != "pending":
+            publication = {"status": "pending", "rejections": publication.get("rejections", [])}
+            _save_publication_record(root, "bootstrap", publication)
+        checkpoint_path.write_text(json.dumps(checkpoint, indent=2) + "\n", encoding="utf-8")
+        validate_bootstrap_checkpoint(root)
+        return
+
+    fields = _read_fields(root / ".codex/current.md")
+    if fields.get("State") != "ACTIVE":
+        raise WorkflowError("Gate 2 rejection requires an ACTIVE cycle")
+    if fields.get("Cycle ID") != cycle_id:
+        raise WorkflowError("Gate 2 rejection cycle ID does not match the active cycle")
+    plan = _plan_path(root, fields)
+    text, manifest, checkpoint = load_plan_records(plan)
+    if manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") not in {"DOCUMENT", "PUBLISH"}:
+        raise WorkflowError("Gate 2 rejection requires a three_gate cycle at DOCUMENT or PUBLISH")
+    if kind not in {"behavior", "ui_artwork"}:
+        raise WorkflowError("Board kind must be behavior or ui_artwork")
+    if kind == "ui_artwork" and not manifest["approvals"]["boards"]["ui_artwork_required"]:
+        raise WorkflowError("UI artwork documentation is not applicable to this cycle")
+    entry = manifest["slices"][0]
+    if slice_id is not None and slice_id != entry["id"]:
+        raise WorkflowError(f"Slice {slice_id} is not the active cycle slice")
+    board = manifest["approvals"]["boards"][kind]
+    board["approved"] = False
+    board["status"] = "rejected"
+    board.pop("approved_by", None)
+    board.pop("approved_on", None)
+    board["rejections"] = _append_rejection(board, feedback, rejected_by, rejected_on)
+    checkpoint["completed_gates"] = [gate for gate in checkpoint["completed_gates"] if gate != f"gate2_{kind}_approved"]
+    checkpoint["accepted_boards"] = [artifact["path"]
+                                     for record in manifest["approvals"]["boards"].values()
+                                     if isinstance(record, dict) and record.get("approved") is True
+                                     for artifact in record.get("artifacts", [])]
+    checkpoint["decisions"] = _append_unique(checkpoint["decisions"], [
+        f"Gate 2 {kind} rejected by {rejected_by.strip()} on {rejected_on.strip()}: {feedback.strip()}"])
+    checkpoint["completed_outputs"] = _append_unique(checkpoint["completed_outputs"], [
+        f"Recorded Gate 2 {kind} rejection and owner feedback."])
+    if implementation_defect:
+        checkpoint["decisions"] = _append_unique(checkpoint["decisions"], [
+            "Gate 2 review identified an implementation defect; return to implementation and verification."])
+        save_plan_records(plan, text, manifest, checkpoint)
+        reopen_execution(root, feedback)
+        return
+    if checkpoint.get("stage") == "PUBLISH":
+        checkpoint["stage"] = "DOCUMENT"
+        publication = _load_publication_record(root, manifest["cycle_id"])
+        _save_publication_record(root, manifest["cycle_id"], {
+            "status": "pending", "rejections": publication.get("rejections", [])})
+    save_plan_records(plan, text, manifest, checkpoint)
+    if fields.get("Stage") == "PUBLISH":
+        _write_current(root, "ACTIVE", fields["Cycle ID"], [entry["id"]], manifest.get("active_slice"),
+                       "DOCUMENT", fields["Plan"])
+    validate_workflow(root)
+
+
+def approve_plan(root: pathlib.Path, approved_by: str, approved_on: str) -> None:
+    fields = _read_fields(root / ".codex/current.md")
+    if fields.get("State") != "PLANNED":
+        raise WorkflowError("Gate 1 approval can only be recorded for a PLANNED cycle")
+    plan = _plan_path(root, fields)
+    text, manifest, checkpoint = load_plan_records(plan)
+    if manifest.get("workflow_profile") != THREE_GATE_PROFILE:
+        raise WorkflowError("Separate plan approval applies only to the three_gate profile")
+    if checkpoint.get("stage") != "REVIEW" or manifest.get("plan_maturity") != "FINAL":
+        raise WorkflowError("Gate 1 requires a final reviewed plan at REVIEW")
+    if not approved_by.strip() or not approved_on.strip():
+        raise WorkflowError("Gate 1 approval requires approver and date")
+    rejections = manifest["approvals"]["plan"].get("rejections", [])
+    manifest["approvals"]["plan"] = {
+        "status": "approved", "approved_by": approved_by.strip(),
+        "approved_on": approved_on.strip(), "sha256": _plan_content_digest(text),
+        "rejections": rejections,
+    }
+    checkpoint["completed_gates"] = _append_unique(checkpoint["completed_gates"], ["gate1_plan_approved"])
+    checkpoint["completed_outputs"] = _append_unique(checkpoint["completed_outputs"], ["Recorded Gate 1 plan approval."])
+    save_plan_records(plan, text, manifest, checkpoint)
+    validate_workflow(root)
+
+
+def reject_plan(root: pathlib.Path, feedback: str, rejected_by: str, rejected_on: str) -> None:
+    fields = _read_fields(root / ".codex/current.md")
+    if fields.get("State") != "PLANNED":
+        raise WorkflowError("Gate 1 rejection requires a PLANNED cycle")
+    plan = _plan_path(root, fields)
+    text, manifest, checkpoint = load_plan_records(plan)
+    if manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "REVIEW":
+        raise WorkflowError("Gate 1 rejection requires a three_gate plan at REVIEW")
+    if not feedback.strip() or not rejected_by.strip() or not rejected_on.strip():
+        raise WorkflowError("Gate 1 rejection requires owner feedback, approver, and date")
+    approval = manifest["approvals"]["plan"]
+    if approval.get("status") == "approved":
+        raise WorkflowError("An approved Gate 1 plan must use reopen-plan for a material change")
+    approval["status"] = "rejected"
+    approval["rejections"] = _append_rejection(approval, feedback, rejected_by, rejected_on)
+    approval.pop("sha256", None)
+    approval.pop("approved_by", None)
+    approval.pop("approved_on", None)
+    manifest["plan_maturity"] = "DRAFT"
+    text = re.sub(r"(?m)^Plan maturity: [A-Z]+\s*$", "Plan maturity: DRAFT", text, count=1)
+    checkpoint["stage"] = "DRAFT"
+    checkpoint["completed_gates"] = [gate for gate in checkpoint["completed_gates"] if gate != "gate1_plan_approved"]
+    checkpoint["decisions"] = _append_unique(checkpoint["decisions"], [f"Gate 1 rejected by {rejected_by.strip()} on {rejected_on.strip()}: {feedback.strip()}"])
+    checkpoint["completed_outputs"] = _append_unique(checkpoint["completed_outputs"], ["Recorded Gate 1 rejection and returned to plan revision."])
+    checkpoint["next_stage_read_set"] = [fields["Plan"], "AGENTS.md", "docs/ROADMAP_SPECIFICATION.md"]
+    checkpoint["next_action"] = "Apply the owner feedback, review and finalize the plan, then resubmit Gate 1."
+    text = _set_plan_state(text, "PLANNED")
+    save_plan_records(plan, text, manifest, checkpoint)
+    _write_current(root, "PLANNED", fields["Cycle ID"], [manifest["slices"][0]["id"]], None, "DRAFT", fields["Plan"])
+    validate_workflow(root)
+
+
+def reopen_plan(root: pathlib.Path, reason: str) -> None:
+    fields = _read_fields(root / ".codex/current.md")
+    if fields.get("State") != "ACTIVE" or not reason.strip():
+        raise WorkflowError("Reopening Gate 1 requires an ACTIVE cycle and a recorded reason")
+    plan = _plan_path(root, fields)
+    text, manifest, checkpoint = load_plan_records(plan)
+    if manifest.get("workflow_profile") != THREE_GATE_PROFILE:
+        raise WorkflowError("Gate 1 reopening applies only to the three_gate profile")
+    entry = manifest["slices"][0]
+    if entry["status"] != "ACTIVE":
+        raise WorkflowError("Only an active slice can return to Gate 1 review")
+    entry["status"] = "PLANNED"
+    manifest["active_slice"] = None
+    plan_rejections = manifest["approvals"]["plan"].get("rejections", [])
+    manifest["approvals"]["plan"] = {"status": "pending", "rejections": plan_rejections}
+    for kind in ("behavior", "ui_artwork"):
+        rejections = manifest["approvals"]["boards"][kind].get("rejections", [])
+        manifest["approvals"]["boards"][kind] = {"path": None, "approved": False, "artifacts": [], "rejections": rejections}
+    publication = _load_publication_record(root, manifest["cycle_id"])
+    _save_publication_record(root, manifest["cycle_id"], {
+        "status": "pending", "rejections": publication.get("rejections", [])})
+    _set_roadmap_status(root, entry["id"], "NEXT")
+    checkpoint["stage"] = "REVIEW"
+    checkpoint["prior_cycle_state"] = "PLANNED"
+    checkpoint["accepted_boards"] = []
+    checkpoint["completed_gates"] = [gate for gate in checkpoint["completed_gates"]
+                                      if not gate.startswith("gate2_") and gate != "gate1_plan_approved"]
+    checkpoint["decisions"] = _append_unique(checkpoint["decisions"], [f"Reopened Gate 1: {reason.strip()}"])
+    checkpoint["next_stage_read_set"] = [fields["Plan"], "docs/ROADMAP.md", "docs/ROADMAP_SPECIFICATION.md"]
+    checkpoint["next_action"] = "Revise and review the plan against the recorded material change, then obtain Gate 1 approval."
+    text = _set_plan_state(text, "PLANNED")
+    save_plan_records(plan, text, manifest, checkpoint)
+    _write_current(root, "PLANNED", fields["Cycle ID"], [entry["id"]], None, "REVIEW", fields["Plan"])
+    validate_workflow(root)
+
+
+def reopen_execution(root: pathlib.Path, reason: str) -> None:
+    fields = _read_fields(root / ".codex/current.md")
+    if fields.get("State") != "ACTIVE" or not reason.strip():
+        raise WorkflowError("Reopening implementation requires an ACTIVE cycle and a recorded reason")
+    plan = _plan_path(root, fields)
+    text, manifest, checkpoint = load_plan_records(plan)
+    if manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") not in {"DOCUMENT", "PUBLISH"}:
+        raise WorkflowError("Implementation can be reopened from documentation or publication preparation")
+    entry = manifest["slices"][0]
+    if entry["status"] != "ACTIVE":
+        raise WorkflowError("Only the active slice can return to implementation")
+    for kind in ("behavior", "ui_artwork"):
+        rejections = manifest["approvals"]["boards"][kind].get("rejections", [])
+        manifest["approvals"]["boards"][kind] = {
+            "path": None, "approved": False, "artifacts": [], "rejections": rejections}
+    publication = _load_publication_record(root, manifest["cycle_id"])
+    _save_publication_record(root, manifest["cycle_id"], {
+        "status": "pending", "rejections": publication.get("rejections", [])})
+    checkpoint["stage"] = "EXECUTE"
+    checkpoint["accepted_boards"] = []
+    checkpoint["completed_gates"] = [gate for gate in checkpoint["completed_gates"] if not gate.startswith("gate2_")]
+    checkpoint["decisions"] = _append_unique(checkpoint["decisions"], [f"Reopened implementation: {reason.strip()}"])
+    checkpoint["next_stage_read_set"] = [fields["Plan"], "docs/ROADMAP_SPECIFICATION.md"]
+    checkpoint["next_action"] = "Correct the approved implementation within Gate 1 scope, verify it, and regenerate affected boards."
+    save_plan_records(plan, text, manifest, checkpoint)
+    _write_current(root, "ACTIVE", fields["Cycle ID"], [entry["id"]], entry["id"], "EXECUTE", fields["Plan"])
+    validate_workflow(root)
+
+
+def approve_publication(root: pathlib.Path, cycle_id: str, message: str, remote: str, branch: str,
+                        files: list[str], approved_by: str, approved_on: str) -> None:
+    if cycle_id == "bootstrap":
+        checkpoint_path = root / ".codex/bootstrap/skills-workflow-compatibility.json"
+        checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+        if checkpoint.get("gate2", {}).get("status") != "approved":
+            raise WorkflowError("Bootstrap Gate 3 is blocked until the behavior board receives Gate 2 approval")
+        if not checkpoint["gate2"].get("approved_by") or not checkpoint["gate2"].get("approved_on"):
+            raise WorkflowError("Bootstrap Gate 2 owner and date are required before Gate 3")
+        if checkpoint["gate2"].get("primary") not in {artifact.get("path") for artifact in checkpoint["gate2"].get("artifacts", [])}:
+            raise WorkflowError("Bootstrap Gate 2 primary behavior board is not fingerprinted")
+        gate1 = checkpoint.get("gate1", {})
+        plan_path = _inside_repo(root, gate1.get("plan", ""))
+        if gate1.get("status") != "approved" or not plan_path.is_file() or hashlib.sha256(plan_path.read_bytes()).hexdigest() != gate1.get("sha256"):
+            raise WorkflowError("Bootstrap Gate 1 plan approval is missing or invalid")
+        for artifact in checkpoint["gate2"].get("artifacts", []):
+            path = _inside_repo(root, artifact.get("path", ""))
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != artifact.get("sha256"):
+                raise WorkflowError(f"Bootstrap Gate 2 board changed: {artifact.get('path')}")
+        if not message.strip() or not remote.strip() or not branch.strip() or not files or not approved_by.strip() or not approved_on.strip():
+            raise WorkflowError("Gate 3 approval requires exact message, remote, branch, file scope, approver, and date")
+        scope = []
+        for relative in files:
+            path = _inside_repo(root, relative)
+            if not path.is_file():
+                raise WorkflowError(f"Publication scope file does not exist: {relative}")
+            scope.append({"path": relative, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+        digest = hashlib.sha256(json.dumps(scope, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+        previous = _load_publication_record(root, "bootstrap")
+        _save_publication_record(root, "bootstrap", {
+            "status": "approved", "message": message.strip(), "remote": remote.strip(),
+            "branch": branch.strip(), "files": scope, "scope_sha256": digest,
+            "approved_by": approved_by.strip(), "approved_on": approved_on.strip(),
+            "rejections": previous.get("rejections", []),
+        })
+        return
+    plan = _archived_plan_path(root, cycle_id)
+    text, manifest, checkpoint = load_plan_records(plan)
+    if manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH" or _record_state(text) != "CLOSED":
+        raise WorkflowError("Gate 3 approval requires a prepared three_gate closeout")
+    if manifest.get("cycle_id") != cycle_id:
+        raise WorkflowError("Archived plan cycle ID does not match the requested publication")
+    boards = manifest["approvals"]["boards"]
+    for kind in ("behavior", "ui_artwork"):
+        if kind == "ui_artwork" and not boards["ui_artwork_required"]:
+            continue
+        board = boards[kind]
+        if board.get("approved") is not True:
+            raise WorkflowError(f"Gate 3 is blocked until Gate 2 approves the {kind} board")
+        for artifact in board.get("artifacts", []):
+            path = _inside_repo(root, artifact["path"])
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != artifact["sha256"]:
+                raise WorkflowError(f"Gate 2 approved board changed: {artifact['path']}")
+    if not message.strip() or not remote.strip() or not branch.strip() or not files or not approved_by.strip() or not approved_on.strip():
+        raise WorkflowError("Gate 3 approval requires exact message, remote, branch, file scope, approver, and date")
+    scope = []
+    for relative in files:
+        path = _inside_repo(root, relative)
+        if not path.is_file():
+            raise WorkflowError(f"Publication scope file does not exist: {relative}")
+        scope.append({"path": relative, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+    scope_digest = hashlib.sha256(json.dumps(scope, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    previous = _load_publication_record(root, manifest["cycle_id"])
+    approval = {
+        "status": "approved", "message": message.strip(), "remote": remote.strip(),
+        "branch": branch.strip(), "files": scope, "scope_sha256": scope_digest,
+        "approved_by": approved_by.strip(), "approved_on": approved_on.strip(),
+        "rejections": previous.get("rejections", []),
+    }
+    _save_publication_record(root, manifest["cycle_id"], {
+        "status": "pending", "rejections": previous.get("rejections", [])})
+    _validate_three_gate_manifest(root, manifest, text, "PUBLISH")
+    _save_publication_record(root, manifest["cycle_id"], approval)
+
+
+def reject_publication(root: pathlib.Path, cycle_id: str, feedback: str,
+                       rejected_by: str, rejected_on: str) -> None:
+    if not feedback.strip() or not rejected_by.strip() or not rejected_on.strip():
+        raise WorkflowError("Gate 3 rejection requires owner feedback, approver, and date")
+    if cycle_id == "bootstrap":
+        checkpoint = json.loads((root / ".codex/bootstrap/skills-workflow-compatibility.json").read_text(encoding="utf-8"))
+        if checkpoint.get("gate2", {}).get("status") != "approved":
+            raise WorkflowError("Bootstrap Gate 3 rejection requires Gate 2 approval")
+        publication = _load_publication_record(root, cycle_id)
+        if publication.get("status") == "published":
+            raise WorkflowError("A published bootstrap cannot be rejected retroactively")
+        publication["status"] = "rejected"
+        publication["rejections"] = _append_rejection(publication, feedback, rejected_by, rejected_on)
+        _save_publication_record(root, cycle_id, publication)
+        validate_bootstrap_checkpoint(root)
+        return
+
+    plan = _archived_plan_path(root, cycle_id)
+    text, manifest, checkpoint = load_plan_records(plan)
+    if manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH" or _record_state(text) != "CLOSED":
+        raise WorkflowError("Gate 3 rejection requires a prepared three_gate publication")
+    _validate_three_gate_manifest(root, manifest, text, "PUBLISH")
+    publication = _load_publication_record(root, cycle_id)
+    if publication.get("status") == "published":
+        raise WorkflowError("A published cycle cannot be rejected retroactively")
+    publication["status"] = "rejected"
+    publication["rejections"] = _append_rejection(publication, feedback, rejected_by, rejected_on)
+    _save_publication_record(root, cycle_id, publication)
+
+
+def record_publication(root: pathlib.Path, cycle_id: str, result: str, commit: str = "", push_result: str = "") -> None:
+    if cycle_id == "bootstrap":
+        validate_bootstrap_checkpoint(root)
+        approval = _load_publication_record(root, "bootstrap")
+        if approval.get("status") not in {"approved", "publication_pending"}:
+            raise WorkflowError("Bootstrap publication is blocked until Gate 3 approval")
+        for item in approval.get("files", []):
+            path = _inside_repo(root, item["path"])
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != item["sha256"]:
+                raise WorkflowError(f"Gate 3 approved file changed: {item['path']}")
+        if result == "published":
+            if not commit.strip() or not push_result.strip():
+                raise WorkflowError("Successful publication requires commit identity and push confirmation")
+            approval.update({"status": "published", "commit": commit.strip(), "push_result": push_result.strip()})
+        elif result == "pending":
+            approval.update({"status": "publication_pending", "last_error": push_result.strip() or "Publication did not complete"})
+        else:
+            raise WorkflowError("Publication result must be published or pending")
+        _save_publication_record(root, "bootstrap", approval)
+        return
+    plan = _archived_plan_path(root, cycle_id)
+    text, manifest, checkpoint = load_plan_records(plan)
+    if manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH" or manifest.get("cycle_id") != cycle_id:
+        raise WorkflowError("Publication result requires a prepared three_gate closeout")
+    _validate_three_gate_manifest(root, manifest, text, "PUBLISH")
+    approval = _load_publication_record(root, cycle_id)
+    if approval.get("status") not in {"approved", "publication_pending"}:
+        raise WorkflowError("Publication is blocked until Gate 3 approval")
+    for item in approval.get("files", []):
+        path = _inside_repo(root, item["path"])
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != item["sha256"]:
+            raise WorkflowError(f"Gate 3 approved file changed: {item['path']}")
+    scope_digest = hashlib.sha256(json.dumps(approval["files"], sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    if scope_digest != approval.get("scope_sha256"):
+        raise WorkflowError("Gate 3 publication scope no longer matches its approval")
+    if result == "published":
+        if not commit.strip() or not push_result.strip():
+            raise WorkflowError("Successful publication requires commit identity and push confirmation")
+        approval.update({"status": "published", "commit": commit.strip(), "push_result": push_result.strip()})
+    elif result == "pending":
+        approval.update({"status": "publication_pending", "last_error": push_result.strip() or "Publication did not complete"})
+    else:
+        raise WorkflowError("Publication result must be published or pending")
+    _save_publication_record(root, cycle_id, approval)
+
+
+def start_cycle(root: pathlib.Path, cycle_id: str, slice_ids: list[str], objective: str,
+                profile: str = "legacy") -> None:
     validate_workflow(root)
     fields = _read_fields(root / ".codex/current.md")
     if fields.get("State") != "IDLE":
         raise WorkflowError("Cannot start: another cycle is planned, active, or paused")
+    _ensure_no_pending_publication(root)
     cycle_match = re.fullmatch(r"(\d{3})-([a-z0-9][a-z0-9-]{2,75})", cycle_id)
     if not cycle_match:
         raise WorkflowError("Cycle ID must be a three-digit chronological number and lowercase slug, e.g. 118-workflow-slice-roster")
@@ -562,6 +1226,17 @@ def start_cycle(root: pathlib.Path, cycle_id: str, slice_ids: list[str], objecti
         raise WorkflowError(f"Next cycle number is {expected_number:03d}; do not reuse or skip cycle IDs")
     if not slice_ids or len(set(slice_ids)) != len(slice_ids):
         raise WorkflowError("Start requires one or more unique roadmap slice IDs")
+    if profile not in {"legacy", THREE_GATE_PROFILE}:
+        raise WorkflowError(f"Unsupported workflow profile: {profile}")
+    if profile == THREE_GATE_PROFILE and len(slice_ids) != 1:
+        raise WorkflowError("The three_gate profile requires one slice per cycle")
+    if profile == THREE_GATE_PROFILE:
+        bootstrap_path = root / ".codex/bootstrap/skills-workflow-compatibility.json"
+        if not bootstrap_path.is_file():
+            raise WorkflowError("Three-gate activation is unavailable until the compatibility bootstrap is recorded and published")
+        bootstrap = json.loads(bootstrap_path.read_text(encoding="utf-8"))
+        if bootstrap.get("gate2", {}).get("status") != "approved" or _load_publication_record(root, "bootstrap").get("status") != "published":
+            raise WorkflowError("Three-gate activation is blocked until bootstrap Gate 2 approval and Gate 3 publication are complete")
     path = root / ".codex/plans" / f"{cycle_id}.md"
     if path.exists() or (root / ".codex/history" / f"{cycle_id}.md").exists() or (root / ".codex/history/plans" / path.name).exists():
         raise WorkflowError(f"Plan already exists: {path}")
@@ -575,14 +1250,24 @@ def start_cycle(root: pathlib.Path, cycle_id: str, slice_ids: list[str], objecti
     if later_ineligible:
         raise WorkflowError("Later cycle slices must be PLANNED: " + ", ".join(later_ineligible))
     text, manifest, _ = _template_plan(cycle_id, slice_ids, objective,
-                                      {slice_id: roadmap[slice_id]["dependencies"] for slice_id in slice_ids})
-    _validate_manifest(root, manifest, text, require_final=False)
+                                      {slice_id: roadmap[slice_id]["dependencies"] for slice_id in slice_ids}, profile)
+    if profile == THREE_GATE_PROFILE:
+        _validate_three_gate_manifest(root, manifest, text, "SLICE")
+    else:
+        _validate_manifest(root, manifest, text, require_final=False)
     path.write_text(text, encoding="utf-8")
     _write_current(root, "PLANNED", cycle_id, slice_ids, None, "SLICE", str(path.relative_to(root)))
+    if profile == THREE_GATE_PROFILE:
+        _save_publication_record(root, cycle_id, {"status": "pending"})
     validate_workflow(root)
 
 
 def _board_approval_paths(manifest: dict[str, Any]) -> list[str]:
+    if manifest.get("workflow_profile") == THREE_GATE_PROFILE:
+        return [artifact["path"]
+                for kind in ("behavior", "ui_artwork")
+                if manifest["approvals"]["boards"].get(kind, {}).get("approved") is True
+                for artifact in manifest["approvals"]["boards"].get(kind, {}).get("artifacts", [])]
     result: list[str] = []
     for entry in manifest["slices"]:
         for kind in ("behavior", "ui_artwork"):
@@ -602,6 +1287,31 @@ def activate_cycle(root: pathlib.Path, next_reads: list[str] | None = None, next
     text, manifest, checkpoint = load_plan_records(plan)
     if _record_state(text) != "PLANNED":
         raise WorkflowError("Activation requires a PLANNED cycle plan")
+    if manifest.get("workflow_profile") == THREE_GATE_PROFILE:
+        _validate_three_gate_manifest(root, manifest, text, "REVIEW")
+        if manifest.get("plan_maturity") != "FINAL" or checkpoint.get("stage") != "REVIEW":
+            raise WorkflowError("Activation requires a final reviewed plan at REVIEW")
+        if manifest["approvals"]["plan"].get("status") != "approved":
+            raise WorkflowError("Activation requires explicit Gate 1 plan approval")
+        if checkpoint.get("open_questions"):
+            raise WorkflowError("Activation is blocked while owner questions remain open")
+        eligible = manifest["slices"][0]
+        if eligible["status"] != "PLANNED":
+            raise WorkflowError("The planned slice is not eligible for activation")
+        manifest["active_slice"] = eligible["id"]
+        eligible["status"] = "ACTIVE"
+        checkpoint["stage"] = "EXECUTE"
+        checkpoint["prior_cycle_state"] = "PLANNED"
+        checkpoint["completed_gates"] = _append_unique(checkpoint["completed_gates"], ["gate1_plan_approved"])
+        checkpoint["completed_outputs"] = _append_unique(checkpoint["completed_outputs"], [f"Activated {eligible['id']} after Gate 1."])
+        checkpoint["next_stage_read_set"] = next_reads or ["AGENTS.md", ".codex/current.md", fields["Plan"]]
+        checkpoint["next_action"] = next_action or f"Implement {eligible['id']} within its approved plan."
+        text = _set_plan_state(text, "ACTIVE")
+        save_plan_records(plan, text, manifest, checkpoint)
+        _set_roadmap_status(root, eligible["id"], "ACTIVE")
+        _write_current(root, "ACTIVE", fields["Cycle ID"], [eligible["id"]], eligible["id"], "EXECUTE", fields["Plan"])
+        validate_workflow(root)
+        return
     _validate_manifest(root, manifest, text, require_final=True)
     if any(entry["status"] != "PLANNED" for entry in manifest["slices"]):
         raise WorkflowError("Activation requires every in-scope slice to be PLANNED")
@@ -630,6 +1340,28 @@ def activate_cycle(root: pathlib.Path, next_reads: list[str] | None = None, next
 
 def _append_unique(existing: list[str], additions: list[str]) -> list[str]:
     return list(dict.fromkeys([*existing, *additions]))
+
+
+def _append_rejection(record: dict[str, Any], feedback: str, rejected_by: str,
+                      rejected_on: str) -> list[dict[str, str]]:
+    rejections = list(record.get("rejections", []))
+    rejections.append({
+        "feedback": feedback.strip(),
+        "rejected_by": rejected_by.strip(),
+        "rejected_on": rejected_on.strip(),
+    })
+    return rejections
+
+
+def _validate_rejections(record: dict[str, Any], label: str) -> None:
+    rejections = record.get("rejections", [])
+    if not isinstance(rejections, list):
+        raise WorkflowError(f"{label} rejections must be a list")
+    for item in rejections:
+        if not isinstance(item, dict) or any(
+                not isinstance(item.get(key), str) or not item[key].strip()
+                for key in ("feedback", "rejected_by", "rejected_on")):
+            raise WorkflowError(f"{label} rejection must retain feedback, owner, and date")
 
 
 def _eligible_slice(manifest: dict[str, Any]) -> dict[str, Any] | None:
@@ -681,6 +1413,34 @@ def advance_stage(root: pathlib.Path, next_reads: list[str], next_action: str,
     if fields.get("State") == "ACTIVE":
         plan = _plan_path(root, fields)
         text, manifest, checkpoint = load_plan_records(plan)
+        if manifest.get("workflow_profile") == THREE_GATE_PROFILE:
+            stage = checkpoint.get("stage")
+            if stage == "EXECUTE":
+                next_stage = "DOCUMENT"
+            elif stage == "DOCUMENT":
+                _validate_three_gate_manifest(root, manifest, text, "PUBLISH")
+                next_stage = "PUBLISH"
+            elif stage == "PUBLISH":
+                raise WorkflowError("Prepare and archive closeout at PUBLISH before requesting Gate 3")
+            else:
+                raise WorkflowError(f"Cannot advance three_gate cycle from {stage}")
+            checkpoint["stage"] = next_stage
+            checkpoint["prior_cycle_state"] = "ACTIVE"
+            checkpoint["next_stage_read_set"] = next_reads
+            checkpoint["next_action"] = next_action
+            if outputs is not None:
+                checkpoint["completed_outputs"] = _append_unique(checkpoint["completed_outputs"], outputs)
+            if gates is not None:
+                checkpoint["completed_gates"] = _append_unique(checkpoint["completed_gates"], gates)
+            if decisions is not None:
+                checkpoint["decisions"] = _append_unique(checkpoint["decisions"], decisions)
+            if evidence is not None:
+                checkpoint["evidence"] = _append_unique(checkpoint["evidence"], evidence)
+            save_plan_records(plan, text, manifest, checkpoint)
+            _write_current(root, "ACTIVE", fields["Cycle ID"], [item["id"] for item in manifest["slices"]],
+                           manifest.get("active_slice"), next_stage, fields["Plan"])
+            validate_workflow(root)
+            return
         if checkpoint.get("stage") != "EXECUTE":
             raise WorkflowError("Only an EXECUTE cycle can advance to CLOSEOUT")
         if checkpoint.get("open_questions"):
@@ -713,7 +1473,7 @@ def advance_stage(root: pathlib.Path, next_reads: list[str], next_action: str,
     if checkpoint.get("open_questions"):
         raise WorkflowError("Cannot advance while owner questions remain open")
     next_stage = STAGES[STAGES.index(stage) + 1]
-    if next_stage == "DRAFT":
+    if next_stage == "DRAFT" and manifest.get("workflow_profile") != THREE_GATE_PROFILE:
         _validate_manifest(root, manifest, text, require_final=False)
         for entry in manifest["slices"]:
             board = entry["boards"]["behavior"]
@@ -723,7 +1483,12 @@ def advance_stage(root: pathlib.Path, next_reads: list[str], next_action: str,
             if artwork["required"] and (artwork.get("approved") is not True or not artwork.get("approved_by") or not artwork.get("approved_on")):
                 raise WorkflowError(f"Cannot draft before UI artwork board approval for {entry['id']}")
     if next_stage == "REVIEW":
-        _validate_manifest(root, manifest, text, require_final=True)
+        if manifest.get("workflow_profile") == THREE_GATE_PROFILE:
+            if manifest.get("plan_maturity") != "FINAL":
+                raise WorkflowError("REVIEW requires a complete FINAL plan")
+            _validate_three_gate_manifest(root, manifest, text, "REVIEW")
+        else:
+            _validate_manifest(root, manifest, text, require_final=True)
     checkpoint["stage"] = next_stage
     checkpoint["prior_cycle_state"] = "PLANNED"
     checkpoint["next_stage_read_set"] = next_reads
@@ -789,6 +1554,11 @@ def finish_slice(root: pathlib.Path, slice_id: str, status: str, outcome: str,
     validate_workflow(root)
     plan = _plan_path(root, fields)
     text, manifest, checkpoint = load_plan_records(plan)
+    three_gate = manifest.get("workflow_profile") == THREE_GATE_PROFILE
+    if three_gate and checkpoint.get("stage") != "PUBLISH":
+        raise WorkflowError("Three-gate slice outcome is prepared at PUBLISH before Gate 3")
+    if three_gate and status == "DONE" and _load_publication_record(root, manifest["cycle_id"]).get("status") == "published":
+        raise WorkflowError("A published three-gate cycle is already closed")
     entry = next((item for item in manifest["slices"] if item["id"] == slice_id), None)
     if entry is None:
         raise WorkflowError(f"{slice_id} is not in the current cycle roster")
@@ -802,7 +1572,7 @@ def finish_slice(root: pathlib.Path, slice_id: str, status: str, outcome: str,
     next_entry = None
     if was_active:
         manifest["active_slice"] = None
-    if not manifest.get("active_slice"):
+    if not three_gate and not manifest.get("active_slice"):
         next_entry = _eligible_slice(manifest)
         if next_entry:
             next_entry["status"] = "ACTIVE"
@@ -816,10 +1586,10 @@ def finish_slice(root: pathlib.Path, slice_id: str, status: str, outcome: str,
     elif next_entry:
         checkpoint["next_action"] = f"Continue with {next_entry['id']} in dependency order."
     else:
-        checkpoint["next_action"] = "Record any remaining slice outcomes, then advance to CLOSEOUT."
+        checkpoint["next_action"] = "Record the verified closeout and publication outcome."
     save_plan_records(plan, text, manifest, checkpoint)
     _write_current(root, "ACTIVE", fields["Cycle ID"], [item["id"] for item in manifest["slices"]],
-                   manifest.get("active_slice"), "EXECUTE", fields["Plan"])
+                   manifest.get("active_slice"), checkpoint["stage"], fields["Plan"])
     validate_workflow(root)
 
 
@@ -830,7 +1600,14 @@ def close_cycle(root: pathlib.Path, summary: str, verification: list[str]) -> tu
     validate_workflow(root)
     plan = _plan_path(root, fields)
     text, manifest, checkpoint = load_plan_records(plan)
-    if checkpoint.get("stage") != "CLOSEOUT":
+    three_gate = manifest.get("workflow_profile") == THREE_GATE_PROFILE
+    if three_gate:
+        _validate_three_gate_manifest(root, manifest, text, "PUBLISH")
+        if _load_publication_record(root, manifest["cycle_id"]).get("status") != "pending":
+            raise WorkflowError("Prepare closeout before publication; failed/published outcomes use the publication checkpoint")
+        if manifest.get("active_slice"):
+            raise WorkflowError("Three-gate closeout preparation requires the slice outcome to be recorded")
+    elif checkpoint.get("stage") != "CLOSEOUT":
         raise WorkflowError("Cycle close requires the CLOSEOUT checkpoint")
     if checkpoint.get("open_questions"):
         raise WorkflowError("Cycle close is blocked while owner questions remain open")
@@ -871,7 +1648,7 @@ def close_cycle(root: pathlib.Path, summary: str, verification: list[str]) -> tu
         encoding="utf-8",
     )
     text = _set_plan_state(text, "CLOSED")
-    checkpoint["stage"] = "CLOSEOUT"
+    checkpoint["stage"] = "PUBLISH" if three_gate else "CLOSEOUT"
     checkpoint["prior_cycle_state"] = "ACTIVE"
     save_plan_records(plan, text, manifest, checkpoint)
     plan.replace(archive)
@@ -882,7 +1659,7 @@ def close_cycle(root: pathlib.Path, summary: str, verification: list[str]) -> tu
 
 def _cmd_start(args: argparse.Namespace) -> None:
     try:
-        start_cycle(ROOT, args.id, args.slice, args.objective)
+        start_cycle(ROOT, args.id, args.slice, args.objective, args.workflow_profile)
         print(f"Planned {args.id} with ordered slices: {', '.join(args.slice)}")
     except WorkflowError as exc:
         raise SystemExit(str(exc)) from exc
@@ -930,6 +1707,98 @@ def _cmd_approve_board(args: argparse.Namespace) -> None:
         raise SystemExit(str(exc)) from exc
 
 
+def _cmd_reject_plan(args: argparse.Namespace) -> None:
+    try:
+        reject_plan(ROOT, args.feedback, args.rejected_by, args.rejected_on)
+        print("Recorded Gate 1 rejection; returned to plan revision")
+    except WorkflowError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
+def _cmd_reopen_plan(args: argparse.Namespace) -> None:
+    try:
+        reopen_plan(ROOT, args.reason)
+        print("Reopened Gate 1 for plan revision")
+    except WorkflowError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
+def _cmd_reopen_execution(args: argparse.Namespace) -> None:
+    try:
+        reopen_execution(ROOT, args.reason)
+        print("Returned to implementation and verification")
+    except WorkflowError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
+def _cmd_reject_board(args: argparse.Namespace) -> None:
+    try:
+        reject_board(ROOT, args.cycle, args.slice, args.kind, args.feedback,
+                     args.rejected_by, args.rejected_on, args.implementation_defect)
+        print("Recorded Gate 2 rejection and owner feedback")
+    except WorkflowError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
+def _cmd_approve_plan(args: argparse.Namespace) -> None:
+    try:
+        approve_plan(ROOT, args.approved_by, args.approved_on)
+        print("Recorded Gate 1 plan approval")
+    except WorkflowError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
+def _cmd_approve_publication(args: argparse.Namespace) -> None:
+    try:
+        approve_publication(ROOT, args.cycle, args.message, args.remote, args.branch, args.file,
+                            args.approved_by, args.approved_on)
+        print("Recorded Gate 3 publication approval")
+    except WorkflowError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
+def _cmd_reject_publication(args: argparse.Namespace) -> None:
+    try:
+        reject_publication(ROOT, args.cycle, args.feedback, args.rejected_by, args.rejected_on)
+        print("Recorded Gate 3 rejection; returned to publication preparation")
+    except WorkflowError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
+def _cmd_record_publication(args: argparse.Namespace) -> None:
+    try:
+        record_publication(ROOT, args.cycle, args.result, args.commit, args.push_result)
+        print("Recorded publication result: " + args.result)
+    except WorkflowError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
+def _cmd_publication_check(args: argparse.Namespace) -> None:
+    try:
+        validate_workflow(ROOT)
+        if args.cycle == "bootstrap":
+            publication = _load_publication_record(ROOT, "bootstrap")
+            if publication.get("status") not in {"approved", "publication_pending"}:
+                raise WorkflowError("Commit/push is blocked until bootstrap Gate 3 approval")
+            print(f"Approved target: {publication['remote']} {publication['branch']}")
+            print(f"Approved message: {publication['message']}")
+            print(f"Approved scope SHA-256: {publication['scope_sha256']}")
+            return
+        plan = _archived_plan_path(ROOT, args.cycle)
+        _, manifest, checkpoint = load_plan_records(plan)
+        if manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH" or _record_state(plan.read_text(encoding="utf-8")) != "CLOSED":
+            raise WorkflowError("No three_gate publication is ready for the Gate 3 check")
+        _validate_three_gate_manifest(ROOT, manifest, plan.read_text(encoding="utf-8"), "PUBLISH")
+        publication = _load_publication_record(ROOT, args.cycle)
+        if publication.get("status") not in {"approved", "publication_pending"}:
+            raise WorkflowError("Commit/push is blocked until Gate 3 approval")
+        print(f"Approved target: {publication['remote']} {publication['branch']}")
+        print(f"Approved message: {publication['message']}")
+        print(f"Approved scope SHA-256: {publication['scope_sha256']}")
+    except WorkflowError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
 def _cmd_close(args: argparse.Namespace) -> None:
     try:
         history, archive = close_cycle(ROOT, args.summary, args.verification)
@@ -965,9 +1834,11 @@ def main() -> None:
         help="Roadmap slice ID; repeat for each roster entry in dependency order (alias: --roadmap)",
     )
     start.add_argument("--objective", required=True, help="Shared bounded objective for the related roster")
+    start.add_argument("--workflow-profile", choices=("legacy", THREE_GATE_PROFILE), default="legacy",
+                       help="Use the three owner-gate lifecycle for a compatible workstream")
     start.set_defaults(func=_cmd_start)
 
-    activate = sub.add_parser("activate", help="Activate the first eligible slice after plan and board gates")
+    activate = sub.add_parser("activate", help="Activate after the applicable plan approval gate")
     activate.add_argument("--next-read", action="append")
     activate.add_argument("--next-action")
     activate.set_defaults(func=_cmd_activate)
@@ -1012,6 +1883,63 @@ def main() -> None:
     board.add_argument("--approved-by", required=True)
     board.add_argument("--approved-on", required=True)
     board.set_defaults(func=_cmd_approve_board)
+
+    reject_plan_parser = sub.add_parser("reject-plan", help="Record Gate 1 owner feedback and return a plan to revision")
+    reject_plan_parser.add_argument("--feedback", required=True)
+    reject_plan_parser.add_argument("--rejected-by", required=True)
+    reject_plan_parser.add_argument("--rejected-on", required=True)
+    reject_plan_parser.set_defaults(func=_cmd_reject_plan)
+
+    reopen_plan_parser = sub.add_parser("reopen-plan", help="Reopen Gate 1 after a material implementation deviation")
+    reopen_plan_parser.add_argument("--reason", required=True, help="Material change requiring a revised plan and renewed approval")
+    reopen_plan_parser.set_defaults(func=_cmd_reopen_plan)
+
+    reopen_execution_parser = sub.add_parser("reopen-execution", help="Return from documentation/publication to fix an approved-scope implementation defect")
+    reopen_execution_parser.add_argument("--reason", required=True, help="Implementation defect found during review")
+    reopen_execution_parser.set_defaults(func=_cmd_reopen_execution)
+
+    reject_board_parser = sub.add_parser("reject-board", help="Record Gate 2 feedback and return documentation or implementation for revision")
+    reject_board_parser.add_argument("--cycle", required=True, help="Current cycle ID, or bootstrap")
+    reject_board_parser.add_argument("--slice", help="Slice ID for a three_gate cycle")
+    reject_board_parser.add_argument("--kind", choices=("behavior", "ui_artwork"), required=True)
+    reject_board_parser.add_argument("--feedback", required=True)
+    reject_board_parser.add_argument("--rejected-by", required=True)
+    reject_board_parser.add_argument("--rejected-on", required=True)
+    reject_board_parser.add_argument("--implementation-defect", action="store_true", help="Return to implementation and verification before rebuilding boards")
+    reject_board_parser.set_defaults(func=_cmd_reject_board)
+
+    plan_approval = sub.add_parser("approve-plan", help="Record explicit Gate 1 approval for a reviewed three_gate plan")
+    plan_approval.add_argument("--approved-by", required=True)
+    plan_approval.add_argument("--approved-on", required=True)
+    plan_approval.set_defaults(func=_cmd_approve_plan)
+
+    reject_publication_parser = sub.add_parser("reject-publication", help="Record Gate 3 feedback and return the exact candidate for revision")
+    reject_publication_parser.add_argument("--cycle", required=True, help="Cycle ID, or bootstrap")
+    reject_publication_parser.add_argument("--feedback", required=True)
+    reject_publication_parser.add_argument("--rejected-by", required=True)
+    reject_publication_parser.add_argument("--rejected-on", required=True)
+    reject_publication_parser.set_defaults(func=_cmd_reject_publication)
+
+    publication = sub.add_parser("approve-publication", help="Record explicit Gate 3 approval bound to message, files, remote, and branch")
+    publication.add_argument("--cycle", required=True)
+    publication.add_argument("--message", required=True)
+    publication.add_argument("--remote", required=True)
+    publication.add_argument("--branch", required=True)
+    publication.add_argument("--file", action="append", required=True)
+    publication.add_argument("--approved-by", required=True)
+    publication.add_argument("--approved-on", required=True)
+    publication.set_defaults(func=_cmd_approve_publication)
+
+    record_pub = sub.add_parser("record-publication", help="Record published or publication-pending outcome after Gate 3")
+    record_pub.add_argument("--cycle", required=True)
+    record_pub.add_argument("--result", choices=("published", "pending"), required=True)
+    record_pub.add_argument("--commit", default="")
+    record_pub.add_argument("--push-result", default="")
+    record_pub.set_defaults(func=_cmd_record_publication)
+
+    pub_check = sub.add_parser("publication-check", help="Verify Gate 3 approval before commit/push")
+    pub_check.add_argument("--cycle", required=True)
+    pub_check.set_defaults(func=_cmd_publication_check)
 
     close = sub.add_parser("close", help="Archive a fully recorded cycle")
     close.add_argument("--summary", required=True)

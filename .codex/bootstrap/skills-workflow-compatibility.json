@@ -1,0 +1,38 @@
+{
+  "workstream_id": null,
+  "roadmap_adopted": false,
+  "gate1": {
+    "status": "approved",
+    "plan": ".codex/bootstrap/skills-workflow-compatibility-plan.md",
+    "sha256": "b8716731c69221c9a10db15047d342204a6b14868e124095bcfb134d3e55f49d",
+    "approved_by": "repository owner (chat approval)",
+    "approved_on": "2026-12-15"
+  },
+  "gate2": {
+    "status": "approved",
+    "required_boards": [
+      "behavior"
+    ],
+    "primary": ".codex/concepts/skills-workflow-compatibility/behavior.svg",
+    "artifacts": [
+      {
+        "path": ".codex/concepts/skills-workflow-compatibility/behavior.dot",
+        "sha256": "d2189d7064bfd3276a7de1ce30e14f304dfe2a13c75f430c05bfa1d3cb7cb819"
+      },
+      {
+        "path": ".codex/concepts/skills-workflow-compatibility/behavior.svg",
+        "sha256": "4c338c457c5f27a109ca80520b8808e9d6e40cbde39cb04591231e437e0a9dea"
+      },
+      {
+        "path": ".codex/concepts/skills-workflow-compatibility/behavior.png",
+        "sha256": "43e989882d3dd50055a77e05108a993a86beafa54089a6756a58370e6f839723"
+      },
+      {
+        "path": ".codex/concepts/skills-workflow-compatibility/behavior-notes.md",
+        "sha256": "c9cb0f170f83aaaf1a2cecb83e01c9445576c9306daafd3fe59819539f2cc300"
+      }
+    ],
+    "approved_by": "repository owner (chat approval)",
+    "approved_on": "2026-12-15"
+  }
+}

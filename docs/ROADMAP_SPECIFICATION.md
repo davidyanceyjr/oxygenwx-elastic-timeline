@@ -1,12 +1,12 @@
 # Roadmap Specification
 
-This document defines how roadmaps order and close work in Oxygen Time Lab. It adopts the useful control structure from oxygenWX while keeping this prototype's roadmap small. Its slice-board requirement is project-wide: it applies to every roadmap, workstream, and slice in this repository, including future or newly introduced roadmaps and slices.
+This document defines how roadmaps order and close work in Oxygen Time Lab. The cycle tracker supports the legacy board-first profile for existing workflows and an explicit three-gate profile for workstreams that adopt it. Existing schema-version-1 records retain their original checks; the three-gate profile applies only when selected in a schema-version-2 cycle manifest.
 
 ## Purpose and relationship to cycle records
 
 The roadmap is the ordered, durable list of bounded work slices. A roadmap slice states the outcome and the evidence required to close it. It does not replace the active cycle plan, implementation notes, or history:
 
-**Owner workflow decision (2026-11-14):** Record a known slice and its actual dependencies in the canonical roadmap before its boards exist when that gives the work an ordered implementation path. A proposed initial bounded plan draft may be prepared from known scope and outstanding questions before board creation; include any boards already available and mark the others pending. The required board package remains a gate for finalizing and activating the plan, not for recording the slice or its unfinalized draft. A roadmap entry or draft plan does not claim board approval or authorize implementation.
+**Legacy workflow decision (2026-11-14):** Under the legacy board-first profile, a known slice may be recorded and a draft prepared before its boards exist. The approved board package remains a gate for finalizing and activating that legacy plan. This rule does not apply to cycles explicitly using the three-gate profile below.
 
 - A **slice ID** (such as `P.2.9`) identifies a stable roadmap outcome. Keep it unchanged when ordering or inserting other slices.
 - A **cycle ID** (such as `021-p2-acceptance-closure`) identifies one unique, chronological bounded execution. It is independent of the slice ID and roadmap position; never derive it from the slice number.
@@ -42,7 +42,19 @@ entry, using the same package files and approval details for each entry. A
 shared package never combines slice exits, acceptance, authorization, status,
 outcome, or evidence.
 
-## Cycle state and workflow checkpoints
+## Three-gate workflow profile
+
+Select `workflow_profile: "three_gate"` in a schema-version-2 cycle manifest only for a workstream whose governing instructions adopt this sequence. This profile is not implied by a proposed roadmap. Do not migrate or reinterpret completed schema-version-1 records.
+
+1. Prepare and review a bounded plan. Gate 1 records explicit owner approval bound to the plan content fingerprint and authorized verification. Activation requires Gate 1; boards are not plan inputs or prerequisites.
+2. Implement and verify the approved plan. Generate requested behavior and UI artwork documentation from actual results. Gate 2 records approval and fingerprints for each applicable board package before publication preparation.
+3. Prepare exact files, message, remote, and branch. Gate 3 binds owner approval to the message, fingerprinted publication scope, remote, and branch. Store its local approval/result record under `.codex/approvals/`, outside the approved publication file list to avoid a self-changing fingerprint. A publication check must reject commit/push before this approval. Record a failed push as publication pending and do not start another cycle while that record is unresolved.
+
+Record owner feedback and return to the appropriate revision point with `reject-plan`, `reject-board`, or `reject-publication`. Gate 1 rejection returns the plan to draft/review; Gate 2 rejection returns documentation to revision, or implementation to `EXECUTE` when `reject-board --implementation-defect` is used; Gate 3 rejection returns the exact publication candidate to preparation. Material implementation changes use `reopen-plan`; implementation defects within the approved scope use `reopen-execution`. Revised inputs must be reviewed and approved again at the affected gate. Changed plan content invalidates Gate 1; changed board files invalidate Gate 2; changed publication files, message, remote, or branch invalidate Gate 3. Unrelated approvals remain valid. These revision loops add no approval gate. The tracker must not advance to another slice automatically.
+
+Keep chronological cycle IDs separate from stable slice IDs. Preserve one active slice, exact checkpoints, dependency checks, authorized verification, and durable outcomes. Publication approval is not permission to publish different content or a different target.
+
+## Legacy cycle state and workflow checkpoints
 
 Cycle lifecycle and workflow stage are separate fields:
 
@@ -55,9 +67,9 @@ Cycle lifecycle and workflow stage are separate fields:
   as `PLANNED` or `ACTIVE`; keep the cycle ID, roster, active slice, plan, and
   roadmap statuses unchanged.
 
-The stage values are `SLICE`, `BOARDS`, `DRAFT`, `REVIEW`, `EXECUTE`, and
+Legacy stage values are `SLICE`, `BOARDS`, `DRAFT`, `REVIEW`, `EXECUTE`, and
 `CLOSEOUT`. Starting a cycle begins at `SLICE`. Advance only after saving the
-current stage output. Activation requires a final plan and approved required
+current stage output. Legacy activation requires a final plan and approved required
 boards for every roster slice, then marks the first dependency-eligible slice
 `ACTIVE` and enters `EXECUTE`. After a slice closes, the tracker may activate
 the next eligible roster member. Enter `CLOSEOUT` only after each included
@@ -117,9 +129,8 @@ Use a heading with a stable identifier, concise name, and status, followed by th
 **Slice board(s):** Approved board path(s) when available; otherwise mark the objective-specific behavior board and, for UI-related work, UI artwork board as pending, with proposed targets if known. A combined board is acceptable when it clearly covers both.
 ```
 
-Every slice plan on every project roadmap requires an objective-specific
-**slice board package** before the plan can be finalized. This is a project-wide
-rule, not specific to any current workstream or roadmap. A **behavior board** makes the product flow and
+Under the legacy board-first profile, every slice plan requires an objective-specific
+**slice board package** before the plan can be finalized. A **behavior board** makes the product flow and
 rules reviewable. It can use finite-state-machine-like flowcharts with labeled
 states, transitions, explanatory text, and illustrative images, or an annotated
 content map, contract, schema, sequence, or boundary view. Any slice that
@@ -160,15 +171,11 @@ visual intent before implementation begins.
   created for user review. Displaying an image does not replace installed
   screenshots or interaction evidence required for app visual acceptance.
 
-A slice may be recorded in the roadmap and an initial plan may be drafted while
-boards are pending. Use the draft to record known dependencies, scope, proposed
-approach, open questions, and the board work needed to resolve them. The plan
-is not final or ready for activation until the approved board package and
-approval record are present. Mark missing boards as pending gates in the draft;
-do not treat a prompt, artifact
-target path, existing implementation, or installed screenshot as the board or
-its approval. This gate applies to every new or unfinished slice; it does not
-retroactively reopen completed historical slices.
+In the legacy profile, a slice may be recorded and an initial plan drafted while
+boards are pending, but it is not final or ready for activation until the
+approved board package and approval record are present. This legacy rule does
+not impose a board prerequisite on three-gate planning. Neither profile
+retroactively reopens completed historical slices.
 
 Identifiers remain stable after completion. Split a slice when it contains independently closable outcomes or cannot be completed within one bounded cycle. Ordered follow-ups are separate slices; do not create a dependency unless the later slice is genuinely blocked without the earlier outcome.
 

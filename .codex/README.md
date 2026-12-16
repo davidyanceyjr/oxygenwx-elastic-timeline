@@ -6,26 +6,36 @@ Same development discipline as oxygenWX: scoped specification, ordered roadmap, 
 - `plans/`: unresolved plans and checklists.
 - `history/`: completed authoring cycles with evidence and limits.
 - `test-artifacts/`: device captures/logs kept locally, normally gitignored.
+- `approvals/`: exact publication approval and result records kept locally; changed candidate files invalidate approval.
 
 Keep roadmap slice IDs and cycle IDs separate. A slice ID is the stable roadmap
 outcome (for example, `P.2.9`); a cycle ID is the unique, chronological
 execution record (for example, `021-p2-acceptance-closure`). A cycle has an
-ordered roster of one or more slice IDs; every slice keeps its own approved
-boards, dependencies, exit, verification authorization, status, outcome, and
-evidence. Assign the next cycle number when planning work, regardless of slice
+ordered roster of slice IDs; each slice keeps its dependencies, exit,
+verification authorization, status, outcome, and evidence, plus the approvals
+required by its selected workflow profile. Assign the next cycle number when planning work, regardless of slice
 numbers or roadmap position. Adding or splitting a slice does not reserve,
 skip, or renumber cycle IDs. Store the plan, evidence, and closed history under
 the cycle ID.
 
-Cycle stage and lifecycle state are separate. Stages are `SLICE`, `BOARDS`,
-`DRAFT`, `REVIEW`, `EXECUTE`, and `CLOSEOUT`. Save a checkpoint at every stage
-boundary with the cycle/slice IDs, prior state, accepted boards and gates,
-decisions/open questions, completed outputs, evidence, exact next-stage read
-set, and next action. `PAUSED` preserves the same cycle and roster plus its
-`Resume state`; resume at the saved stage without repeating accepted gates.
-Only one slice is `ACTIVE` at a time. Activation requires a final plan and
-approved boards for every included slice. Use `python scripts/dev.py workflow`
-to validate pointer, plan, checkpoint, dependency order, and roadmap status.
+Cycle stage and lifecycle state are separate. Schema-version-1 records retain
+the legacy `SLICE`, `BOARDS`, `DRAFT`, `REVIEW`, `EXECUTE`, and `CLOSEOUT`
+board-first workflow. Schema-version-2 records may explicitly select
+`workflow_profile: three_gate`: Gate 1 approves the exact plan before
+activation; Gate 2 approves post-implementation documentation before
+publication; Gate 3 approves the exact publication scope and target. Keep
+checkpoints, exact fingerprints, dependency order, one active slice, and
+pause/resume behavior in either profile. Three-gate cycles do not automatically
+activate a subsequent slice. Use `python scripts/dev.py workflow` to validate
+the current profile and its approvals; use `--publication-check --cycle <id>`
+before commit/push under the three-gate profile.
+
+Record owner feedback for a rejected gate with `codex_cycle.py reject-plan`,
+`reject-board`, or `reject-publication`. Use `reject-board
+--implementation-defect` to return to implementation and verification within
+the approved plan. Use `reopen-plan` when a material deviation requires renewed
+Gate 1 approval. These commands preserve feedback in the workflow record and do
+not add approval gates.
 
 Routine work reads the current stage's read set from its skill and checkpoint.
 Read full authorities, unrelated roadmap sections, closed plans, and history

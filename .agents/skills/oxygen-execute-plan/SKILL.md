@@ -1,67 +1,20 @@
 ---
 name: oxygen-execute-plan
-description: Carry out the current ACTIVE Oxygen Time Lab cycle through dependency-ordered slices, authorized verification, durable checkpoints, evidence, and closeout.
+description: Implement an authorized bounded plan and report actual verification results.
 ---
 
-# Execute the current bounded cycle
+# Execute an authorized plan
 
-Follow the user request, `AGENTS.md`, `docs/ROADMAP_SPECIFICATION.md`, the
-current plan and checkpoint, approved boards, and only the authorities needed
-for the active slice.
+**Purpose:** Carry out the implementation changes within a supplied, authorized plan.
 
-## Routine context and state
+**Required inputs:** The plan and its approved scope; relevant source and constraints; explicit authorization for the requested mutations and verification.
 
-1. Read `.codex/current.md`, `.codex/README.md`, the referenced plan and its
-   accepted boards, the exact governing authority named by the plan, affected
-   interfaces/files, and directly relevant verification/evidence. Run
-   `python scripts/dev.py workflow` and inspect `git status --short` before
-   editing so existing workspace changes remain intact. Do not routinely read
-   all specifications, the full roadmap, unrelated plans, or closed history.
-2. If the matching plan is `PLANNED`, activate only after the final plan and
-   every in-scope slice's approved-board gates pass. If it is `PAUSED`, resume
-   the same cycle and roster at the saved stage. If it is already `ACTIVE`,
-   continue its current slice. Do not create a replacement cycle.
-3. Execute only the active slice's approved scope, invariants, acceptance, and
-   exclusions. Do not delegate unless the user or applicable repository
-   instructions explicitly authorize it.
+**Optional inputs:** Applicable specifications, dependency outcomes, workflow/checkpoint records, device/build instructions, and evidence destinations. Boards and board approval are not inputs or prerequisites.
 
-## Checkpoints and owner decisions
+**Operation:** Inspect the affected code and relevant technical dependencies, implement only the bounded scope, preserve unrelated changes, and run only authorized verification. Report material deviations before proceeding beyond the authorized scope.
 
-At every stage boundary, save the cycle/slice IDs, stage and prior cycle state,
-accepted boards/gates, decisions and open questions, completed outputs,
-evidence, exact next-stage read set, and next action. Keep the current pointer,
-cycle manifest, and checkpoint consistent. Pause/resume preserves identifiers,
-roadmap status, approved gates, and completed outputs.
+**Outputs:** Implementation result, changed-file inventory, exact verification commands and results, evidence paths, limitations, and unresolved issues. State clearly when verification was not run or could not complete.
 
-If implementation exposes a material scope, behavior, architecture,
-compatibility, or acceptance gap, stop the dependent work. Record the exact
-question and last safe stage in the checkpoint, pause the same cycle, and ask
-the owner with three concrete resolution options and recommend the one that
-best matches the approved criteria. After the answer, update only affected
-plan/board records; reopen a prior gate only when its approved input changed
-or evidence contradicts it. If a board package changes, record owner approval
-again with `approve-board`, review the affected plan relationship, resolve the
-checkpoint question, then resume the same cycle. A pending answer is not a
-failed cycle or a fabricated external blocker.
+**Side effects:** May edit only files within the authorized plan and run only authorized commands. Do not generate boards, alter roadmap/cycle stages, approve gates, commit, push, or choose subsequent work.
 
-## Slice execution and verification
-
-- Execute roster slices in dependency order. Only one slice is `ACTIVE` at a
-  time. Close each slice only when its own exit is met or its exact incomplete
-  outcome is recorded. Activate the next eligible slice under the same cycle
-  ID; do not repeat completed gates.
-- Run only checks required by the plan and authorized by the user. Do not add
-  or run tests unless the user asks. Record exact commands and results.
-- For UI work, install and capture the actual device states required by the
-  plan. A build or preview is not installed visual evidence. Report device,
-  accessibility, font, RTL, and motion conditions that were not checked.
-- Preserve actual evidence under `.codex/test-artifacts/<cycle-id>/`.
-
-## Closeout
-
-When every included slice is `DONE` or has a recorded terminal incomplete
-outcome, advance to `CLOSEOUT`. Inspect `git diff --check` and the complete
-final diff. Run `python scripts/dev.py workflow` and other exact authorized
-checks. Close through `python scripts/codex_cycle.py close`, recording every
-slice outcome, verification result, evidence path, limit, and follow-up. Never
-mark a slice `DONE` or a cycle complete when its exit is unmet.
+**Completion:** The scoped changes and actual results are reported, or a concrete blocker and last safe point are returned.
