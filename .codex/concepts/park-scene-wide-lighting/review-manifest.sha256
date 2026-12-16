@@ -1,0 +1,9 @@
+d55b29fdd7d3a5a560aacdeb919f7ea1543266ce5ef0a726bc20c02dbbfba39e  .codex/concepts/park-scene-wide-lighting/README.md
+6588eb4b704f1b88a1915dc5a02f2a8f4514d425ff76776f7b32cc4815ec1178  .codex/concepts/park-scene-wide-lighting/behavior-contract.md
+17daeaafc1283da7eab378580b53ab6876f3d7cd59f3152937aaa5a516067895  .codex/concepts/park-scene-wide-lighting/behavior.dot
+5f59a3ee46b8b58075e3fcaabec08c2821d8f7eb9008ff98a47cce8f5cb8300e  .codex/concepts/park-scene-wide-lighting/behavior.svg
+a807f7719716494dc0c4378089a7323c076187a0995e9fb166469456fad7971f  .codex/concepts/park-scene-wide-lighting/behavior.png
+1021e4680e815c7710341ab2571bf88d3ca2b075f146e3b8a7c23998aa2242a2  .codex/concepts/park-scene-wide-lighting/ui-artwork.svg
+bffddb453064550f35fe212f64a55fbee67c6e6e8610a6ae61d496b61ae683b1  .codex/concepts/park-scene-wide-lighting/ui-artwork.png
+18cf717f5367393abe4b799de0eca86d029d18bea6e9546c1cef3a51bfb7a426  .codex/concepts/park-scene-wide-lighting/verification.md
+10acba07f396ff08adb5c03759bb3868e21fb918e2adf5e5e075ee472039a782  app/src/main/java/com/oxygen/weather/timeline/ui/AtmosphericScene.kt

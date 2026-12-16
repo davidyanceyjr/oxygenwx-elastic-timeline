@@ -1,0 +1,21 @@
+digraph ParkSceneLighting {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.45", label="Urban Park selected-time scene lighting", labelloc=t, fontsize=20, fontname="Arial"];
+  node [shape=box, style="rounded,filled", fillcolor="#eef4fa", color="#52708e", fontname="Arial", fontsize=11, margin="0.16,0.10"];
+  edge [color="#52708e", arrowsize=0.7, fontname="Arial", fontsize=10];
+
+  selected [label="Selected timeline instant\n(existing scene reading)"];
+  solar [label="Selected-time frame\nmode + sky tint + horizon tint"];
+  planes [label="Urban Park render order\nBackground → Middleground → Foreground"];
+  darkness [label="Capped, soft night falloff\ncity silhouette; foreground stays visible\nMoon fraction/height retreat the veil"];
+  stars [label="Very faint diffuse starlight\nfrom existing sky positions"];
+  moon [label="Diffuse Moonlight\nscales with visible phase\nand height; no cast shadows"];
+  day [label="Daylight\nno night veil or added\ncelestial ambient fill"];
+  excluded [label="Cloud rendering and Moon artwork\nremain unchanged"];
+
+  selected -> solar -> planes -> darkness;
+  solar -> day;
+  selected -> stars;
+  selected -> moon;
+  darkness -> stars -> moon;
+  selected -> excluded;
+}
