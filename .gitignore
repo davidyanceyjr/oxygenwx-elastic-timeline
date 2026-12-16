@@ -80,3 +80,8 @@ local.properties
 !.codex/concepts/skills-workflow-compatibility/behavior.svg
 !.codex/concepts/agent-workflow-reconciliation/behavior.png
 !.codex/concepts/agent-workflow-reconciliation/behavior.svg
+# Keep the approved MR.4 Gate 2 documentation package verifiable after checkout.
+!.codex/concepts/MR.4-location-search-park-background-behavior-board.png
+!.codex/concepts/MR.4-location-search-park-background-behavior-board.svg
+!.codex/concepts/MR.4-location-search-park-background-ui-artwork-board.png
+!.codex/concepts/MR.4-location-search-park-background-ui-artwork-board.svg

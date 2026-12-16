@@ -215,7 +215,7 @@ fun LocationSelectorPanel(
             }
             Box(Modifier.fillMaxSize().background(Color(0xFF102743))) {
                 Image(
-                    painter = painterResource(com.oxygen.weather.timeline.R.drawable.sg2_city_architecture),
+                    painter = painterResource(com.oxygen.weather.timeline.R.drawable.urban_park_background),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),

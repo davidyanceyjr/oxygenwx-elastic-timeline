@@ -1,0 +1,32 @@
+digraph MR4 {
+  graph [
+    label="MR.4 · Urban Park scenery behind location search\nActual implemented behavior and checked interaction",
+    labelloc=t,
+    fontsize=22,
+    fontname="DejaVu Sans",
+    bgcolor="#f4f7fa",
+    pad=0.35,
+    nodesep=0.55,
+    ranksep=0.7
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13,
+        color="#36506b", fillcolor="#ffffff", fontcolor="#142b42", margin="0.18,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#4c667e", fontcolor="#28445d", arrowsize=0.8];
+
+  main [label="Urban Park main view\nExisting scene and forecast", fillcolor="#e4eef4"];
+  selector [label="Open Locations\nExisting selector layout\n\nBackground: urban_park_background.png\nFull-screen decorative image behind controls", fillcolor="#dcebd9"];
+  focused [label="Focus search field\nExisting query and keyboard behavior\n\nField and text remain visible", fillcolor="#fff1cf"];
+  submitted [label="Submit query\nKeyboard dismisses\nExisting results/status appear\n\nObserved: Chicago → 10 results", fillcolor="#fff1cf"];
+  returned [label="Close selector / Back\nReturn to same selected location\nwithout saving a result", fillcolor="#e4eef4"];
+
+  main -> selector [label="choose location"];
+  selector -> focused [label="focus query"];
+  focused -> submitted [label="Enter/Search"];
+  submitted -> selector [label="edit another query"];
+  selector -> returned [label="Back"];
+  returned -> main;
+
+  invariant [shape=note, style=filled, fillcolor="#edf2f6", color="#94a9ba",
+    label="Visual change only\nExisting title, selected place, search field, result rail, status,\nactions, keyboard handling and navigation retain their behavior.\nBackground image is non-interactive; overlay and cloud artwork remain."];
+  selector -> invariant [style=dashed, arrowhead=none, color="#9baebd"];
+}
