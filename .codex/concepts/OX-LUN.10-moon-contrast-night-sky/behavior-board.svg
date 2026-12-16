@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1240" viewBox="0 0 1800 1240">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1524"/><stop offset="1" stop-color="#102034"/></linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#7ba9d3"/></marker>
+    <style>
+      text { font-family:"DejaVu Sans",sans-serif; }
+      .title { fill:#f3f6fb; font-size:40px; font-weight:700; }
+      .sub { fill:#aebdd0; font-size:19px; }
+      .head { fill:#edf3fb; font-size:21px; font-weight:700; }
+      .label { fill:#f2f6fb; font-size:17px; font-weight:600; }
+      .small { fill:#c1cfe0; font-size:15px; }
+      .tiny { fill:#aebdd0; font-size:13px; }
+      .box { fill:#1a3049; stroke:#47719a; stroke-width:2; }
+      .soft { fill:#15283e; stroke:#344f6b; stroke-width:2; }
+      .line { stroke:#7ba9d3; stroke-width:3; fill:none; marker-end:url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1800" height="1240" fill="url(#bg)"/>
+  <text x="45" y="58" class="title">OX-LUN.10 · Behavior board</text>
+  <text x="47" y="94" class="sub">Two independent paths: contrast is Park-only; local Moonlight requires a valid visible night Moon.</text>
+  <rect x="1460" y="35" width="290" height="43" rx="21" fill="#1c3853"/>
+  <text x="1605" y="63" text-anchor="middle" class="small">IMPLEMENTED · GATE 2 PENDING</text>
+
+  <rect x="40" y="125" width="835" height="380" rx="22" fill="#12243a" stroke="#294765"/>
+  <text x="70" y="165" class="head">1 · Moon asset and phase shading</text>
+  <rect x="72" y="202" width="230" height="72" rx="13" class="box"/>
+  <text x="187" y="232" text-anchor="middle" class="label">First City</text>
+  <text x="187" y="256" text-anchor="middle" class="tiny">neutral renderer path</text>
+  <rect x="390" y="202" width="220" height="72" rx="13" class="soft"/>
+  <text x="500" y="232" text-anchor="middle" class="label">Neutral Moon master</text>
+  <text x="500" y="256" text-anchor="middle" class="tiny">shared source tones</text>
+  <path d="M302 238 H385" class="line"/>
+  <rect x="72" y="316" width="230" height="72" rx="13" class="box"/>
+  <text x="187" y="346" text-anchor="middle" class="label">Urban Park</text>
+  <text x="187" y="370" text-anchor="middle" class="tiny">explicit Park master opt-in</text>
+  <rect x="350" y="306" width="250" height="92" rx="13" class="soft"/>
+  <text x="475" y="338" text-anchor="middle" class="label">Neutral + Park master</text>
+  <text x="475" y="364" text-anchor="middle" class="tiny">same alpha, silhouette, registration</text>
+  <path d="M302 352 H345" class="line"/>
+  <rect x="668" y="255" width="175" height="112" rx="13" class="box"/>
+  <text x="755" y="285" text-anchor="middle" class="label">CPU phase</text>
+  <text x="755" y="309" text-anchor="middle" class="label">rasterizer</text>
+  <text x="755" y="339" text-anchor="middle" class="tiny">neutral shadow</text>
+  <text x="755" y="358" text-anchor="middle" class="tiny">+ lifted lit side</text>
+  <path d="M610 238 C632 238 638 270 663 290" class="line"/>
+  <path d="M600 352 H663" class="line"/>
+  <text x="72" y="438" class="small">Park tone curve: v + 0.52 × v × (255 − v) / 255</text>
+  <text x="72" y="466" class="small">Only the direct-lit component uses the lifted surface; phase math and Moon geometry stay shared.</text>
+
+  <rect x="905" y="125" width="855" height="380" rx="22" fill="#12243a" stroke="#294765"/>
+  <text x="935" y="165" class="head">2 · Local Moonlight gate</text>
+  <rect x="940" y="195" width="365" height="44" rx="10" class="soft"/>
+  <text x="1122" y="223" text-anchor="middle" class="small">Selected-time lighting = NIGHT</text>
+  <rect x="940" y="248" width="365" height="44" rx="10" class="soft"/>
+  <text x="1122" y="276" text-anchor="middle" class="small">Weather light phase = NIGHT</text>
+  <rect x="940" y="301" width="365" height="44" rx="10" class="soft"/>
+  <text x="1122" y="329" text-anchor="middle" class="small">Visible cue + lunar state exists</text>
+  <rect x="940" y="354" width="365" height="56" rx="10" class="soft"/>
+  <text x="1122" y="378" text-anchor="middle" class="small">Finite elevation &gt; 0°</text>
+  <text x="1122" y="399" text-anchor="middle" class="small">Finite illumination</text>
+  <path d="M1305 217 H1320 M1305 270 H1320 M1305 323 H1320 M1305 382 H1320 M1320 217 V382 M1320 301 H1350" fill="none" stroke="#7ba9d3" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="1340" y="286" text-anchor="middle" class="tiny">AND</text>
+  <rect x="1360" y="252" width="350" height="110" rx="14" class="box"/>
+  <text x="1535" y="283" text-anchor="middle" class="label">strength = illum × sin(alt)</text>
+  <text x="1535" y="312" text-anchor="middle" class="small">clamped to [0,1]</text>
+  <text x="1535" y="338" text-anchor="middle" class="small">otherwise strength = 0</text>
+  <path d="M1535 362 V385" class="line"/>
+  <rect x="1360" y="392" width="350" height="68" rx="14" class="soft"/>
+  <text x="1535" y="420" text-anchor="middle" class="label">Local radial fill</text>
+  <text x="1535" y="444" text-anchor="middle" class="tiny">α = 0.90 × strength · local radius</text>
+  <text x="940" y="472" class="tiny">No daytime, below-horizon, invisible, non-finite, or new-Moon contribution.</text>
+
+  <rect x="40" y="530" width="1720" height="315" rx="22" fill="#12243a" stroke="#294765"/>
+  <text x="70" y="570" class="head">3 · Actual Urban Park composition order</text>
+  <text x="70" y="598" class="tiny">The fill shares the Moon layer; later clouds occlude the disk and nearby sky together.</text>
+  <g>
+    <rect x="70" y="635" width="210" height="90" rx="13" class="soft"/><text x="175" y="673" text-anchor="middle" class="label">BACKGROUND</text><text x="175" y="700" text-anchor="middle" class="tiny">plane + selected tint</text>
+    <path d="M280 680 H320" class="line"/>
+    <rect x="330" y="635" width="195" height="90" rx="13" class="soft"/><text x="427" y="673" text-anchor="middle" class="label">STARS / SUN</text><text x="427" y="700" text-anchor="middle" class="tiny">existing cue layers</text>
+    <path d="M525 680 H565" class="line"/>
+    <rect x="575" y="635" width="250" height="90" rx="13" fill="#31425a" stroke="#a8c8e4" stroke-width="2"/><text x="700" y="673" text-anchor="middle" class="label">MOON + LOCAL FILL</text><text x="700" y="700" text-anchor="middle" class="tiny">one layer, Park only</text>
+    <path d="M825 680 H865" class="line"/>
+    <rect x="875" y="635" width="245" height="90" rx="13" class="box"/><text x="997" y="673" text-anchor="middle" class="label">CLOUD LAYERS</text><text x="997" y="700" text-anchor="middle" class="tiny">cover Moon and fill</text>
+    <path d="M1120 680 H1160" class="line"/>
+    <rect x="1170" y="635" width="235" height="90" rx="13" class="soft"/><text x="1287" y="673" text-anchor="middle" class="label">PARK PLANES</text><text x="1287" y="700" text-anchor="middle" class="tiny">middleground / foreground</text>
+    <path d="M1405 680 H1445" class="line"/>
+    <rect x="1455" y="635" width="265" height="90" rx="13" class="soft"/><text x="1587" y="673" text-anchor="middle" class="label">FINAL NIGHTFALL</text><text x="1587" y="700" text-anchor="middle" class="tiny">normal full-scene pass</text>
+  </g>
+  <text x="70" y="775" class="small">Moonlight is not fed into plane darkness. Its radial fill is local, tied to elevation and illumination, and darkened by the ordinary final nightfall pass.</text>
+  <text x="70" y="807" class="small">The existing new-Moon glow cutoff remains in the lunar cue. First City continues on the neutral master.</text>
+
+  <rect x="40" y="870" width="1720" height="315" rx="22" fill="#12243a" stroke="#294765"/>
+  <text x="70" y="910" class="head">4 · Verification and limits</text>
+  <rect x="70" y="935" width="800" height="190" rx="14" fill="#17314a"/>
+  <text x="95" y="972" class="label">Passed</text>
+  <text x="95" y="1005" class="small">Artwork generation + deterministic check · build/install on 8AKY0M32X</text>
+  <text x="95" y="1035" class="small">Main scene before/after · eight installed canonical phases · two intermediate phases</text>
+  <text x="95" y="1065" class="small">Installed daylight frame · phase screenshots paired with UI hierarchy XML</text>
+  <text x="95" y="1100" class="tiny">Automated tests were not authorized and were not run.</text>
+  <rect x="900" y="935" width="820" height="190" rx="14" fill="#172b3f"/>
+  <text x="925" y="972" class="label">Source-derived; dedicated device frame not captured</text>
+  <text x="925" y="1005" class="small">Below-horizon suppression is guarded by finite geometric elevation &gt; 0°.</text>
+  <text x="925" y="1035" class="small">Cloud occlusion follows from the Moon/fill then cloud-layer draw order.</text>
+  <text x="925" y="1065" class="small">Debug phase scenes lack solar events; their backgrounds are not night-light evidence.</text>
+  <text x="925" y="1100" class="tiny">Owner Gate 2 approval is pending. Gate 3 publication is not authorized.</text>
+  <text x="50" y="1215" class="tiny">Primary sources: AtmosphericScene.kt · LunarPhaseBitmapRenderer.kt · LunarPhaseCpuRasterizer.kt · scripts/lunar_artwork.py</text>
+</svg>

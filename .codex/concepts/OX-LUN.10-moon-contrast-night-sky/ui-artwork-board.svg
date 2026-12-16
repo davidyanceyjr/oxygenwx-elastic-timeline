@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1360" viewBox="0 0 1920 1360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1524"/><stop offset="1" stop-color="#101f31"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity=".25"/></filter>
+    <style>
+      text { font-family: "DejaVu Sans", sans-serif; }
+      .title { fill:#f3f6fb; font-size:42px; font-weight:700; }
+      .sub { fill:#aebdd0; font-size:20px; }
+      .head { fill:#edf3fb; font-size:22px; font-weight:700; }
+      .label { fill:#c7d4e5; font-size:17px; }
+      .small { fill:#aebdd0; font-size:14px; }
+      .metric { fill:#f5f8fc; font-size:19px; font-weight:600; }
+    </style>
+  </defs>
+  <rect width="1920" height="1360" fill="url(#bg)"/>
+  <text x="48" y="62" class="title">Moon contrast · Urban Park night fill</text>
+  <text x="50" y="100" class="sub">Installed Pixel 3 XL comparison · Wednesday Dec 16 · same 40° Clear night scene</text>
+  <rect x="1540" y="40" width="330" height="44" rx="22" fill="#1c3853"/>
+  <text x="1705" y="68" text-anchor="middle" class="label">GATE 2 · OWNER REVIEW PENDING</text>
+
+  <rect x="40" y="132" width="875" height="1110" rx="24" fill="#12243a" stroke="#294765" filter="url(#shadow)"/>
+  <text x="70" y="174" class="head">Matched installed screenshots</text>
+  <text x="70" y="202" class="small">Full original size: 1440 × 2960 · crops and resizes shown for review</text>
+  <text x="265" y="238" text-anchor="middle" class="label">BEFORE · selected 7:12:29 PM CST</text>
+  <text x="700" y="238" text-anchor="middle" class="label">AFTER · selected 7:11:48 PM CST</text>
+  <image x="55" y="252" width="420" height="864" preserveAspectRatio="none" xlink:href="assets/before-night.png"/>
+  <image x="490" y="252" width="420" height="864" preserveAspectRatio="none" xlink:href="assets/after-night.png"/>
+  <text x="70" y="1150" class="small">Same date, location, daily timeline layout, weather, and temperature.</text>
+  <text x="70" y="1175" class="small">The captures are 41 seconds apart; after is 12 seconds before 7:12 PM.</text>
+
+  <rect x="945" y="132" width="935" height="1110" rx="24" fill="#12243a" stroke="#294765" filter="url(#shadow)"/>
+  <text x="980" y="174" class="head">Moon detail · same screen coordinates</text>
+  <text x="1125" y="205" text-anchor="middle" class="small">BEFORE</text>
+  <text x="1470" y="205" text-anchor="middle" class="small">AFTER</text>
+  <image x="975" y="220" width="300" height="300" preserveAspectRatio="none" xlink:href="assets/moon-before-crop.png"/>
+  <image x="1320" y="220" width="300" height="300" preserveAspectRatio="none" xlink:href="assets/moon-after-crop.png"/>
+  <text x="1645" y="265" class="label">Shadow RGB</text>
+  <text x="1645" y="295" class="metric">49,54,62 → 51,56,66</text>
+  <text x="1645" y="345" class="label">Reflected RGB</text>
+  <text x="1645" y="375" class="metric">79,85,91 → 95,99,108</text>
+  <text x="1645" y="430" class="small">Samples use the same</text>
+  <text x="1645" y="453" class="small">coordinates in both</text>
+  <text x="1645" y="476" class="small">full-resolution captures.</text>
+  <text x="980" y="550" class="label">Nearby sky minus far sky · RGB levels (not calibrated luminance)</text>
+  <rect x="975" y="570" width="855" height="94" rx="14" fill="#1b3047"/>
+  <text x="1000" y="608" class="metric">Before  +5, +3, +3</text>
+  <text x="1000" y="640" class="metric">After   +10, +9, +11</text>
+  <text x="1340" y="608" class="small">Near sample `(1100,768)` · far sample `(900,768)`</text>
+  <text x="1340" y="640" class="small">Localized fill is stronger around the Moon.</text>
+
+  <text x="980" y="710" class="head">Urban Park phase sheet · offline renderer reference</text>
+  <image x="975" y="726" width="640" height="221" preserveAspectRatio="none" xlink:href="assets/phase-reference-park.png"/>
+  <text x="1650" y="710" class="label">Installed daylight</text>
+  <image x="1650" y="726" width="210" height="432" preserveAspectRatio="none" xlink:href="assets/daylight-10-51am.png"/>
+  <text x="1650" y="1178" class="small">10:51 AM CST</text>
+  <text x="980" y="978" class="label">Installed phase captures · production renderer; XML records state</text>
+  <text x="980" y="1010" class="small">New 0.000 / day · Wax Cres 0.119 / 12.2° · 1Q 0.247 / 25.3° · Wax Gib 0.387 / 64.1°</text>
+  <text x="980" y="1036" class="small">Full 0.501 / 38.5° · Waning Gib 0.625 / 48.2° · Last Q 0.741 / 39.6° · Waning Cres 0.869 / 16.4°</text>
+  <text x="980" y="1076" class="small">Intermediate samples: 0.311 (69% illuminated) and 0.547 (98% illuminated).</text>
+  <text x="980" y="1108" class="small">Debug backgrounds lack solar events; use phase captures for lunar geometry/detail only.</text>
+  <text x="980" y="1133" class="small">Full screenshots and matching UI hierarchy XML remain in cycle evidence.</text>
+
+  <text x="50" y="1295" class="small">The phase strip is generated artwork, not a device capture. Below-horizon suppression and cloud occlusion are documented from source guards/layer order; no dedicated device frames were captured.</text>
+  <text x="50" y="1323" class="small">Source: OX-LUN.10 · cycle 215 · automated tests not run (not authorized) · no commit or publication prepared.</text>
+</svg>

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Rebuild and validate the OX-LUN.3 lunar artwork from its committed source.
+"""Rebuild and validate the neutral and Urban Park lunar artwork from source.
 
 The source is a neutral near-side Moon disc. This offline tool creates the
-production master and independent glow, then a reference sheet with eight
-illumination states over light and dark scene backgrounds. It does not select
-or implement a runtime phase-rendering technique.
+shared production master, a deterministically lifted Urban Park lit master,
+the independent glow, and separate eight-phase reference sheets. It does not
+select or implement a runtime phase-rendering technique.
 """
 
 from __future__ import annotations
@@ -25,9 +25,12 @@ ARTWORK = ROOT / "artwork" / "lunar"
 EVIDENCE = ROOT / ".codex" / "test-artifacts" / "OX-LUN.3-lunar-artwork"
 SOURCE = ARTWORK / "moon-master-source.png"
 MASTER = ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi" / "moon_surface_neutral.png"
+URBAN_PARK_MASTER = ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi" / "moon_surface_urban_park.png"
 GLOW = ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi" / "moon_glow.png"
 SHEET_SVG = ARTWORK / "phase-reference-sheet.svg"
 SHEET_PNG = ARTWORK / "phase-reference-sheet.png"
+URBAN_PARK_SHEET_SVG = ARTWORK / "phase-reference-sheet-urban-park.svg"
+URBAN_PARK_SHEET_PNG = ARTWORK / "phase-reference-sheet-urban-park.png"
 LIGHT_PREVIEW = EVIDENCE / "moon-assets-on-light.png"
 DARK_PREVIEW = EVIDENCE / "moon-assets-on-dark.png"
 
@@ -38,6 +41,7 @@ GLOW_SIZE = 1024
 GLOW_CENTER = GLOW_SIZE / 2
 GLOW_RADIUS = 480.0
 GLOW_PEAK_ALPHA = 42
+URBAN_PARK_LIT_TONE_LIFT = 0.52
 PHASE_THUMBNAIL_SIZE = 128
 PHASE_TILE_WIDTH = 168
 PHASE_ROW_HEIGHT = 232
@@ -151,6 +155,20 @@ def make_master() -> bytes:
     return encode_png(MASTER_SIZE, MASTER_SIZE, bytes(output))
 
 
+def make_urban_park_master(neutral_master: bytes) -> bytes:
+    """Lift Park's lit reflectance while retaining the neutral alpha silhouette."""
+    neutral = decode_png(neutral_master)
+    output = bytearray(len(neutral))
+    for offset in range(0, len(neutral), 4):
+        value = neutral[offset]
+        alpha = neutral[offset + 3]
+        if alpha == 0:
+            continue
+        lifted = round(value + URBAN_PARK_LIT_TONE_LIFT * value * (255 - value) / 255.0)
+        output[offset : offset + 4] = bytes((lifted, lifted, lifted, alpha))
+    return encode_png(MASTER_SIZE, MASTER_SIZE, bytes(output))
+
+
 def make_glow() -> bytes:
     rgba = bytearray(GLOW_SIZE * GLOW_SIZE * 4)
     for y in range(GLOW_SIZE):
@@ -172,7 +190,10 @@ def smoothstep(edge0: float, edge1: float, value: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
-def make_phase(master: bytes, cycle_degrees: float) -> bytes:
+def make_phase(master: bytes, cycle_degrees: float, lit_master: bytes | None = None) -> bytes:
+    lit_master = master if lit_master is None else lit_master
+    if len(master) != len(lit_master):
+        raise ValueError("Neutral and lit lunar masters must have matching dimensions")
     radians = math.radians(cycle_degrees)
     # New Moon points away from the observer; waxing illumination advances on the right.
     sun_x = math.sin(radians)
@@ -190,9 +211,8 @@ def make_phase(master: bytes, cycle_degrees: float) -> bytes:
             nz = math.sqrt(max(0.0, 1.0 - radius_squared))
             cosine = nx * sun_x + nz * sun_z
             transition = smoothstep(-0.012, 0.012, cosine)
-            direct = max(0.0, cosine) ** 0.72
-            light = 0.055 * (1.0 - transition) + (0.055 + 0.945 * direct) * transition
-            luminance = round(master[offset] * light)
+            direct = (max(0.0, cosine) ** 0.72) * transition
+            luminance = round(master[offset] * 0.055 + lit_master[offset] * 0.945 * direct)
             result[offset : offset + 4] = bytes((luminance, luminance, luminance, alpha))
     return bytes(result)
 
@@ -259,6 +279,19 @@ def phase_sheet_svg(phases: list[tuple[str, bytes]]) -> str:
     return "\n".join(parts) + "\n"
 
 
+def render_phase_sheet(svg: str) -> bytes:
+    with tempfile.TemporaryDirectory(prefix="oxygen-lunar-phase-sheet-") as temporary:
+        svg_path = Path(temporary) / "phase-reference-sheet.svg"
+        png_path = Path(temporary) / "phase-reference-sheet.png"
+        svg_path.write_text(svg, encoding="utf-8")
+        subprocess.run(
+            [require_tool("rsvg-convert"), "--width", str(PHASE_TILE_WIDTH * len(PHASES)),
+             "--height", str(PHASE_ROW_HEIGHT * 2), "--output", str(png_path), str(svg_path)],
+            check=True,
+        )
+        return png_path.read_bytes()
+
+
 def alpha_composite(background: tuple[int, int, int], foreground: bytes, offset_x: int, offset_y: int,
                     bg_size: int) -> bytes:
     output = bytearray(bg_size * bg_size * 4)
@@ -321,33 +354,32 @@ def make_outputs() -> dict[Path, bytes]:
     if not SOURCE.is_file():
         raise RuntimeError(f"Missing committed neutral source image: {SOURCE}")
     master_png = make_master()
+    urban_park_master_png = make_urban_park_master(master_png)
     glow_png = make_glow()
     master_rgba = decode_png(master_png)
+    urban_park_master_rgba = decode_png(urban_park_master_png)
     glow_rgba = decode_png(glow_png)
     phases: list[tuple[str, bytes]] = []
-    phase_full: list[tuple[str, bytes]] = []
+    urban_park_phases: list[tuple[str, bytes]] = []
     for name, cycle in PHASES:
         frame = make_phase(master_rgba, cycle)
-        phase_full.append((name, frame))
         phases.append((name, downsample_rgba(frame, MASTER_SIZE, PHASE_THUMBNAIL_SIZE)))
+        urban_park_frame = make_phase(master_rgba, cycle, urban_park_master_rgba)
+        urban_park_phases.append((name, downsample_rgba(urban_park_frame, MASTER_SIZE, PHASE_THUMBNAIL_SIZE)))
     svg = phase_sheet_svg(phases)
-    with tempfile.TemporaryDirectory(prefix="oxygen-lunar-artwork-") as temporary:
-        svg_path = Path(temporary) / "phase-reference-sheet.svg"
-        png_path = Path(temporary) / "phase-reference-sheet.png"
-        svg_path.write_text(svg, encoding="utf-8")
-        subprocess.run(
-            [require_tool("rsvg-convert"), "--width", str(PHASE_TILE_WIDTH * len(PHASES)),
-             "--height", str(PHASE_ROW_HEIGHT * 2), "--output", str(png_path), str(svg_path)],
-            check=True,
-        )
-        sheet_png = png_path.read_bytes()
+    urban_park_svg = phase_sheet_svg(urban_park_phases)
+    sheet_png = render_phase_sheet(svg)
+    urban_park_sheet_png = render_phase_sheet(urban_park_svg)
     light = make_background_preview(master_rgba, glow_rgba, (232, 236, 239))
     dark = make_background_preview(master_rgba, glow_rgba, (32, 45, 64))
     return {
         MASTER: master_png,
+        URBAN_PARK_MASTER: urban_park_master_png,
         GLOW: glow_png,
         SHEET_SVG: svg.encode("utf-8"),
         SHEET_PNG: sheet_png,
+        URBAN_PARK_SHEET_SVG: urban_park_svg.encode("utf-8"),
+        URBAN_PARK_SHEET_PNG: urban_park_sheet_png,
         LIGHT_PREVIEW: encode_png(GLOW_SIZE, GLOW_SIZE, light),
         DARK_PREVIEW: encode_png(GLOW_SIZE, GLOW_SIZE, dark),
     }
@@ -378,47 +410,80 @@ def validate_rgba(name: str, png: bytes, expected_size: tuple[int, int]) -> byte
 
 def validate_outputs(outputs: dict[Path, bytes]) -> None:
     master = validate_rgba("moon_surface_neutral.png", outputs[MASTER], (MASTER_SIZE, MASTER_SIZE))
+    urban_park_master = validate_rgba(
+        "moon_surface_urban_park.png", outputs[URBAN_PARK_MASTER], (MASTER_SIZE, MASTER_SIZE),
+    )
     glow = validate_rgba("moon_glow.png", outputs[GLOW], (GLOW_SIZE, GLOW_SIZE))
     if alpha_bounds(master, MASTER_SIZE, MASTER_SIZE) != (20, 20, 492, 492):
         raise AssertionError(f"Master alpha bounds are not centered: {alpha_bounds(master, MASTER_SIZE, MASTER_SIZE)}")
+    if alpha_bounds(urban_park_master, MASTER_SIZE, MASTER_SIZE) != alpha_bounds(master, MASTER_SIZE, MASTER_SIZE):
+        raise AssertionError("Urban Park master changed the neutral lunar silhouette")
     if alpha_bounds(glow, GLOW_SIZE, GLOW_SIZE) != (32, 32, 992, 992):
         raise AssertionError(f"Glow alpha bounds are not centered: {alpha_bounds(glow, GLOW_SIZE, GLOW_SIZE)}")
-    for label, pixels in (("master", master), ("glow", glow)):
+    for label, pixels in (("master", master), ("Urban Park master", urban_park_master), ("glow", glow)):
         for offset in range(0, len(pixels), 4):
             red, green, blue, alpha = pixels[offset : offset + 4]
             if alpha == 0 and (red or green or blue):
                 raise AssertionError(f"{label}: transparent pixel contains colored edge data")
             if alpha and max(red, green, blue) - min(red, green, blue) > 1:
                 raise AssertionError(f"{label}: non-neutral RGB pixel found")
+    for offset in range(0, len(master), 4):
+        if urban_park_master[offset] < master[offset] or urban_park_master[offset + 3] != master[offset + 3]:
+            raise AssertionError("Urban Park master must only lift surface tones and preserve every alpha value")
     if max(master[offset + 3] for offset in range(0, len(master), 4)) != 255:
         raise AssertionError("Moon master has no fully opaque interior")
     if max(glow[offset + 3] for offset in range(0, len(glow), 4)) != GLOW_PEAK_ALPHA:
         raise AssertionError("Glow peak alpha changed")
-    if "Dark scene background" not in outputs[SHEET_SVG].decode("utf-8") or "Light scene background" not in outputs[SHEET_SVG].decode("utf-8"):
-        raise AssertionError("Phase sheet must show both light and dark scene backgrounds")
-    svg = outputs[SHEET_SVG].decode("utf-8")
-    for name, _ in PHASES:
-        if f">{name}</text>" not in svg:
-            raise AssertionError(f"Phase sheet is missing phase label: {name}")
-    sheet_w, sheet_h, sheet_type = png_header(outputs[SHEET_PNG])
-    if (sheet_w, sheet_h) != (PHASE_TILE_WIDTH * len(PHASES), PHASE_ROW_HEIGHT * 2):
-        raise AssertionError(f"Unexpected phase sheet size: {sheet_w}x{sheet_h}")
-    if sheet_type not in (2, 6):
-        raise AssertionError(f"Unexpected phase sheet PNG color type: {sheet_type}")
+    for svg_path, png_path in (
+        (SHEET_SVG, SHEET_PNG),
+        (URBAN_PARK_SHEET_SVG, URBAN_PARK_SHEET_PNG),
+    ):
+        svg = outputs[svg_path].decode("utf-8")
+        if "Dark scene background" not in svg or "Light scene background" not in svg:
+            raise AssertionError("Phase sheet must show both light and dark scene backgrounds")
+        for name, _ in PHASES:
+            if f">{name}</text>" not in svg:
+                raise AssertionError(f"Phase sheet is missing phase label: {name}")
+        sheet_w, sheet_h, sheet_type = png_header(outputs[png_path])
+        if (sheet_w, sheet_h) != (PHASE_TILE_WIDTH * len(PHASES), PHASE_ROW_HEIGHT * 2):
+            raise AssertionError(f"Unexpected phase sheet size: {sheet_w}x{sheet_h}")
+        if sheet_type not in (2, 6):
+            raise AssertionError(f"Unexpected phase sheet PNG color type: {sheet_type}")
 
     energies: list[float] = []
+    urban_park_energies: list[float] = []
     phase_alphas: list[bytes] = []
     for name, cycle in PHASES:
         frame = make_phase(master, cycle)
+        urban_park_frame = make_phase(master, cycle, urban_park_master)
         energies.append(sum(frame[offset] for offset in range(0, len(frame), 4)))
+        urban_park_energies.append(sum(urban_park_frame[offset] for offset in range(0, len(urban_park_frame), 4)))
         phase_alphas.append(bytes(frame[offset + 3] for offset in range(0, len(frame), 4)))
+        radians = math.radians(cycle)
+        sun_x = math.sin(radians)
+        sun_z = -math.cos(radians)
+        for y in range(MASTER_SIZE):
+            ny = (MASTER_CENTER - (y + 0.5)) / MASTER_RADIUS
+            for x in range(MASTER_SIZE):
+                nx = (x + 0.5 - MASTER_CENTER) / MASTER_RADIUS
+                radius_squared = nx * nx + ny * ny
+                if radius_squared > 1.0:
+                    continue
+                nz = math.sqrt(max(0.0, 1.0 - radius_squared))
+                if nx * sun_x + nz * sun_z <= 0.0:
+                    offset = (y * MASTER_SIZE + x) * 4
+                    if frame[offset] != urban_park_frame[offset]:
+                        raise AssertionError(f"Urban Park master changed the {name} dark side")
     if not all(a == b for a, b in zip(phase_alphas, phase_alphas[1:])):
         raise AssertionError("Phase variants changed the registered lunar silhouette")
     if not (energies[0] < energies[1] < energies[2] < energies[3] < energies[4]):
         raise AssertionError(f"Waxing phase illumination is not progressive: {energies[:5]}")
     if not (energies[4] > energies[5] > energies[6] > energies[7] > energies[0]):
         raise AssertionError(f"Waning phase illumination is not progressive: {energies[4:]}")
-
+    if not (urban_park_energies[0] < urban_park_energies[1] < urban_park_energies[2] < urban_park_energies[3] < urban_park_energies[4]):
+        raise AssertionError(f"Urban Park waxing illumination is not progressive: {urban_park_energies[:5]}")
+    if not (urban_park_energies[4] > urban_park_energies[5] > urban_park_energies[6] > urban_park_energies[7] > urban_park_energies[0]):
+        raise AssertionError(f"Urban Park waning illumination is not progressive: {urban_park_energies[4:]}")
     for path, color in ((LIGHT_PREVIEW, (232, 236, 239)), (DARK_PREVIEW, (32, 45, 64))):
         preview = validate_rgba(path.name, outputs[path], (GLOW_SIZE, GLOW_SIZE))
         corners = ((0, 0), (GLOW_SIZE - 1, 0), (0, GLOW_SIZE - 1), (GLOW_SIZE - 1, GLOW_SIZE - 1))

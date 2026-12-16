@@ -14,10 +14,14 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** Cancellable CPU-light rendering for the shared First City and Urban Park Moon cue. */
-internal class LunarPhaseBitmapRenderer(context: Context) {
+internal class LunarPhaseBitmapRenderer(
+    context: Context,
+    private val urbanParkMaster: Boolean = false,
+) {
     private val appContext = context.applicationContext
     private var bitmapCache: LruCache<LunarPhaseRenderKey, Bitmap>? = null
     private var master: Bitmap? = null
+    private var urbanParkLitMaster: Bitmap? = null
     private var rasterizer: LunarPhaseCpuRasterizer? = null
     private var outputPixels: IntArray? = null
     private var displayedBitmap: Bitmap? = null
@@ -70,7 +74,8 @@ internal class LunarPhaseBitmapRenderer(context: Context) {
     @Synchronized
     fun retainedBitmapBytes(): Long {
         val cachedBytes = (bitmapCache?.size() ?: 0).toLong()
-        val masterBytes = (master?.allocationByteCount ?: 0).toLong()
+        val masterBytes = ((master?.allocationByteCount ?: 0) +
+            (urbanParkLitMaster?.allocationByteCount ?: 0)).toLong()
         val displayedBytes = displayedBitmap?.takeIf { !isCached(it) }
             ?.let { it.allocationByteCount.toLong() } ?: 0L
         return cachedBytes + masterBytes + displayedBytes
@@ -90,7 +95,10 @@ internal class LunarPhaseBitmapRenderer(context: Context) {
         displayedBitmap = null
         if (displayed != null && !displayed.isRecycled) displayed.recycle()
         master?.takeIf { it !== displayed }?.let { if (!it.isRecycled) it.recycle() }
+        urbanParkLitMaster?.takeIf { it !== displayed && it !== master }
+            ?.let { if (!it.isRecycled) it.recycle() }
         master = null
+        urbanParkLitMaster = null
         rasterizer = null
         outputPixels = null
         peakRetainedBitmapBytes = 0L
@@ -98,26 +106,34 @@ internal class LunarPhaseBitmapRenderer(context: Context) {
 
     private fun ensureInitialized() {
         if (bitmapCache != null) return
-        val decoded = appContext.resources.openRawResource(R.drawable.moon_surface_neutral).use { input ->
-            BitmapFactory.decodeStream(
-                input,
-                null,
-                BitmapFactory.Options().apply {
-                    inPreferredConfig = Bitmap.Config.ARGB_8888
-                    inScaled = false
-                },
+        val decoded = decodeMaster(
+            R.drawable.moon_surface_neutral,
+            "OX-LUN.3 neutral Moon master",
+        )
+        val litDecoded = if (urbanParkMaster) {
+            decodeMaster(
+                R.drawable.moon_surface_urban_park,
+                "OX-LUN.10 Urban Park Moon master",
             )
-        } ?: error("Could not decode the OX-LUN.3 neutral Moon master")
-        require(decoded.width == MASTER_SIZE && decoded.height == MASTER_SIZE) {
-            "Expected the ${MASTER_SIZE}x${MASTER_SIZE} OX-LUN.3 Moon master, got ${decoded.width}x${decoded.height}"
+        } else {
+            decoded
         }
         val scaledMaster = Bitmap.createScaledBitmap(decoded, RENDER_SIZE, RENDER_SIZE, true)
+        val scaledLitMaster = if (litDecoded === decoded) {
+            scaledMaster
+        } else {
+            Bitmap.createScaledBitmap(litDecoded, RENDER_SIZE, RENDER_SIZE, true)
+        }
         val pixels = IntArray(RENDER_SIZE * RENDER_SIZE)
+        val litPixels = IntArray(RENDER_SIZE * RENDER_SIZE)
         scaledMaster.getPixels(pixels, 0, RENDER_SIZE, 0, 0, RENDER_SIZE, RENDER_SIZE)
+        scaledLitMaster.getPixels(litPixels, 0, RENDER_SIZE, 0, 0, RENDER_SIZE, RENDER_SIZE)
         if (scaledMaster !== decoded) scaledMaster.recycle()
+        if (scaledLitMaster !== litDecoded && scaledLitMaster !== scaledMaster) scaledLitMaster.recycle()
         master = decoded
+        urbanParkLitMaster = litDecoded.takeIf { it !== decoded }
         outputPixels = IntArray(pixels.size)
-        rasterizer = LunarPhaseCpuRasterizer(RENDER_SIZE, RENDER_SIZE, pixels)
+        rasterizer = LunarPhaseCpuRasterizer(RENDER_SIZE, RENDER_SIZE, pixels, litPixels)
         bitmapCache = object : LruCache<LunarPhaseRenderKey, Bitmap>(CACHE_BYTES) {
             override fun sizeOf(key: LunarPhaseRenderKey, value: Bitmap): Int = value.allocationByteCount
 
@@ -133,6 +149,23 @@ internal class LunarPhaseBitmapRenderer(context: Context) {
             }
         }
         recordPeak(retainedBitmapBytes())
+    }
+
+    private fun decodeMaster(resourceId: Int, description: String): Bitmap {
+        val decoded = appContext.resources.openRawResource(resourceId).use { input ->
+            BitmapFactory.decodeStream(
+                input,
+                null,
+                BitmapFactory.Options().apply {
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                    inScaled = false
+                },
+            )
+        } ?: error("Could not decode the $description")
+        require(decoded.width == MASTER_SIZE && decoded.height == MASTER_SIZE) {
+            "Expected the ${MASTER_SIZE}x${MASTER_SIZE} $description, got ${decoded.width}x${decoded.height}"
+        }
+        return decoded
     }
 
     private fun isCached(bitmap: Bitmap): Boolean =

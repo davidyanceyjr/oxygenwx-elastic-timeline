@@ -11,6 +11,7 @@ internal class LunarPhaseCpuRasterizer(
     private val width: Int,
     private val height: Int,
     private val sourcePixels: IntArray,
+    private val litPixels: IntArray = sourcePixels,
 ) {
     private val normalZ: FloatArray
     private val normalXByColumn: FloatArray
@@ -20,6 +21,7 @@ internal class LunarPhaseCpuRasterizer(
     init {
         require(width > 0 && height > 0 && width == height)
         require(sourcePixels.size == width * height)
+        require(litPixels.size == sourcePixels.size)
         val center = width / 2.0
         val radius = width * MASTER_RADIUS_FRACTION
         normalXByColumn = FloatArray(width) { x -> ((x + 0.5 - center) / radius).toFloat() }
@@ -62,7 +64,13 @@ internal class LunarPhaseCpuRasterizer(
                 val cosine = normalX * sunX + normalY * sunY + normalZ[index] * sunZ
                 val lookupIndex = (((cosine.coerceIn(-1f, 1f) + 1f) * 0.5f *
                     (illuminationLookup.size - 1)) + 0.5f).toInt()
-                val value = ((pixel ushr 16 and 0xff) * illuminationLookup[lookupIndex] + 0.5f)
+                val darkSurface = (pixel ushr 16 and 0xff).toFloat()
+                val litSurface = (litPixels[index] ushr 16 and 0xff).toFloat()
+                val illumination = illuminationLookup[lookupIndex]
+                val directFraction = ((illumination - AMBIENT_DARK_FLOOR) /
+                    (1f - AMBIENT_DARK_FLOOR)).coerceIn(0f, 1f)
+                val value = (darkSurface * illumination +
+                    (litSurface - darkSurface) * directFraction + 0.5f)
                     .toInt().coerceIn(0, 255)
                 outputPixels[index] = (alpha shl 24) or (value shl 16) or (value shl 8) or value
             }
@@ -72,5 +80,6 @@ internal class LunarPhaseCpuRasterizer(
 
     companion object {
         private const val MASTER_RADIUS_FRACTION = 236.0 / 512.0
+        private const val AMBIENT_DARK_FLOOR = .055f
     }
 }

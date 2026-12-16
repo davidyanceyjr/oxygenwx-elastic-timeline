@@ -85,3 +85,9 @@ local.properties
 !.codex/concepts/MR.4-location-search-park-background-behavior-board.svg
 !.codex/concepts/MR.4-location-search-park-background-ui-artwork-board.png
 !.codex/concepts/MR.4-location-search-park-background-ui-artwork-board.svg
+# Keep the approved OX-LUN.10 Gate 2 board package verifiable after checkout.
+!.codex/concepts/OX-LUN.10-moon-contrast-night-sky/behavior-board.png
+!.codex/concepts/OX-LUN.10-moon-contrast-night-sky/behavior-board.svg
+!.codex/concepts/OX-LUN.10-moon-contrast-night-sky/ui-artwork-board.png
+!.codex/concepts/OX-LUN.10-moon-contrast-night-sky/ui-artwork-board.svg
+!.codex/concepts/OX-LUN.10-moon-contrast-night-sky/assets/*.png

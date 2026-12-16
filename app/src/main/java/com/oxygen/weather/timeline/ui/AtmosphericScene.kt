@@ -306,9 +306,14 @@ fun CatalogAtmosphericScene(
 }
 
 @Composable
-internal fun rememberLunarPhaseImage(state: LunarAstronomicalState?): ImageBitmap? {
+internal fun rememberLunarPhaseImage(
+    state: LunarAstronomicalState?,
+    urbanParkMaster: Boolean = false,
+): ImageBitmap? {
     val context = LocalContext.current.applicationContext
-    val renderer = remember(context) { LunarPhaseBitmapRenderer(context) }
+    val renderer = remember(context, urbanParkMaster) {
+        LunarPhaseBitmapRenderer(context, urbanParkMaster)
+    }
     val image = remember(renderer) { mutableStateOf<ImageBitmap?>(null) }
     val renderKey = state?.let(LunarPhaseRenderKey::from)
     DisposableEffect(renderer) {
@@ -344,10 +349,10 @@ internal fun CatalogUrbanParkScene(
     val middleground = ImageBitmap.imageResource(R.drawable.urban_park_middleground)
     val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground_matte)
     val firstCity = composition.firstCity
-    val moonlight = urbanParkMoonlight(firstCity)
-    val moonlightStrength = urbanParkMoonlightStrength(firstCity, moonlight)
+    val moonlightStrength = urbanParkMoonlightStrength(firstCity)
     val lunarImage = rememberLunarPhaseImage(
         firstCity.lunarVisualState.takeIf { firstCity.moonCue.visible },
+        urbanParkMaster = true,
     )
     val lunarGlow = ImageBitmap.imageResource(R.drawable.moon_glow)
     val planes = ScenePlaneStack(background, middleground, foreground)
@@ -466,7 +471,6 @@ internal fun CatalogUrbanParkScene(
                                     drawUrbanParkPlaneLighting(
                                         layer = UrbanParkLayer.BACKGROUND,
                                         frame = firstCity.selectedTimeLighting,
-                                        moonlight = moonlightStrength,
                                     )
                                 }
                                 UrbanParkLayer.STARS -> drawCityStars(
@@ -477,14 +481,21 @@ internal fun CatalogUrbanParkScene(
                                     firstCity.sunCue,
                                     firstCity.treatment,
                                 )
-                                UrbanParkLayer.MOON -> drawUrbanParkLunarCue(
-                                    cue = firstCity.moonCue,
-                                    referenceScale = firstCity.sunCue.scale,
-                                    lunarImage = lunarImage,
-                                    glowImage = lunarGlow,
-                                    lightPhase = firstCity.weatherDecision.reading.lightPhase,
-                                    illumination = firstCity.lunarVisualState?.illuminatedFraction,
-                                )
+                                UrbanParkLayer.MOON -> {
+                                    drawUrbanParkLunarCue(
+                                        cue = firstCity.moonCue,
+                                        referenceScale = firstCity.sunCue.scale,
+                                        lunarImage = lunarImage,
+                                        glowImage = lunarGlow,
+                                        lightPhase = firstCity.weatherDecision.reading.lightPhase,
+                                        illumination = firstCity.lunarVisualState?.illuminatedFraction,
+                                    )
+                                    drawUrbanParkMoonlightAmbient(
+                                        moonPosition = firstCity.moonCue.position
+                                            .takeIf { firstCity.moonCue.visible },
+                                        strength = moonlightStrength,
+                                    )
+                                }
                                 UrbanParkLayer.CLOUD_LAYER_1 -> drawUrbanParkCloudLayer(
                                     UrbanParkCloudLayer.LAYER_1, firstCity.clouds.daylight, composition.selectedInstant,
                                 )
@@ -499,7 +510,6 @@ internal fun CatalogUrbanParkScene(
                                     drawUrbanParkPlaneLighting(
                                         layer = UrbanParkLayer.MIDDLEGROUND,
                                         frame = firstCity.selectedTimeLighting,
-                                        moonlight = moonlightStrength,
                                     )
                                 }
                                 UrbanParkLayer.LOCATION_INSCRIPTION -> {
@@ -517,7 +527,6 @@ internal fun CatalogUrbanParkScene(
                                     drawUrbanParkPlaneLighting(
                                         layer = UrbanParkLayer.FOREGROUND,
                                         frame = firstCity.selectedTimeLighting,
-                                        moonlight = moonlightStrength,
                                     )
                                 }
                                 UrbanParkLayer.DATE_SIGN -> Unit
@@ -557,14 +566,9 @@ internal fun CatalogUrbanParkScene(
             drawScenePaintedPathSurface(planes, planeTransform, windBanner)
             drawUrbanParkNightFalloff(
                 frame = firstCity.selectedTimeLighting,
-                moonlight = moonlightStrength,
             )
             drawUrbanParkStarAmbient(
                 frame = firstCity.selectedTimeLighting,
-            )
-            drawUrbanParkMoonlightAmbient(
-                moonPosition = firstCity.moonCue.position.takeIf { firstCity.moonCue.visible },
-                illumination = moonlight,
             )
         }
 
@@ -2020,13 +2024,12 @@ private fun DrawScope.drawSelectedTimeLighting(frame: SelectedTimeLightingFrame)
 private fun DrawScope.drawUrbanParkPlaneLighting(
     layer: UrbanParkLayer,
     frame: SelectedTimeLightingFrame?,
-    moonlight: Float,
 ) {
     if (frame != null) {
         val sky = Color(frame.skyTint)
         val horizon = Color(frame.horizonTint)
         val night = frame.mode == SelectedTimeLightingMode.NIGHT
-        val ambientDarkness = frame.ambientDarkness(moonlight)
+        val ambientDarkness = frame.ambientDarkness()
         val depth = when (layer) {
             UrbanParkLayer.BACKGROUND -> .18f
             UrbanParkLayer.MIDDLEGROUND -> .34f
@@ -2074,9 +2077,8 @@ private fun DrawScope.drawUrbanParkPlaneLighting(
 /** Soft, scene-wide ambient darkness, with no object-specific shadow geometry. */
 private fun DrawScope.drawUrbanParkNightFalloff(
     frame: SelectedTimeLightingFrame?,
-    moonlight: Float,
 ) {
-    val darkness = frame?.ambientDarkness(moonlight) ?: return
+    val darkness = frame?.ambientDarkness() ?: return
     if (darkness <= 0f) return
     val shade = Color(0xFF03070D)
     drawRect(
@@ -2119,18 +2121,17 @@ private fun DrawScope.drawUrbanParkStarAmbient(
     }
 }
 
-/** Restores the visible Moon's soft ambient contribution above the darkness veil. */
+/** Adds a local Park sky fill with the Moon; later cloud layers occlude both together. */
 private fun DrawScope.drawUrbanParkMoonlightAmbient(
     moonPosition: Pair<Float, Float>?,
-    illumination: Float,
+    strength: Float,
 ) {
-    if (illumination <= 0f || moonPosition == null) return
+    if (strength <= 0f || moonPosition == null) return
     val (x, y) = moonPosition
     val center = Offset(size.width * x, size.height * y)
-    val skyElevation = urbanParkMoonElevation(y)
-    val alpha = .40f * illumination.coerceIn(0f, 1f) * skyElevation
+    val alpha = .90f * strength.coerceIn(0f, 1f)
     if (alpha <= 0f) return
-    val radius = size.height * .78f
+    val radius = minOf(size.width * .42f, size.height * .30f)
     val moonlight = Color(0xFFDCE8FA)
     drawCircle(
         brush = Brush.radialGradient(
@@ -2148,7 +2149,7 @@ private fun DrawScope.drawUrbanParkMoonlightAmbient(
 }
 
 /** Interpolates plane darkening from the same continuous selected-time tint frame as the sky. */
-private fun SelectedTimeLightingFrame.ambientDarkness(moonlight: Float): Float {
+private fun SelectedTimeLightingFrame.ambientDarkness(): Float {
     val skyAlpha = Color(skyTint).alpha
     val horizonAlpha = Color(horizonTint).alpha
     val alpha = (skyAlpha + horizonAlpha) * .5f
@@ -2160,35 +2161,22 @@ private fun SelectedTimeLightingFrame.ambientDarkness(moonlight: Float): Float {
         SelectedTimeLightingMode.SUNSET_EVENING -> ((alpha - .38f) / .62f) * .20f
         SelectedTimeLightingMode.DAYLIGHT -> 0f
     }
-    val moonlitDarkness = if (mode == SelectedTimeLightingMode.NIGHT) {
-        projectedDarkness * (1f - .38f * moonlight.coerceIn(0f, 1f))
-    } else {
-        projectedDarkness
-    }
-    return moonlitDarkness.coerceIn(0f, 1f)
+    return projectedDarkness.coerceIn(0f, 1f)
 }
 
-/** Night Moon light follows illumination and its position in the sky. */
-private fun urbanParkMoonlight(composition: FirstCityComposition): Float {
+/** Local Park Moonlight follows lunar illumination and geometric elevation at the selected time. */
+private fun urbanParkMoonlightStrength(composition: FirstCityComposition): Float {
     if (composition.selectedTimeLighting?.mode != SelectedTimeLightingMode.NIGHT) return 0f
     if (composition.weatherDecision.reading.lightPhase != LightPhase.NIGHT) return 0f
     if (!composition.moonCue.visible) return 0f
-    val illumination = composition.lunarVisualState?.illuminatedFraction ?: return 0f
+    val lunarState = composition.lunarVisualState ?: return 0f
+    val elevation = lunarState.position.geometricElevationDegrees
+    if (!elevation.isFinite() || elevation <= 0.0) return 0f
+    val illumination = lunarState.illuminatedFraction
     if (!illumination.isFinite()) return 0f
-    return illumination.toFloat().coerceIn(0f, 1f)
+    val elevationStrength = kotlin.math.sin(Math.toRadians(elevation)).toFloat().coerceIn(0f, 1f)
+    return illumination.toFloat().coerceIn(0f, 1f) * elevationStrength
 }
-
-/** A higher visible Moon reduces the soft night veil more than a Moon near the horizon. */
-private fun urbanParkMoonlightStrength(
-    composition: FirstCityComposition,
-    illumination: Float,
-): Float {
-    if (illumination <= 0f || !composition.moonCue.visible) return 0f
-    val y = composition.moonCue.position?.second ?: return 0f
-    return illumination * urbanParkMoonElevation(y)
-}
-
-private fun urbanParkMoonElevation(y: Float): Float = ((.68f - y) / .48f).coerceIn(.25f, 1f)
 
 private fun DrawScope.drawCityTimeCue(
     cue: com.oxygen.weather.timeline.presentation.scene.CityCueDecision,
