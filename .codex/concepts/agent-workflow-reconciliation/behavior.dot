@@ -1,0 +1,71 @@
+digraph WorkflowReconciliation {
+  graph [
+    rankdir=LR,
+    bgcolor="#f7f8fa",
+    pad="0.28",
+    nodesep="0.34",
+    ranksep="0.58",
+    fontname="DejaVu Sans",
+    fontsize=18,
+    labelloc=t,
+    label="Agent and publication workflow — implemented behavior"
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10,
+        color="#586174", fillcolor="#ffffff", fontcolor="#202638", margin="0.16,0.11"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#586174", arrowsize=0.72];
+
+  subgraph cluster_gates {
+    label="Three owner gates remain in order";
+    color="#cbd3e1";
+    style="rounded";
+    g1 [label="Gate 1\nApprove exact bounded plan", fillcolor="#e8f0ff"];
+    implementation [label="Implement and verify\nwithin approved scope"];
+    g2 [label="Gate 2\nApprove actual behavior documentation", fillcolor="#e8f0ff"];
+    prep [label="Prepare closeout\narchive plan; pointer becomes IDLE"];
+    g3 [label="Gate 3\nApprove complete Git candidate,\nexact message, remote, and branch", fillcolor="#e8f0ff"];
+    g1 -> implementation -> g2 -> prep -> g3;
+  }
+
+  subgraph cluster_git {
+    label="Git-backed candidate and publication checks";
+    color="#cbd3e1";
+    style="rounded";
+    snapshot [label="Temporary Git index\nbase commit + approved input paths\nDerive tree and binary diff identity"];
+    change_set [label="Git records additions, modifications,\ndeletions, and detected renames\nUnrelated index/worktree entries untouched"];
+    trailers [label="Exact approved commit message carries\nGate3-Cycle / Approved-By / Approved-On\nGate3-Remote / Gate3-Branch"];
+    isolated_commit [label="publication-check prepares isolated index\nand exact message file\nHuman runs the printed commit command"];
+    verify_commit [label="Verify actual commit parent, tree,\nchange-set digest, and exact message"];
+    verify_remote [label="Fetch approved remote branch\nVerify it contains the intended commit"];
+    published [label="Published record\nRefresh only approved paths in user index", fillcolor="#e5f5eb"];
+    pending [label="Mismatch or failed push\nKeep publication pending; block next cycle", fillcolor="#fff1dc"];
+    recover [label="If local cache is absent:\nrecover explicit trailers from Git history\nand verify remote ancestry\nOtherwise request owner decision", fillcolor="#f0eafd"];
+    snapshot -> change_set -> g3;
+    g3 -> trailers -> isolated_commit -> verify_commit -> verify_remote -> published;
+    verify_commit -> pending [label="mismatch"];
+    verify_remote -> pending [label="not present / fetch fails"];
+    pending -> recover;
+    recover -> published [label="identity and ancestry verify"];
+    recover -> pending [label="missing/ambiguous provenance"];
+  }
+
+  subgraph cluster_recovery {
+    label="Gate 3 rejection restores the same unpublished cycle";
+    color="#cbd3e1";
+    style="rounded";
+    reject [label="reject-publication --cycle <id>\nrecord owner feedback"];
+    docs [label="Documentation defect\nreject-board -> DOCUMENT"];
+    impl [label="In-scope implementation defect\nreopen-execution --cycle <id> -> EXECUTE"];
+    scope [label="Material scope change\nreopen-plan --cycle <id> -> REVIEW"];
+    same [label="Restore archived plan and original IDs\nPreserve evidence, feedback, and\nunaffected approvals", fillcolor="#e5f5eb"];
+    reject -> docs -> same;
+    reject -> impl -> same;
+    reject -> scope -> same;
+  }
+
+  legacy [label="Legacy schema-version-1 workflow remains readable\nand keeps its existing board-first validation", fillcolor="#f0f2f6"];
+  contract [label="Contract validator allowlists lunar debug activities\npresent in the debug manifest and source;\ncompleted OX-LUN.4 / OX-LUN.5 records confirm authorization", fillcolor="#f0f2f6"];
+  g3 -> snapshot [label="candidate review"];
+  g3 -> reject [label="owner rejects"];
+  published -> legacy [style=dashed, arrowhead=none, label="compatibility"];
+  verify_commit -> contract [style=dashed, arrowhead=none, label="contract check"];
+}

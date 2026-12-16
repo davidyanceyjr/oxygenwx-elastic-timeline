@@ -8,8 +8,8 @@ local.properties
 .DS_Store
 .codex/test-artifacts/*
 !.codex/test-artifacts/.gitkeep
-.codex/approvals/
-
+.codex/approvals/*
+!.codex/approvals/bootstrap-publication.json
 # Large visual assets without an app dependency stay local.
 /design_draft/
 /screenshots/
@@ -78,3 +78,5 @@ local.properties
 # Keep the approved bootstrap workflow board package reviewable in the repository.
 !.codex/concepts/skills-workflow-compatibility/behavior.png
 !.codex/concepts/skills-workflow-compatibility/behavior.svg
+!.codex/concepts/agent-workflow-reconciliation/behavior.png
+!.codex/concepts/agent-workflow-reconciliation/behavior.svg

@@ -20,7 +20,7 @@ cycle pointer, roster, checkpoint, dependencies, and roadmap status. Legacy
 schema-version-1 cycles retain their board-first checks. A cycle explicitly
 using the three-gate profile validates Gate 1 plan approval before activation,
 Gate 2 documentation fingerprints before publication, and Gate 3 publication
-approval against its exact file scope and target. Use
+approval against its complete Git change set, exact message, and target. Use
 `python scripts/dev.py workflow --publication-check --cycle <cycle-id>` before
 a three-gate commit/push; a failed push remains publication-pending.
 Record owner rejection feedback with the cycle tracker's `reject-plan`,

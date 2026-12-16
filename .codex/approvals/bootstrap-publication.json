@@ -1,0 +1,110 @@
+{
+  "status": "published",
+  "message": "Refactor Oxygen skills and three-gate workflow\n\nDecouple eight repository skills into bounded capabilities.\nAdd three-gate approval feedback loops while preserving legacy workflow validation.\nSupport installed-device captures and document the compatibility workflow.\n\nVerification:\n- python -B scripts/dev.py workflow — passed\n- git diff --check — passed\n- python -B scripts/dev.py contract — failed on debug manifest activity\n  .data.debug.DebugLunarPhaseExperimentActivity\n- Automated tests — not run",
+  "remote": "origin",
+  "branch": "main",
+  "files": [
+    {
+      "path": ".agents/skills/audit-planned-context/SKILL.md",
+      "sha256": "d47b194c39719a7efd84f1322d538d7206fd04420cd004e0d2b97b91954c1fb5"
+    },
+    {
+      "path": ".agents/skills/compact-history/SKILL.md",
+      "sha256": "a40dd76f60b59cae3d8f78682e07b84694c37f76024123fba4408ee04444a0fe"
+    },
+    {
+      "path": ".agents/skills/oxygen-build-slice-boards/SKILL.md",
+      "sha256": "440316c19edb42ce9031e905b55b4de6c455d2e214d88b7c9360bed828148673"
+    },
+    {
+      "path": ".agents/skills/oxygen-execute-plan/SKILL.md",
+      "sha256": "422b5e93fd442c8ac9fdfca99553fa723731b64980b9558f950f64a7338f92c9"
+    },
+    {
+      "path": ".agents/skills/oxygen-execute-plan/agents/openai.yaml",
+      "sha256": "1d32e7c2286b75447683f4222991ef41439e56a5848659b18ef6d78b2be25729"
+    },
+    {
+      "path": ".agents/skills/oxygen-plan-next-slice/SKILL.md",
+      "sha256": "ded273b061a39462af9d2879631f6eb77c35a6d3f3a684cf1c86ad70788ada2f"
+    },
+    {
+      "path": ".agents/skills/oxygen-plan-next-slice/agents/openai.yaml",
+      "sha256": "04cd611027a76e82afff120c5abd9e85755aac3279182c4c1d13c2f5a31908b2"
+    },
+    {
+      "path": ".agents/skills/oxygen-review-plan/SKILL.md",
+      "sha256": "995d89dd1eb335e5c04a4fa5c152725e151c29f39a055b4ea30dbf9051d5036f"
+    },
+    {
+      "path": ".agents/skills/oxygen-review-plan/agents/openai.yaml",
+      "sha256": "b3fe903a43f3ac04e007299be51e6572a8a34bec157f0533087da165c5402f76"
+    },
+    {
+      "path": ".agents/skills/rate-plan/SKILL.md",
+      "sha256": "ca64fd7055d05da729a16b4063fed1be1914d4699f0bfc4e652d74fda99815d3"
+    },
+    {
+      "path": ".agents/skills/resolve-plan-ambiguity/SKILL.md",
+      "sha256": "2e8f45c00c738d43ed5000d235e7dfa653ac7cb89fac2c31d314982e0a0e694c"
+    },
+    {
+      "path": ".codex/README.md",
+      "sha256": "f5d8596ea8463e1b0575f09e50be80d8dbcb79d7bd2d7ca7bd387bc21c949469"
+    },
+    {
+      "path": ".codex/bootstrap/skills-workflow-compatibility-plan.md",
+      "sha256": "b8716731c69221c9a10db15047d342204a6b14868e124095bcfb134d3e55f49d"
+    },
+    {
+      "path": ".codex/bootstrap/skills-workflow-compatibility.json",
+      "sha256": "d68231ccd4d24655f5fe2a4c1aaf9985d211817ec532654e22ce5a796902f376"
+    },
+    {
+      "path": ".codex/concepts/skills-workflow-compatibility/behavior-notes.md",
+      "sha256": "c9cb0f170f83aaaf1a2cecb83e01c9445576c9306daafd3fe59819539f2cc300"
+    },
+    {
+      "path": ".codex/concepts/skills-workflow-compatibility/behavior.dot",
+      "sha256": "d2189d7064bfd3276a7de1ce30e14f304dfe2a13c75f430c05bfa1d3cb7cb819"
+    },
+    {
+      "path": ".codex/concepts/skills-workflow-compatibility/behavior.png",
+      "sha256": "43e989882d3dd50055a77e05108a993a86beafa54089a6756a58370e6f839723"
+    },
+    {
+      "path": ".codex/concepts/skills-workflow-compatibility/behavior.svg",
+      "sha256": "4c338c457c5f27a109ca80520b8808e9d6e40cbde39cb04591231e437e0a9dea"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "35583fabb4eda7369a7be28f4f18d0d647abd6329346886c40f7f763e5754412"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "eb10211f83aa9f1ecc1b0d7f9a82f8997d318b927026958898936cac4a7e65d5"
+    },
+    {
+      "path": "docs/ROADMAP_SPECIFICATION.md",
+      "sha256": "9cf44b4816ec8162a2b8f0f30fbc5ba52cff9ad0ecca2ce524f673fbccb1b5d2"
+    },
+    {
+      "path": "docs/UI_DEVELOPMENT_WORKFLOW.md",
+      "sha256": "47c9a64d3b36289640a225066f0cb8c5bc73a1925ed693a8dbc652604777bc5b"
+    },
+    {
+      "path": "scripts/codex_cycle.py",
+      "sha256": "11e47e586aec6fc5564453ffb28f164738d46a8865c803b66ba0fbe5df2db31f"
+    },
+    {
+      "path": "scripts/dev.py",
+      "sha256": "42a3980dec4a5912223f32a20eaf2506c48b400433594f56733d535dff0a8c9d"
+    }
+  ],
+  "scope_sha256": "ddedfcddb77749f1797b3624952835380c21a89e86e76a442e6ea365c59f84f0",
+  "approved_by": "repository owner (chat approval)",
+  "approved_on": "2026-12-15",
+  "rejections": [],
+  "commit": "d7bc142a7646938c978c071ff68c059874907f46",
+  "push_result": "git push origin main succeeded; origin/main verified at d7bc142a7646938c978c071ff68c059874907f46"
+}
