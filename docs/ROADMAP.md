@@ -2260,6 +2260,19 @@ Approved UI artwork board package fingerprints (SHA-256):
 
 **Owner-authorized sequence and outcome (Cycle 204 / OX-133; 2026-12-09):** The implementation and device evidence preceded board preparation under the owner's explicit out-of-workflow authorization. The product owner then approved the rendered board package and directed this roadmap record and publication. The saved forecast now appears before the full timeline is ready; the approved board package describes the existing implementation and does not add stale/error badges or alter general cache/refresh policy.
 
+### OX-134 — Make six selected-time lighting modes clearly visible — DONE
+
+**Objective/scope:** Refine the main Urban Park scene so six selected-time lighting modes are readily distinguishable: Night; Dawn/blue hour; Sunrise/warm morning; Daylight; Sunset/warm evening; and Dusk/blue hour fading toward night. Reuse the existing OX-131 selected-instant solar reading and OX-132 sky treatment where suitable. Within Daylight, let morning, noon, and afternoon appearance shift gradually with solar position rather than adding more discrete modes. Treat color and lighting as illustrative scene art, not a forecast or atmospheric observation.
+**Depends on:** OX-131 and OX-132.
+**Exit:** On the installed Urban Park scene, captures at representative selected instants show all six modes as clearly distinguishable while preserving smooth transitions during timeline scrubbing. Daylight varies continuously through morning, noon, and afternoon. Lighting follows the selected instant without wall-clock drift; OX-131 location, event, phase, and missing-event behavior remain unchanged; weather meaning, readable forecast facts, and timeline interaction are preserved. Approved behavior and UI artwork documentation describe the actual implementation and installed results.
+**Evidence:** `.codex/test-artifacts/214-ox134-lighting-mode-visibility/README.md` and actual installed captures; `.codex/history/214-ox134-lighting-mode-visibility.md`; archived plan `.codex/history/plans/214-ox134-lighting-mode-visibility.md`.
+**In-scope installed states:** Urban Park at representative instants for Night, Dawn/blue hour, Sunrise/warm morning, Daylight, Sunset/warm evening, and Dusk/blue hour, including morning/noon/afternoon comparisons and direct scrubbing across mode transitions.
+**Visual objective:** Make the time-of-day lighting visible at a glance through the scene sky and supported lighting cues while retaining the existing composition, scene depth, celestial paths, and forecast readability.
+**Verification:** Review focused presentation/rendering behavior; build and install the debug app; capture the six representative states and scrub transitions on the connected Pixel 3 XL if available; record `git diff --check`. Automated tests are not authorized by this plan. No broad RTL, TalkBack, or system/environment matrix.
+**Slice board(s):** Behavior and UI artwork documentation are required at Gate 2, after implementation. Proposed targets: `.codex/concepts/OX-134-lighting-mode-visibility/behavior.dot` and `.codex/concepts/OX-134-lighting-mode-visibility/ui-artwork.svg` (with rendered review artifacts as applicable).
+
+**Owner sequencing decision (2026-12-15):** The owner approved the six-mode direction and selected OX-134 as the sole global `NEXT` slice for planning. This selection does not authorize implementation; Gate 1 applies to the exact reviewed cycle plan.
+
 ## Lunar rendering workstream
 
 The following experimental slices were completed before canonical intake. Their IDs and outcomes are now retained as stable roadmap records so the remaining lunar work has a resolved dependency chain. The experimental sequence, approvals, and evidence limitations are documented in the cited records; canonical intake does not retroactively claim conventional cycle execution.

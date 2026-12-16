@@ -1,0 +1,29 @@
+digraph OX134 {
+  graph [rankdir=LR, bgcolor="#101821", pad=0.25, nodesep=0.32, ranksep=0.55, fontname="DejaVu Sans", label="OX-134 · Selected-time lighting in Urban Park", labelloc=t, fontsize=20, fontcolor="#edf3f7"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, color="#527184", fillcolor="#1c2d39", fontcolor="#edf3f7", margin="0.16,0.10"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#8ba5b5", fontcolor="#c5d5df", arrowsize=0.7];
+
+  input [label="OX-131 selected reading\nselected Instant · solar elevation\ncomplete supplied sunrise/sunset pair", fillcolor="#233f50"];
+  gate [label="If solar/event input is unavailable\nreturn no lighting frame\n(existing scene behavior stays in charge)"];
+  project [label="SelectedTimeLightingProjection\nvisual-only mapping\nno forecast/event/phase changes", fillcolor="#29485b"];
+  night [label="NIGHT\nelevation < −12°\ndeep cool sky", fillcolor="#17263c"];
+  dawn [label="DAWN_BLUE_HOUR\nbefore sunrise, elevation ≥ −12°\ncool sky warming toward horizon", fillcolor="#36556c"];
+  sunrise [label="SUNRISE_MORNING\nsunrise → 15% of daylight\nblend toward daylight", fillcolor="#9b684f"];
+  day [label="DAYLIGHT\n15% → 70% of daylight\nsolar-elevation tint varies smoothly", fillcolor="#527e9a"];
+  sunset [label="SUNSET_EVENING\n70% → sunset\nblend toward warm sunset tint", fillcolor="#9b594b"];
+  dusk [label="DUSK_BLUE_HOUR\nafter sunset, elevation ≥ −12°\ncool sky fading toward night", fillcolor="#35465e"];
+  draw [label="Urban Park renderer\ngradient overlay over opaque sky plane\nstars fade by selected lighting mode", fillcolor="#29485b"];
+  unchanged [label="Unaffected paths\nOX-131 DAY / DAWN / DUSK / NIGHT / UNAVAILABLE\nSun/Moon geometry · weather · forecast · timeline", fillcolor="#20352d", color="#547b5f"];
+
+  input -> project [label="valid inputs"];
+  input -> gate [label="incomplete / absent"];
+  gate -> draw [label="null frame"];
+  project -> night [label="pre/post sunrise or sunset"];
+  project -> dawn [label="pre-sunrise, above threshold"];
+  project -> sunrise [label="day progress < 0.15"];
+  project -> day [label="0.15 ≤ progress < 0.70"];
+  project -> sunset [label="progress ≥ 0.70"];
+  project -> dusk [label="post-sunset, above threshold"];
+  night -> draw; dawn -> draw; sunrise -> draw; day -> draw; sunset -> draw; dusk -> draw;
+  project -> unchanged [style=dashed, arrowhead=none, label="does not mutate"];
+}

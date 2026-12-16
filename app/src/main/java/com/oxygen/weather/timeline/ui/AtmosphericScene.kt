@@ -116,8 +116,8 @@ import com.oxygen.weather.timeline.presentation.scene.LunarAstronomicalState
 import com.oxygen.weather.timeline.presentation.scene.LightPhase
 import com.oxygen.weather.timeline.presentation.scene.SolarPathProjection
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLunarOpacity
-import com.oxygen.weather.timeline.presentation.scene.SunVisualFrame
-import com.oxygen.weather.timeline.presentation.scene.SunVisualStage
+import com.oxygen.weather.timeline.presentation.scene.SelectedTimeLightingFrame
+import com.oxygen.weather.timeline.presentation.scene.SelectedTimeLightingMode
 import com.oxygen.weather.timeline.presentation.scene.SceneCloudRenderInput
 import com.oxygen.weather.timeline.presentation.scene.SceneRainRenderInput
 import com.oxygen.weather.timeline.presentation.scene.SceneSnowRenderInput
@@ -454,9 +454,12 @@ internal fun CatalogUrbanParkScene(
                                     drawScenePlane(planes, ScenePlane.BACKGROUND, planeTransform)
                                     // Tint the opaque base-sky plane from above, while remaining
                                     // below the Sun, middleground, and foreground scene passes.
-                                    firstCity.sunVisual?.let { drawSunStageSkyTint(it) }
+                                    firstCity.selectedTimeLighting?.let { drawSelectedTimeLighting(it) }
                                 }
-                                UrbanParkLayer.STARS -> drawCityStars(firstCity.treatment)
+                                UrbanParkLayer.STARS -> drawCityStars(
+                                    firstCity.treatment,
+                                    firstCity.selectedTimeLighting?.mode,
+                                )
                                 UrbanParkLayer.SUN -> drawCityTimeCue(
                                     firstCity.sunCue,
                                     firstCity.treatment,
@@ -1500,13 +1503,24 @@ private fun DrawScope.drawCityDiffuseLight(
 }
 
 /** Minimal decorative marks belong to the far Background, behind both celestial cues. */
-private fun DrawScope.drawCityStars(treatment: CityTreatment) {
-    val visibility = when (treatment) {
+private fun DrawScope.drawCityStars(
+    treatment: CityTreatment,
+    lightingMode: SelectedTimeLightingMode? = null,
+) {
+    val visibility = when (lightingMode) {
+        SelectedTimeLightingMode.NIGHT -> .78f
+        SelectedTimeLightingMode.DAWN_BLUE_HOUR,
+        SelectedTimeLightingMode.DUSK_BLUE_HOUR -> .30f
+        SelectedTimeLightingMode.SUNRISE_MORNING,
+        SelectedTimeLightingMode.SUNSET_EVENING -> .08f
+        SelectedTimeLightingMode.DAYLIGHT -> 0f
+        null -> when (treatment) {
         CityTreatment.NIGHT -> .78f
         CityTreatment.DUSK -> .48f
         CityTreatment.MORNING -> .30f
         CityTreatment.DAY -> .22f
         CityTreatment.UNAVAILABLE -> .28f
+        }
     }
     val stars = listOf(
         .08f to .075f, .15f to .19f, .22f to .105f, .31f to .16f,
@@ -1959,26 +1973,17 @@ private fun DrawScope.drawCityTimeCue(
     }
 }
 
-private fun DrawScope.drawSunStageSkyTint(frame: SunVisualFrame) {
-    val tint = Color(frame.skyTint)
-    val colors = if (frame.lower == SunVisualStage.DAWN && frame.upper == SunVisualStage.DAWN) {
-        arrayOf(
-            0f to Color.Transparent,
-            .31f to Color.Transparent,
-            .40f to tint,
-            .47f to tint.copy(alpha = tint.alpha * .60f),
-            .57f to Color.Transparent,
-            1f to Color.Transparent,
-        )
-    } else {
-        arrayOf(
-            0f to tint,
-            .35f to tint.copy(alpha = tint.alpha * .54f),
-            .53f to Color.Transparent,
-            1f to Color.Transparent,
-        )
-    }
-    drawRect(brush = Brush.verticalGradient(*colors))
+private fun DrawScope.drawSelectedTimeLighting(frame: SelectedTimeLightingFrame) {
+    val sky = Color(frame.skyTint)
+    val horizon = Color(frame.horizonTint)
+    drawRect(
+        brush = Brush.verticalGradient(
+            0f to sky,
+            .42f to sky.copy(alpha = sky.alpha * .76f),
+            .73f to lerp(sky, horizon, .55f),
+            1f to horizon,
+        ),
+    )
 }
 
 private fun DrawScope.drawCityTimeCue(
