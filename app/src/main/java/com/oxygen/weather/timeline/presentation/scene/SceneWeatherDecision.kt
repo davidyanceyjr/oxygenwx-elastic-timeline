@@ -29,6 +29,7 @@ class SceneWeatherDecision internal constructor(
     val sky: SceneSkyDecision?,
     val clouds: SceneCloudDecision,
     val precipitation: ScenePrecipitation,
+    val environmentalLighting: EnvironmentalLightingState,
 ) {
     val selectedInstant get() = reading.selectedInstant
 
@@ -86,6 +87,7 @@ class SceneWeatherDecision internal constructor(
                 sky = skyCondition?.let { SceneSkyDecision(it, daylight) },
                 clouds = clouds,
                 precipitation = precipitation,
+                environmentalLighting = EnvironmentalLightingState.resolve(reading, clouds),
             )
         }
 

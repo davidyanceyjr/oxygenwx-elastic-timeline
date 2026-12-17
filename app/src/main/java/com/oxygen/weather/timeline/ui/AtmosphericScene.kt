@@ -73,6 +73,7 @@ import com.oxygen.weather.timeline.presentation.SelectedTemperatureBinding
 import com.oxygen.weather.timeline.data.PrecipitationAmount
 import com.oxygen.weather.timeline.data.SkyCondition
 import com.oxygen.weather.timeline.presentation.scene.CityTreatment
+import com.oxygen.weather.timeline.presentation.scene.ambientDarkness
 import com.oxygen.weather.timeline.presentation.scene.CityCloudDecision
 import com.oxygen.weather.timeline.presentation.scene.CityCloudAppearance
 import com.oxygen.weather.timeline.presentation.scene.CityPrecipitation
@@ -2149,21 +2150,6 @@ private fun DrawScope.drawUrbanParkMoonlightAmbient(
 }
 
 /** Interpolates plane darkening from the same continuous selected-time tint frame as the sky. */
-private fun SelectedTimeLightingFrame.ambientDarkness(): Float {
-    val skyAlpha = Color(skyTint).alpha
-    val horizonAlpha = Color(horizonTint).alpha
-    val alpha = (skyAlpha + horizonAlpha) * .5f
-    val projectedDarkness = when (mode) {
-        SelectedTimeLightingMode.NIGHT -> .58f + ((alpha - .57f) / .21f) * .12f
-        SelectedTimeLightingMode.DAWN_BLUE_HOUR -> .15f + ((alpha - .47f) / .13f) * .44f
-        SelectedTimeLightingMode.DUSK_BLUE_HOUR -> .20f + ((1f - alpha) / .40f) * .39f
-        SelectedTimeLightingMode.SUNRISE_MORNING -> ((alpha - .38f) / .09f) * .15f
-        SelectedTimeLightingMode.SUNSET_EVENING -> ((alpha - .38f) / .62f) * .20f
-        SelectedTimeLightingMode.DAYLIGHT -> 0f
-    }
-    return projectedDarkness.coerceIn(0f, 1f)
-}
-
 /** Local Park Moonlight follows lunar illumination and geometric elevation at the selected time. */
 private fun urbanParkMoonlightStrength(composition: FirstCityComposition): Float {
     if (composition.selectedTimeLighting?.mode != SelectedTimeLightingMode.NIGHT) return 0f

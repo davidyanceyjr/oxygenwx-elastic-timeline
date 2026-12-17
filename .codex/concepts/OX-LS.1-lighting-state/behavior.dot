@@ -1,0 +1,38 @@
+digraph OX_LS_1_Lighting_State {
+  graph [
+    label="OX-LS.1 — Shared environmental lighting state\nActual source contract; no drawing changes",
+    labelloc=t,
+    fontname="Inter",
+    fontsize=18,
+    rankdir=LR,
+    bgcolor="white",
+    pad=0.25,
+    nodesep=0.45,
+    ranksep=0.65
+  ];
+  node [shape=box, style="rounded,filled", fontname="Inter", fontsize=10, color="#334155", fillcolor="#F8FAFC", margin="0.14,0.10"];
+  edge [fontname="Inter", fontsize=9, color="#64748B", arrowsize=0.75];
+
+  input [label="SceneReading at selectedInstant\nsolar events + calculated Sun angles\ncalculated lunar state\ncloud-cover value + SceneEvidence", fillcolor="#E0F2FE"];
+  weather [label="SceneWeatherDecision.resolve()\nretains shared weather decision\nthen resolves lighting state", fillcolor="#E0F2FE"];
+  projector [label="SelectedTimeLightingProjection\nexisting six modes + interpolation", fillcolor="#FEF3C7"];
+  ambient [label="Ambient intensity\n1 − existing Park ambientDarkness\nmode + tint alpha; clamped [0,1]", fillcolor="#FEF3C7"];
+  sun [label="Sun input\ncomplete events + position + elevation > 0\n→ AVAILABLE(direction)\nmissing/incomplete/below horizon → unavailable", fillcolor="#DCFCE7"];
+  moon [label="Moon input\ncalculated position + elevation > 0\n→ AVAILABLE(direction)\nmissing/below horizon → unavailable\nillumination remains independent", fillcolor="#DCFCE7"];
+  cloud [label="Cloud attenuation\nSUPPLIED finite cover fraction only\n1 − cover fraction\n0% → 1; 100% → supported 0\nother/missing evidence → null", fillcolor="#FCE7F3"];
+  state [label="EnvironmentalLightingState\nselected instant + mode\nambient, Sun, Moon, lunar fraction\ncloud attenuation + evidence", penwidth=2, fillcolor="#EDE9FE"];
+  renderer [label="Current theme renderers\ncontinue consuming existing frame\nand weather data; same draw equations", fillcolor="#F1F5F9"];
+
+  input -> weather;
+  weather -> projector;
+  projector -> ambient;
+  weather -> sun;
+  weather -> moon;
+  weather -> cloud;
+  ambient -> state;
+  sun -> state;
+  moon -> state;
+  cloud -> state;
+  projector -> renderer [label="same frame"];
+  state -> renderer [style=dashed, label="shared contract; no pixel change in OX-LS.1"];
+}
