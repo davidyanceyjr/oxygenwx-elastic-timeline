@@ -1,0 +1,12 @@
+{
+  "image": ".codex/test-artifacts/218-oxls2-isolated-plate-lighting/baseline-navigation-check.png",
+  "requested_state": "Baseline timeline after target date interaction",
+  "state_verification": "not independently verified; image is the connected target's current screen",
+  "captured_at_utc": "2026-12-17T17:55:03+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p"
+}

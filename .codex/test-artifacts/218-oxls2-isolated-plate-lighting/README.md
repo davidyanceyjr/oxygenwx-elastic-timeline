@@ -1,9 +1,10 @@
 # OX-LS.2 implementation and verification evidence
 
 **Cycle:** `218-oxls2-isolated-plate-lighting` · **Slice:** OX-LS.2<br>
-**Gate:** implementation and verification recorded; Gate 2 documentation approval is pending.<br>
+**Gate:** The behavior and UI artwork documentation packages were approved by the owner on 2026-12-17.<br>
 **Baseline:** `4a64fcfcb9f28d48a97ab4ee93d93f07f952c161`<br>
-**Working tree:** same HEAD plus the uncommitted OX-LS.2 changes.
+**Implementation:** published as `55737e6187cc0d52a5cf800c1a6b6539f4a2ea79` (`feat(scene): grade Urban Park plates in isolation`) on `origin/main`.<br>
+**Evidence package:** This README and its linked captures remain unpublished pending Gate 3 approval.
 
 ## Change summary
 
@@ -26,7 +27,7 @@
 | Manual timeline scrub from the Phoenix Sunday midday selection toward twilight | Pass; the selected time moved from 12:25 PM MST to 5:19 PM MST. State descriptions are preserved in `phoenix-noon-window.xml` and `phoenix-twilight-window.xml`; the twilight capture metadata records the manual drag. |
 | `git diff --check` | Pass for the implementation and tracked changes. |
 
-Automated verification was limited to the authorized focused instrumentation class. No broader test suite or performance benchmark was run. No commit or push was made; Gate 3 has not been requested or approved.
+Automated verification was limited to the authorized focused instrumentation class. No broader test suite or performance benchmark was run. The implementation commit is published; this evidence package remains uncommitted and unpublished pending Gate 3 approval.
 
 ## Installed before/after comparison
 
@@ -72,4 +73,4 @@ The first covers transparent, half-alpha and opaque source pixels under a nonide
 - Backend allocation and performance were not benchmarked.
 - The earlier `route-check`, `*-check`, `baseline-start`, and navigation XML files are setup diagnostics, not acceptance screenshots.
 - Editable behavior and UI board sources plus rendered boards are in [the OX-LS.2 concept directory](../../concepts/OX-LS.2-isolated-plate-lighting/).
-- Gate 2 package approval is pending. Gate 3 publication, commit and push remain pending.
+- Gate 2 documentation package approval is recorded in the archived cycle plan. Gate 3 publication of this evidence package remains pending.

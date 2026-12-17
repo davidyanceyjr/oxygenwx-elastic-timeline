@@ -75,7 +75,7 @@ Gate 3. It does not require board inputs to draft or approve a plan.
           },
           {
             "path": ".codex/test-artifacts/218-oxls2-isolated-plate-lighting/README.md",
-            "sha256": "1b29c072670ba363056715b1505bb332da382a3f75f205872d181ec61035dc7a"
+            "sha256": "fab1dcd67513c544375100e0ca131e9bff45f40c9c7025119468f933e1c20d64"
           }
         ],
         "rejections": []
@@ -125,7 +125,7 @@ Gate 3. It does not require board inputs to draft or approve a plan.
           },
           {
             "path": ".codex/test-artifacts/218-oxls2-isolated-plate-lighting/README.md",
-            "sha256": "1b29c072670ba363056715b1505bb332da382a3f75f205872d181ec61035dc7a"
+            "sha256": "fab1dcd67513c544375100e0ca131e9bff45f40c9c7025119468f933e1c20d64"
           }
         ],
         "rejections": []
