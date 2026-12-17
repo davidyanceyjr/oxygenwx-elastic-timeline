@@ -54,7 +54,7 @@ Gate 3. It does not require board inputs to draft or approve a plan.
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.md", "sha256": "b1777f96a9ce651818c34be61393a35cae174b79846e5b955fd50d8760fbe2b8"},
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.svg", "sha256": "7b3664157cbe2d73e5fc35e3b42f6ced41e65ccbadb7c41a400d75ccef3074e1"},
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.png", "sha256": "3fab021db52d63b548dcefc52d2da67cce68de5e0c1d2e58e09c476149e02d9d"},
-          {"path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md", "sha256": "14c4e013d784b91307388468e0e0516d1881af3fa19cc0c30924ba15555dfa16"}
+          {"path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md", "sha256": "0a59dbb4be8fba49983c135040ab101bbbc857280fe461ef91cb1146a24c58e2"}
         ],
         "rejections": []
       },
@@ -68,7 +68,7 @@ Gate 3. It does not require board inputs to draft or approve a plan.
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.md", "sha256": "953d46b6b71dc6ce8e258ec07f621521e4aa8eeacce1d59f4edc66c02e4130ed"},
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.svg", "sha256": "63121f95ff4ea28ab276b722484ae4b56bafab02b91f6a394ad8753369f81a4c"},
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.png", "sha256": "3070157e7322c4d5e95e0653ee110f9d809a46d918e5a1d8d14f8195aa05d06d"},
-          {"path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md", "sha256": "14c4e013d784b91307388468e0e0516d1881af3fa19cc0c30924ba15555dfa16"}
+          {"path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md", "sha256": "0a59dbb4be8fba49983c135040ab101bbbc857280fe461ef91cb1146a24c58e2"}
         ],
         "rejections": []
       }
@@ -114,7 +114,8 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Approved art convention: sunrise-anchor maps scene-left, sunset-anchor maps scene-right; geometric elevation supplies the vertical source component; the receiver-to-source vector is used against authored response descriptors.",
     "Approved missing-cloud behavior: preserve null attenuation/evidence and omit only the extra cloud multiplier without asserting clear sky.",
     "Owner approved the complete Gate 1 plan and recorded approval on 2026-12-17.",
-    "Owner approved the revised Gate 2 behavior and UI artwork documentation package on 2026-12-17, including the matched-time debug-simulator clear/cloudy comparison."
+    "Owner approved the revised Gate 2 behavior and UI artwork documentation package on 2026-12-17, including the matched-time debug-simulator clear/cloudy comparison.",
+    "Owner approved the corrected OX-LS.3 README publication record and its revised fingerprint on 2026-12-17."
   ],
   "open_questions": [],
   "completed_outputs": [
