@@ -2366,7 +2366,7 @@ The following experimental slices were completed before canonical intake. Their 
 
 ## OX-LS — Environmental lighting and shadows
 
-The owner adopted this seven-slice workstream for an Urban Park production migration with theme-independent shared operations. OX-LS.1 is selected as the sole NEXT slice for bounded planning under the repository workflow; selection does not authorize implementation.
+The owner adopted this seven-slice workstream for an Urban Park production migration with theme-independent shared operations. OX-LS.1 is DONE; the owner selected OX-LS.2 as the sole NEXT slice for bounded planning under the repository workflow. Selection alone does not authorize implementation.
 
 ### OX-LS.1 — Resolve shared environmental lighting state — DONE
 
@@ -2388,7 +2388,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 40%. Read only the typed reading, weather and astronomy fields, lighting projection and current adapter. Hand off the accepted state contract, unavailable-state decisions and legacy contribution inventory to OX-LS.2.
 
-### OX-LS.2 — Isolate illumination to neutral PNG scene plates — PLANNED
+### OX-LS.2 — Isolate illumination to neutral PNG scene plates — DONE
 
 **Objective/scope:** Establish the common photo-manipulation draw operation for registered environmental PNG plates. Apply the ambient/grade contribution to each intended Park base, middle-ground and foreground image in isolation, preserving the source alpha and the existing `ScenePlaneStack` transform. Replace the corresponding unmasked `drawUrbanParkPlaneLighting()` rectangular overlays with the isolated path. Keep intentional sky gradients and non-migrated scene-wide effects unchanged except as required to avoid double-applying the migrated contribution.
 
@@ -2509,3 +2509,5 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 **Context target:** 60%. Start from compact accepted handoffs and a targeted call-site audit. Avoid reopening full historical plans or expanding into a second theme. If integration reveals work beyond the seven-slice contract, report it for owner reconciliation.
 
 **Owner sequencing decision (2026-12-17):** The owner approved adding the seven OX-LS slices and selected OX-LS.1 as the sole NEXT slice. Its listed prerequisites are DONE; later slices remain PLANNED in dependency order. Planning follows the repository's three-gate workflow; this roadmap selection does not authorize implementation.
+
+**Owner sequencing decision (2026-12-17):** The owner selected OX-LS.2 as the sole NEXT slice. OX-LS.1 is published on `main`, and OX-114/OX-115 are DONE. The owner approved the bounded OX-LS.2 Gate 1 plan; implementation is authorized only within that approved scope and verification.

@@ -96,3 +96,11 @@ local.properties
 !.codex/concepts/OX-LS.1-lighting-state/behavior.svg
 !.codex/test-artifacts/217-oxls1-shared-lighting-state/
 !.codex/test-artifacts/217-oxls1-shared-lighting-state/README.md
+# Keep the approved OX-LS.2 Gate 2 boards and evidence README verifiable after checkout.
+!.codex/concepts/OX-LS.2-isolated-plate-lighting/behavior-board.png
+!.codex/concepts/OX-LS.2-isolated-plate-lighting/behavior-board.svg
+!.codex/concepts/OX-LS.2-isolated-plate-lighting/ui-artwork-board.png
+!.codex/concepts/OX-LS.2-isolated-plate-lighting/ui-artwork-board.svg
+!.codex/concepts/OX-LS.2-isolated-plate-lighting/assets/*.png
+!.codex/test-artifacts/218-oxls2-isolated-plate-lighting/
+!.codex/test-artifacts/218-oxls2-isolated-plate-lighting/README.md

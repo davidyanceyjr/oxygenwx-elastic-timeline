@@ -62,6 +62,7 @@ import com.oxygen.weather.scenecore.drawScene
 import com.oxygen.weather.scenecore.drawScenePaintedDataSurface
 import com.oxygen.weather.scenecore.drawScenePaintedPathSurface
 import com.oxygen.weather.scenecore.drawScenePlane
+import com.oxygen.weather.scenecore.drawScenePlaneWithGrade
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmosphereInput
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmospherePreview
 import com.oxygen.weather.timeline.presentation.atmosphere.DepictionKind
@@ -465,14 +466,17 @@ internal fun CatalogUrbanParkScene(
                                     }
                                 }
                                 UrbanParkLayer.BACKGROUND -> {
-                                    drawScenePlane(planes, ScenePlane.BACKGROUND, planeTransform)
-                                    // Tint the opaque base-sky plane from above, while remaining
-                                    // below the Sun, middleground, and foreground scene passes.
-                                    firstCity.selectedTimeLighting?.let { drawSelectedTimeLighting(it) }
-                                    drawUrbanParkPlaneLighting(
+                                    drawUrbanParkPlane(
+                                        stack = planes,
+                                        plane = ScenePlane.BACKGROUND,
+                                        transform = planeTransform,
                                         layer = UrbanParkLayer.BACKGROUND,
                                         frame = firstCity.selectedTimeLighting,
                                     )
+                                    // Tint the opaque base-sky plane from above, while remaining
+                                    // below the Sun, middleground, and foreground scene passes.
+                                    firstCity.selectedTimeLighting?.let { drawSelectedTimeLighting(it) }
+                                    drawUrbanParkCityGlow(firstCity.selectedTimeLighting)
                                 }
                                 UrbanParkLayer.STARS -> drawCityStars(
                                     firstCity.treatment,
@@ -507,8 +511,10 @@ internal fun CatalogUrbanParkScene(
                                     UrbanParkCloudLayer.LAYER_3, firstCity.clouds.daylight, composition.selectedInstant,
                                 )
                                 UrbanParkLayer.MIDDLEGROUND -> {
-                                    drawScenePlane(planes, ScenePlane.MIDDLEGROUND, planeTransform)
-                                    drawUrbanParkPlaneLighting(
+                                    drawUrbanParkPlane(
+                                        stack = planes,
+                                        plane = ScenePlane.MIDDLEGROUND,
+                                        transform = planeTransform,
                                         layer = UrbanParkLayer.MIDDLEGROUND,
                                         frame = firstCity.selectedTimeLighting,
                                     )
@@ -524,8 +530,10 @@ internal fun CatalogUrbanParkScene(
                                     }
                                 }
                                 UrbanParkLayer.FOREGROUND -> {
-                                    drawScenePlane(planes, ScenePlane.FOREGROUND, planeTransform)
-                                    drawUrbanParkPlaneLighting(
+                                    drawUrbanParkPlane(
+                                        stack = planes,
+                                        plane = ScenePlane.FOREGROUND,
+                                        transform = planeTransform,
                                         layer = UrbanParkLayer.FOREGROUND,
                                         frame = firstCity.selectedTimeLighting,
                                     )
@@ -2021,58 +2029,77 @@ private fun DrawScope.drawSelectedTimeLighting(frame: SelectedTimeLightingFrame)
     )
 }
 
-/** Applies the selected-time light to each Park plane before its factual overlays are drawn. */
-private fun DrawScope.drawUrbanParkPlaneLighting(
+/** Draws one Park plate through the shared source-alpha-isolated grade operation. */
+private fun DrawScope.drawUrbanParkPlane(
+    stack: ScenePlaneStack,
+    plane: ScenePlane,
+    transform: ScenePlaneTransform,
     layer: UrbanParkLayer,
     frame: SelectedTimeLightingFrame?,
 ) {
-    if (frame != null) {
-        val sky = Color(frame.skyTint)
-        val horizon = Color(frame.horizonTint)
-        val night = frame.mode == SelectedTimeLightingMode.NIGHT
-        val ambientDarkness = frame.ambientDarkness()
-        val depth = when (layer) {
-            UrbanParkLayer.BACKGROUND -> .18f
-            UrbanParkLayer.MIDDLEGROUND -> .34f
-            UrbanParkLayer.FOREGROUND -> .48f
-            else -> 0f
-        }
-        if (depth > 0f) {
-            val darknessByDepth = when (layer) {
-                UrbanParkLayer.BACKGROUND -> .12f
-                UrbanParkLayer.MIDDLEGROUND -> .18f
-                UrbanParkLayer.FOREGROUND -> .25f
-                else -> 0f
-            }
-            val nearDarkness = ambientDarkness * darknessByDepth
-            val topAlpha = sky.alpha * depth * if (night) .34f else .22f
-            val horizonAlpha = horizon.alpha * depth * if (night) .42f else .28f
-            drawRect(
-                brush = Brush.verticalGradient(
-                    0f to sky.copy(alpha = topAlpha),
-                    .49f to sky.copy(alpha = topAlpha * .35f),
-                    .55f to horizon.copy(alpha = horizonAlpha),
-                    .62f to Color(0xFF19263A).copy(alpha = nearDarkness * .38f),
-                    .78f to Color(0xFF101B2C).copy(alpha = nearDarkness * .72f),
-                    1f to Color(0xFF091323).copy(alpha = nearDarkness),
-                ),
-            )
-        }
-
-        // A faint warm city glow sits low at the skyline and fades into the field.
-        if (layer == UrbanParkLayer.BACKGROUND && ambientDarkness > 0f) {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    .28f to Color.Transparent,
-                    .34f to Color(0xFFFFD69A).copy(alpha = .028f * ambientDarkness),
-                    .42f to Color(0xFFFFD69A).copy(alpha = .012f * ambientDarkness),
-                    .55f to Color.Transparent,
-                    1f to Color.Transparent,
-                ),
-            )
-        }
+    val image = when (plane) {
+        ScenePlane.BACKGROUND -> stack.background
+        ScenePlane.MIDDLEGROUND -> stack.middleground
+        ScenePlane.FOREGROUND -> stack.foreground
     }
+    val grade = frame?.let { urbanParkPlaneGrade(layer, it) }
+    if (grade == null) {
+        drawScenePlane(stack, plane, transform)
+    } else {
+        drawScenePlaneWithGrade(image, transform, grade)
+    }
+}
+
+/** Resolves only the migrated depth grade; the warm city glow remains a separate operation. */
+private fun urbanParkPlaneGrade(
+    layer: UrbanParkLayer,
+    frame: SelectedTimeLightingFrame,
+): Brush? {
+    val depth = when (layer) {
+        UrbanParkLayer.BACKGROUND -> .18f
+        UrbanParkLayer.MIDDLEGROUND -> .34f
+        UrbanParkLayer.FOREGROUND -> .48f
+        else -> 0f
+    }
+    if (depth <= 0f) return null
+
+    val sky = Color(frame.skyTint)
+    val horizon = Color(frame.horizonTint)
+    val night = frame.mode == SelectedTimeLightingMode.NIGHT
+    val ambientDarkness = frame.ambientDarkness()
+    val darknessByDepth = when (layer) {
+        UrbanParkLayer.BACKGROUND -> .12f
+        UrbanParkLayer.MIDDLEGROUND -> .18f
+        UrbanParkLayer.FOREGROUND -> .25f
+        else -> 0f
+    }
+    val nearDarkness = ambientDarkness * darknessByDepth
+    val topAlpha = sky.alpha * depth * if (night) .34f else .22f
+    val horizonAlpha = horizon.alpha * depth * if (night) .42f else .28f
+    return Brush.verticalGradient(
+        0f to sky.copy(alpha = topAlpha),
+        .49f to sky.copy(alpha = topAlpha * .35f),
+        .55f to horizon.copy(alpha = horizonAlpha),
+        .62f to Color(0xFF19263A).copy(alpha = nearDarkness * .38f),
+        .78f to Color(0xFF101B2C).copy(alpha = nearDarkness * .72f),
+        1f to Color(0xFF091323).copy(alpha = nearDarkness),
+    )
+}
+
+/** Retains the existing broad low skyline contribution pending its OX-LS.5 review. */
+private fun DrawScope.drawUrbanParkCityGlow(frame: SelectedTimeLightingFrame?) {
+    val ambientDarkness = frame?.ambientDarkness() ?: return
+    if (ambientDarkness <= 0f) return
+    drawRect(
+        brush = Brush.verticalGradient(
+            0f to Color.Transparent,
+            .28f to Color.Transparent,
+            .34f to Color(0xFFFFD69A).copy(alpha = .028f * ambientDarkness),
+            .42f to Color(0xFFFFD69A).copy(alpha = .012f * ambientDarkness),
+            .55f to Color.Transparent,
+            1f to Color.Transparent,
+        ),
+    )
 }
 
 /** Soft, scene-wide ambient darkness, with no object-specific shadow geometry. */

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="980" viewBox="0 0 1360 980" role="img" aria-labelledby="title desc">
+  <title id="title">OX-LS.2 isolated Urban Park plate grading behavior</title>
+  <desc id="desc">Source-derived flow showing selected-time grading applied to one registered Park plane in a clipped, isolated layer, with the source alpha as the mask and existing scene contributions retained.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0L12 6L0 12Z" fill="#9fc7d8"/></marker>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#101b2d"/><stop offset="1" stop-color="#18283a"/></linearGradient>
+    <style>
+      text{font-family:Inter,Arial,sans-serif;fill:#eaf2f6} .title{font-size:34px;font-weight:700} .sub{font-size:18px;fill:#b9cbd4} .head{font-size:22px;font-weight:700} .body{font-size:17px;fill:#d6e2e8} .small{font-size:15px;fill:#b8cbd5} .node{fill:#20384d;stroke:#6c9bad;stroke-width:2} .core{fill:#21483f;stroke:#81c3ad;stroke-width:2} .retained{fill:#28374a;stroke:#8398ad;stroke-width:2} .line{stroke:#9fc7d8;stroke-width:3;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1360" height="980" fill="url(#bg)"/>
+  <text class="title" x="54" y="64">OX-LS.2 · Isolated plate grading</text>
+  <text class="sub" x="54" y="96">Actual Park draw path from AtmosphericScene.kt and ScenePlaneGrade.kt</text>
+
+  <rect class="node" x="54" y="160" width="300" height="240" rx="18"/>
+  <text class="head" x="80" y="202">Park layer branch</text>
+  <text class="body" x="80" y="242">Select BACKGROUND,</text>
+  <text class="body" x="80" y="270">MIDDLEGROUND, or</text>
+  <text class="body" x="80" y="298">FOREGROUND bitmap.</text>
+  <text class="body" x="80" y="344">Use the existing shared</text>
+  <text class="body" x="80" y="372">ScenePlaneTransform.</text>
+
+  <path class="line" d="M354 280H410"/>
+  <rect class="node" x="420" y="160" width="300" height="240" rx="18"/>
+  <text class="head" x="446" y="202">Selected-time grade</text>
+  <text class="body" x="446" y="242">Existing frame supplies</text>
+  <text class="body" x="446" y="270">sky / horizon colors,</text>
+  <text class="body" x="446" y="298">night mode and ambient</text>
+  <text class="body" x="446" y="326">darkness. Existing Park</text>
+  <text class="body" x="446" y="354">depth coefficients remain.</text>
+
+  <path class="line" d="M720 280H776"/>
+  <rect class="core" x="786" y="135" width="520" height="290" rx="18"/>
+  <text class="head" x="812" y="178">drawScenePlaneWithGrade</text>
+  <text class="body" x="812" y="216">1 · Intersect destination bounds with viewport.</text>
+  <text class="body" x="812" y="248">2 · saveLayer for this plane only.</text>
+  <text class="body" x="812" y="280">3 · Draw source bitmap at same offset/size.</text>
+  <text class="body" x="812" y="312">4 · Apply brush with BlendMode.SrcAtop.</text>
+  <text class="body" x="812" y="344">5 · Restore and composite; release layer.</text>
+  <text class="small" x="812" y="386">Source alpha masks the grade and remains the output alpha.</text>
+
+  <path class="line" d="M1046 425V485"/>
+  <rect class="node" x="786" y="496" width="520" height="150" rx="18"/>
+  <text class="head" x="812" y="538">Registered Park composition</text>
+  <text class="body" x="812" y="574">Same shared crop; same plane layer order.</text>
+  <text class="body" x="812" y="606">No tint outside the isolated source plane.</text>
+
+  <rect class="retained" x="54" y="474" width="650" height="220" rx="18"/>
+  <text class="head" x="80" y="518">Retained scene contributions</text>
+  <text class="body" x="80" y="556">• Sky/horizon gradient remains after the background plate.</text>
+  <text class="body" x="80" y="586">• Warm city glow remains a separate low-sky operation.</text>
+  <text class="body" x="80" y="616">• Night falloff, stars, Moonlight, weather and precipitation</text>
+  <text class="body" x="98" y="646">keep their existing paths; other worlds are unchanged.</text>
+
+  <rect class="retained" x="54" y="738" width="1252" height="174" rx="18"/>
+  <text class="head" x="80" y="782">Installed scene bounds and alpha facts</text>
+  <text class="body" x="80" y="818">Scene bounds 1440×2215 · shared destination 1440×2880 at (0, −332) · clipped RGBA estimate 12.17 MiB per sequential layer.</text>
+  <text class="body" x="80" y="850">Background alpha is fully opaque; middleground and foreground matte contain transparent and partial-alpha pixels.</text>
+  <text class="small" x="80" y="882">Pixel estimate only; actual backend allocation and compositor overhead were not measured. See behavior-board.md and cycle README.</text>
+  <text class="small" x="54" y="950">Gate 2 package · OX-LS.2 · owner approval pending</text>
+</svg>
