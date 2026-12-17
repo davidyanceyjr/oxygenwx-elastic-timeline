@@ -2366,7 +2366,7 @@ The following experimental slices were completed before canonical intake. Their 
 
 ## OX-LS — Environmental lighting and shadows
 
-The owner adopted this seven-slice workstream for an Urban Park production migration with theme-independent shared operations. OX-LS.1 is DONE; the owner selected OX-LS.2 as the sole NEXT slice for bounded planning under the repository workflow. Selection alone does not authorize implementation.
+The owner adopted this seven-slice workstream for an Urban Park production migration with theme-independent shared operations. OX-LS.1 and OX-LS.2 are DONE and published. OX-LS.3 is the sole NEXT slice for bounded Gate 1 planning under the repository workflow. Selection alone does not authorize implementation.
 
 ### OX-LS.1 — Resolve shared environmental lighting state — DONE
 
@@ -2408,7 +2408,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 55%. Read the existing plane core, Park draw branches and only the ambient input contract from OX-LS.1. Hand off the reusable operation, blend/mask convention and retained legacy effects.
 
-### OX-LS.3 — Apply directional solar illumination to Park surfaces — PLANNED
+### OX-LS.3 — Apply directional solar illumination to Park surfaces — NEXT
 
 **Objective/scope:** Use the existing solar azimuth, geometric elevation, selected-time lighting mode and supported cloud input to illuminate authored Park surfaces directionally. Establish the theme-owned scene-facing projection and a bounded neutral PNG surface-response mask set. Warmth, intensity and direction should follow the selected solar state. This slice supplies direct-light response only; it does not yet cast moving object shadows.
 
@@ -2511,3 +2511,5 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 **Owner sequencing decision (2026-12-17):** The owner approved adding the seven OX-LS slices and selected OX-LS.1 as the sole NEXT slice. Its listed prerequisites are DONE; later slices remain PLANNED in dependency order. Planning follows the repository's three-gate workflow; this roadmap selection does not authorize implementation.
 
 **Owner sequencing decision (2026-12-17):** The owner selected OX-LS.2 as the sole NEXT slice. OX-LS.1 is published on `main`, and OX-114/OX-115 are DONE. The owner approved the bounded OX-LS.2 Gate 1 plan; implementation is authorized only within that approved scope and verification.
+
+**Owner sequencing decision (2026-12-17):** The owner confirmed OX-LS.2 is DONE and published on `main`, confirmed no cycle is active, and selected OX-LS.3 as the sole NEXT slice for Gate 1 planning. The assignment authorizes creating its bounded plan cycle; implementation remains gated on explicit Gate 1 plan approval.
