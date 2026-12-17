@@ -2,7 +2,7 @@
 
 **Cycle:** `219-oxls3-directional-solar-illumination` · **Slice:** OX-LS.3  
 **Gate:** The revised Gate 2 behavior and UI artwork documentation package, including the debug-simulator cloud comparison, was approved by the owner on 2026-12-17.
-**Publication:** The implementation is published as `e4a69986baed2c4b3f57eb5be709da47fab44490` (`feat(scene): add directional solar response for Urban Park`) on `origin/main`. These evidence and documentation changes are not published; no approval for a new commit or push has been given.
+**Publication:** The implementation was published as `e4a69986baed2c4b3f57eb5be709da47fab44490` (`feat(scene): add directional solar response for Urban Park`). This evidence and documentation package was published as `4aa614e9495e1282d6cef0933b58501d7ccc6666` (`docs(scene): record OX-LS.3 cloud comparison evidence`) on `origin/main`.
 
 ## Implementation summary
 
