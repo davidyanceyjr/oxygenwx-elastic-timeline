@@ -54,7 +54,7 @@ Gate 3. It does not require board inputs to draft or approve a plan.
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.md", "sha256": "b1777f96a9ce651818c34be61393a35cae174b79846e5b955fd50d8760fbe2b8"},
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.svg", "sha256": "7b3664157cbe2d73e5fc35e3b42f6ced41e65ccbadb7c41a400d75ccef3074e1"},
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.png", "sha256": "3fab021db52d63b548dcefc52d2da67cce68de5e0c1d2e58e09c476149e02d9d"},
-          {"path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md", "sha256": "fbb09f5a925011f83d914ffbb2ea2d8f7986a2b76db049c263c4e8cc72b2b2dd"}
+          {"path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md", "sha256": "14c4e013d784b91307388468e0e0516d1881af3fa19cc0c30924ba15555dfa16"}
         ],
         "rejections": []
       },
@@ -68,7 +68,7 @@ Gate 3. It does not require board inputs to draft or approve a plan.
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.md", "sha256": "953d46b6b71dc6ce8e258ec07f621521e4aa8eeacce1d59f4edc66c02e4130ed"},
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.svg", "sha256": "63121f95ff4ea28ab276b722484ae4b56bafab02b91f6a394ad8753369f81a4c"},
           {"path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.png", "sha256": "3070157e7322c4d5e95e0653ee110f9d809a46d918e5a1d8d14f8195aa05d06d"},
-          {"path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md", "sha256": "fbb09f5a925011f83d914ffbb2ea2d8f7986a2b76db049c263c4e8cc72b2b2dd"}
+          {"path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md", "sha256": "14c4e013d784b91307388468e0e0516d1881af3fa19cc0c30924ba15555dfa16"}
         ],
         "rejections": []
       }
@@ -114,7 +114,7 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Approved art convention: sunrise-anchor maps scene-left, sunset-anchor maps scene-right; geometric elevation supplies the vertical source component; the receiver-to-source vector is used against authored response descriptors.",
     "Approved missing-cloud behavior: preserve null attenuation/evidence and omit only the extra cloud multiplier without asserting clear sky.",
     "Owner approved the complete Gate 1 plan and recorded approval on 2026-12-17.",
-    "Owner approved the complete Gate 2 behavior and UI artwork documentation package on 2026-12-17; the cloudy matched comparison remains unresolved."
+    "Owner approved the revised Gate 2 behavior and UI artwork documentation package on 2026-12-17, including the matched-time debug-simulator clear/cloudy comparison."
   ],
   "open_questions": [],
   "completed_outputs": [
@@ -125,19 +125,28 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Completed the bounded Gate 1 plan with interfaces/invariants, scope/exclusions, receiving-mask representation, scene-facing direction convention, acceptance criteria, proposed verification/evidence, risks and one owner decision.",
     "Recorded Gate 1 plan approval.",
     "Implemented OX-LS.3 and recorded successful build, install/launch, contract, workflow, and diff checks plus available installed captures.",
-    "Recorded owner approval of the Gate 2 behavior and UI artwork boards with artifact hashes."
+    "Recorded owner approval of the Gate 2 behavior and UI artwork boards with artifact hashes.",
+    "Captured installed #debug SIMULATED clear and cloudy Phoenix states at 11:29:17 AM on Dec 14 and Dec 16, respectively; catalog rows supply 5% and 90% cloud cover, mapped to attenuation 0.95 and 0.10.",
+    "Updated and received owner approval for the complete Gate 2 evidence package."
   ],
   "evidence": [
     "docs/ROADMAP.md",
     ".codex/history/plans/217-oxls1-shared-lighting-state.md",
     ".codex/history/plans/218-oxls2-isolated-plate-lighting.md",
-    ".codex/plans/219-oxls3-directional-solar-illumination.md"
+    ".codex/plans/219-oxls3-directional-solar-illumination.md",
+    ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md",
+    ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-clear-dec14-1129.png",
+    ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-clear-dec14-1129.json",
+    ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-clear-dec14-1129-window.xml",
+    ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-cloudy-dec16-1129.png",
+    ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-cloudy-dec16-1129.json",
+    ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-cloudy-dec16-1129-window.xml"
   ],
   "next_stage_read_set": [
     ".codex/plans/219-oxls3-directional-solar-illumination.md",
     "docs/ROADMAP.md"
   ],
-  "next_action": "Gate 2 documentation approval is recorded. Prepare a scoped Gate 3 candidate if publication is appropriate, but leave OX-LS.3 PLANNED and incomplete while cloudy-versus-clear acceptance evidence remains unresolved; do not commit or push without separate change-bound owner approval."
+  "next_action": "Gate 2 documentation approval is recorded and the cloudy-versus-clear comparison is supported by matched-time simulator evidence. Prepare the scoped Gate 3 candidate and leave OX-LS.3 PLANNED/incomplete pending all required exit evidence and separate change-bound owner approval; do not commit or push before that approval."
 }
 ```
 <!-- cycle-checkpoint:end -->

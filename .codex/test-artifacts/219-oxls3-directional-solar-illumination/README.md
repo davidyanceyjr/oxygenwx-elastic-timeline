@@ -1,8 +1,8 @@
 # OX-LS.3 implementation and verification evidence
 
 **Cycle:** `219-oxls3-directional-solar-illumination` · **Slice:** OX-LS.3  
-**Gate:** Gate 2 behavior and UI artwork documentation approved by owner on 2026-12-17.  
-**Publication:** not requested or approved; no commit or push was made.
+**Gate:** The revised Gate 2 behavior and UI artwork documentation package, including the debug-simulator cloud comparison, was approved by the owner on 2026-12-17.
+**Publication:** The implementation is published as `e4a69986baed2c4b3f57eb5be709da47fab44490` (`feat(scene): add directional solar response for Urban Park`) on `origin/main`. These evidence and documentation changes are not published; no approval for a new commit or push has been given.
 
 ## Implementation summary
 
@@ -57,6 +57,30 @@ Device: Pixel 3 XL (`8AKY0M32X`), Android 12, fingerprint `google/crosshatch/cro
 | Later afternoon | 3:26 PM MST · Sunny | [PNG](evening.png) · [metadata](evening.json) | [XML](evening-window.xml) |
 | Night | 9:14 PM MST · Clear night | [PNG](night.png) · [metadata](night.json) | [XML](night-window.xml) |
 
+### Matched near-noon clear/cloudy debug comparison
+
+The installed `#debug` flow selected the SIMULATED source and loaded the deterministic synthetic catalog. The paired captures use the same Pixel 3 XL build, Urban Park scene, Phoenix location, and the same selected time: 11:29 AM mural time on Monday Dec 14 and Wednesday Dec 16. They are two dates apart near the winter solstice, so this holds local time and location constant while allowing a small date-dependent solar-position difference; exact solar angles are not exposed in the installed hierarchy.
+
+| Sample | Installed selection | Synthetic input mapped from the active catalog | Captures |
+| --- | --- | --- | --- |
+| Clear | Monday, Dec 14 · 11:29 AM · Sunny · Phoenix | The displayed 25°F / Sunny sample uniquely matches the simulator row `CLEAR`, −4°C, 5% cloud cover. `EnvironmentalLightingState` converts that supplied cloud cover to attenuation 0.95. | [PNG](debug-clear-dec14-1129.png) · [metadata](debug-clear-dec14-1129.json) · [hierarchy](debug-clear-dec14-1129-window.xml) |
+| Cloudy | Wednesday, Dec 16 · 11:29 AM · Cloudy or overcast · Phoenix | The displayed 41°F / Cloudy sample uniquely matches the simulator row `CLOUDY`, 5°C, 90% cloud cover. `EnvironmentalLightingState` converts that supplied cloud cover to attenuation 0.10. | [PNG](debug-cloudy-dec16-1129.png) · [metadata](debug-cloudy-dec16-1129.json) · [hierarchy](debug-cloudy-dec16-1129-window.xml) |
+
+The source rows are in `app/src/main/java/com/oxygen/weather/timeline/data/catalog/SimulatedCatalogSource.kt`; non-null synthetic catalog values are marked `SUPPLIED` by `SemanticScenePlan.kt`, and `EnvironmentalLightingState.kt` only forwards cloud attenuation when that evidence is supplied. The renderer's documented visual multiplier is `0.35 + 0.65 × attenuation`: 0.9675 for the 5% clear sample and 0.415 for the 90% cloudy sample. This makes the cloudy direct-response multiplier about 57% lower than the clear multiplier, before solar direction/elevation and mode response. It is an authored visual curve, not a physical irradiance measurement.
+
+The screenshots visibly confirm the clear and cloudy selected states in the same installed scene. The hierarchy confirms the selected date, same mural time, location, condition, and `SIMULATED` source. Numeric cloud cover and `SUPPLIED` evidence are established by matching the displayed sample to its unique simulator row and tracing the existing source-to-lighting contract; neither numeric value is printed in the UI. This closes the cloudy-weaker-than-clear comparison with matched near-noon local time and explicit synthetic input provenance. It is not a same-instant calibrated measurement.
+
+Exact added capture commands:
+
+```sh
+python scripts/dev.py screenshot --serial 8AKY0M32X --output .codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-clear-dec14-1129.png --metadata .codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-clear-dec14-1129.json --state "Installed #debug SIMULATED source; Phoenix, AZ; Monday 2026-12-14 11:29 AM mural time; sunny; simulator cloud cover 5% (cloud attenuation 0.95, source evidence supplied); Urban Park."
+adb -s 8AKY0M32X shell uiautomator dump /sdcard/oxls3-debug-clear-matched-window.xml
+adb -s 8AKY0M32X pull /sdcard/oxls3-debug-clear-matched-window.xml .codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-clear-dec14-1129-window.xml
+python scripts/dev.py screenshot --serial 8AKY0M32X --output .codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-cloudy-dec16-1129.png --metadata .codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-cloudy-dec16-1129.json --state "Installed #debug SIMULATED source; Phoenix, AZ; Wednesday 2026-12-16 11:29 AM mural time; cloudy/overcast; simulator cloud cover 90% (cloud attenuation 0.10, source evidence supplied); Urban Park."
+adb -s 8AKY0M32X shell uiautomator dump /sdcard/oxls3-debug-cloudy-matched-window.xml
+adb -s 8AKY0M32X pull /sdcard/oxls3-debug-cloudy-matched-window.xml .codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-cloudy-dec16-1129-window.xml
+```
+
 The selected times were reached by a short continuous timeline scrub from morning through late afternoon and into night; screenshots are discrete endpoint captures, not a video recording. The visible Sun cue is on scene-left in the morning capture and scene-right in the later-afternoon capture. At night, the Sun cue is absent and no direct response is resolved by the source contract.
 
 Exact screenshot commands for the final installed build:
@@ -70,8 +94,8 @@ python scripts/dev.py screenshot --serial 8AKY0M32X --output .codex/test-artifac
 
 ## Limits and pending acceptance evidence
 
-- The installed screen and `dev.py screenshot` metadata do not expose exact `EnvironmentalLightingState` solar elevation, selected lighting mode, numeric cloud attenuation, or its supplied-evidence flag. The hierarchy verifies selected date/time, Phoenix location, and displayed weather condition only. Therefore these captures do not prove a supported clear-cloud value or the exact mode/elevation for each image.
-- A matched cloudy daylight state with supported cloud evidence was not available through the installed hierarchy. The cloudy-weaker-than-clear acceptance criterion remains unresolved; do not treat `Sunny` / `Clear night` condition text as numeric cloud-cover evidence.
+- The installed screen and `dev.py screenshot` metadata do not print numeric cloud cover, its `SUPPLIED` flag, exact `EnvironmentalLightingState` solar elevation, or selected lighting mode. The debug comparison traces cloud values and evidence through the active synthetic catalog and source contract; exact solar angle/mode remains unavailable in the installed hierarchy.
+- The debug pair now supplies the cloudy comparison with supported synthetic inputs at the same near-noon local time, scene, location, and installed build. The selections differ by two calendar days, and exact selected solar mode/elevation values are not exposed in the installed hierarchy. Treat this as a matched-time daylight comparison, not a same-instant calibrated measurement.
 - These installed screenshots confirm the applicable rendered scene is present and the selected input can be scrubbed. They are not a calibrated before/after comparison and do not independently establish the magnitude or continuity of the directional contribution. No source-unavailable state was forced in the installed app.
 - No automated pixel-mask leak test or focused response test was created or run. The source/mask alignment was inspected on the shared 887 × 1774 matte grid; no measured performance benchmark was run.
 

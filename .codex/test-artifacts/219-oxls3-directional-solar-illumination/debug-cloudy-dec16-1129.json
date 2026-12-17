@@ -1,0 +1,12 @@
+{
+  "image": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-cloudy-dec16-1129.png",
+  "requested_state": "Installed #debug SIMULATED source; Phoenix, AZ; Wednesday 2026-12-16 11:29 AM mural time; cloudy/overcast; simulator cloud cover 90% (cloud attenuation 0.10, source evidence supplied); Urban Park.",
+  "state_verification": "Adjacent installed UI hierarchy confirms Wednesday Dec 16, 11:29:17 AM selected time, 11:29 AM mural time, Phoenix, Cloudy or overcast, and SIMULATED source. Numeric cloud cover and SUPPLIED evidence are traced to the uniquely matching synthetic catalog row and source contract.",
+  "captured_at_utc": "2026-12-17T21:38:56+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p"
+}
