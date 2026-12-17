@@ -62,6 +62,7 @@ import com.oxygen.weather.scenecore.drawScene
 import com.oxygen.weather.scenecore.drawScenePaintedDataSurface
 import com.oxygen.weather.scenecore.drawScenePaintedPathSurface
 import com.oxygen.weather.scenecore.drawScenePlane
+import com.oxygen.weather.scenecore.drawScenePlaneDirectionalResponse
 import com.oxygen.weather.scenecore.drawScenePlaneWithGrade
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmosphereInput
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmospherePreview
@@ -94,6 +95,9 @@ import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSurface
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLayer
+import com.oxygen.weather.timeline.presentation.scene.UrbanParkSolarMaskBounds
+import com.oxygen.weather.timeline.presentation.scene.UrbanParkSolarReceiver
+import com.oxygen.weather.timeline.presentation.scene.resolveUrbanParkSolarResponse
 import com.oxygen.weather.timeline.presentation.scene.createUrbanParkWallReaderSurface
 import com.oxygen.weather.timeline.presentation.scene.FirstCityWorldBounds
 import com.oxygen.weather.timeline.presentation.scene.LivingUrbanParkComposition
@@ -350,6 +354,8 @@ internal fun CatalogUrbanParkScene(
     val background = ImageBitmap.imageResource(R.drawable.urban_park_background)
     val middleground = ImageBitmap.imageResource(R.drawable.urban_park_middleground)
     val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground_matte)
+    val walkwaySolarMask = ImageBitmap.imageResource(R.drawable.urban_park_walkway_solar_mask)
+    val blueWallSolarMask = ImageBitmap.imageResource(R.drawable.urban_park_blue_wall_solar_mask)
     val firstCity = composition.firstCity
     val moonlightStrength = urbanParkMoonlightStrength(firstCity)
     val lunarImage = rememberLunarPhaseImage(
@@ -537,6 +543,38 @@ internal fun CatalogUrbanParkScene(
                                         layer = UrbanParkLayer.FOREGROUND,
                                         frame = firstCity.selectedTimeLighting,
                                     )
+                                    val solarLighting = firstCity.weatherDecision.environmentalLighting
+                                    val solarAnchors = firstCity.weatherDecision.reading.solarPathAnchors
+                                    resolveUrbanParkSolarResponse(
+                                        solarLighting,
+                                        solarAnchors,
+                                        UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
+                                    )?.let { response ->
+                                        drawScenePlaneDirectionalResponse(
+                                            image = foreground,
+                                            receiverMask = walkwaySolarMask,
+                                            receiverBounds = UrbanParkSolarMaskBounds.walkway,
+                                            transform = planeTransform,
+                                            tint = response.tint,
+                                            intensity = response.intensity,
+                                            cloudAttenuation = solarLighting.cloudAttenuation?.value?.toFloat(),
+                                        )
+                                    }
+                                    resolveUrbanParkSolarResponse(
+                                        solarLighting,
+                                        solarAnchors,
+                                        UrbanParkSolarReceiver.BLUE_WALL_SCENE_LEFT_FACING,
+                                    )?.let { response ->
+                                        drawScenePlaneDirectionalResponse(
+                                            image = foreground,
+                                            receiverMask = blueWallSolarMask,
+                                            receiverBounds = UrbanParkSolarMaskBounds.blueWall,
+                                            transform = planeTransform,
+                                            tint = response.tint,
+                                            intensity = response.intensity,
+                                            cloudAttenuation = solarLighting.cloudAttenuation?.value?.toFloat(),
+                                        )
+                                    }
                                 }
                                 UrbanParkLayer.DATE_SIGN -> Unit
                                 UrbanParkLayer.MURAL_READER -> drawScenePaintedPathSurface(

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" role="img" aria-labelledby="title desc">
+  <title id="title">OX-LS.3 directional solar response behavior</title>
+  <desc id="desc">Actual state, authored Park camera mapping, two receiving surface descriptors, cloud multiplier, source-alpha clip, and night eligibility.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0L12 6L0 12Z" fill="#a9d0df"/></marker>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#101a2a"/><stop offset="1" stop-color="#1a2b3a"/></linearGradient>
+    <style>
+      text{font-family:Inter,Arial,sans-serif;fill:#eaf2f6}.title{font-size:36px;font-weight:700}.sub{font-size:19px;fill:#b9cbd4}.head{font-size:23px;font-weight:700}.body{font-size:18px;fill:#d6e2e8}.small{font-size:16px;fill:#b8cbd5}.node{fill:#20384d;stroke:#6c9bad;stroke-width:2}.core{fill:#21483f;stroke:#81c3ad;stroke-width:2}.limit{fill:#293649;stroke:#8ba0b3;stroke-width:2}.line{stroke:#a9d0df;stroke-width:3;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1600" height="1080" fill="url(#bg)"/>
+  <text class="title" x="56" y="64">OX-LS.3 · Directional solar response</text>
+  <text class="sub" x="56" y="99">Source-derived behavior · Park artwork convention · no inferred 3D normals</text>
+
+  <rect class="node" x="56" y="150" width="400" height="250" rx="18"/>
+  <text class="head" x="82" y="194">Selected-time inputs</text>
+  <text class="body" x="82" y="236">OX-LS.1 solar azimuth +</text>
+  <text class="body" x="82" y="266">geometric elevation</text>
+  <text class="body" x="82" y="310">Selected-time mode and</text>
+  <text class="body" x="82" y="340">optional supplied cloud value</text>
+  <text class="small" x="82" y="376">Sun cue coordinates are not read.</text>
+
+  <path class="line" d="M456 275H510"/>
+  <rect class="node" x="520" y="150" width="500" height="250" rx="18"/>
+  <text class="head" x="546" y="194">Park scene-facing basis</text>
+  <text class="body" x="546" y="236">Sunrise anchor azimuth → scene-left</text>
+  <text class="body" x="546" y="266">Sunset anchor azimuth → scene-right</text>
+  <text class="body" x="546" y="310">p = clamp(clockwise bearing / anchor sweep)</text>
+  <text class="body" x="546" y="340">x = (2p − 1) cos(elevation), z = sin(elevation)</text>
+  <text class="small" x="546" y="376">Authored camera convention, not compass heading.</text>
+
+  <path class="line" d="M1020 275H1074"/>
+  <rect class="node" x="1084" y="150" width="460" height="250" rx="18"/>
+  <text class="head" x="1110" y="194">Two receiver descriptors</text>
+  <text class="body" x="1110" y="236">Walkway: upward-facing</text>
+  <text class="body" x="1110" y="266">response = max(0, z)</text>
+  <text class="body" x="1110" y="310">Blue wall: scene-left-facing</text>
+  <text class="body" x="1110" y="340">response = max(0, −x)</text>
+  <text class="small" x="1110" y="376">Separate registered alpha masks.</text>
+
+  <path class="line" d="M1314 400V468H1010"/>
+  <rect class="core" x="56" y="486" width="960" height="280" rx="18"/>
+  <text class="head" x="84" y="532">Shared scene-core receiver operation</text>
+  <text class="body" x="84" y="574">1 · Draw the selected neutral mask at the shared foreground transform.</text>
+  <text class="body" x="84" y="608">2 · Tint by mode palette × authored directional intensity.</text>
+  <text class="body" x="84" y="642">3 · Clip the response with foreground alpha using DstIn.</text>
+  <text class="body" x="84" y="676">4 · Restore with SrcAtop inside the mask's nonzero source bounds.</text>
+  <text class="small" x="84" y="726">Masks and plate share the exact 887 × 1774 source grid and ScenePlaneTransform.</text>
+
+  <rect class="node" x="1040" y="486" width="504" height="280" rx="18"/>
+  <text class="head" x="1068" y="532">Mode / cloud contribution</text>
+  <text class="body" x="1068" y="574">Dawn / dusk: cool, 0.12</text>
+  <text class="body" x="1068" y="608">Sunrise: warm, 0.20 · Day: 0.18</text>
+  <text class="body" x="1068" y="642">Sunset: warm, 0.20</text>
+  <text class="body" x="1068" y="676">Supported cloud: 0.35 + 0.65 × attenuation</text>
+  <text class="small" x="1068" y="726">Null cloud evidence stays null; omit only its extra multiplier.</text>
+
+  <rect class="limit" x="56" y="808" width="1488" height="190" rx="18"/>
+  <text class="head" x="84" y="852">Eligibility and preserved composition</text>
+  <text class="body" x="84" y="894">Night, missing/incomplete/below-horizon Sun, missing mode, or unusable anchor sweep → no direct solar response.</text>
+  <text class="body" x="84" y="930">The OX-LS.2 ambient foreground grade stays. Sky, cue, cloud rendering, artwork, plane order, and other worlds stay on their existing paths.</text>
+  <text class="small" x="84" y="970">Cloudy installed comparison is not available in the current evidence package; the acceptance comparison remains open.</text>
+  <text class="small" x="56" y="1040">Gate 2 documentation candidate · OX-LS.3 · owner approval pending</text>
+</svg>

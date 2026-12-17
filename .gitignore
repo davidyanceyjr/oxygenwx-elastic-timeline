@@ -104,3 +104,13 @@ local.properties
 !.codex/concepts/OX-LS.2-isolated-plate-lighting/assets/*.png
 !.codex/test-artifacts/218-oxls2-isolated-plate-lighting/
 !.codex/test-artifacts/218-oxls2-isolated-plate-lighting/README.md
+# Keep the OX-LS.3 Gate 2 candidate boards and installed evidence reviewable.
+!.codex/concepts/OX-LS.3-directional-sunlight/behavior-board.png
+!.codex/concepts/OX-LS.3-directional-sunlight/behavior-board.svg
+!.codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.png
+!.codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.svg
+!.codex/test-artifacts/219-oxls3-directional-solar-illumination/
+!.codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md
+!.codex/test-artifacts/219-oxls3-directional-solar-illumination/*.png
+!.codex/test-artifacts/219-oxls3-directional-solar-illumination/*.json
+!.codex/test-artifacts/219-oxls3-directional-solar-illumination/*.xml
