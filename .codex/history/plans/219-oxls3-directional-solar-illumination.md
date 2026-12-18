@@ -1,6 +1,6 @@
 # Cycle plan — 219-oxls3-directional-solar-illumination
 
-State: PLANNED
+State: CLOSED
 Plan maturity: FINAL
 Cycle ID: `219-oxls3-directional-solar-illumination`
 Roadmap items: OX-LS.3
@@ -27,10 +27,15 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       "depends_on": [
         "OX-LS.2"
       ],
-      "status": "PLANNED",
+      "status": "DONE",
       "exit": "Matching installed clear morning, midday and evening frames demonstrate directional changes on the two selected surfaces without changing the world geometry or moving the Sun cue. A cloudy daylight frame reduces the directional component relative to a comparable clear state. At night, or with unavailable/ineligible solar direction, direct solar surface illumination is absent under the accepted contract. No illumination leaks outside the receiving masks and no migrated legacy contribution is applied twice. Scrubbing produces stable, continuous visual changes for continuously changing inputs.",
-      "outcome": null,
-      "evidence": [],
+      "outcome": "Implemented and published directional solar response on the Park walkway and blue mural wall. The owner confirmed all three approval stages and authorized completion. The owner accepted the documented evidence limits at closeout; no automated tests or calibrated pixel-leak/performance checks were run.",
+      "evidence": [
+        ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md",
+        ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.md",
+        ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.md",
+        "origin/main commits e4a69986baed2c4b3f57eb5be709da47fab44490 and 4aa614e9495e1282d6cef0933b58501d7ccc6666"
+      ],
       "ui_artwork_required": true
     }
   ],
@@ -51,10 +56,22 @@ Gate 3. It does not require board inputs to draft or approve a plan.
         "approved_by": "owner",
         "approved_on": "2026-12-17",
         "artifacts": [
-          {"path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.md", "sha256": "b1777f96a9ce651818c34be61393a35cae174b79846e5b955fd50d8760fbe2b8"},
-          {"path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.svg", "sha256": "7b3664157cbe2d73e5fc35e3b42f6ced41e65ccbadb7c41a400d75ccef3074e1"},
-          {"path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.png", "sha256": "3fab021db52d63b548dcefc52d2da67cce68de5e0c1d2e58e09c476149e02d9d"},
-          {"path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md", "sha256": "0a59dbb4be8fba49983c135040ab101bbbc857280fe461ef91cb1146a24c58e2"}
+          {
+            "path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.md",
+            "sha256": "b1777f96a9ce651818c34be61393a35cae174b79846e5b955fd50d8760fbe2b8"
+          },
+          {
+            "path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.svg",
+            "sha256": "7b3664157cbe2d73e5fc35e3b42f6ced41e65ccbadb7c41a400d75ccef3074e1"
+          },
+          {
+            "path": ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.png",
+            "sha256": "3fab021db52d63b548dcefc52d2da67cce68de5e0c1d2e58e09c476149e02d9d"
+          },
+          {
+            "path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md",
+            "sha256": "0a59dbb4be8fba49983c135040ab101bbbc857280fe461ef91cb1146a24c58e2"
+          }
         ],
         "rejections": []
       },
@@ -65,17 +82,66 @@ Gate 3. It does not require board inputs to draft or approve a plan.
         "approved_by": "owner",
         "approved_on": "2026-12-17",
         "artifacts": [
-          {"path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.md", "sha256": "953d46b6b71dc6ce8e258ec07f621521e4aa8eeacce1d59f4edc66c02e4130ed"},
-          {"path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.svg", "sha256": "63121f95ff4ea28ab276b722484ae4b56bafab02b91f6a394ad8753369f81a4c"},
-          {"path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.png", "sha256": "3070157e7322c4d5e95e0653ee110f9d809a46d918e5a1d8d14f8195aa05d06d"},
-          {"path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md", "sha256": "0a59dbb4be8fba49983c135040ab101bbbc857280fe461ef91cb1146a24c58e2"}
+          {
+            "path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.md",
+            "sha256": "953d46b6b71dc6ce8e258ec07f621521e4aa8eeacce1d59f4edc66c02e4130ed"
+          },
+          {
+            "path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.svg",
+            "sha256": "63121f95ff4ea28ab276b722484ae4b56bafab02b91f6a394ad8753369f81a4c"
+          },
+          {
+            "path": ".codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.png",
+            "sha256": "3070157e7322c4d5e95e0653ee110f9d809a46d918e5a1d8d14f8195aa05d06d"
+          },
+          {
+            "path": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md",
+            "sha256": "0a59dbb4be8fba49983c135040ab101bbbc857280fe461ef91cb1146a24c58e2"
+          }
         ],
         "rejections": []
       }
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "approved_by": "owner",
+      "approved_on": "2026-12-17",
+      "remote": "origin",
+      "branch": "main",
+      "owner_confirmation": "Owner confirmed all three approval stages and authorized OX-LS.3 completion after publication.",
+      "published_commits": [
+        {
+          "commit": "e4a69986baed2c4b3f57eb5be709da47fab44490",
+          "message": "feat(scene): add directional solar response for Urban Park"
+        },
+        {
+          "commit": "4aa614e9495e1282d6cef0933b58501d7ccc6666",
+          "message": "docs(scene): record OX-LS.3 cloud comparison evidence"
+        },
+        {
+          "commit": "20d6e21656ce7f64a93cb083d3167210148d4ee5",
+          "message": "docs(scene): correct OX-LS.3 publication record"
+        },
+        {
+          "commit": "5addb9048824ab3763641f53fa372652b5318a33",
+          "message": "docs(scene): record OX-LS.3 README approval"
+        }
+      ],
+      "push_result": "Published commits are present on origin/main; current HEAD is 354ee7b."
     }
+  },
+  "closeout": {
+    "closed_on": "2026-12-17",
+    "summary": "OX-LS.3 implemented and published directional solar response on the Urban Park walkway and blue mural wall. The owner confirmed approval of all three stages, confirmed publication, and authorized the slice completion marker. OX-LS.4 is selected as the sole NEXT slice.",
+    "verification": [
+      "PASS — python scripts/dev.py workflow (recorded in the cycle README; not rerun during marker update).",
+      "PASS — python scripts/dev.py contract (recorded in the cycle README; not rerun during marker update).",
+      "PASS — python scripts/dev.py build (recorded in the cycle README; not rerun during marker update).",
+      "PASS — debug build installed and launched on Pixel 3 XL; installed day/night and matched-time clear/cloudy captures are recorded in the cycle README.",
+      "PASS — git diff --check was recorded in the cycle README; not rerun during marker update.",
+      "NOT RUN — automated tests, pixel-mask leak test, and performance benchmark, as recorded in the approved evidence README."
+    ],
+    "evidence_directory": ".codex/test-artifacts/219-oxls3-directional-solar-illumination/"
   }
 }
 ```
@@ -92,7 +158,7 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   "slice_ids": [
     "OX-LS.3"
   ],
-  "stage": "REVIEW",
+  "stage": "PUBLISH",
   "prior_cycle_state": "PLANNED",
   "accepted_boards": [
     ".codex/concepts/OX-LS.3-directional-sunlight/behavior-board.md",
@@ -106,16 +172,19 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   "completed_gates": [
     "gate1_plan_approved",
     "gate2_behavior_approved",
-    "gate2_ui_artwork_approved"
+    "gate2_ui_artwork_approved",
+    "gate3_publication_approved_by_owner",
+    "gate3_publication_confirmed_on_origin_main"
   ],
   "decisions": [
-    "The owner assigned OX-LS.3 as sole NEXT for planning only; implementation remains gated on explicit Gate 1 approval.",
+    "The owner assigned OX-LS.3 as sole NEXT for planning; Gate 1 was subsequently approved.",
     "No Gate 2 boards or artwork mockups are created during this planning cycle.",
     "Approved art convention: sunrise-anchor maps scene-left, sunset-anchor maps scene-right; geometric elevation supplies the vertical source component; the receiver-to-source vector is used against authored response descriptors.",
     "Approved missing-cloud behavior: preserve null attenuation/evidence and omit only the extra cloud multiplier without asserting clear sky.",
     "Owner approved the complete Gate 1 plan and recorded approval on 2026-12-17.",
     "Owner approved the revised Gate 2 behavior and UI artwork documentation package on 2026-12-17, including the matched-time debug-simulator clear/cloudy comparison.",
-    "Owner approved the corrected OX-LS.3 README publication record and its revised fingerprint on 2026-12-17."
+    "Owner approved the corrected OX-LS.3 README publication record and its revised fingerprint on 2026-12-17.",
+    "Owner confirmed all three approval stages, confirmed OX-LS.3 had been committed and pushed, and authorized recording OX-LS.3 as complete on 2026-12-17."
   ],
   "open_questions": [],
   "completed_outputs": [
@@ -128,7 +197,8 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Implemented OX-LS.3 and recorded successful build, install/launch, contract, workflow, and diff checks plus available installed captures.",
     "Recorded owner approval of the Gate 2 behavior and UI artwork boards with artifact hashes.",
     "Captured installed #debug SIMULATED clear and cloudy Phoenix states at 11:29:17 AM on Dec 14 and Dec 16, respectively; catalog rows supply 5% and 90% cloud cover, mapped to attenuation 0.95 and 0.10.",
-    "Updated and received owner approval for the complete Gate 2 evidence package."
+    "Updated and received owner approval for the complete Gate 2 evidence package.",
+    "Closed OX-LS.3 with the owner-approved installed evidence package and recorded the published commit references."
   ],
   "evidence": [
     "docs/ROADMAP.md",
@@ -141,13 +211,17 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-clear-dec14-1129-window.xml",
     ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-cloudy-dec16-1129.png",
     ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-cloudy-dec16-1129.json",
-    ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-cloudy-dec16-1129-window.xml"
+    ".codex/test-artifacts/219-oxls3-directional-solar-illumination/debug-cloudy-dec16-1129-window.xml",
+    ".codex/history/219-oxls3-directional-solar-illumination.md",
+    "origin/main commit e4a69986baed2c4b3f57eb5be709da47fab44490",
+    "origin/main commit 4aa614e9495e1282d6cef0933b58501d7ccc6666",
+    "origin/main commit 5addb9048824ab3763641f53fa372652b5318a33"
   ],
   "next_stage_read_set": [
     ".codex/plans/219-oxls3-directional-solar-illumination.md",
     "docs/ROADMAP.md"
   ],
-  "next_action": "Gate 2 documentation approval is recorded and the cloudy-versus-clear comparison is supported by matched-time simulator evidence. Prepare the scoped Gate 3 candidate and leave OX-LS.3 PLANNED/incomplete pending all required exit evidence and separate change-bound owner approval; do not commit or push before that approval."
+  "next_action": "Cycle 219 is closed and OX-LS.3 is DONE. OX-LS.4 is the sole NEXT slice; begin its separate Gate 1 planning cycle only when assigned."
 }
 ```
 <!-- cycle-checkpoint:end -->

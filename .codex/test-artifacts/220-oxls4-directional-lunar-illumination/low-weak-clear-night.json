@@ -1,0 +1,12 @@
+{
+  "image": ".codex/test-artifacts/220-oxls4-directional-lunar-illumination/low-weak-clear-night.png",
+  "requested_state": "Urban Park, Phoenix, selected December 11 2026 at 7:07:02 PM MST (actual displayed state); clear night; inspect the installed low/weak Moon response.",
+  "state_verification": "not independently verified; image is the connected target's current screen",
+  "captured_at_utc": "2026-12-18T02:17:14+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p"
+}

@@ -98,6 +98,7 @@ import com.oxygen.weather.timeline.presentation.scene.UrbanParkLayer
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkSolarMaskBounds
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkSolarReceiver
 import com.oxygen.weather.timeline.presentation.scene.resolveUrbanParkSolarResponse
+import com.oxygen.weather.timeline.presentation.scene.resolveUrbanParkLunarResponse
 import com.oxygen.weather.timeline.presentation.scene.createUrbanParkWallReaderSurface
 import com.oxygen.weather.timeline.presentation.scene.FirstCityWorldBounds
 import com.oxygen.weather.timeline.presentation.scene.LivingUrbanParkComposition
@@ -543,10 +544,10 @@ internal fun CatalogUrbanParkScene(
                                         layer = UrbanParkLayer.FOREGROUND,
                                         frame = firstCity.selectedTimeLighting,
                                     )
-                                    val solarLighting = firstCity.weatherDecision.environmentalLighting
+                                    val lighting = firstCity.weatherDecision.environmentalLighting
                                     val solarAnchors = firstCity.weatherDecision.reading.solarPathAnchors
                                     resolveUrbanParkSolarResponse(
-                                        solarLighting,
+                                        lighting,
                                         solarAnchors,
                                         UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
                                     )?.let { response ->
@@ -557,11 +558,11 @@ internal fun CatalogUrbanParkScene(
                                             transform = planeTransform,
                                             tint = response.tint,
                                             intensity = response.intensity,
-                                            cloudAttenuation = solarLighting.cloudAttenuation?.value?.toFloat(),
+                                            cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
                                         )
                                     }
                                     resolveUrbanParkSolarResponse(
-                                        solarLighting,
+                                        lighting,
                                         solarAnchors,
                                         UrbanParkSolarReceiver.BLUE_WALL_SCENE_LEFT_FACING,
                                     )?.let { response ->
@@ -572,7 +573,38 @@ internal fun CatalogUrbanParkScene(
                                             transform = planeTransform,
                                             tint = response.tint,
                                             intensity = response.intensity,
-                                            cloudAttenuation = solarLighting.cloudAttenuation?.value?.toFloat(),
+                                            cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
+                                        )
+                                    }
+                                    val lightPhase = firstCity.weatherDecision.reading.lightPhase
+                                    resolveUrbanParkLunarResponse(
+                                        lighting,
+                                        lightPhase,
+                                        UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
+                                    )?.let { response ->
+                                        drawScenePlaneDirectionalResponse(
+                                            image = foreground,
+                                            receiverMask = walkwaySolarMask,
+                                            receiverBounds = UrbanParkSolarMaskBounds.walkway,
+                                            transform = planeTransform,
+                                            tint = response.tint,
+                                            intensity = response.intensity,
+                                            cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
+                                        )
+                                    }
+                                    resolveUrbanParkLunarResponse(
+                                        lighting,
+                                        lightPhase,
+                                        UrbanParkSolarReceiver.BLUE_WALL_SCENE_LEFT_FACING,
+                                    )?.let { response ->
+                                        drawScenePlaneDirectionalResponse(
+                                            image = foreground,
+                                            receiverMask = blueWallSolarMask,
+                                            receiverBounds = UrbanParkSolarMaskBounds.blueWall,
+                                            transform = planeTransform,
+                                            tint = response.tint,
+                                            intensity = response.intensity,
+                                            cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
                                         )
                                     }
                                 }

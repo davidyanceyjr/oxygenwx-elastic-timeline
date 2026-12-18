@@ -114,3 +114,13 @@ local.properties
 !.codex/test-artifacts/219-oxls3-directional-solar-illumination/*.png
 !.codex/test-artifacts/219-oxls3-directional-solar-illumination/*.json
 !.codex/test-artifacts/219-oxls3-directional-solar-illumination/*.xml
+# Keep the approved OX-LS.4 Gate 2 boards and installed evidence verifiable after checkout.
+!.codex/concepts/OX-LS.4-directional-moonlight/behavior-board.png
+!.codex/concepts/OX-LS.4-directional-moonlight/behavior-board.svg
+!.codex/concepts/OX-LS.4-directional-moonlight/ui-artwork-board.png
+!.codex/concepts/OX-LS.4-directional-moonlight/ui-artwork-board.svg
+!.codex/test-artifacts/220-oxls4-directional-lunar-illumination/
+!.codex/test-artifacts/220-oxls4-directional-lunar-illumination/README.md
+!.codex/test-artifacts/220-oxls4-directional-lunar-illumination/*.png
+!.codex/test-artifacts/220-oxls4-directional-lunar-illumination/*.json
+!.codex/test-artifacts/220-oxls4-directional-lunar-illumination/*.xml

@@ -2366,7 +2366,7 @@ The following experimental slices were completed before canonical intake. Their 
 
 ## OX-LS — Environmental lighting and shadows
 
-The owner adopted this seven-slice workstream for an Urban Park production migration with theme-independent shared operations. OX-LS.1 and OX-LS.2 are DONE and published. OX-LS.3 is the sole NEXT slice for bounded Gate 1 planning under the repository workflow. Selection alone does not authorize implementation.
+The owner adopted this seven-slice workstream for an Urban Park production migration with theme-independent shared operations. OX-LS.1, OX-LS.2 and OX-LS.3 are DONE and published. OX-LS.4 is the sole NEXT slice. Selection alone does not authorize implementation.
 
 ### OX-LS.1 — Resolve shared environmental lighting state — DONE
 
@@ -2408,7 +2408,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 55%. Read the existing plane core, Park draw branches and only the ambient input contract from OX-LS.1. Hand off the reusable operation, blend/mask convention and retained legacy effects.
 
-### OX-LS.3 — Apply directional solar illumination to Park surfaces — NEXT
+### OX-LS.3 — Apply directional solar illumination to Park surfaces — DONE
 
 **Objective/scope:** Use the existing solar azimuth, geometric elevation, selected-time lighting mode and supported cloud input to illuminate authored Park surfaces directionally. Establish the theme-owned scene-facing projection and a bounded neutral PNG surface-response mask set. Warmth, intensity and direction should follow the selected solar state. This slice supplies direct-light response only; it does not yet cast moving object shadows.
 
@@ -2420,15 +2420,15 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Exit:** Matching installed clear morning, midday and evening frames demonstrate directional changes on the two selected surfaces without changing the world geometry or moving the Sun cue. A cloudy daylight frame reduces the directional component relative to a comparable clear state. At night, or with unavailable/ineligible solar direction, direct solar surface illumination is absent under the accepted contract. No illumination leaks outside the receiving masks and no migrated legacy contribution is applied twice. Scrubbing produces stable, continuous visual changes for continuously changing inputs.
 
-**Verification:** Proposed source-derived direction/attenuation cases and focused installed before/after captures of the listed states. Confirm the supplied selected-time and cloud evidence for each capture; use matched fixtures when available. Record mask dimensions, hashes and anchors; authorize any automated checks separately.
+**Verification:** Cycle 219 recorded passing workflow, contract and debug-build checks; successful install/launch on Pixel 3 XL; installed morning, near-noon, afternoon and night captures; a matched-time clear/cloudy simulator comparison; and `git diff --check`. Automated tests, pixel-mask leak testing and performance benchmarking were not run. See the cycle README for commands, results and evidence limits.
 
-**Evidence:** Future targets `.codex/test-artifacts/<cycle-id>/` with source/derived masks or references, registration inspection, before/after frames, selected-state metadata and `README.md`; `.codex/history/<cycle-id>.md` and archived plan.
+**Evidence:** Cycle 219: `.codex/test-artifacts/219-oxls3-directional-solar-illumination/README.md`, installed captures and approved boards; closeout `.codex/history/219-oxls3-directional-solar-illumination.md` and archived plan `.codex/history/plans/219-oxls3-directional-solar-illumination.md`.
 
-**Slice board(s):** Behavior and UI artwork boards pending, proposed `.codex/concepts/OX-LS.3-directional-sunlight/`; document surface orientation, direction mapping, masks, cloudy attenuation and installed daylight results.
+**Slice board(s):** Approved Gate 2 behavior and UI artwork packages: `.codex/concepts/OX-LS.3-directional-sunlight/behavior-board.md` and `.codex/concepts/OX-LS.3-directional-sunlight/ui-artwork-board.md`, with rendered SVG/PNG files in the same directory.
 
 **Context target:** 55%. Read only the accepted lighting state/plate operation, solar projection, two target surface declarations and Park integration ranges. Hand off the direction convention, reusable operation, mask geometry and solar contribution ownership.
 
-### OX-LS.4 — Apply directional moonlight to Park surfaces — PLANNED
+### OX-LS.4 — Apply directional moonlight to Park surfaces — DONE
 
 **Objective/scope:** Reuse the directional illumination operation and receiving masks proven in OX-LS.3 to add restrained reflected moonlight to Park physical surfaces. The contribution shall follow the calculated lunar direction, illuminated fraction, geometric elevation and supported cloud attenuation, while preserving the completed OX-LUN.10 local night-sky treatment and the existing lunar phase renderer.
 
@@ -2513,3 +2513,5 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 **Owner sequencing decision (2026-12-17):** The owner selected OX-LS.2 as the sole NEXT slice. OX-LS.1 is published on `main`, and OX-114/OX-115 are DONE. The owner approved the bounded OX-LS.2 Gate 1 plan; implementation is authorized only within that approved scope and verification.
 
 **Owner sequencing decision (2026-12-17):** The owner confirmed OX-LS.2 is DONE and published on `main`, confirmed no cycle is active, and selected OX-LS.3 as the sole NEXT slice for Gate 1 planning. The assignment authorizes creating its bounded plan cycle; implementation remains gated on explicit Gate 1 plan approval.
+
+**Owner completion and sequencing decision (2026-12-17):** The owner confirmed all three OX-LS.3 approval stages, confirmed it was committed and pushed, and authorized recording OX-LS.3 as DONE. Its implementation and evidence are published on `origin/main`. OX-LS.4 is the sole NEXT slice; no cycle is activated by this selection.

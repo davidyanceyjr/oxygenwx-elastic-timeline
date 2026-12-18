@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" role="img" aria-labelledby="title desc">
+  <title id="title">OX-LS.4 directional lunar response behavior</title>
+  <desc id="desc">Selected-time lunar state, approved Park directional mapping, receiver responses, cloud attenuation, and bounded masked integration.</desc>
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#111d2c"/><stop offset="1" stop-color="#1b2b3b"/></linearGradient>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0L12 6L0 12Z" fill="#a9d0df"/></marker>
+    <style>text{font-family:Inter,Arial,sans-serif;fill:#edf4f7}.title{font-size:36px;font-weight:700}.sub{font-size:19px;fill:#bbced8}.head{font-size:22px;font-weight:700}.body{font-size:17px}.small{font-size:15px;fill:#bfd0d8}.card{fill:#1e3445;stroke:#527186;stroke-width:2}.gate{fill:#263b4a;stroke:#6da0b4;stroke-width:2}.accent{fill:#a9d0df}.muted{fill:#bfd0d8}</style>
+  </defs>
+  <rect width="1600" height="1080" fill="url(#bg)"/>
+  <text x="64" y="72" class="title">OX-LS.4 · Directional lunar response</text>
+  <text x="64" y="108" class="sub">Selected-time Moon state → approved Park art mapping → bounded existing receivers</text>
+
+  <rect x="64" y="150" width="430" height="244" rx="18" class="card"/>
+  <text x="92" y="192" class="head">1 · Selected-time eligibility</text>
+  <text x="92" y="230" class="body">EnvironmentalLightingState.moon</text>
+  <text x="92" y="260" class="body">Calculated direction above horizon</text>
+  <text x="92" y="290" class="body">Illumination &gt; 0.5%</text>
+  <text x="92" y="320" class="body">Selected mode = NIGHT</text>
+  <text x="92" y="350" class="body">LightPhase = NIGHT</text>
+  <text x="92" y="378" class="small">Any failed condition returns no surface response.</text>
+
+  <path d="M494 270H552" stroke="#a9d0df" stroke-width="4" marker-end="url(#arrow)"/>
+  <rect x="570" y="150" width="444" height="244" rx="18" class="card"/>
+  <text x="598" y="192" class="head">2 · Park direction convention</text>
+  <text x="598" y="234" class="body">a = calculated lunar azimuth</text>
+  <text x="598" y="272" class="body">e = geometric elevation</text>
+  <text x="598" y="318" class="accent body">horizontal = −sin(a) × cos(e)</text>
+  <text x="598" y="354" class="accent body">vertical = sin(e)</text>
+  <text x="598" y="382" class="small">East maps left; west maps right.</text>
+  <path d="M1014 270H1072" stroke="#a9d0df" stroke-width="4" marker-end="url(#arrow)"/>
+
+  <rect x="1090" y="150" width="446" height="244" rx="18" class="card"/>
+  <text x="1118" y="192" class="head">3 · Receiver response</text>
+  <text x="1118" y="238" class="body">Walkway: max(0, vertical)</text>
+  <text x="1118" y="276" class="body">Blue wall: max(0, −horizontal)</text>
+  <text x="1118" y="324" class="accent body">min(0.08, illumination ×</text>
+  <text x="1118" y="352" class="accent body">directional response × 0.08)</text>
+  <text x="1118" y="382" class="small">Illustrative art value, not irradiance.</text>
+
+  <rect x="64" y="440" width="700" height="266" rx="18" class="gate"/>
+  <text x="94" y="484" class="head">Shared masked draw operation</text>
+  <text x="94" y="528" class="body">• Existing walkway and blue-wall receiver masks</text>
+  <text x="94" y="566" class="body">• Existing source bounds and foreground transform</text>
+  <text x="94" y="604" class="body">• Foreground source alpha clips the response</text>
+  <text x="94" y="642" class="body">• Cloud multiplier: 0.35 + 0.65 × attenuation</text>
+  <text x="94" y="680" class="small">Missing cloud evidence stays null; extra multiplier is omitted.</text>
+
+  <rect x="800" y="440" width="736" height="266" rx="18" class="gate"/>
+  <text x="830" y="484" class="head">Park composition order and retained effects</text>
+  <text x="830" y="528" class="body">Moon cue and local sky fill remain before three cloud layers.</text>
+  <text x="830" y="566" class="body">Foreground grade → solar response → lunar response</text>
+  <text x="830" y="604" class="body">→ later painted surfaces and readable data.</text>
+  <text x="830" y="654" class="small">Moon phase, terminator, body, glow, and cloud order are unchanged.</text>
+
+  <rect x="64" y="752" width="1472" height="250" rx="18" fill="#152534" stroke="#425c6b" stroke-width="2"/>
+  <text x="94" y="796" class="head">Continuity and evidence boundary</text>
+  <text x="94" y="842" class="body">Direction and intensity vary continuously with selected azimuth, elevation, and illuminated fraction.</text>
+  <text x="94" y="882" class="body">Response is separately evaluated for each existing receiver and never adds a broad sky wash.</text>
+  <text x="94" y="922" class="body">Source checks: workflow, transport contract, and debug build passed; no automated tests were run.</text>
+  <text x="94" y="970" class="small">Source-derived response ordering and cloud factor; device images support qualitative night-scene review, not luminance measurement.</text>
+</svg>
