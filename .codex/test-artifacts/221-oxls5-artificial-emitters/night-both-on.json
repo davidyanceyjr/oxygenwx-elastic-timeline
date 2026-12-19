@@ -1,0 +1,13 @@
+{
+  "image": ".codex/test-artifacts/221-oxls5-artificial-emitters/night-both-on.png",
+  "requested_state": "Night; both emitter controls labeled on",
+  "state_verification": "verified from selected-time status and visible debug emitter control labels",
+  "captured_at_utc": "2026-12-18T16:39:00+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "android_version": "12",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb -s 8AKY0M32X exec-out screencap -p"
+}

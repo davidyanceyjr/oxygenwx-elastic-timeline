@@ -15,10 +15,14 @@ internal enum class UrbanParkLayer(val backToFrontPosition: Int) {
     CLOUD_LAYER_3(7),
     MIDDLEGROUND(8),
     FOREGROUND(9),
-    DATE_SIGN(10),
-    LOCATION_INSCRIPTION(11),
-    MURAL_READER(12),
-    PRECIPITATION(13),
+    NIGHT_FALLOFF(10),
+    ARTIFICIAL_EMITTER_AIR_GLOW(11),
+    ARTIFICIAL_EMITTER_BULBS(12),
+    ARTIFICIAL_EMITTER_POOLS(13),
+    DATE_SIGN(14),
+    LOCATION_INSCRIPTION(15),
+    MURAL_READER(16),
+    PRECIPITATION(17),
 }
 
 /** Stable Park cloud identities with their independent selected-time tracks. */
@@ -36,6 +40,8 @@ internal data class UrbanParkComposition(
     val firstCity: FirstCityComposition,
     val selectedWeatherSymbolId: WeatherSymbolId?,
     val wallReader: UrbanParkWallReader,
+    /** Debug preview only; normal production compositions leave declared emitters enabled. */
+    val debugDisabledEmitterIds: Set<String> = emptySet(),
 ) {
     val selectedInstant: Instant get() = firstCity.selectedInstant
 
@@ -63,6 +69,10 @@ internal data class UrbanParkComposition(
         cloudLayers.forEach { add(it.sceneLayer) }
         add(UrbanParkLayer.MIDDLEGROUND)
         add(UrbanParkLayer.FOREGROUND)
+        add(UrbanParkLayer.NIGHT_FALLOFF)
+        add(UrbanParkLayer.ARTIFICIAL_EMITTER_AIR_GLOW)
+        add(UrbanParkLayer.ARTIFICIAL_EMITTER_BULBS)
+        add(UrbanParkLayer.ARTIFICIAL_EMITTER_POOLS)
         add(UrbanParkLayer.DATE_SIGN)
         add(UrbanParkLayer.LOCATION_INSCRIPTION)
         add(UrbanParkLayer.MURAL_READER)

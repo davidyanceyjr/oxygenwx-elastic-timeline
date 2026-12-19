@@ -63,6 +63,7 @@ import com.oxygen.weather.scenecore.drawScenePaintedDataSurface
 import com.oxygen.weather.scenecore.drawScenePaintedPathSurface
 import com.oxygen.weather.scenecore.drawScenePlane
 import com.oxygen.weather.scenecore.drawScenePlaneDirectionalResponse
+import com.oxygen.weather.scenecore.drawScenePlaneLocalEmitter
 import com.oxygen.weather.scenecore.drawScenePlaneWithGrade
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmosphereInput
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmospherePreview
@@ -95,6 +96,7 @@ import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSurface
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLayer
+import com.oxygen.weather.timeline.presentation.scene.resolveUrbanParkEmitters
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkSolarMaskBounds
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkSolarReceiver
 import com.oxygen.weather.timeline.presentation.scene.resolveUrbanParkSolarResponse
@@ -357,6 +359,16 @@ internal fun CatalogUrbanParkScene(
     val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground_matte)
     val walkwaySolarMask = ImageBitmap.imageResource(R.drawable.urban_park_walkway_solar_mask)
     val blueWallSolarMask = ImageBitmap.imageResource(R.drawable.urban_park_blue_wall_solar_mask)
+    val emitterStates = resolveUrbanParkEmitters(
+        composition.firstCity.weatherDecision.environmentalLighting.selectedTimeMode,
+        if (com.oxygen.weather.timeline.BuildConfig.DEBUG) composition.debugDisabledEmitterIds else emptySet(),
+    )
+    val emitterMasks = emitterStates.associate { state ->
+        state.instance.id to ImageBitmap.imageResource(state.instance.receiverMaskRes)
+    }
+    val emitterGlassMasks = emitterStates.associate { state ->
+        state.instance.id to ImageBitmap.imageResource(state.instance.type.glassMaskRes)
+    }
     val firstCity = composition.firstCity
     val moonlightStrength = urbanParkMoonlightStrength(firstCity)
     val lunarImage = rememberLunarPhaseImage(
@@ -608,7 +620,53 @@ internal fun CatalogUrbanParkScene(
                                         )
                                     }
                                 }
+                                UrbanParkLayer.NIGHT_FALLOFF -> drawUrbanParkNightFalloff(
+                                    firstCity.selectedTimeLighting,
+                                )
                                 UrbanParkLayer.DATE_SIGN -> Unit
+                                UrbanParkLayer.ARTIFICIAL_EMITTER_AIR_GLOW,
+                                UrbanParkLayer.ARTIFICIAL_EMITTER_BULBS,
+                                UrbanParkLayer.ARTIFICIAL_EMITTER_POOLS -> {
+                                    val airGlowPass = layer == UrbanParkLayer.ARTIFICIAL_EMITTER_AIR_GLOW
+                                    val bulbPass = layer == UrbanParkLayer.ARTIFICIAL_EMITTER_BULBS
+                                    val poolPass = layer == UrbanParkLayer.ARTIFICIAL_EMITTER_POOLS
+                                    emitterStates.forEach { state ->
+                                        val instance = state.instance
+                                        val fixtureType = instance.type
+                                        val bounds = fixtureType.receiverBounds
+                                        drawScenePlaneLocalEmitter(
+                                            image = foreground,
+                                            receiverMask = requireNotNull(emitterMasks[instance.id]),
+                                            glassMask = requireNotNull(emitterGlassMasks[instance.id]),
+                                            receiverBounds = bounds,
+                                            glassBounds = fixtureType.glassBounds,
+                                            transform = planeTransform,
+                                            anchorX = instance.anchorX + fixtureType.bulbOffset.first,
+                                            anchorY = instance.anchorY + fixtureType.bulbOffset.second,
+                                            tint = fixtureType.tint,
+                                            bulbIntensity = state.bulb,
+                                            glowIntensity = state.glow,
+                                            poolIntensity = state.pool,
+                                            filamentLength = fixtureType.filamentLength,
+                                            filamentWidth = fixtureType.filamentWidth,
+                                            filamentAngleDegrees = fixtureType.filamentAngleDegrees,
+                                            bulbGlowRadiusX = fixtureType.bulbGlowRadiusX,
+                                            bulbGlowRadiusY = fixtureType.bulbGlowRadiusY,
+                                            airGlowRadiusX = fixtureType.airGlowRadiusX,
+                                            airGlowRadiusY = fixtureType.airGlowRadiusY,
+                                            poolCenterX = fixtureType.poolCenterX,
+                                            poolCenterY = fixtureType.poolCenterY,
+                                            poolRadiusX = fixtureType.poolRadiusX,
+                                            poolRadiusY = fixtureType.poolRadiusY,
+                                            poolRotationDegrees = fixtureType.poolRotationDegrees,
+                                            poolFalloffHeightFraction = fixtureType.poolFalloffHeightFraction,
+                                            poolPeakAlpha = fixtureType.poolPeakAlpha,
+                                            drawAirGlow = airGlowPass,
+                                            drawBulb = bulbPass,
+                                            drawReceiverPool = poolPass,
+                                        )
+                                    }
+                                }
                                 UrbanParkLayer.MURAL_READER -> drawScenePaintedPathSurface(
                                     planes, planeTransform, muralReader,
                                 )
@@ -643,9 +701,6 @@ internal fun CatalogUrbanParkScene(
             drawScene(sceneDescription)
             drawScenePaintedPathSurface(planes, planeTransform, windHeading)
             drawScenePaintedPathSurface(planes, planeTransform, windBanner)
-            drawUrbanParkNightFalloff(
-                frame = firstCity.selectedTimeLighting,
-            )
             drawUrbanParkStarAmbient(
                 frame = firstCity.selectedTimeLighting,
             )

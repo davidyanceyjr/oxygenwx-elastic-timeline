@@ -47,6 +47,8 @@ import com.oxygen.weather.timeline.presentation.scene.FirstCityComposition
 import com.oxygen.weather.timeline.presentation.scene.FirstCityTheme
 import com.oxygen.weather.timeline.presentation.scene.LightInterval
 import com.oxygen.weather.timeline.presentation.scene.LightPhase
+import com.oxygen.weather.timeline.presentation.scene.NrelSolarPositionModel
+import com.oxygen.weather.timeline.presentation.scene.SolarDayEvents
 import com.oxygen.weather.timeline.presentation.scene.LunarAstronomicalState
 import com.oxygen.weather.timeline.presentation.scene.SceneReading
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
@@ -175,6 +177,7 @@ private fun LunarProductionScenePreview(
     var dataset by remember { mutableStateOf<LunarPreviewDataset?>(null) }
     var selectedIndex by remember { mutableIntStateOf(0) }
     var urbanPark by remember { mutableStateOf(false) }
+    var disabledEmitterIds by remember { mutableStateOf(emptySet<String>()) }
     LaunchedEffect(Unit) {
         val prepared = withContext(Dispatchers.Default) { createLunarPreviewDataset() }
         dataset = prepared
@@ -256,6 +259,7 @@ private fun LunarProductionScenePreview(
                             currentTemperature = null,
                             feelsLikeTemperature = null,
                         ),
+                        debugDisabledEmitterIds = disabledEmitterIds,
                     ),
                     selectedLocationName = "Chicago",
                     selectedLocationDisplayLabel = "Chicago, IL",
@@ -300,6 +304,30 @@ private fun LunarProductionScenePreview(
             ) {
                 Button(onClick = { urbanPark = !urbanPark }) {
                     Text(if (urbanPark) "First City" else "Urban Park")
+                }
+                if (urbanPark) {
+                    listOf("Day" to 12 * 60, "Blue hour" to 7 * 60, "Dusk" to 17 * 60, "Night" to 23 * 60)
+                        .forEach { (label, minutes) ->
+                            Button(onClick = {
+                                selectedIndex = prepared.visibleSamples.indices.minBy { index ->
+                                    val localTime = prepared.visibleSamples[index].instant.atZone(LUNAR_PREVIEW_ZONE)
+                                    val sampleMinutes = localTime.hour * 60 + localTime.minute
+                                    val difference = kotlin.math.abs(sampleMinutes - minutes)
+                                    min(difference, 24 * 60 - difference)
+                                }
+                            }) { Text(label) }
+                        }
+                    listOf("streetlamp-east", "wall-sconce-west").forEach { emitterId ->
+                        Button(onClick = {
+                            disabledEmitterIds = if (emitterId in disabledEmitterIds) {
+                                disabledEmitterIds - emitterId
+                            } else {
+                                disabledEmitterIds + emitterId
+                            }
+                        }) {
+                            Text(if (emitterId in disabledEmitterIds) "${emitterId}: off" else "${emitterId}: on")
+                        }
+                    }
                 }
                 LUNAR_PREVIEW_TARGETS.forEachIndexed { index, target ->
                     Button(onClick = { selectedIndex = prepared.targetIndexes[index] }) {
@@ -348,6 +376,12 @@ private fun createFirstCityComposition(sample: LunarPreviewSample): FirstCityCom
                 phase = lightPhase,
             ),
             coordinates = LUNAR_PREVIEW_COORDINATES,
+            solarEvents = SolarDayEvents(
+                date = local.toLocalDate(),
+                sunriseInstant = local.toLocalDate().atTime(7, 20).atZone(LUNAR_PREVIEW_ZONE).toInstant(),
+                sunsetInstant = local.toLocalDate().atTime(16, 30).atZone(LUNAR_PREVIEW_ZONE).toInstant(),
+            ),
+            solarPosition = NrelSolarPositionModel.calculate(LUNAR_PREVIEW_COORDINATES, sample.instant),
             calculatedLunarState = sample.state,
         ),
         LUNAR_PREVIEW_ZONE,

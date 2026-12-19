@@ -1,0 +1,19 @@
+{
+  "image": ".codex/test-artifacts/221-oxls5-artificial-emitters/release-dusk-1758-lightfield-v3.png",
+  "requested_state": "Release MainActivity; Friday, December 18, 5:58:24 PM MST",
+  "state_verification": "uiautomator reported Selected 5:58:24 PM MST; the mural displayed 5:58 PM and December 18",
+  "captured_at_local": "2026-12-18T14:38:36-06:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "android_version": "12",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "installed_variant": "release",
+  "installed_activity": "com.oxygen.weather.timeline/.MainActivity",
+  "package_debuggable": false,
+  "package_flags": ["HAS_CODE", "ALLOW_CLEAR_USER_DATA"],
+  "display": "1440x2960 at 560 dpi",
+  "release_apk_sha256": "a83950f8fda60dbb4ca70e5f802788f80eac864fb7fdc164ed9369c1a9f86b63",
+  "capture": "adb -s 8AKY0M32X exec-out screencap -p",
+  "result": "The selected evening scene shows warm fixture and local surface contributions while the sky and other scene layers remain visible.",
+  "limitations": "Selected-time sample; renderer output is qualitative."
+}

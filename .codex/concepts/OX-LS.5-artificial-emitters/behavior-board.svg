@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101b29"/>
+      <stop offset="1" stop-color="#1b2b3d"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26394d"/>
+      <stop offset="1" stop-color="#1b2d40"/>
+    </linearGradient>
+    <style>
+      .title{font:700 38px sans-serif;fill:#f3f7fc}
+      .subtitle{font:400 18px sans-serif;fill:#bac9d8}
+      .heading{font:700 21px sans-serif;fill:#f5f7fa}
+      .body{font:400 17px sans-serif;fill:#d0dce7}
+      .small{font:400 15px sans-serif;fill:#aebdca}
+      .tag{font:700 14px sans-serif;letter-spacing:.7px}
+      .mono{font:600 16px monospace;fill:#e1edf8}
+      .arrow{stroke:#7fa9ca;stroke-width:3;fill:none;marker-end:url(#arrow)}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#7fa9ca"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="1100" fill="url(#bg)"/>
+  <text x="54" y="64" class="title">OX-LS.5 · How artificial light reaches the scene</text>
+  <text x="56" y="98" class="subtitle">Actual Park declarations, selected-time policy, layer order, and installed release evidence</text>
+
+  <rect x="48" y="130" width="338" height="240" rx="18" fill="url(#card)" stroke="#49637b"/>
+  <rect x="407" y="130" width="390" height="240" rx="18" fill="url(#card)" stroke="#49637b"/>
+  <rect x="818" y="130" width="734" height="240" rx="18" fill="url(#card)" stroke="#49637b"/>
+  <text x="72" y="170" class="tag" fill="#8ed1ee">1 · SELECTED-TIME INPUT</text>
+  <text x="72" y="215" class="heading">EnvironmentalLightingState</text>
+  <text x="72" y="246" class="body">selectedTimeMode</text>
+  <text x="72" y="290" class="mono">NIGHT · DAWN_BLUE_HOUR</text>
+  <text x="72" y="318" class="mono">DUSK_BLUE_HOUR</text>
+
+  <text x="431" y="170" class="tag" fill="#f4c46f">2 · PARK POLICY</text>
+  <text x="431" y="210" class="heading">Eligible modes keep each</text>
+  <text x="431" y="237" class="heading">declared contribution active</text>
+  <text x="431" y="275" class="body">Daylight, sunrise, sunset, or</text>
+  <text x="431" y="300" class="body">missing mode resolves to zero.</text>
+  <text x="431" y="335" class="small">Cloud and weather fields are not inputs.</text>
+
+  <text x="842" y="170" class="tag" fill="#8ed1ee">3 · REGISTERED INSTANCES</text>
+  <text x="842" y="212" class="mono">streetlamp-east   anchor (760, 435)</text>
+  <text x="842" y="243" class="mono">wall-sconce-west  anchor (211, 870)</text>
+  <text x="842" y="280" class="body">Source coordinates on the active 887 × 1774 foreground matte;</text>
+  <text x="842" y="307" class="body">both use one center-crop transform and their own receiver masks.</text>
+  <text x="842" y="340" class="small">Bulb/glass, air glow, and pool strengths are independent per instance.</text>
+
+  <path d="M386 250 H398" class="arrow"/>
+  <path d="M797 250 H809" class="arrow"/>
+
+  <rect x="48" y="402" width="1504" height="430" rx="18" fill="#111f2e" stroke="#3e5871"/>
+  <text x="74" y="444" class="tag" fill="#9bc8ea">4 · DRAW ORDER ON THE FOREGROUND PLANE</text>
+
+  <rect x="74" y="482" width="235" height="154" rx="14" fill="#314b61" stroke="#52718e"/>
+  <text x="96" y="519" class="heading">Foreground</text>
+  <text x="96" y="549" class="body">fixture art +</text>
+  <text x="96" y="575" class="body">natural response</text>
+  <text x="96" y="610" class="small">matte alpha kept</text>
+
+  <rect x="346" y="482" width="225" height="154" rx="14" fill="#293e52" stroke="#52718e"/>
+  <text x="367" y="519" class="heading">Night falloff</text>
+  <text x="367" y="550" class="body">darkens the scene</text>
+  <text x="367" y="576" class="body">before lamps draw</text>
+  <text x="367" y="610" class="small">not on top of lamps</text>
+
+  <rect x="608" y="482" width="204" height="154" rx="14" fill="#493b32" stroke="#927253"/>
+  <text x="628" y="519" class="heading">Air glow</text>
+  <text x="628" y="550" class="body">small and local</text>
+  <text x="628" y="576" class="body">around each source</text>
+  <text x="628" y="610" class="small">elliptical falloff</text>
+
+  <rect x="850" y="482" width="204" height="154" rx="14" fill="#654932" stroke="#bd925c"/>
+  <text x="870" y="519" class="heading">Bulb / glass</text>
+  <text x="870" y="550" class="body">tapered mask</text>
+  <text x="870" y="576" class="body">keeps the filament</text>
+  <text x="870" y="610" class="small">emission stays on glass</text>
+
+  <rect x="1092" y="482" width="204" height="154" rx="14" fill="#62472f" stroke="#bd925c"/>
+  <text x="1112" y="519" class="heading">Receiver pool</text>
+  <text x="1112" y="550" class="body">local surface mask</text>
+  <text x="1112" y="576" class="body">plus source alpha</text>
+  <text x="1112" y="610" class="small">brick / walkway only</text>
+
+  <rect x="1334" y="482" width="192" height="154" rx="14" fill="#31445a" stroke="#52718e"/>
+  <text x="1354" y="519" class="heading">Data layers</text>
+  <text x="1354" y="550" class="body">date, location,</text>
+  <text x="1354" y="576" class="body">mural, precip.</text>
+  <text x="1354" y="610" class="small">text remains above</text>
+
+  <path d="M309 559 H338" class="arrow"/>
+  <path d="M571 559 H600" class="arrow"/>
+  <path d="M812 559 H842" class="arrow"/>
+  <path d="M1054 559 H1084" class="arrow"/>
+  <path d="M1296 559 H1326" class="arrow"/>
+
+  <text x="74" y="692" class="heading">Surface falloff</text>
+  <text x="74" y="722" class="body">A local radial field uses a distance and incidence-inspired decay. Its receiver mask clips the field</text>
+  <text x="74" y="748" class="body">to authored wall or paving areas. Source-plane alpha and material detail remain visible through the tint.</text>
+  <text x="74" y="790" class="small">This is an art-directed 2.5D response, not a full optical or measured-irradiance simulation.</text>
+
+  <rect x="48" y="864" width="1504" height="184" rx="18" fill="url(#card)" stroke="#49637b"/>
+  <text x="74" y="904" class="tag" fill="#9be0b6">5 · REVIEWED RELEASE STATES AND ISOLATION CONTRACT</text>
+  <text x="74" y="942" class="body">11:06 AM MST → bulbs/glows/pools off · 5:58 PM MST → evening sample · 8:45 PM MST → both warm sources and surface pools visible.</text>
+  <text x="74" y="977" class="body">Debug-only disabled IDs resolve only that instance’s bulb, glow, and pool strengths to zero; release UI has no emitter controls.</text>
+  <text x="74" y="1012" class="small">Source: UrbanParkArtificialEmitter.kt · UrbanParkComposition.kt · AtmosphericScene.kt · ScenePlaneDirectionalResponse.kt</text>
+  <text x="74" y="1068" class="small">Release capture sidecars, build/device details, asset hashes, and the supplied visual reference are stored under cycle 221. Automated tests were not run.</text>
+</svg>

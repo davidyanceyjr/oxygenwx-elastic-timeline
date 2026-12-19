@@ -1,0 +1,23 @@
+{
+  "image": ".codex/test-artifacts/221-oxls5-artificial-emitters/release-night-2045-lightfield-v3.png",
+  "requested_state": "Release MainActivity; Friday, December 18, 8:45:00 PM MST",
+  "state_verification": "uiautomator reported Selected 8:45:00 PM MST; the mural displayed Friday, December 18 at 8:45 PM",
+  "captured_at_local": "2026-12-18T18:41:55-06:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "android_version": "12",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "installed_variant": "release",
+  "installed_activity": "com.oxygen.weather.timeline/.MainActivity",
+  "package_debuggable": false,
+  "package_flags": [
+    "HAS_CODE",
+    "ALLOW_CLEAR_USER_DATA"
+  ],
+  "display": "1440x2960 at 560 dpi",
+  "release_apk_sha256": "a83950f8fda60dbb4ca70e5f802788f80eac864fb7fdc164ed9369c1a9f86b63",
+  "capture": "adb -s 8AKY0M32X exec-out screencap -p",
+  "result": "Both emitters show a small warm source; the sconce warms the exposed brick under its shade, and the streetlamp adds a localized pool on the walkway. Brick and paving detail remain visible, and mural text remains readable.",
+  "limitations": "Qualitative installed visual evidence; not a measurement of luminous output.",
+  "capture_sha256": "32bd92161f6c5e01b267bcc6233613f048f2aeda986014d018db66cc485ae12b"
+}

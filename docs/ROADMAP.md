@@ -2366,7 +2366,7 @@ The following experimental slices were completed before canonical intake. Their 
 
 ## OX-LS — Environmental lighting and shadows
 
-The owner adopted this seven-slice workstream for an Urban Park production migration with theme-independent shared operations. OX-LS.1, OX-LS.2 and OX-LS.3 are DONE and published. OX-LS.4 is the sole NEXT slice. Selection alone does not authorize implementation.
+The owner adopted this seven-slice workstream for an Urban Park production migration with theme-independent shared operations. OX-LS.1 through OX-LS.4 are DONE and published. OX-LS.5 is the sole NEXT slice.
 
 ### OX-LS.1 — Resolve shared environmental lighting state — DONE
 
@@ -2448,7 +2448,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 45%. Read the two previous contracts, current lunar state fields and Park lunar/physical rendering excerpts. Hand off the accepted natural-light sources and intensity boundaries for artificial light and shadow integration.
 
-### OX-LS.5 — Compose independently controlled artificial light emitters — PLANNED
+### OX-LS.5 — Compose independently controlled artificial light emitters — DONE
 
 **Objective/scope:** Add theme-declared artificial illumination to the Park's existing lamppost and one representative wall-mounted fixture type, if present in the active artwork. Model the unlit fixture, emissive bulb/glass region, local glow and receiving-surface light pool as separate visual inputs. Permit multiple instances of the same fixture type through declared anchors without introducing per-fixture renderer code. Use a documented selected-time on/off or continuous fade policy derived from the existing lighting modes, not from invented weather measurements.
 
@@ -2515,3 +2515,5 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 **Owner sequencing decision (2026-12-17):** The owner confirmed OX-LS.2 is DONE and published on `main`, confirmed no cycle is active, and selected OX-LS.3 as the sole NEXT slice for Gate 1 planning. The assignment authorizes creating its bounded plan cycle; implementation remains gated on explicit Gate 1 plan approval.
 
 **Owner completion and sequencing decision (2026-12-17):** The owner confirmed all three OX-LS.3 approval stages, confirmed it was committed and pushed, and authorized recording OX-LS.3 as DONE. Its implementation and evidence are published on `origin/main`. OX-LS.4 is the sole NEXT slice; no cycle is activated by this selection.
+
+**Owner approval and sequencing decision (2026-12-18):** The owner approved the bounded OX-LS.5 plan and authorized implementation. OX-LS.4 is DONE and published on `origin/main` at `0a66262`. OX-LS.5 is the sole NEXT slice in cycle `221-oxls5-artificial-emitters`; automated tests are not authorized.

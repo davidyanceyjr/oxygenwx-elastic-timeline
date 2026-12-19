@@ -124,3 +124,12 @@ local.properties
 !.codex/test-artifacts/220-oxls4-directional-lunar-illumination/*.png
 !.codex/test-artifacts/220-oxls4-directional-lunar-illumination/*.json
 !.codex/test-artifacts/220-oxls4-directional-lunar-illumination/*.xml
+# Keep the approved OX-LS.5 Gate 2 boards and installed release evidence verifiable after checkout.
+!.codex/concepts/OX-LS.5-artificial-emitters/behavior-board.png
+!.codex/concepts/OX-LS.5-artificial-emitters/behavior-board.svg
+!.codex/concepts/OX-LS.5-artificial-emitters/ui-artwork-board.png
+!.codex/concepts/OX-LS.5-artificial-emitters/ui-artwork-board.svg
+!.codex/test-artifacts/221-oxls5-artificial-emitters/
+!.codex/test-artifacts/221-oxls5-artificial-emitters/README.md
+!.codex/test-artifacts/221-oxls5-artificial-emitters/*.png
+!.codex/test-artifacts/221-oxls5-artificial-emitters/*.json

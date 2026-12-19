@@ -1,0 +1,16 @@
+{
+  "image": ".codex/test-artifacts/221-oxls5-artificial-emitters/release-night-2045-failure.png",
+  "requested_state": "Release main scene; visible forecast selection Fri Dec 18, 8:45 PM; both installed emitter fixtures show no visible illumination",
+  "state_verification": "the selected time and emitter appearance were visually read from this device screenshot",
+  "captured_at_utc": "2026-12-18T18:03:37+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "installed_variant": "release",
+  "package_debuggable": false,
+  "installed_activity": "com.oxygen.weather.timeline/.MainActivity",
+  "result": "both fixture bulbs, local glow, and receiver pools show no visible artificial contribution",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p"
+}

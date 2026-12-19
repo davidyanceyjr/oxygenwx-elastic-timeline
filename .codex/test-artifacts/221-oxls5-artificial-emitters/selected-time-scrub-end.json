@@ -1,0 +1,13 @@
+{
+  "image": ".codex/test-artifacts/221-oxls5-artificial-emitters/selected-time-scrub-end.png",
+  "requested_state": "End of selected-time scrub; daytime",
+  "state_verification": "status line showed Dec 13 12:57 CST and day; both emitter debug controls remained on, while resolver contributions were off",
+  "scrub_duration_ms": 1800,
+  "captured_at_utc": "2026-12-18T16:59:00+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb -s 8AKY0M32X exec-out screencap -p"
+}
