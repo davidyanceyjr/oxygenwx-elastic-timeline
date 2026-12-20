@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0,0 L12,6 L0,12 z" fill="#31576b" />
+    </marker>
+    <style>
+      text { font-family: sans-serif; fill: #183344; }
+      .card { fill: #f8fbfd; stroke: #bfd0da; stroke-width: 2; }
+      .natural { fill: #eaf4f8; stroke: #56869b; stroke-width: 2; }
+      .mask { fill: #eef6ee; stroke: #6c9872; stroke-width: 2; }
+      .clip { fill: #fff5e9; stroke: #bd8a4f; stroke-width: 2; }
+      .layer { fill: #f0eef8; stroke: #8272a3; stroke-width: 2; }
+      .connector { fill: none; stroke: #31576b; stroke-width: 3; marker-end: url(#arrow); }
+      .pass { fill: #e5f2e7; stroke: #6a9872; stroke-width: 2; }
+      .note { fill: #fffdf4; stroke: #c8b76b; stroke-width: 2; }
+    </style>
+  </defs>
+  <rect width="1600" height="1120" fill="#edf3f6" />
+  <text x="50" y="62" font-size="36" font-weight="700">OX-LS.6 · source-aware Park shadows</text>
+  <text x="50" y="97" font-size="18">Actual installed behavior · Gate 2 candidate · owner approval pending</text>
+
+  <g transform="translate(50 145)">
+    <rect class="natural" width="230" height="190" rx="18" />
+    <text x="22" y="42" font-size="22" font-weight="700">Source state</text>
+    <text x="22" y="82" font-size="16">Sun direction + day phase</text>
+    <text x="22" y="111" font-size="16">Moon direction + phase</text>
+    <text x="22" y="149" font-size="14">Existing selected-time data</text>
+  </g>
+  <g transform="translate(365 145)">
+    <rect class="natural" width="275" height="190" rx="18" />
+    <text x="22" y="42" font-size="22" font-weight="700">Source resolvers</text>
+    <text x="22" y="82" font-size="15">Solar: sunrise-to-sunset progress</text>
+    <text x="22" y="111" font-size="15">Lunar: azimuth, elevation,</text>
+    <text x="22" y="135" font-size="15">night and illumination &gt; 0.005</text>
+  </g>
+  <g transform="translate(725 145)">
+    <rect class="natural" width="260" height="190" rx="18" />
+    <text x="22" y="42" font-size="22" font-weight="700">Projection</text>
+    <text x="22" y="82" font-size="15">normalize(−h, 1)</text>
+    <text x="22" y="111" font-size="15">280 × (1 − sin elevation)</text>
+    <text x="22" y="143" font-size="14">clamp length to 0–280 px</text>
+  </g>
+  <g transform="translate(1070 145)">
+    <rect class="mask" width="265" height="190" rx="18" />
+    <text x="22" y="42" font-size="22" font-weight="700">Two caster masks</text>
+    <text x="22" y="82" font-size="15">Lamp: anchor (585,1260)</text>
+    <text x="22" y="111" font-size="15">Mural edge: anchor (482,1226)</text>
+    <text x="22" y="143" font-size="14">52 px / 58 px widths</text>
+  </g>
+  <g transform="translate(1400 145)">
+    <rect class="clip" width="160" height="190" rx="18" />
+    <text x="18" y="42" font-size="20" font-weight="700">Clip +</text>
+    <text x="18" y="67" font-size="20" font-weight="700">contrast</text>
+    <text x="18" y="111" font-size="15">walkway +</text>
+    <text x="18" y="136" font-size="15">foreground</text>
+    <text x="18" y="164" font-size="14">.48 / .24 caps</text>
+  </g>
+
+  <path class="connector" d="M280 240 H355" />
+  <path class="connector" d="M640 240 H715" />
+  <path class="connector" d="M985 240 H1060" />
+  <path class="connector" d="M1335 240 H1390" />
+
+  <g transform="translate(50 385)">
+    <rect class="card" width="460" height="265" rx="18" />
+    <text x="24" y="42" font-size="22" font-weight="700">Source-specific isolation</text>
+    <text x="24" y="83" font-size="16">Remove matching direct response only</text>
+    <text x="24" y="111" font-size="16">under the two caster footprints.</text>
+    <text x="24" y="153" font-size="16">Build one silhouette union; apply one</text>
+    <text x="24" y="181" font-size="16">source-conditioned neutral contrast.</text>
+    <text x="24" y="226" font-size="14">No global dark overlay or extra caster.</text>
+  </g>
+  <g transform="translate(570 385)">
+    <rect class="card" width="460" height="265" rx="18" />
+    <text x="24" y="42" font-size="22" font-weight="700">Source strength + clouds</text>
+    <text x="24" y="83" font-size="16">Clear Chicago: contrast alpha ≈ .184</text>
+    <text x="24" y="111" font-size="16">100% cloud fact: contrast alpha ≈ .062</text>
+    <text x="24" y="153" font-size="16">A 66% lower direct-shadow value in the</text>
+    <text x="24" y="181" font-size="16">paired installed states.</text>
+    <text x="24" y="226" font-size="14">Contact terms remain time independent.</text>
+  </g>
+  <g transform="translate(1090 385)">
+    <rect class="layer" width="460" height="265" rx="18" />
+    <text x="24" y="42" font-size="22" font-weight="700">Composition order preserved</text>
+    <text x="24" y="83" font-size="16">Natural foreground response → night falloff</text>
+    <text x="24" y="111" font-size="16">→ fixed contacts → OX-LS.5 air glow</text>
+    <text x="24" y="139" font-size="16">→ bulbs → pools → readable data</text>
+    <text x="24" y="189" font-size="15">`UrbanParkArtificialEmitter.kt` unchanged.</text>
+    <text x="24" y="226" font-size="14">Local-emitter occlusion deferred/unassigned.</text>
+  </g>
+
+  <text x="50" y="720" font-size="22" font-weight="700">Installed verification · final APK c801baa9…f452a40d8b</text>
+  <g transform="translate(50 750)">
+    <rect class="pass" width="350" height="125" rx="16" />
+    <text x="22" y="42" font-size="20" font-weight="700">PASS · morning</text>
+    <text x="22" y="76" font-size="15">Two silhouettes · Phoenix 10:07 AM</text>
+    <text x="22" y="102" font-size="14">Full-screen capture + UI hierarchy</text>
+  </g>
+  <g transform="translate(430 750)">
+    <rect class="pass" width="350" height="125" rx="16" />
+    <text x="22" y="42" font-size="20" font-weight="700">PASS · midday</text>
+    <text x="22" y="76" font-size="15">Two silhouettes · Phoenix 12:39 PM</text>
+    <text x="22" y="102" font-size="14">Full-screen capture + UI hierarchy</text>
+  </g>
+  <g transform="translate(810 750)">
+    <rect class="pass" width="350" height="125" rx="16" />
+    <text x="22" y="42" font-size="20" font-weight="700">PASS · late afternoon</text>
+    <text x="22" y="76" font-size="15">Two silhouettes · Phoenix 4:03 PM</text>
+    <text x="22" y="102" font-size="14">Full-screen capture + UI hierarchy</text>
+  </g>
+  <g transform="translate(1190 750)">
+    <rect class="note" width="360" height="125" rx="16" />
+    <text x="22" y="42" font-size="20" font-weight="700">Pillar · PASS</text>
+    <text x="22" y="76" font-size="15">Four lines readable in daylight and night</text>
+    <text x="22" y="102" font-size="14">Text and placement unchanged</text>
+  </g>
+
+  <g transform="translate(50 915)">
+    <rect class="pass" width="460" height="120" rx="16" />
+    <text x="22" y="42" font-size="20" font-weight="700">PASS · cloud attenuation</text>
+    <text x="22" y="79" font-size="15">Clear 0% vs overcast 100% Chicago facts</text>
+  </g>
+  <g transform="translate(570 915)">
+    <rect class="pass" width="460" height="120" rx="16" />
+    <text x="22" y="42" font-size="20" font-weight="700">PASS · Moon gating</text>
+    <text x="22" y="79" font-size="15">Bright Moon eligible; weak Moon suppressed</text>
+  </g>
+  <g transform="translate(1090 915)">
+    <rect class="note" width="460" height="120" rx="16" />
+    <text x="22" y="42" font-size="20" font-weight="700">Tests: NOT RUN</text>
+    <text x="22" y="79" font-size="15">No automated tests were authorized.</text>
+  </g>
+  <text x="50" y="1080" font-size="14">Coverage is limited to two casters. Projection is an illustrative 2D artwork convention, not measured 3D geometry.</text>
+</svg>

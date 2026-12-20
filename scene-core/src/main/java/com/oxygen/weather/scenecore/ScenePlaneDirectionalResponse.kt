@@ -15,7 +15,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.Brush
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /** Applies one registered neutral receiver mask as a directional tint on an isolated scene plane. */
 public fun DrawScope.drawScenePlaneDirectionalResponse(
@@ -26,6 +30,11 @@ public fun DrawScope.drawScenePlaneDirectionalResponse(
     tint: Color,
     intensity: Float,
     cloudAttenuation: Float?,
+    shadowFootprints: List<ScenePlaneDirectionalShadowFootprint> = emptyList(),
+    shadowProjection: ScenePlaneDirectionalShadowProjection? = null,
+    shadowContrastOpacityCap: Float? = null,
+    shadowContrastSourceStrength: Float? = null,
+    shadowFeatherRadiusPx: Float = 12f,
 ) {
     require(intensity.isFinite() && intensity in 0f..1f)
     require(cloudAttenuation == null || cloudAttenuation.isFinite() && cloudAttenuation in 0f..1f)
@@ -33,27 +42,26 @@ public fun DrawScope.drawScenePlaneDirectionalResponse(
     require(receiverBounds.left >= 0 && receiverBounds.top >= 0)
     require(receiverBounds.right <= image.width && receiverBounds.bottom <= image.height)
     require(receiverBounds.width > 0 && receiverBounds.height > 0)
+    require(shadowFootprints.isEmpty() || shadowProjection != null)
+    require(shadowFeatherRadiusPx.isFinite() && shadowFeatherRadiusPx > 0f)
+    require((shadowContrastOpacityCap == null) == (shadowContrastSourceStrength == null))
+    require(shadowContrastOpacityCap == null || shadowContrastOpacityCap.isFinite() && shadowContrastOpacityCap in 0f..1f)
+    require(shadowContrastSourceStrength == null || shadowContrastSourceStrength.isFinite() && shadowContrastSourceStrength in 0f..1f)
+    shadowFootprints.forEach { footprint ->
+        require(footprint.image.width == image.width && footprint.image.height == image.height)
+    }
     if (intensity <= 0f) return
 
     val scaleX = transform.destinationSize.width.toFloat() / image.width
     val scaleY = transform.destinationSize.height.toFloat() / image.height
-    val left = maxOf(0f, transform.destinationOffset.x + receiverBounds.left * scaleX)
-    val top = maxOf(0f, transform.destinationOffset.y + receiverBounds.top * scaleY)
-    val right = minOf(
-        size.width,
-        transform.destinationOffset.x + receiverBounds.right * scaleX,
-    )
-    val bottom = minOf(
-        size.height,
-        transform.destinationOffset.y + receiverBounds.bottom * scaleY,
-    )
-    if (right <= left || bottom <= top) return
+    val clip = receiverClipRect(size.width, size.height, receiverBounds, transform, scaleX, scaleY)
+        ?: return
 
     // Missing cloud evidence omits only the extra multiplier; it remains unavailable upstream.
     val cloudMultiplier = cloudAttenuation?.let { .35f + .65f * it } ?: 1f
     val responseTint = tint.copy(alpha = tint.alpha * intensity * cloudMultiplier)
     val canvas = drawContext.canvas
-    canvas.saveLayer(Rect(left, top, right, bottom), Paint().apply { blendMode = BlendMode.SrcAtop })
+    canvas.saveLayer(clip, Paint().apply { blendMode = BlendMode.SrcAtop })
     try {
         drawImage(
             image = receiverMask,
@@ -64,7 +72,55 @@ public fun DrawScope.drawScenePlaneDirectionalResponse(
             colorFilter = ColorFilter.tint(responseTint),
             filterQuality = FilterQuality.Medium,
         )
-        // Clip the response to the source plane's alpha before SrcAtop composites it.
+        val projection = shadowProjection
+        if (projection != null && projection.length > 0f) {
+            shadowFootprints.forEach { footprint ->
+                drawDirectionalFootprint(
+                    footprint = footprint,
+                    projection = projection,
+                    transform = transform,
+                    scaleX = scaleX,
+                    scaleY = scaleY,
+                    featherRadiusPx = shadowFeatherRadiusPx,
+                    removeResponse = true,
+                )
+            }
+            val contrastOpacity = shadowContrastOpacityCap?.let { cap ->
+                val strength = requireNotNull(shadowContrastSourceStrength)
+                (cap * strength * cloudMultiplier).coerceIn(0f, cap)
+            }
+            if (contrastOpacity != null && contrastOpacity > 0f && shadowFootprints.isNotEmpty()) {
+                // Build the feathered silhouette union first, then apply the source-conditioned
+                // opacity once. This preserves full strength in separated interiors and guarantees
+                // that even overlapping footprints cannot exceed the solar/lunar opacity cap.
+                canvas.saveLayer(clip, Paint().apply { alpha = contrastOpacity })
+                try {
+                    shadowFootprints.forEach { footprint ->
+                        drawDirectionalFootprint(
+                            footprint = footprint,
+                            projection = projection,
+                            transform = transform,
+                            scaleX = scaleX,
+                            scaleY = scaleY,
+                            featherRadiusPx = shadowFeatherRadiusPx,
+                            removeResponse = false,
+                        )
+                    }
+                } finally {
+                    canvas.restore()
+                }
+            }
+        }
+        // Clip both the directional response and contrast silhouette to the walkway and source alpha.
+        drawImage(
+            image = receiverMask,
+            srcOffset = IntOffset.Zero,
+            srcSize = IntSize(receiverMask.width, receiverMask.height),
+            dstOffset = transform.destinationOffset,
+            dstSize = transform.destinationSize,
+            blendMode = BlendMode.DstIn,
+            filterQuality = FilterQuality.Medium,
+        )
         drawImage(
             image = image,
             srcOffset = IntOffset.Zero,
@@ -76,6 +132,57 @@ public fun DrawScope.drawScenePlaneDirectionalResponse(
         )
     } finally {
         canvas.restore()
+    }
+}
+
+/** Draws a caster contour as a feathered receiver-plane footprint whose near edge remains anchored. */
+private fun DrawScope.drawDirectionalFootprint(
+    footprint: ScenePlaneDirectionalShadowFootprint,
+    projection: ScenePlaneDirectionalShadowProjection,
+    transform: ScenePlaneTransform,
+    scaleX: Float,
+    scaleY: Float,
+    featherRadiusPx: Float,
+    removeResponse: Boolean,
+) {
+    val screenOffsetX = projection.offsetX * scaleX
+    val screenOffsetY = projection.offsetY * scaleY
+    val length = hypot(screenOffsetX.toDouble(), screenOffsetY.toDouble()).toFloat()
+    if (length <= 0f) return
+
+    val anchorX = transform.destinationOffset.x + footprint.anchorX * scaleX
+    val anchorY = transform.destinationOffset.y + footprint.anchorY * scaleY
+    val width = footprint.width * ((scaleX + scaleY) * .5f)
+    val rotationDegrees = (atan2(screenOffsetX, -screenOffsetY) * 180f / PI.toFloat())
+    val sourceBounds = footprint.casterBounds
+    val sourceOffset = IntOffset(sourceBounds.left, sourceBounds.top)
+    val sourceSize = IntSize(sourceBounds.width, sourceBounds.height)
+    val feather = featherRadiusPx * ((scaleX + scaleY) * .5f)
+    val passes = listOf(
+        (feather to .14f),
+        (feather * .5f to .30f),
+        (0f to 1f),
+    )
+    withTransform({ rotate(rotationDegrees, Offset(anchorX, anchorY)) }) {
+        passes.forEach { (spread, alpha) ->
+            drawImage(
+                image = footprint.image,
+                srcOffset = sourceOffset,
+                srcSize = sourceSize,
+                dstOffset = IntOffset(
+                    (anchorX - width * .5f - spread).roundToInt(),
+                    (anchorY - length - spread).roundToInt(),
+                ),
+                dstSize = IntSize(
+                    (width + spread * 2f).roundToInt().coerceAtLeast(1),
+                    (length + spread * 2f).roundToInt().coerceAtLeast(1),
+                ),
+                alpha = alpha,
+                colorFilter = if (removeResponse) null else ColorFilter.tint(Color.Black),
+                filterQuality = FilterQuality.Medium,
+                blendMode = if (removeResponse) BlendMode.DstOut else BlendMode.SrcOver,
+            )
+        }
     }
 }
 

@@ -1,6 +1,8 @@
 package com.oxygen.weather.timeline.presentation.scene
 
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
+import androidx.compose.ui.unit.IntRect
+import com.oxygen.weather.scenecore.ScenePlaneContactShadow
 import java.time.Instant
 
 /** Park-only scene passes; their order is independent of First City's shared layer order. */
@@ -16,13 +18,14 @@ internal enum class UrbanParkLayer(val backToFrontPosition: Int) {
     MIDDLEGROUND(8),
     FOREGROUND(9),
     NIGHT_FALLOFF(10),
-    ARTIFICIAL_EMITTER_AIR_GLOW(11),
-    ARTIFICIAL_EMITTER_BULBS(12),
-    ARTIFICIAL_EMITTER_POOLS(13),
-    DATE_SIGN(14),
-    LOCATION_INSCRIPTION(15),
-    MURAL_READER(16),
-    PRECIPITATION(17),
+    CONTACT_SHADOWS(11),
+    ARTIFICIAL_EMITTER_AIR_GLOW(12),
+    ARTIFICIAL_EMITTER_BULBS(13),
+    ARTIFICIAL_EMITTER_POOLS(14),
+    DATE_SIGN(15),
+    LOCATION_INSCRIPTION(16),
+    MURAL_READER(17),
+    PRECIPITATION(18),
 }
 
 /** Stable Park cloud identities with their independent selected-time tracks. */
@@ -70,6 +73,7 @@ internal data class UrbanParkComposition(
         add(UrbanParkLayer.MIDDLEGROUND)
         add(UrbanParkLayer.FOREGROUND)
         add(UrbanParkLayer.NIGHT_FALLOFF)
+        add(UrbanParkLayer.CONTACT_SHADOWS)
         add(UrbanParkLayer.ARTIFICIAL_EMITTER_AIR_GLOW)
         add(UrbanParkLayer.ARTIFICIAL_EMITTER_BULBS)
         add(UrbanParkLayer.ARTIFICIAL_EMITTER_POOLS)
@@ -80,4 +84,40 @@ internal data class UrbanParkComposition(
             add(UrbanParkLayer.PRECIPITATION)
         }
     }
+}
+
+/** One original caster contour mapped into a receiver-space shadow footprint. */
+internal data class UrbanParkShadowFootprintArtwork(
+    val maskResource: Int,
+    val casterBounds: IntRect,
+    val anchorX: Float,
+    val anchorY: Float,
+    val width: Float,
+)
+
+/** Fixed receiver-space art conventions for the two approved Park walkway shadow footprints. */
+internal object UrbanParkShadowArtwork {
+    val directionalFootprints = listOf(
+        UrbanParkShadowFootprintArtwork(
+            maskResource = com.oxygen.weather.timeline.R.drawable.urban_park_streetlamp_shadow_mask,
+            casterBounds = IntRect(left = 699, top = 296, right = 874, bottom = 1203),
+            anchorX = 585f,
+            anchorY = 1260f,
+            width = 52f,
+        ),
+        UrbanParkShadowFootprintArtwork(
+            maskResource = com.oxygen.weather.timeline.R.drawable.urban_park_mural_edge_shadow_mask,
+            casterBounds = IntRect(left = 301, top = 870, right = 400, bottom = 1136),
+            anchorX = 482f,
+            anchorY = 1226f,
+            width = 58f,
+        ),
+    )
+
+    val contactShadows = listOf(
+        // Receiver-side contact point for the mural/ivy edge footprint.
+        ScenePlaneContactShadow(centerX = 482f, centerY = 1226f, radiusX = 28f, radiusY = 8f),
+        // Receiver-side contact point for the lamp foot, clipped to the authored walkway edge.
+        ScenePlaneContactShadow(centerX = 585f, centerY = 1260f, radiusX = 34f, radiusY = 9f),
+    )
 }

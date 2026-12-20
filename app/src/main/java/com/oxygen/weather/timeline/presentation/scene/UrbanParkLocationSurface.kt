@@ -8,7 +8,8 @@ import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
 /** The location fixture group painted inside the Urban Park kiosk's white placard. */
 internal object UrbanParkLocationSurface {
     const val WELCOME_LABEL = "Welcome"
-    const val CITYSCAPE_TEXT_COLOR = 0xFF4A5F7A
+    const val DAY_TEXT_COLOR = 0xFF334A61
+    const val NIGHT_TEXT_COLOR = 0xFFFFE6AC
 
     // Inner white writing area of the kiosk placard in the middleground source image.
     val board = ScenePlaneQuadrilateral(

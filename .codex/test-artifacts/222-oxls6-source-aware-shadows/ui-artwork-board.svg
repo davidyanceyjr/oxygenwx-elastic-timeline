@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="3260" viewBox="0 0 1600 3260">
+  <defs>
+    <style>
+      text { font-family: sans-serif; fill: #183344; }
+      .panel { fill: #f8fbfd; stroke: #bdcfd9; stroke-width: 2; }
+      .label { fill: #e9f2f6; stroke: #bdcfd9; stroke-width: 1; }
+      .note { fill: #fffdf4; stroke: #c8b76b; stroke-width: 2; }
+    </style>
+  </defs>
+  <rect width="1600" height="3260" fill="#edf3f6" />
+  <text x="48" y="62" font-size="36" font-weight="700">OX-LS.6 · installed Urban Park UI artwork</text>
+  <text x="48" y="99" font-size="18">Final APK · Pixel 3 XL · original 1440 × 2960 screenshots scaled inside this board only</text>
+
+  <!-- Row 1: three verified solar states -->
+  <g transform="translate(45 130)">
+    <rect class="panel" width="485" height="985" rx="16" />
+    <rect class="label" x="12" y="12" width="461" height="52" rx="9" />
+    <text x="25" y="46" font-size="19" font-weight="700">Clear morning · Phoenix · 10:07 AM</text>
+    <image href="footprint-clear-morning-final.png" x="12" y="72" width="461" height="948" preserveAspectRatio="none" />
+  </g>
+  <g transform="translate(558 130)">
+    <rect class="panel" width="485" height="985" rx="16" />
+    <rect class="label" x="12" y="12" width="461" height="52" rx="9" />
+    <text x="25" y="46" font-size="19" font-weight="700">High midday · Phoenix · 12:39 PM</text>
+    <image href="footprint-clear-midday-final.png" x="12" y="72" width="461" height="948" preserveAspectRatio="none" />
+  </g>
+  <g transform="translate(1071 130)">
+    <rect class="panel" width="485" height="985" rx="16" />
+    <rect class="label" x="12" y="12" width="461" height="52" rx="9" />
+    <text x="25" y="46" font-size="19" font-weight="700">Late afternoon · Phoenix · 4:03 PM</text>
+    <image href="footprint-late-afternoon-final.png" x="12" y="72" width="461" height="948" preserveAspectRatio="none" />
+  </g>
+
+  <!-- Row 2: matched cloud states and eligible Moon -->
+  <g transform="translate(45 1150)">
+    <rect class="panel" width="485" height="985" rx="16" />
+    <rect class="label" x="12" y="12" width="461" height="52" rx="9" />
+    <text x="25" y="46" font-size="19" font-weight="700">Clear control · Chicago · 0% cloud</text>
+    <image href="footprint-clear-cloud-control-final.png" x="12" y="72" width="461" height="948" preserveAspectRatio="none" />
+  </g>
+  <g transform="translate(558 1150)">
+    <rect class="panel" width="485" height="985" rx="16" />
+    <rect class="label" x="12" y="12" width="461" height="52" rx="9" />
+    <text x="25" y="46" font-size="19" font-weight="700">Overcast · Chicago · 100% cloud</text>
+    <image href="footprint-overcast-final.png" x="12" y="72" width="461" height="948" preserveAspectRatio="none" />
+  </g>
+  <g transform="translate(1071 1150)">
+    <rect class="panel" width="485" height="985" rx="16" />
+    <rect class="label" x="12" y="12" width="461" height="52" rx="9" />
+    <text x="25" y="46" font-size="19" font-weight="700">Eligible bright Moon · Phoenix · 7:29 PM</text>
+    <image href="footprint-bright-moon-final.png" x="12" y="72" width="461" height="948" preserveAspectRatio="none" />
+  </g>
+
+  <!-- Row 3: suppressed Moon state and day/night pillar legibility -->
+  <g transform="translate(45 2170)">
+    <rect class="panel" width="485" height="985" rx="16" />
+    <rect class="label" x="12" y="12" width="461" height="52" rx="9" />
+    <text x="25" y="46" font-size="19" font-weight="700">Weak/below-horizon Moon · Dec 8 · 8:16 PM</text>
+    <image href="footprint-weak-moon-final.png" x="12" y="72" width="461" height="948" preserveAspectRatio="none" />
+  </g>
+  <g transform="translate(558 2170)">
+    <rect class="panel" width="485" height="985" rx="16" />
+    <rect class="label" x="12" y="12" width="461" height="52" rx="9" />
+    <text x="25" y="46" font-size="19" font-weight="700">Location inscription · daylight</text>
+    <image href="footprint-clear-morning-final.png" x="12" y="72" width="461" height="948" preserveAspectRatio="none" />
+  </g>
+  <g transform="translate(1071 2170)">
+    <rect class="panel" width="485" height="985" rx="16" />
+    <rect class="label" x="12" y="12" width="461" height="52" rx="9" />
+    <text x="25" y="46" font-size="19" font-weight="700">Location inscription · night</text>
+    <image href="footprint-bright-moon-final.png" x="12" y="72" width="461" height="948" preserveAspectRatio="none" />
+  </g>
+  <text x="48" y="3208" font-size="17" font-weight="700">Four painted lines remain readable in both scenes. Originals and paired UI XML are listed in ui-artwork-board.md.</text>
+</svg>

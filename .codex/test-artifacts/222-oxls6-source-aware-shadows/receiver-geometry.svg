@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="720" viewBox="0 0 1500 720">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="context-stroke" />
+    </marker>
+    <style>
+      text { font-family: sans-serif; fill: #183344; }
+      .panel { fill: #f7fafc; stroke: #c4d4de; stroke-width: 2; }
+      .receiver { fill: #d9edf4; fill-opacity: .7; stroke: #39758a; stroke-width: 2; stroke-dasharray: 8 6; }
+      .morning { stroke: #d58528; }
+      .noon { stroke: #2b7a9b; }
+      .afternoon { stroke: #8064aa; }
+      .arrow { fill: none; stroke-width: 4; marker-end: url(#arrow); }
+      .lamp { fill: #ce7129; stroke: white; stroke-width: 2; }
+      .ivy { fill: #388c80; stroke: white; stroke-width: 2; }
+    </style>
+  </defs>
+  <rect width="1500" height="720" fill="#eef4f7" />
+  <text x="50" y="58" font-size="34" font-weight="700">OX-LS.6 receiver geometry</text>
+  <text x="50" y="91" font-size="17">887 × 1774 source grid · arrows show the actual projected centerline offsets at the captured solar states</text>
+
+  <g transform="translate(45 125)">
+    <rect class="panel" width="440" height="460" rx="16" />
+    <text x="22" y="40" font-size="22" font-weight="700">Clear morning · 10:07 MST</text>
+    <text x="22" y="66" font-size="14">h = −0.50597 · offset = (+74.09, +146.43)</text>
+    <g transform="translate(105 95)">
+      <rect class="receiver" x="0" y="0" width="220" height="311" rx="14" />
+      <text x="12" y="296" font-size="12">walkway receiver bounds</text>
+      <path class="arrow morning arrow" d="M157.9,28.6 L198.6,109.1" />
+      <path class="arrow morning arrow" d="M101.2,9.9 L141.9,90.5" />
+      <circle class="lamp" cx="157.9" cy="28.6" r="7" />
+      <circle class="ivy" cx="101.2" cy="9.9" r="7" />
+    </g>
+    <text x="22" y="430" font-size="13">The two forms remain separated as they extend down and right.</text>
+  </g>
+
+  <g transform="translate(530 125)">
+    <rect class="panel" width="440" height="460" rx="16" />
+    <text x="22" y="40" font-size="22" font-weight="700">High midday · 12:39 MST</text>
+    <text x="22" y="66" font-size="14">h = +0.05211 · offset = (−6.62, +127.13)</text>
+    <g transform="translate(105 95)">
+      <rect class="receiver" x="0" y="0" width="220" height="311" rx="14" />
+      <text x="12" y="296" font-size="12">walkway receiver bounds</text>
+      <path class="arrow noon arrow" d="M157.9,28.6 L154.2,98.5" />
+      <path class="arrow noon arrow" d="M101.2,9.9 L97.6,79.8" />
+      <circle class="lamp" cx="157.9" cy="28.6" r="7" />
+      <circle class="ivy" cx="101.2" cy="9.9" r="7" />
+    </g>
+    <text x="22" y="430" font-size="13">The anchors remain distinct under the near-vertical projection.</text>
+  </g>
+
+  <g transform="translate(1015 125)">
+    <rect class="panel" width="440" height="460" rx="16" />
+    <text x="22" y="40" font-size="22" font-weight="700">Late afternoon · 4:03 MST</text>
+    <text x="22" y="66" font-size="14">h = +0.78593 · offset = (−134.19, +170.74)</text>
+    <g transform="translate(105 95)">
+      <rect class="receiver" x="0" y="0" width="220" height="311" rx="14" />
+      <text x="12" y="296" font-size="12">walkway receiver bounds</text>
+      <path class="arrow afternoon arrow" d="M157.9,28.6 L84.1,122.5" />
+      <path class="arrow afternoon arrow" d="M101.2,9.9 L27.4,103.8" />
+      <circle class="lamp" cx="157.9" cy="28.6" r="7" />
+      <circle class="ivy" cx="101.2" cy="9.9" r="7" />
+    </g>
+    <text x="22" y="430" font-size="13">Both forms remain inside the receiver bounds as direction turns left.</text>
+  </g>
+
+  <g transform="translate(58 625)">
+    <circle class="lamp" cx="8" cy="8" r="7" />
+    <text x="24" y="13" font-size="14">Streetlamp anchor (585,1260), width 52</text>
+    <circle class="ivy" cx="340" cy="8" r="7" />
+    <text x="356" y="13" font-size="14">Mural/ivy anchor (482,1226), width 58</text>
+    <text x="720" y="13" font-size="13">Dashed rectangle is the receiver's declared bounding box; the exact alpha mask performs final clipping.</text>
+  </g>
+</svg>

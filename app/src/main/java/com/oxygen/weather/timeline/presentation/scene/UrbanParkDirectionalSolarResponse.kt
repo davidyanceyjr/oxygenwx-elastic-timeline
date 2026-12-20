@@ -2,6 +2,8 @@ package com.oxygen.weather.timeline.presentation.scene
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntRect
+import com.oxygen.weather.scenecore.ScenePlaneDirectionalShadowProjection
+import com.oxygen.weather.scenecore.projectScenePlaneDirectionalShadow
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -14,6 +16,7 @@ internal enum class UrbanParkSolarReceiver {
 internal data class UrbanParkSolarResponse(
     val tint: Color,
     val intensity: Float,
+    val shadowContrastStrength: Float = 0f,
 )
 
 /** Nonzero alpha bounds in the 887 × 1774 foreground matte's shared source-pixel grid. */
@@ -59,7 +62,36 @@ internal fun resolveUrbanParkSolarResponse(
         SelectedTimeLightingMode.SUNSET_EVENING -> Color(0xFFFFA06A) to .20f
         SelectedTimeLightingMode.DUSK_BLUE_HOUR -> Color(0xFF9CBDE8) to .12f
     }
-    return UrbanParkSolarResponse(tint, modeIntensity * response.toFloat())
+    return UrbanParkSolarResponse(
+        tint = tint,
+        intensity = modeIntensity * response.toFloat(),
+        shadowContrastStrength = response.toFloat().coerceIn(.35f, 1f),
+    )
+}
+
+/** Uses the accepted sunrise-left/sunset-right convention for walkway shadow projection. */
+internal fun resolveUrbanParkSolarShadowProjection(
+    lighting: EnvironmentalLightingState,
+    anchors: SolarPathAnchors?,
+): ScenePlaneDirectionalShadowProjection? {
+    if (resolveUrbanParkSolarResponse(
+            lighting,
+            anchors,
+            UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
+        ) == null
+    ) return null
+    val source = lighting.sun.direction ?: return null
+    val solarAnchors = anchors ?: return null
+    val sweep = clockwiseDistance(
+        solarAnchors.sunrise.azimuthDegrees,
+        solarAnchors.sunset.azimuthDegrees,
+    )
+    if (sweep <= 1e-9) return null
+    val progress = (clockwiseDistance(solarAnchors.sunrise.azimuthDegrees, source.azimuthDegrees) / sweep)
+        .coerceIn(0.0, 1.0)
+    val elevation = Math.toRadians(source.geometricElevationDegrees)
+    val horizontal = (progress * 2.0 - 1.0) * cos(elevation)
+    return projectScenePlaneDirectionalShadow(horizontal.toFloat(), source.geometricElevationDegrees.toFloat())
 }
 
 private fun clockwiseDistance(fromDegrees: Double, toDegrees: Double): Double =

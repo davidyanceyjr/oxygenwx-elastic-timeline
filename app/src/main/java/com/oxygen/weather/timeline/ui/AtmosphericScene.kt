@@ -57,12 +57,14 @@ import com.oxygen.weather.scenecore.ScenePlanePoint
 import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
 import com.oxygen.weather.scenecore.ScenePlaneStack
 import com.oxygen.weather.scenecore.ScenePlaneTransform
+import com.oxygen.weather.scenecore.ScenePlaneDirectionalShadowFootprint
 import com.oxygen.weather.scenecore.createScenePaintedGlyphPath
 import com.oxygen.weather.scenecore.drawScene
 import com.oxygen.weather.scenecore.drawScenePaintedDataSurface
 import com.oxygen.weather.scenecore.drawScenePaintedPathSurface
 import com.oxygen.weather.scenecore.drawScenePlane
 import com.oxygen.weather.scenecore.drawScenePlaneDirectionalResponse
+import com.oxygen.weather.scenecore.drawScenePlaneContactShadows
 import com.oxygen.weather.scenecore.drawScenePlaneLocalEmitter
 import com.oxygen.weather.scenecore.drawScenePlaneWithGrade
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmosphereInput
@@ -92,6 +94,7 @@ import com.oxygen.weather.timeline.presentation.scene.FirstCityPassReference
 import com.oxygen.weather.timeline.presentation.scene.FirstCityTheme
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkCloudLayer
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
+import com.oxygen.weather.timeline.presentation.scene.UrbanParkShadowArtwork
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSurface
@@ -101,6 +104,8 @@ import com.oxygen.weather.timeline.presentation.scene.UrbanParkSolarMaskBounds
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkSolarReceiver
 import com.oxygen.weather.timeline.presentation.scene.resolveUrbanParkSolarResponse
 import com.oxygen.weather.timeline.presentation.scene.resolveUrbanParkLunarResponse
+import com.oxygen.weather.timeline.presentation.scene.resolveUrbanParkSolarShadowProjection
+import com.oxygen.weather.timeline.presentation.scene.resolveUrbanParkLunarShadowProjection
 import com.oxygen.weather.timeline.presentation.scene.createUrbanParkWallReaderSurface
 import com.oxygen.weather.timeline.presentation.scene.FirstCityWorldBounds
 import com.oxygen.weather.timeline.presentation.scene.LivingUrbanParkComposition
@@ -359,6 +364,15 @@ internal fun CatalogUrbanParkScene(
     val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground_matte)
     val walkwaySolarMask = ImageBitmap.imageResource(R.drawable.urban_park_walkway_solar_mask)
     val blueWallSolarMask = ImageBitmap.imageResource(R.drawable.urban_park_blue_wall_solar_mask)
+    val directionalShadowFootprints = UrbanParkShadowArtwork.directionalFootprints.map { artwork ->
+        ScenePlaneDirectionalShadowFootprint(
+            image = ImageBitmap.imageResource(artwork.maskResource),
+            casterBounds = artwork.casterBounds,
+            anchorX = artwork.anchorX,
+            anchorY = artwork.anchorY,
+            width = artwork.width,
+        )
+    }
     val emitterStates = resolveUrbanParkEmitters(
         composition.firstCity.weatherDecision.environmentalLighting.selectedTimeMode,
         if (com.oxygen.weather.timeline.BuildConfig.DEBUG) composition.debugDisabledEmitterIds else emptySet(),
@@ -393,8 +407,10 @@ internal fun CatalogUrbanParkScene(
             precipitationChancePercent,
         )
     }
-    val locationTextStyle = remember(middleground) {
-        urbanParkPlacardTextStyle(middleground, 22f, 11f, .96f)
+    val locationTextIsNight = composition.firstCity.weatherDecision.environmentalLighting.selectedTimeMode ==
+        SelectedTimeLightingMode.NIGHT
+    val locationTextStyle = remember(middleground, locationTextIsNight) {
+        urbanParkPlacardTextStyle(middleground, locationTextIsNight, 24f, 14f, 1f)
     }
     val locationValueSurface = remember(foreground, locationSign.locationText, locationTextStyle) {
         ScenePaintedDataSurface(
@@ -558,6 +574,15 @@ internal fun CatalogUrbanParkScene(
                                     )
                                     val lighting = firstCity.weatherDecision.environmentalLighting
                                     val solarAnchors = firstCity.weatherDecision.reading.solarPathAnchors
+                                    val solarShadowProjection = resolveUrbanParkSolarShadowProjection(
+                                        lighting,
+                                        solarAnchors,
+                                    )
+                                    val lightPhase = firstCity.weatherDecision.reading.lightPhase
+                                    val lunarShadowProjection = resolveUrbanParkLunarShadowProjection(
+                                        lighting,
+                                        lightPhase,
+                                    )
                                     resolveUrbanParkSolarResponse(
                                         lighting,
                                         solarAnchors,
@@ -571,6 +596,11 @@ internal fun CatalogUrbanParkScene(
                                             tint = response.tint,
                                             intensity = response.intensity,
                                             cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
+                                            shadowFootprints = directionalShadowFootprints,
+                                            shadowProjection = solarShadowProjection,
+                                            shadowContrastOpacityCap = 0.48f,
+                                            shadowContrastSourceStrength = response.shadowContrastStrength,
+                                            shadowFeatherRadiusPx = 12f,
                                         )
                                     }
                                     resolveUrbanParkSolarResponse(
@@ -588,7 +618,6 @@ internal fun CatalogUrbanParkScene(
                                             cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
                                         )
                                     }
-                                    val lightPhase = firstCity.weatherDecision.reading.lightPhase
                                     resolveUrbanParkLunarResponse(
                                         lighting,
                                         lightPhase,
@@ -602,6 +631,11 @@ internal fun CatalogUrbanParkScene(
                                             tint = response.tint,
                                             intensity = response.intensity,
                                             cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
+                                            shadowFootprints = directionalShadowFootprints,
+                                            shadowProjection = lunarShadowProjection,
+                                            shadowContrastOpacityCap = 0.24f,
+                                            shadowContrastSourceStrength = response.shadowContrastStrength,
+                                            shadowFeatherRadiusPx = 12f,
                                         )
                                     }
                                     resolveUrbanParkLunarResponse(
@@ -622,6 +656,14 @@ internal fun CatalogUrbanParkScene(
                                 }
                                 UrbanParkLayer.NIGHT_FALLOFF -> drawUrbanParkNightFalloff(
                                     firstCity.selectedTimeLighting,
+                                )
+                                UrbanParkLayer.CONTACT_SHADOWS -> drawScenePlaneContactShadows(
+                                    image = foreground,
+                                    receiverMask = walkwaySolarMask,
+                                    receiverBounds = UrbanParkSolarMaskBounds.walkway,
+                                    transform = planeTransform,
+                                    shadows = UrbanParkShadowArtwork.contactShadows,
+                                    featherRadiusPx = 4f,
                                 )
                                 UrbanParkLayer.DATE_SIGN -> Unit
                                 UrbanParkLayer.ARTIFICIAL_EMITTER_AIR_GLOW,
@@ -741,6 +783,7 @@ internal fun CatalogUrbanParkScene(
 
 private fun urbanParkPlacardTextStyle(
     middleground: ImageBitmap,
+    isNight: Boolean,
     maxTextSize: Float,
     minTextSize: Float,
     pigmentAlpha: Float,
@@ -750,9 +793,12 @@ private fun urbanParkPlacardTextStyle(
     minTextSize = minTextSize,
     maxLines = 1,
     lineSpacingMultiplier = 1f,
-    pigmentStrokeWidth = .5f,
+    pigmentStrokeWidth = 1f,
     pigmentTexture = middleground,
-    pigmentTint = Color(UrbanParkLocationSurface.CITYSCAPE_TEXT_COLOR),
+    pigmentTint = Color(
+        if (isNight) UrbanParkLocationSurface.NIGHT_TEXT_COLOR
+        else UrbanParkLocationSurface.DAY_TEXT_COLOR,
+    ),
     pigmentAlpha = pigmentAlpha,
     shadowColor = Color.Transparent,
     shadowOffset = Offset.Zero,

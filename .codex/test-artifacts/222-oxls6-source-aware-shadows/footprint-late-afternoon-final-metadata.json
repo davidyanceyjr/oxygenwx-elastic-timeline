@@ -1,0 +1,15 @@
+{
+  "image": ".codex/test-artifacts/222-oxls6-source-aware-shadows/footprint-late-afternoon-final.png",
+  "requested_state": "Installed final APK, Pixel 3 XL, Phoenix AZ, Friday Dec 18 2026 4:03 PM MST, Sunny late-afternoon daylight",
+  "state_verification": "verified from paired accessibility hierarchy: Current date on mural: Friday, December 18. Location on sign: Phoenix, AZ. Population: 1650070. Precip. 0%. Local time on mural: 4:03 PM. Sunny. Current temperature 70\u00b0. Feels like 64\u00b0. Wind, from northwest, speed 3 mph; FRI, DEC 18. Archived model forecast timeline. Selected 4:03:34 PM MST. 70\u00b0; Sunny. Scene, Condition event, Temperature, Apparent temperature, Humidity, Chance, Wind speed, Wind direction from 4:00 PM MST \u00b7 selected 4:03 PM MST. Activate to browse.",
+  "captured_at_utc": "2026-12-20T16:00:47+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p",
+  "paired_ui_hierarchy": "footprint-late-afternoon-final-ui.xml",
+  "installed_package": "com.oxygen.weather.timeline",
+  "installed_apk_sha256": "c801baa9601dd926502e351f8ae31b79093d63cb89e884b93ef579f452a40d8b"
+}

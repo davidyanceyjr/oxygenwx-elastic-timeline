@@ -1,0 +1,212 @@
+{
+  "cycle_id": "222-oxls6-source-aware-shadows",
+  "slice_id": "OX-LS.6",
+  "status": "installed implementation verified; Gate 2 owner approval pending",
+  "build": {
+    "device_model": "Pixel 3 XL",
+    "device_serial": "8AKY0M32X",
+    "android_version": "12",
+    "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+    "package": "com.oxygen.weather.timeline",
+    "version_name": "0.1.0-prototype",
+    "screen_pixels": [1440, 2960],
+    "installed_apk_sha256": "c801baa9601dd926502e351f8ae31b79093d63cb89e884b93ef579f452a40d8b"
+  },
+  "source_grid": {
+    "width": 887,
+    "height": 1774,
+    "foreground_matte": {
+      "path": "app/src/main/res/drawable-nodpi/urban_park_foreground_matte.png",
+      "sha256": "793d571aee363a2389172d11c3d4fc3c5e14f32bffec063424f958191941e183"
+    },
+    "walkway_receiver": {
+      "path": "app/src/main/res/drawable-nodpi/urban_park_walkway_solar_mask.png",
+      "declared_bounds": [298, 1208, 698, 1773],
+      "sha256": "1f80e96a26af799194dec87f206f507434d5a6f688a513c5811de0829f3f2bed"
+    },
+    "casters": [
+      {
+        "id": "streetlamp_lantern_and_post",
+        "path": "app/src/main/res/drawable-nodpi/urban_park_streetlamp_shadow_mask.png",
+        "alpha_bounds": [699, 296, 874, 1203],
+        "receiver_anchor": [585, 1260],
+        "receiver_width": 52,
+        "contact_shadow_radii": [34, 9],
+        "contact_shadow_opacity_cap": 0.12,
+        "sha256": "a6b3f8445485d5352cb535913f7225653e466f463cb149ff752f10e8aaf2da36"
+      },
+      {
+        "id": "mural_wall_and_ivy_edge",
+        "path": "app/src/main/res/drawable-nodpi/urban_park_mural_edge_shadow_mask.png",
+        "alpha_bounds": [301, 870, 400, 1136],
+        "receiver_anchor": [482, 1226],
+        "receiver_width": 58,
+        "contact_shadow_radii": [28, 8],
+        "contact_shadow_opacity_cap": 0.12,
+        "sha256": "4abeff7a2373a6d3bdc43cfc7f6250ee60b9cd3ba4eaa1392faa675b627de14e"
+      }
+    ]
+  },
+  "projection_contract": {
+    "sun_horizontal_component": "(2 * sunrise_to_sunset_progress - 1) * cos(elevation)",
+    "moon_horizontal_component": "-sin(azimuth) * cos(elevation)",
+    "direction": "normalize(-horizontal_component, 1), positive y is image-down",
+    "length_source_pixels": "clamp(280 * (1 - sin(elevation)), 0, 280)",
+    "solar_contrast_opacity_cap": 0.48,
+    "lunar_contrast_opacity_cap": 0.24,
+    "solar_cloud_multiplier": "0.35 + 0.65 * cloud_attenuation; missing evidence uses 1",
+    "moon_illumination_cutoff": 0.005,
+    "directional_feather_source_pixels": 12,
+    "contact_feather_source_pixels": 4,
+    "exact_clipping": ["walkway receiver alpha", "foreground matte alpha"]
+  },
+  "solar_samples": [
+    {
+      "capture": "footprint-clear-morning-final.png",
+      "location": "Phoenix, AZ",
+      "local_selected_time": "2026-12-18T10:07:55-07:00",
+      "utc_selected_time": "2026-12-18T17:07:55Z",
+      "weather": "Sunny",
+      "source_model": "NREL SPA 2.1.2; app sunrise/sunset anchors",
+      "azimuth_degrees": 145.4120,
+      "elevation_degrees": 24.4514,
+      "sunrise_to_sunset_progress": 0.22209,
+      "horizontal_component_h": -0.50597,
+      "projection_offset_source_pixels": [74.09, 146.43],
+      "projection_length_source_pixels": 164.10,
+      "streetlamp_centerline_end": [659.09, 1406.43],
+      "mural_edge_centerline_end": [556.09, 1372.43],
+      "solar_strength": 0.41392,
+      "cloud_multiplier": 1.0,
+      "contrast_alpha": 0.19868,
+      "paired_ui": "footprint-clear-morning-final-ui.xml",
+      "result": "pass: two distinct full-screen silhouettes"
+    },
+    {
+      "capture": "footprint-clear-midday-final.png",
+      "location": "Phoenix, AZ",
+      "local_selected_time": "2026-12-18T12:39:07-07:00",
+      "utc_selected_time": "2026-12-18T19:39:07Z",
+      "weather": "Sunny",
+      "source_model": "NREL SPA 2.1.2; app sunrise/sunset anchors",
+      "azimuth_degrees": 183.8547,
+      "elevation_degrees": 33.0496,
+      "sunrise_to_sunset_progress": 0.53109,
+      "horizontal_component_h": 0.05211,
+      "projection_offset_source_pixels": [-6.62, 127.13],
+      "projection_length_source_pixels": 127.30,
+      "streetlamp_centerline_end": [578.38, 1387.13],
+      "mural_edge_centerline_end": [475.38, 1353.13],
+      "solar_strength": 0.54536,
+      "cloud_multiplier": 1.0,
+      "contrast_alpha": 0.26178,
+      "paired_ui": "footprint-clear-midday-final-ui.xml",
+      "result": "pass: two distinct full-screen silhouettes"
+    },
+    {
+      "capture": "footprint-late-afternoon-final.png",
+      "location": "Phoenix, AZ",
+      "local_selected_time": "2026-12-18T16:03:34-07:00",
+      "utc_selected_time": "2026-12-18T23:03:34Z",
+      "weather": "Sunny",
+      "source_model": "NREL SPA 2.1.2; app sunrise/sunset anchors",
+      "azimuth_degrees": 230.1563,
+      "elevation_degrees": 12.9693,
+      "sunrise_to_sunset_progress": 0.90325,
+      "horizontal_component_h": 0.78593,
+      "projection_offset_source_pixels": [-134.19, 170.74],
+      "projection_length_source_pixels": 217.16,
+      "streetlamp_centerline_end": [450.81, 1430.74],
+      "mural_edge_centerline_end": [347.81, 1396.74],
+      "solar_strength": 0.35,
+      "cloud_multiplier": 1.0,
+      "contrast_alpha": 0.168,
+      "paired_ui": "footprint-late-afternoon-final-ui.xml",
+      "result": "pass: two discernible silhouettes follow the changed direction"
+    },
+    {
+      "capture": "footprint-clear-cloud-control-final.png",
+      "location": "Chicago, IL",
+      "local_selected_time": "2026-12-16T10:31:44-06:00",
+      "utc_selected_time": "2026-12-16T16:31:44Z",
+      "weather": "Sunny; cloud fact 0%",
+      "source_model": "NREL SPA 2.1.2; app sunrise/sunset anchors",
+      "azimuth_degrees": 161.4670,
+      "elevation_degrees": 22.5698,
+      "sunrise_to_sunset_progress": 0.34241,
+      "horizontal_component_h": -0.29104,
+      "projection_offset_source_pixels": [48.21, 165.66],
+      "projection_length_source_pixels": 172.53,
+      "solar_strength": 0.38381,
+      "cloud_multiplier": 1.0,
+      "contrast_alpha": 0.18423,
+      "paired_ui": "footprint-clear-cloud-control-final-ui.xml",
+      "result": "pass: clear comparison frame"
+    },
+    {
+      "capture": "footprint-overcast-final.png",
+      "location": "Chicago, IL",
+      "local_selected_time": "2026-12-17T10:19:01-06:00",
+      "utc_selected_time": "2026-12-17T16:19:01Z",
+      "weather": "Cloudy or overcast; cloud fact 100%",
+      "source_model": "NREL SPA 2.1.2; app sunrise/sunset anchors",
+      "azimuth_degrees": 158.3369,
+      "elevation_degrees": 21.6901,
+      "sunrise_to_sunset_progress": 0.31558,
+      "horizontal_component_h": -0.34273,
+      "projection_offset_source_pixels": [57.23, 166.98],
+      "projection_length_source_pixels": 176.52,
+      "solar_strength": 0.36959,
+      "cloud_multiplier": 0.35,
+      "contrast_alpha": 0.06209,
+      "paired_ui": "footprint-overcast-final-ui.xml",
+      "result": "pass: visibly weaker direct-shadow contrast than clear control"
+    }
+  ],
+  "lunar_samples": [
+    {
+      "capture": "footprint-bright-moon-final.png",
+      "location": "Phoenix, AZ",
+      "local_selected_time": "2026-12-17T19:29:37-07:00",
+      "utc_selected_time": "2026-12-18T02:29:37Z",
+      "weather": "Clear night",
+      "source_model": "Astronomy Engine 2.1.19; topocentric illumination",
+      "azimuth_degrees": 195.95478,
+      "elevation_degrees": 61.04523,
+      "illuminated_fraction": 0.58784154,
+      "horizontal_component_h": 0.13307397,
+      "projection_offset_source_pixels": [-4.62, 34.69],
+      "projection_length_source_pixels": 35.00,
+      "contrast_alpha": 0.12345,
+      "paired_ui": "footprint-bright-moon-final-ui.xml",
+      "result": "pass: eligible bright Moon; no strong natural shadow; visible Moon and readable pillar"
+    },
+    {
+      "capture": "footprint-weak-moon-final.png",
+      "location": "Phoenix, AZ",
+      "local_selected_time": "2026-12-08T20:16:34-07:00",
+      "utc_selected_time": "2026-12-09T03:16:34Z",
+      "weather": "Clear night",
+      "source_model": "Astronomy Engine 2.1.19; topocentric illumination",
+      "azimuth_degrees": 258.94790,
+      "elevation_degrees": -37.94017,
+      "illuminated_fraction": 0.00184091,
+      "paired_ui": "footprint-weak-moon-final-ui.xml",
+      "result": "pass: below horizon and below 0.005 cutoff; no strong shadow"
+    }
+  ],
+  "manual_source_checks": {
+    "mask_union_applied_once_under_solar_or_lunar_opacity_cap": true,
+    "receiver_and_foreground_alpha_clipping": true,
+    "contact_terms_fixed_and_independent_of_source_state": true,
+    "ox_ls_5_emitter_source_file_changed": false,
+    "ox_ls_5_emitter_order_preserved_above_natural_shadow_stage": true,
+    "repeated_projection_deterministic_by_pure_function": true,
+    "tests": "not run; no automated tests authorized"
+  },
+  "limits": [
+    "The source-space projection is an illustrative 2D artwork convention, not measured 3D geometry.",
+    "Only the two listed natural casters are covered.",
+    "Local artificial-emitter pool occlusion is deferred and unassigned."
+  ]
+}

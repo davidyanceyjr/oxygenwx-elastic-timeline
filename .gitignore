@@ -133,3 +133,10 @@ local.properties
 !.codex/test-artifacts/221-oxls5-artificial-emitters/README.md
 !.codex/test-artifacts/221-oxls5-artificial-emitters/*.png
 !.codex/test-artifacts/221-oxls5-artificial-emitters/*.json
+# Keep the approved OX-LS.6 Gate 2 boards and final installed evidence verifiable after checkout.
+!.codex/test-artifacts/222-oxls6-source-aware-shadows/
+!.codex/test-artifacts/222-oxls6-source-aware-shadows/*.md
+!.codex/test-artifacts/222-oxls6-source-aware-shadows/*.svg
+!.codex/test-artifacts/222-oxls6-source-aware-shadows/*.png
+!.codex/test-artifacts/222-oxls6-source-aware-shadows/*.json
+!.codex/test-artifacts/222-oxls6-source-aware-shadows/*.xml

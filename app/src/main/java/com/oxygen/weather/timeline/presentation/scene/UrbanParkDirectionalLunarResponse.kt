@@ -1,6 +1,8 @@
 package com.oxygen.weather.timeline.presentation.scene
 
 import androidx.compose.ui.graphics.Color
+import com.oxygen.weather.scenecore.ScenePlaneDirectionalShadowProjection
+import com.oxygen.weather.scenecore.projectScenePlaneDirectionalShadow
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -34,7 +36,28 @@ internal fun resolveUrbanParkLunarResponse(
         intensity = (illumination * directionalResponse * MAX_LUNAR_INTENSITY)
             .coerceIn(0.0, MAX_LUNAR_INTENSITY)
             .toFloat(),
+        shadowContrastStrength = (illumination * directionalResponse.coerceAtLeast(.35))
+            .coerceIn(0.0, 1.0)
+            .toFloat(),
     )
+}
+
+/** Uses the accepted east-left/west-right convention for eligible walkway Moon shadows. */
+internal fun resolveUrbanParkLunarShadowProjection(
+    lighting: EnvironmentalLightingState,
+    lightPhase: LightPhase,
+): ScenePlaneDirectionalShadowProjection? {
+    if (resolveUrbanParkLunarResponse(
+            lighting,
+            lightPhase,
+            UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
+        ) == null
+    ) return null
+    val source = lighting.moon.direction ?: return null
+    val elevation = Math.toRadians(source.geometricElevationDegrees)
+    val azimuth = Math.toRadians(source.azimuthDegrees)
+    val horizontal = -sin(azimuth) * cos(elevation)
+    return projectScenePlaneDirectionalShadow(horizontal.toFloat(), source.geometricElevationDegrees.toFloat())
 }
 
 private const val LOW_MOON_ILLUMINATION_CUTOFF = 0.005

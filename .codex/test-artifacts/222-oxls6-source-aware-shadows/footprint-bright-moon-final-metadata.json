@@ -1,0 +1,15 @@
+{
+  "image": ".codex/test-artifacts/222-oxls6-source-aware-shadows/footprint-bright-moon-final.png",
+  "requested_state": "Installed final APK, Pixel 3 XL, Phoenix AZ, Thursday Dec 17 2026 7:29 PM MST, Clear night, bright above-horizon Moon",
+  "state_verification": "verified from paired accessibility hierarchy: Current date on mural: Thursday, December 17. Location on sign: Phoenix, AZ. Population: 1650070. Precip. 0%. Local time on mural: 7:29 PM. Clear night. Current temperature 58\u00b0. Feels like 53\u00b0. Wind, from west, speed 2 mph; THU, DEC 17. Archived model forecast timeline. Selected 7:29:37 PM MST. 58\u00b0; Clear night. Scene, Condition event, Temperature, Apparent temperature, Humidity, Chance, Wind speed, Wind direction from 7:00 PM MST \u00b7 selected 7:29 PM MST. Activate to browse.",
+  "captured_at_utc": "2026-12-20T16:06:27+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p",
+  "paired_ui_hierarchy": "footprint-bright-moon-final-ui.xml",
+  "installed_package": "com.oxygen.weather.timeline",
+  "installed_apk_sha256": "c801baa9601dd926502e351f8ae31b79093d63cb89e884b93ef579f452a40d8b"
+}
