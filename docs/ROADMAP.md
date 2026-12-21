@@ -2551,6 +2551,8 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ### OX-ATM.1 — Shared Atmospheric State and Supported Weather Inputs — DONE
 
+**Outcome and publication:** OX-ATM.1 is complete. The owner-approved documentation candidate is published on `origin/main` as `0790b242c42a8ee78e60bc9c402e52ec5f9ff304` (`docs(scene): record shared Park atmospheric contract`), verified on 2026-12-21. No production code or visible behavior changed.
+
 **Objective/scope:** Establish the single atmospheric input contract. Separate what the weather source and selected time establish from artistic rendering choices.
 
 **Depends on:** OX-LS.7.
@@ -2575,19 +2577,19 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Exit:**
 
-- [ ] One documented, traceable atmospheric projection supplies Park's existing weather roles.
-- [ ] Supported zero and unknown remain distinguishable; selected-time/source validity preserved.
-- [ ] Park role counts, clear/unknown behavior, and visible baseline remain unchanged.
-- [ ] No additional provider reads, parallel weather classification, or lighting-state ownership introduced.
-- [ ] Subsequent leaves can consume the contract without reading provider implementation.
+- [x] One documented, traceable atmospheric projection supplies Park's existing weather roles.
+- [x] Supported zero and unknown remain distinguishable; selected-time/source validity preserved.
+- [x] Park role counts, clear/unknown behavior, and visible baseline remain unchanged.
+- [x] No additional provider reads, parallel weather classification, or lighting-state ownership introduced.
+- [x] Subsequent leaves can consume the contract without reading provider implementation.
 
 **Verification:** Trace the typed input mapping and one representative supported and missing/zero decision by source; prove no new provider read or timeline write. Reuse accepted visual parity evidence if rendering is untouched. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
 
 **Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
 
-**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: Source mapping and units/support metadata; source boundary and valid existing parity evidence. README/raw artifacts, `.codex/history/<cycle-id>.md` and archived plan.
+**Evidence:** Cycle 225 source mapping and support/time evidence in `.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/README.md`, behavior and UI artwork boards in the same evidence directory, closeout `.codex/history/225-ox-atm1-shared-atmospheric-state.md`, and archived plan `.codex/history/plans/225-ox-atm1-shared-atmospheric-state.md`.
 
-**Slice board(s):** pending `.codex/concepts/OX-ATM.1-shared-input/`; behavior — selected-time read → atmospheric projection → existing Park roles, including unknown branch; UI/artwork — baseline parity comparison with no intended visual change.
+**Slice board(s):** Gate 2 approved on 2026-12-21: `.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/behavior-board.md` and `.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/ui-artwork-board.md`. The behavior board documents the selected-time read → atmospheric projection → existing Park roles, including unknown; the UI board records the retained baseline comparison with no intended visual change.
 
 **Context target:** 40–55%. Stop if solving unavailable data requires provider expansion; return that requirement to the owner.
 

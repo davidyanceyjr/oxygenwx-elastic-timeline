@@ -111,12 +111,22 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       }
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "approved_by": "Owner",
+      "approved_on": "2026-12-21",
+      "approved_candidate_sha256": "d8f9ca0509bd9b4d623af9a7b67ca61ea6b51bc886118a085212ca36173cb52c",
+      "base_commit": "05f0753487089613f463d6a66bdb68bea016bbed",
+      "remote": "origin",
+      "branch": "main",
+      "commit_message": "docs(scene): record shared Park atmospheric contract",
+      "commit_sha": "0790b242c42a8ee78e60bc9c402e52ec5f9ff304",
+      "remote_branch_verified_sha": "0790b242c42a8ee78e60bc9c402e52ec5f9ff304",
+      "verified_on": "2026-12-21"
     }
   },
   "closeout": {
     "closed_on": "2026-12-21",
-    "summary": "OX-ATM.1 characterized and documented the existing selected-time atmospheric projection for Urban Park. Conditions, supplied cloud cover, rain and snowfall intervals already flow through one SceneReading and SceneWeatherDecision. OX-05 supplied zero/non-zero facts and the SG.4 expected-missing point remain distinguishable with correct valid-time evidence. No production code or visible behavior changed; the accepted OX-LS.7 baseline remains applicable. Gate 2 behavior and UI documentation is owner-approved. Gate 3 publication remains pending.",
+    "summary": "OX-ATM.1 characterized and documented the existing selected-time atmospheric projection for Urban Park. Conditions, supplied cloud cover, rain and snowfall intervals already flow through one SceneReading and SceneWeatherDecision. OX-05 supplied zero/non-zero facts and the SG.4 expected-missing point remain distinguishable with correct valid-time evidence. No production code or visible behavior changed; the accepted OX-LS.7 baseline remains applicable. Gate 2 behavior and UI documentation is owner-approved. The approved documentation candidate is published on origin/main as 0790b242c42a8ee78e60bc9c402e52ec5f9ff304.",
     "verification": [
       "python3 -B scripts/dev.py workflow — PASS; cycle workflow scaffold validated at DOCUMENT and PUBLISH transitions.",
       "git diff --check — PASS; no whitespace errors in the non-ignored worktree diff.",
@@ -126,7 +136,8 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       "rsvg-convert -o ui-artwork-board.png ui-artwork-board.svg — PASS; UI board rendered with actual OX-LS.7 captures.",
       "./gradlew :app:assembleDebug — NOT RUN; no production source delta.",
       "Automated tests — NOT RUN; not authorized by the plan.",
-      "Fresh installed capture — NOT RUN; no production source delta; accepted OX-LS.7 baseline remains applicable."
+      "Fresh installed capture — NOT RUN; no production source delta; accepted OX-LS.7 baseline remains applicable.",
+      "Gate 3 commit and push — PASS; origin/main verified at 0790b242c42a8ee78e60bc9c402e52ec5f9ff304 on 2026-12-21."
     ],
     "evidence_directory": ".codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/"
   }

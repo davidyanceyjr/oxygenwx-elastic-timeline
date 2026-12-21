@@ -1,11 +1,11 @@
-# Prepared closeout 225-ox-atm1-shared-atmospheric-state
+# OX-ATM.1 closeout — 225-ox-atm1-shared-atmospheric-state
 
 Date: 2026-12-21
 Roadmap items: OX-ATM.1
 
 ## Outcome
 
-OX-ATM.1 characterized and documented the existing selected-time atmospheric projection for Urban Park. Conditions, supplied cloud cover, rain and snowfall intervals already flow through one SceneReading and SceneWeatherDecision. OX-05 supplied zero/non-zero facts and the SG.4 expected-missing point remain distinguishable with correct valid-time evidence. No production code or visible behavior changed; the accepted OX-LS.7 baseline remains applicable. Gate 2 behavior and UI documentation is owner-approved. Gate 3 publication remains pending.
+OX-ATM.1 characterized and documented the existing selected-time atmospheric projection for Urban Park. Conditions, supplied cloud cover, rain and snowfall intervals already flow through one SceneReading and SceneWeatherDecision. OX-05 supplied zero/non-zero facts and the SG.4 expected-missing point remain distinguishable with correct valid-time evidence. No production code or visible behavior changed; the accepted OX-LS.7 baseline remains applicable. The Gate 2 behavior and UI documentation was owner-approved. The approved documentation candidate was published to `origin/main` as `0790b242c42a8ee78e60bc9c402e52ec5f9ff304`.
 
 ## Slice outcomes
 
@@ -13,7 +13,7 @@ OX-ATM.1 characterized and documented the existing selected-time atmospheric pro
 
 ## Publication state
 
-This is a prepared three-gate closeout. It does not establish successful publication. Gate 3 remains unresolved until the approved commit is verified on its approved remote branch. The portable approval record is the exact commit message and verified Git ancestry.
+Gate 3 publication is complete. The owner-approved commit `0790b242c42a8ee78e60bc9c402e52ec5f9ff304`, with message `docs(scene): record shared Park atmospheric contract`, is present on `origin/main`. Its parent and tree match the approved candidate; the portable approval record is the exact commit message and verified Git ancestry.
 
 ## Verification actually performed
 
@@ -26,6 +26,7 @@ This is a prepared three-gate closeout. It does not establish successful publica
 - ./gradlew :app:assembleDebug — NOT RUN; no production source delta.
 - Automated tests — NOT RUN; not authorized by the plan.
 - Fresh installed capture — NOT RUN; no production source delta; accepted OX-LS.7 baseline remains applicable.
+- Gate 3 commit and push — PASS; `origin/main` verified at `0790b242c42a8ee78e60bc9c402e52ec5f9ff304` on 2026-12-21.
 
 ## Evidence and limits
 
