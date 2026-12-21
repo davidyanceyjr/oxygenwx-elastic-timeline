@@ -48,6 +48,6 @@ The next focused retry found a stale assertion in `UrbanParkLocationSignTest.kt:
 
 The owner clarified that device and performance tests are outside OX-LS.7. The approved plan therefore excludes additional device interaction, installation, screenshot capture, timeline scrub, world/location switch, First City installed capture, and frame-time/PSS sampling. A previously viewed dark-night UI selection had no saved screenshot or hierarchy and is not an acceptance item.
 
-The owner approved Gate 1 for the exact fingerprint listed above and approved the complete behavior and UI-artwork documentation package on 2026-12-20, bound to package SHA-256 `5253b8da5fdab5117df4162269d0dc98f54de2e2fe1a12663186895123834a12`. Gate 3 publication and slice closeout remain pending; no commit or push has occurred.
+The owner approved Gate 1 for the exact fingerprint listed above and approved the complete behavior and UI-artwork documentation package on 2026-12-20, bound to package SHA-256 `5253b8da5fdab5117df4162269d0dc98f54de2e2fe1a12663186895123834a12`. The owner approved the exact Gate 3 publication candidate, and commit `e7db9b7a79a71f860d11c592068b5f5547bccc4e` is verified on `origin/main`. OX-LS.7 is closed.
 
 The approved OX-LS.6 shadow geometry and contrast remain unchanged in OX-LS.7. Its full-screen caster-visibility limitation remains explicitly documented and unresolved only as an inherited visual-evidence limit, not a new OX-LS.7 defect.

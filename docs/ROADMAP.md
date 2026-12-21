@@ -2366,7 +2366,7 @@ The following experimental slices were completed before canonical intake. Their 
 
 ## OX-LS — Environmental lighting and shadows
 
-The owner adopted this seven-slice workstream for an Urban Park production migration with theme-independent shared operations. OX-LS.1 through OX-LS.6 are DONE and published. OX-LS.7 is the sole NEXT slice.
+The owner adopted this seven-slice workstream for an Urban Park production migration with theme-independent shared operations. OX-LS.1 through OX-LS.7 are DONE and published.
 
 ### OX-LS.1 — Resolve shared environmental lighting state — DONE
 
@@ -2488,7 +2488,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 60%. Read only accepted light contracts, the target ground/caster geometry and common composition operations. If needed, use same-scope checkpoints for geometry versus integration. Hand off the shadow convention, known limitations and active legacy-contribution inventory.
 
-### OX-LS.7 — Integrate production lighting and retire superseded Park treatments — NEXT
+### OX-LS.7 — Integrate production lighting and retire superseded Park treatments — DONE
 
 **Objective/scope:** Establish one authoritative Urban Park lighting/shadow composition path across the existing selected-time scene and remove only obsolete Park lighting operations replaced by accepted OX-LS.1–6 functionality. Preserve explicitly retained sky/celestial effects, weather rendering, readable painted surfaces, and non-Park paths. Review source ordering and the shared API boundary, build the debug candidate, and run the three individually filtered slice-focused unit-test classes authorized by the approved cycle plan. Previously collected clear-day, cloudy-day, and bright-Moon pairs are qualitative documentation evidence only. New device interaction, installation/capture, timeline scrubs, world/location switches, and performance measurements are excluded.
 
@@ -2525,4 +2525,4 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Owner sequencing decision (2026-12-20):** The owner selected OX-LS.7 as the sole NEXT slice for Gate 1 planning after OX-LS.6 was published on `origin/main` at `71b4989`. This authorizes preparing the bounded plan only; implementation remains gated on explicit Gate 1 approval.
 
-**Owner approval update (2026-12-20):** The owner approved the revised OX-LS.7 Gate 1 plan at SHA-256 `0a57cd7e9ee46c8fcaf4ad933bc08bafe87d22938a02b911ee0b4bf124c392b2`, explicitly excluding device and performance tests. Implementation and the three authorized focused unit-test classes are complete. The complete Gate 2 documentation package was approved at SHA-256 `5253b8da5fdab5117df4162269d0dc98f54de2e2fe1a12663186895123834a12`; Gate 3 publication review is pending.
+**Owner approval and publication record (2026-12-20):** The owner approved the revised OX-LS.7 Gate 1 plan at SHA-256 `0a57cd7e9ee46c8fcaf4ad933bc08bafe87d22938a02b911ee0b4bf124c392b2`, explicitly excluding device and performance tests. The owner approved the complete Gate 2 documentation package at SHA-256 `5253b8da5fdab5117df4162269d0dc98f54de2e2fe1a12663186895123834a12`. The owner approved Gate 3 candidate `ce173ed362f769ac727ebc4c57aaa5a5ac4a2a55eebdb3d6c953f5a1e4448252`; commit `e7db9b7a79a71f860d11c592068b5f5547bccc4e` with message `feat(scene): integrate Park production lighting composition` is verified on `origin/main`. OX-LS.7 is DONE and published.

@@ -1,6 +1,6 @@
 # Cycle plan — 223-oxls7-production-lighting-integration
 
-State: ACTIVE
+State: CLOSED
 Plan maturity: FINAL
 Cycle ID: `223-oxls7-production-lighting-integration`
 Roadmap items: OX-LS.7
@@ -20,16 +20,16 @@ Gate 3. It does not require board inputs to draft or approve a plan.
   "workflow_profile": "three_gate",
   "cycle_id": "223-oxls7-production-lighting-integration",
   "plan_maturity": "FINAL",
-  "active_slice": "OX-LS.7",
+  "active_slice": null,
   "slices": [
     {
       "id": "OX-LS.7",
       "depends_on": [
         "OX-LS.6"
       ],
-      "status": "ACTIVE",
+      "status": "DONE",
       "exit": "The active-catalog Urban Park source uses one authoritative lighting/shadow composition path; the contribution inventory has no unresolved duplicate Park treatments, and every retained atmosphere or sky effect has a documented reason. Source review confirms the approved ordering, readable painted-data pass placement, and unchanged First City and retained non-Park seams. The candidate debug build succeeds. The three existing slice-focused unit-test classes—UrbanParkLocationSignTest, FirstCityThemeTest, and FirstCityThemeSolarPathTest—pass individually. Previously collected clear-day, cloudy-day, and bright-Moon installed pairs remain qualitative documentation evidence. Device interaction tests, new installed captures, and performance measurements are excluded from this slice. An unresolved source contribution or failing focused unit test prevents closure.",
-      "outcome": null,
+      "outcome": "Integrated the accepted Urban Park lighting and shadow contracts into one production composition path, removed the superseded broad city-glow and NIGHT_FALLOFF passes, and moved precipitation before painted data surfaces. The active-catalog debug build and the three owner-authorized focused test classes passed. Gate 2 documentation was approved and published. Commit e7db9b7a79a71f860d11c592068b5f5547bccc4e is verified on origin/main. Device and performance work remain explicitly excluded; installed pairs are qualitative documentation evidence only.",
       "evidence": [
         ".gitignore",
         ".codex/test-artifacts/223-oxls7-production-lighting-integration/README.md",
@@ -59,7 +59,9 @@ Gate 3. It does not require board inputs to draft or approve a plan.
         ".codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-baseline-ui.xml",
         ".codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-candidate.png",
         ".codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-candidate-metadata.json",
-        ".codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-candidate-ui.xml"
+        ".codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-candidate-ui.xml",
+        ".codex/history/223-oxls7-production-lighting-integration.md",
+        ".codex/history/plans/223-oxls7-production-lighting-integration.md"
       ],
       "ui_artwork_required": true
     }
@@ -92,15 +94,15 @@ Gate 3. It does not require board inputs to draft or approve a plan.
           },
           {
             "path": ".codex/test-artifacts/223-oxls7-production-lighting-integration/README.md",
-            "sha256": "8a804d95d31bce8a24599df167e1324c29beb434aaf896fb4e43abf07e55fc8c"
+            "sha256": "faaa3737e068067f981ad3dd2e2ade6aec37a2448bb3c02f3c2caf9a822729a9"
           },
           {
             "path": ".codex/test-artifacts/223-oxls7-production-lighting-integration/implementation-status.md",
-            "sha256": "2d529145e208fe062cde2c37a5e8377c0abc59c9e5386afd4c6b7c7d10f39a76"
+            "sha256": "0e6aca30f6fcbf397b46be71e452096a7483491c865c4f37f5069aa9e149dbd7"
           },
           {
             "path": ".codex/test-artifacts/223-oxls7-production-lighting-integration/contribution-inventory.md",
-            "sha256": "c7f687895034ea2ef932923f6293d2646e3b47cf981ea71e0f0a399ef141dbd5"
+            "sha256": "a1cd0c1dd29a3e757edb55d4ff5b2a330d4eb34435e5a22ea6439c78d885cef5"
           },
           {
             "path": ".codex/test-artifacts/223-oxls7-production-lighting-integration/common-api-boundary.md",
@@ -150,7 +152,7 @@ Gate 3. It does not require board inputs to draft or approve a plan.
           }
         ],
         "post_approval_status_recorded_on": "2026-12-20",
-        "post_approval_status_note": "Workflow status labels were updated to reflect the owner approval; the approved package fingerprint and original artifact hashes remain recorded separately."
+        "post_approval_status_note": "Current artifact hashes include the later workflow-status updates for owner approval and verified publication; approved_artifacts preserves the exact originally reviewed bytes and approved_package_sha256 preserves the Gate 2 package fingerprint."
       },
       "ui_artwork": {
         "path": ".codex/concepts/OX-LS.7-production-lighting-integration/ui-artwork-board.md",
@@ -170,15 +172,15 @@ Gate 3. It does not require board inputs to draft or approve a plan.
           },
           {
             "path": ".codex/test-artifacts/223-oxls7-production-lighting-integration/README.md",
-            "sha256": "8a804d95d31bce8a24599df167e1324c29beb434aaf896fb4e43abf07e55fc8c"
+            "sha256": "faaa3737e068067f981ad3dd2e2ade6aec37a2448bb3c02f3c2caf9a822729a9"
           },
           {
             "path": ".codex/test-artifacts/223-oxls7-production-lighting-integration/implementation-status.md",
-            "sha256": "2d529145e208fe062cde2c37a5e8377c0abc59c9e5386afd4c6b7c7d10f39a76"
+            "sha256": "0e6aca30f6fcbf397b46be71e452096a7483491c865c4f37f5069aa9e149dbd7"
           },
           {
             "path": ".codex/test-artifacts/223-oxls7-production-lighting-integration/contribution-inventory.md",
-            "sha256": "c7f687895034ea2ef932923f6293d2646e3b47cf981ea71e0f0a399ef141dbd5"
+            "sha256": "a1cd0c1dd29a3e757edb55d4ff5b2a330d4eb34435e5a22ea6439c78d885cef5"
           },
           {
             "path": ".codex/test-artifacts/223-oxls7-production-lighting-integration/common-api-boundary.md",
@@ -372,7 +374,7 @@ Gate 3. It does not require board inputs to draft or approve a plan.
           }
         ],
         "post_approval_status_recorded_on": "2026-12-20",
-        "post_approval_status_note": "Workflow status labels were updated to reflect the owner approval; the approved package fingerprint and original artifact hashes remain recorded separately."
+        "post_approval_status_note": "Current artifact hashes include the later workflow-status updates for owner approval and verified publication; approved_artifacts preserves the exact originally reviewed bytes and approved_package_sha256 preserves the Gate 2 package fingerprint."
       },
       "status": "approved",
       "approved_by": "owner",
@@ -380,8 +382,40 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       "approved_package_sha256": "5253b8da5fdab5117df4162269d0dc98f54de2e2fe1a12663186895123834a12"
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "approved_by": "owner",
+      "approved_on": "2026-12-20",
+      "approved_candidate_sha256": "ce173ed362f769ac727ebc4c57aaa5a5ac4a2a55eebdb3d6c953f5a1e4448252",
+      "base_commit": "71b4989a95167a93d932ca3cdd414ce09ff25fe1",
+      "remote": "origin",
+      "remote_url": "https://github.com/davidyanceyjr/oxygenwx-elastic-timeline.git",
+      "branch": "main",
+      "commit_message": "feat(scene): integrate Park production lighting composition",
+      "commit_sha": "e7db9b7a79a71f860d11c592068b5f5547bccc4e",
+      "remote_branch_verified_sha": "e7db9b7a79a71f860d11c592068b5f5547bccc4e",
+      "verified_on": "2026-12-20"
     }
+  },
+  "closeout": {
+    "closed_on": "2026-12-20",
+    "summary": "OX-LS.7 is implemented, Gate 2 documentation is owner-approved, and the approved 35-file candidate is published on origin/main as e7db9b7a79a71f860d11c592068b5f5547bccc4e. The scope excludes device and performance tests; existing clear-day, cloudy-day, and bright-Moon pairs are qualitative evidence only.",
+    "verification": [
+      "./gradlew :app:assembleDebug — PASS (candidate APK SHA-256 6f1bb6daa5f6340793b50c13fdd4e8378570018db39712fe9717ee48f53cca54)",
+      "UrbanParkLocationSignTest — PASS, 5 tests, individually filtered",
+      "FirstCityThemeTest — PASS, 10 tests, individually filtered",
+      "FirstCityThemeSolarPathTest — PASS, 4 tests, individually filtered",
+      "Candidate fingerprint ce173ed362f769ac727ebc4c57aaa5a5ac4a2a55eebdb3d6c953f5a1e4448252 matched the exact 35-file staged set before commit.",
+      "git diff --cached --check — reported intentional trailing spaces used for Markdown hard line breaks in common-api-boundary.md, contribution-inventory.md, and implementation-status.md; the approved bytes were preserved.",
+      "git push origin main — PASS; origin/main verified at e7db9b7a79a71f860d11c592068b5f5547bccc4e.",
+      "No automated tests were rerun during publication or closeout."
+    ],
+    "limitations": [
+      "Device interaction and performance tests are excluded by the approved Gate 1 scope.",
+      "Existing installed captures are qualitative evidence for clear day, cloudy day, and bright-Moon states only.",
+      "The inherited OX-LS.6 natural caster silhouette visibility limitation remains documented; OX-LS.7 did not change shadow geometry or contrast."
+    ],
+    "evidence_directory": ".codex/test-artifacts/223-oxls7-production-lighting-integration/",
+    "published_commit": "e7db9b7a79a71f860d11c592068b5f5547bccc4e"
   }
 }
 ```
@@ -398,7 +432,7 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   "slice_ids": [
     "OX-LS.7"
   ],
-  "stage": "PUBLISH",
+  "stage": "CLOSED",
   "prior_cycle_state": "ACTIVE",
   "accepted_boards": [
     ".codex/concepts/OX-LS.7-production-lighting-integration/behavior-board.md",
@@ -435,7 +469,9 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "gate1_plan_approved",
     "gate2_behavior_approved",
     "gate2_ui_artwork_approved",
-    "gate2_documentation_package_approved"
+    "gate2_documentation_package_approved",
+    "gate3_publication_approved",
+    "gate3_commit_pushed_and_verified"
   ],
   "decisions": [
     "The Gate 1 plan requests owner acceptance or revision of the proposed performance thresholds and verification protocol; no automated tests are authorized by this draft.",
@@ -443,11 +479,10 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Owner clarified on 2026-12-20 that device and performance tests are out of scope for OX-LS.7; this revised Gate 1 proposal removes all new device interaction, installed capture, and performance requirements while retaining already collected actual captures as qualitative documentation evidence.",
     "Owner approved the revised Gate 1 plan on 2026-12-20, bound to SHA-256 0a57cd7e9ee46c8fcaf4ad933bc08bafe87d22938a02b911ee0b4bf124c392b2; implementation and focused verification are complete, and Gate 2 documentation is being prepared.",
     "Owner approved the complete Gate 2 behavior and UI-artwork documentation package on 2026-12-20, bound to pre-record plan/package SHA-256 5253b8da5fdab5117df4162269d0dc98f54de2e2fe1a12663186895123834a12; Gate 3 publication review is now pending.",
-    "After Gate 2 approval, updated board and evidence status annotations to record the owner decision; the approved package SHA-256 and its originally reviewed artifact hashes remain preserved in the manifest."
+    "After Gate 2 approval, updated board and evidence status annotations to record the owner decision; the approved package SHA-256 and its originally reviewed artifact hashes remain preserved in the manifest.",
+    "Owner approved the exact Gate 3 candidate fingerprint ce173ed362f769ac727ebc4c57aaa5a5ac4a2a55eebdb3d6c953f5a1e4448252 on 2026-12-20 for commit message \"feat(scene): integrate Park production lighting composition\" to origin/main. Commit e7db9b7a79a71f860d11c592068b5f5547bccc4e was pushed and verified at the remote branch tip."
   ],
-  "open_questions": [
-    "Owner review and approval of the exact Gate 3 Git candidate, commit message, remote, and branch is pending."
-  ],
+  "open_questions": [],
   "completed_outputs": [
     "Selected OX-LS.7 as the sole NEXT slice; confirmed published OX-LS.6 dependency and three-gate profile.",
     "Prepared the focused draft scope, source anchors, exclusions, acceptance evidence, and Gate 1 verification proposal; Gate 2 boards are not plan inputs for this three-gate cycle.",
@@ -461,7 +496,9 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Recorded owner approval for the complete Gate 2 behavior and UI-artwork package against SHA-256 5253b8da5fdab5117df4162269d0dc98f54de2e2fe1a12663186895123834a12.",
     "Advanced the cycle checkpoint to Gate 3 publication preparation; no files have been staged, committed, or pushed.",
     "Recorded the Gate 2 decision in board/evidence status annotations while retaining the original approved package fingerprint and reviewed artifact hashes.",
-    "Prepared the exact 35-file Git publication candidate from base 71b4989a95167a93d932ca3cdd414ce09ff25fe1 for origin/main with proposed commit message \"feat(scene): integrate Park production lighting composition\"; no files are staged."
+    "Prepared the exact 35-file Git publication candidate from base 71b4989a95167a93d932ca3cdd414ce09ff25fe1 for origin/main with proposed commit message \"feat(scene): integrate Park production lighting composition\"; no files are staged.",
+    "Published the approved 35-file candidate as e7db9b7a79a71f860d11c592068b5f5547bccc4e on origin/main and verified the remote branch tip.",
+    "Archived the final plan and actual cycle outcome under .codex/history/; no tests were rerun during publication or closeout."
   ],
   "evidence": [
     ".codex/history/plans/217-oxls1-shared-lighting-state.md",
@@ -471,44 +508,8 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     ".codex/history/plans/221-oxls5-artificial-emitters.md",
     ".codex/history/plans/222-oxls6-source-aware-shadows.md"
   ],
-  "next_stage_read_set": [
-    ".codex/current.md",
-    ".codex/plans/223-oxls7-production-lighting-integration.md",
-    ".gitignore",
-    "docs/ROADMAP.md",
-    "app/src/main/java/com/oxygen/weather/timeline/presentation/scene/UrbanParkComposition.kt",
-    "app/src/main/java/com/oxygen/weather/timeline/ui/AtmosphericScene.kt",
-    "app/src/test/java/com/oxygen/weather/timeline/presentation/scene/UrbanParkLocationSignTest.kt",
-    ".codex/concepts/OX-LS.7-production-lighting-integration/behavior-board.md",
-    ".codex/concepts/OX-LS.7-production-lighting-integration/behavior-board.svg",
-    ".codex/concepts/OX-LS.7-production-lighting-integration/behavior-board.png",
-    ".codex/concepts/OX-LS.7-production-lighting-integration/ui-artwork-board.md",
-    ".codex/concepts/OX-LS.7-production-lighting-integration/ui-artwork-board.svg",
-    ".codex/concepts/OX-LS.7-production-lighting-integration/ui-artwork-board.png",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/README.md",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/implementation-status.md",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/contribution-inventory.md",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/common-api-boundary.md",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/clear-day-baseline.png",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/clear-day-baseline-metadata.json",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/clear-day-baseline-ui.xml",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/clear-day-candidate.png",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/clear-day-candidate-metadata.json",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/clear-day-candidate-ui.xml",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/cloudy-day-baseline.png",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/cloudy-day-baseline-metadata.json",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/cloudy-day-baseline-ui.xml",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/cloudy-day-candidate.png",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/cloudy-day-candidate-metadata.json",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/cloudy-day-candidate-ui.xml",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-baseline.png",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-baseline-metadata.json",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-baseline-ui.xml",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-candidate.png",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-candidate-metadata.json",
-    ".codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-candidate-ui.xml"
-  ],
-  "next_action": "Owner reviews and approves or requests revision of the exact 35-file Git candidate, commit message \"feat(scene): integrate Park production lighting composition\", base 71b4989a95167a93d932ca3cdd414ce09ff25fe1, remote origin, and branch main before staging or publication."
+  "next_stage_read_set": [],
+  "next_action": "OX-LS.7 is closed and published; no OX-LS.7 work remains active."
 }
 ```
 <!-- cycle-checkpoint:end -->
@@ -547,7 +548,7 @@ No new lighting source, weather or astronomy input; no new renderer backend; no 
 
 ### Dependencies and gates
 
-OX-LS.6 is the direct roadmap dependency and is published at `71b4989a95167a93d932ca3cdd414ce09ff25fe1` on `origin/main`. OX-LS.1–5 remain accepted and published. The owner approved this revised Gate 1 scope on 2026-12-20, bound to SHA-256 `0a57cd7e9ee46c8fcaf4ad933bc08bafe87d22938a02b911ee0b4bf124c392b2`. Implementation and the three individually filtered focused test classes are complete. The owner approved the complete Gate 2 documentation package on 2026-12-20, bound to the recorded pre-approval SHA-256; the cycle is at Gate 3 publication review. Device and performance work remain excluded. Publication remains pending.
+OX-LS.6 is the direct roadmap dependency and is published at `71b4989a95167a93d932ca3cdd414ce09ff25fe1` on `origin/main`. OX-LS.1–5 remain accepted and published. The owner approved this revised Gate 1 scope on 2026-12-20, bound to SHA-256 `0a57cd7e9ee46c8fcaf4ad933bc08bafe87d22938a02b911ee0b4bf124c392b2`. Implementation and the three individually filtered focused test classes are complete. The owner approved the complete Gate 2 documentation package on 2026-12-20, bound to SHA-256 5253b8da5fdab5117df4162269d0dc98f54de2e2fe1a12663186895123834a12. The owner approved Gate 3 candidate ce173ed362f769ac727ebc4c57aaa5a5ac4a2a55eebdb3d6c953f5a1e4448252; commit e7db9b7a79a71f860d11c592068b5f5547bccc4e was pushed and verified on origin/main. Device and performance work remain excluded. OX-LS.7 is closed.
 
 ### Approved acceptance and authorized verification
 
