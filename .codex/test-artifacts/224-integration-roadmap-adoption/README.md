@@ -59,12 +59,12 @@ and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md`. Relevant scene-pack authorities
 also exist, including the manifest, decoder, builder, installation, validation,
 asset-reference, and renderer-compatibility documents.
 
-The cycle tracker has recorded `OX-INT.1` as DONE after its documentation
-exit and Gate 2 review. Gate 3 publication remains pending, so this is a
-prepared closeout rather than published completion; dependent work remains
-blocked. `OX-ATM.1` and the other 33 implementation leaves remain PLANNED. The
-roadmap entry does not claim application behavior or visible results. UI
-artwork is not applicable.
+The cycle tracker recorded `OX-INT.1` as DONE after its documentation exit and
+final Gate 2 approval. Gate 3 publication is verified at
+`077f25324748ae05cee21edf2fd9e815d24e31e4` on `origin/main`. `OX-ATM.1` and the
+other 33 implementation leaves remain PLANNED; no implementation slice or
+cycle was selected. The roadmap entry does not claim application behavior or
+visible results. UI artwork is not applicable.
 
 ## Commands and actual results
 
@@ -80,19 +80,21 @@ artwork is not applicable.
   canonical specifications and the listed scene-pack authority files exist.
 - Ran `python3 -B scripts/dev.py workflow` before the terminal slice status
   transition. **PASS**; workflow scaffold was valid at DOCUMENT with OX-INT.1
-  active. The subsequent tracker transition to DONE changed the behavior board
-  fingerprint, so workflow validation awaits renewed Gate 2 approval of this
-  final package.
+  active. The tracker transition to DONE changed the behavior-board
+  fingerprint; the final roadmap and evidence README were then approved as the
+  Gate 2 package. Their approved SHA-256 values are recorded in the archived
+  cycle plan.
 - Ran `git diff --check`. **PASS**; no whitespace errors.
-- The first `finish-slice` attempt correctly stopped when the approved
-  behavior-board fingerprint no longer matched the final `docs/ROADMAP.md`.
-  The final package is presented for renewed Gate 2 review before proceeding.
+- The first `finish-slice` attempt stopped when the earlier behavior-board
+  fingerprint no longer matched the final `docs/ROADMAP.md`. The owner approved
+  the final package after that correction; Gate 3 publication is recorded in
+  `.codex/approvals/224-integration-roadmap-adoption-publication.json`.
 - Automated tests, app builds, device installation, and captures: **NOT RUN**;
   excluded by the approved plan.
 
 ## Limits
 
 This is a documentation and dependency reconciliation. It does not verify
-implementation behavior, authorize OX-ATM.1, or supersede any existing cycle
-closeout. The owner must select OX-ATM.1 after OX-INT.1 closes if it remains the
-desired next implementation slice.
+implementation behavior or authorize OX-ATM.1. The owner may select OX-ATM.1
+for planning as a separate action; no next slice or cycle is currently
+selected.

@@ -1,6 +1,6 @@
 # OX-LS.6 source-aware shadows — evidence package
 
-**Status:** implementation and installed evidence are ready for Gate 2 owner review. Behavior-board and UI-artwork approval are pending. The slice is not closed or published.
+**Status:** OX-LS.6 is closed and published. The behavior-board and UI-artwork packages were approved on 2026-12-20; commit `71b4989a95167a93d932ca3cdd414ce09ff25fe1` is verified on `origin/main`.
 
 ## Scope
 
@@ -52,4 +52,4 @@ The final daylight and night captures also verify the four existing inscription 
 
 ## Verification limits
 
-The projection is a bounded 2D artwork convention, not measured 3D geometry. Coverage is limited to these two casters. Local artificial-emitter pool occlusion is **deferred and unassigned**. No automated tests were run. No commit or push has been made; Gate 3 publication approval is still required after Gate 2.
+The projection is a bounded 2D artwork convention, not measured 3D geometry. Coverage is limited to these two casters. Local artificial-emitter pool occlusion is **deferred and unassigned**. No automated tests were run, as required by the approved plan. Publication details are recorded in `.codex/approvals/222-oxls6-source-aware-shadows-publication.json`.

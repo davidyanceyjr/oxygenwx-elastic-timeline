@@ -1,11 +1,11 @@
-# Prepared closeout 222-oxls6-source-aware-shadows
+# OX-LS.6 closeout — 222-oxls6-source-aware-shadows
 
 Date: 2026-12-20
 Roadmap items: OX-LS.6
 
 ## Outcome
 
-Prepared OX-LS.6 closeout after implementation and Gate 2 documentation approval. The approved two-caster natural-shadow behavior is verified on the installed final APK, including distinct morning/midday/late-afternoon silhouettes, weakened overcast contrast, Moon gating, and the readable four-line pillar inscription. OX-LS.5 emitter behavior remains unchanged. Coverage is limited to two casters; local artificial-emitter pool occlusion is deferred and unassigned. Gate 3 publication remains pending.
+OX-LS.6 is implemented, Gate 2 documentation is approved, and the approved candidate is published on `origin/main` as `71b4989a95167a93d932ca3cdd414ce09ff25fe1`. The two-caster natural-shadow behavior is verified on the installed final APK, including distinct morning/midday/late-afternoon silhouettes, weakened overcast contrast, Moon gating, and the readable four-line pillar inscription. OX-LS.5 emitter behavior remains unchanged. Coverage is limited to two casters; local artificial-emitter pool occlusion is deferred and unassigned.
 
 ## Slice outcomes
 
@@ -13,7 +13,7 @@ Prepared OX-LS.6 closeout after implementation and Gate 2 documentation approval
 
 ## Publication state
 
-This is a prepared three-gate closeout. It does not establish successful publication. Gate 3 remains unresolved until the approved commit is verified on its approved remote branch. The portable approval record is the exact commit message and verified Git ancestry.
+The owner approved the exact Gate 3 candidate for `feat(scene): add source-aware Park walkway shadows` to `origin/main`. Commit `71b4989a95167a93d932ca3cdd414ce09ff25fe1` was pushed and verified at the remote branch tip. The publication record is `.codex/approvals/222-oxls6-source-aware-shadows-publication.json`.
 
 ## Verification actually performed
 
@@ -25,7 +25,7 @@ This is a prepared three-gate closeout. It does not establish successful publica
 - git diff --check — PASS
 - Automated tests — NOT RUN, as authorized by the approved plan
 - Gate 2 behavior and UI-artwork packages — APPROVED on 2026-12-20
-- Commit and push — NOT RUN; Gate 3 approval is pending
+- Gate 3 commit and push — PASS; `origin/main` verified at `71b4989a95167a93d932ca3cdd414ce09ff25fe1`
 
 ## Evidence and limits
 

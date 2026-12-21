@@ -28,7 +28,7 @@ it changes no visible product behavior.
       ],
       "status": "DONE",
       "exit": "The adopted roadmap sections and leaves match the supplied source documents, cite existing canonical repository authorities, preserve verified prerequisite outcomes, and leave OX-ATM.1 PLANNED. Gate 2 documentation records the actual reconciliation and workflow validation. No application behavior is claimed or changed.",
-      "outcome": "Reconciled and documented the eight adopted workstreams with exact source leaf titles, statuses, and direct dependencies; verified all external prerequisites and canonical authorities. Gate 2 approved; Gate 3 publication remains pending.",
+      "outcome": "Reconciled and documented the eight adopted workstreams with exact source leaf titles, statuses, and direct dependencies; verified all external prerequisites and canonical authorities. The final Gate 2 package was approved and published on origin/main as 077f25324748ae05cee21edf2fd9e815d24e31e4.",
       "evidence": [
         ".codex/test-artifacts/224-integration-roadmap-adoption/README.md"
       ],
@@ -71,17 +71,26 @@ it changes no visible product behavior.
       }
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "approved_by": "owner",
+      "approved_on": "2026-12-20",
+      "remote": "origin",
+      "branch": "main",
+      "commit_message": "docs(roadmap): adopt Oxygen integration workstreams",
+      "commit_sha": "077f25324748ae05cee21edf2fd9e815d24e31e4",
+      "remote_branch_verified_sha": "077f25324748ae05cee21edf2fd9e815d24e31e4",
+      "verified_on": "2026-12-20"
     }
   },
   "closeout": {
     "closed_on": "2026-12-20",
-    "summary": "Reconciled and adopted the eight integration workstreams; all 34 leaves match the supplied sources, external prerequisites and repository authorities are verified, and implementation leaves remain PLANNED. OX-INT.1 is DONE with Gate 2 approved; publication is prepared but not yet confirmed.",
+    "summary": "Reconciled and adopted the eight integration workstreams; all 34 leaves match the supplied sources, external prerequisites and repository authorities are verified, and implementation leaves remain PLANNED. OX-INT.1 is DONE with its final Gate 2 package approved and published on origin/main as 077f25324748ae05cee21edf2fd9e815d24e31e4. No implementation leaf or cycle was selected.",
     "verification": [
       "Source comparison: 34/34 leaf titles, statuses, and direct dependencies matched; 17/17 external prerequisites were DONE with closeout records present.",
       "Canonical repository authorities and relevant scene-pack references exist.",
       "python3 -B scripts/dev.py workflow: PASS at PUBLISH before closeout preparation; workflow scaffold remains valid.",
       "git diff --check: PASS.",
+      "Gate 2 package and Gate 3 candidate approved; commit 077f25324748ae05cee21edf2fd9e815d24e31e4 is verified on origin/main.",
       "Automated tests, app builds, installation, and device capture: NOT RUN as excluded by the approved plan."
     ],
     "evidence_directory": ".codex/test-artifacts/224-integration-roadmap-adoption/"
@@ -101,15 +110,17 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   "slice_ids": [
     "OX-INT.1"
   ],
-  "stage": "PUBLISH",
-  "prior_cycle_state": "ACTIVE",
+  "stage": "CLOSED",
+  "prior_cycle_state": "IDLE",
   "accepted_boards": [
     "docs/ROADMAP.md",
     ".codex/test-artifacts/224-integration-roadmap-adoption/README.md"
   ],
   "completed_gates": [
     "gate1_plan_approved",
-    "gate2_behavior_approved"
+    "gate2_behavior_approved",
+    "gate3_publication_approved",
+    "gate3_commit_pushed_and_verified"
   ],
   "decisions": [
     "Reopened Gate 1: Corrected roadmap status acceptance to reflect the tracker’s NEXT-before-activation and ACTIVE-during-cycle states; scope and verification are unchanged."
@@ -126,16 +137,15 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Gate 2 approved the behavior/content-map package; source reconciliation and verification are complete.",
     "Closed slice OX-INT.1 as DONE.",
     "Recorded Gate 2 approval against the final OX-INT.1 DONE roadmap and evidence package.",
-    "Cycle closeout summary and verification archived."
+    "Cycle closeout summary and verification archived.",
+    "Owner approved and published the exact OX-INT.1 candidate; origin/main verified at 077f25324748ae05cee21edf2fd9e815d24e31e4."
   ],
   "evidence": [
     ".codex/test-artifacts/224-integration-roadmap-adoption/README.md",
     ".codex/history/224-integration-roadmap-adoption.md"
   ],
-  "next_stage_read_set": [
-    "docs/ROADMAP.md,.codex/test-artifacts/224-integration-roadmap-adoption/README.md,.codex/history/223-oxls7-production-lighting-integration.md"
-  ],
-  "next_action": "Prepare the published closeout candidate for Gate 3 review."
+  "next_stage_read_set": [],
+  "next_action": "Cycle closed; no implementation slice or cycle is selected."
 }
 ```
 <!-- cycle-checkpoint:end -->

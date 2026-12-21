@@ -2535,7 +2535,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 **Depends on:** OX-LS.7.
 **Exit:** The adopted roadmap sections and leaves match the supplied source documents, cite existing canonical repository authorities, preserve verified prerequisite outcomes, and leave OX-ATM.1 PLANNED. Gate 2 documentation records the actual reconciliation and workflow validation. No application behavior is claimed or changed.
 **Evidence:** Cycle 224 (`224-integration-roadmap-adoption`): `.codex/test-artifacts/224-integration-roadmap-adoption/README.md`; closeout `.codex/history/224-integration-roadmap-adoption.md` and archived plan `.codex/history/plans/224-integration-roadmap-adoption.md`.
-**Slice board(s):** Behavior/content-map board pending Gate 2 at `docs/ROADMAP.md`; UI artwork is not applicable because this slice changes no visible product behavior.
+**Slice board(s):** The behavior/content-map package at `docs/ROADMAP.md` and `.codex/test-artifacts/224-integration-roadmap-adoption/README.md` was approved at Gate 2 on 2026-12-20 and published with OX-INT.1. UI artwork is not applicable because this slice changes no visible product behavior.
 
 ## OX — Proposed rendering and installable theme workstreams
 

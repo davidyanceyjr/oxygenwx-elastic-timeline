@@ -206,12 +206,20 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       }
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "approved_by": "Product owner",
+      "approved_on": "2026-12-20",
+      "remote": "origin",
+      "branch": "main",
+      "commit_message": "feat(scene): add source-aware Park walkway shadows",
+      "commit_sha": "71b4989a95167a93d932ca3cdd414ce09ff25fe1",
+      "remote_branch_verified_sha": "71b4989a95167a93d932ca3cdd414ce09ff25fe1",
+      "verified_on": "2026-12-20"
     }
   },
   "closeout": {
     "closed_on": "2026-12-20",
-    "summary": "Prepared OX-LS.6 closeout after implementation and Gate 2 documentation approval. The approved two-caster natural-shadow behavior is verified on the installed final APK, including distinct morning/midday/late-afternoon silhouettes, weakened overcast contrast, Moon gating, and the readable four-line pillar inscription. OX-LS.5 emitter behavior remains unchanged. Coverage is limited to two casters; local artificial-emitter pool occlusion is deferred and unassigned. Gate 3 publication remains pending.",
+    "summary": "OX-LS.6 is implemented, Gate 2 documentation is approved, and the approved candidate is published on origin/main as 71b4989a95167a93d932ca3cdd414ce09ff25fe1. The approved two-caster natural-shadow behavior is verified on the installed final APK, including distinct morning/midday/late-afternoon silhouettes, weakened overcast contrast, Moon gating, and the readable four-line pillar inscription. OX-LS.5 emitter behavior remains unchanged. Coverage is limited to two casters; local artificial-emitter pool occlusion is deferred and unassigned.",
     "verification": [
       "./gradlew :app:assembleDebug — PASS",
       "adb -s 8AKY0M32X install -r app/build/outputs/apk/debug/app-debug.apk — PASS",
@@ -221,7 +229,7 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       "git diff --check — PASS",
       "Automated tests — NOT RUN, as authorized by the approved plan",
       "Gate 2 behavior and UI-artwork packages — APPROVED on 2026-12-20",
-      "Commit and push — NOT RUN; Gate 3 approval is pending"
+      "Gate 3 commit and push — PASS; origin/main verified at 71b4989a95167a93d932ca3cdd414ce09ff25fe1"
     ],
     "evidence_directory": ".codex/test-artifacts/222-oxls6-source-aware-shadows/"
   }
@@ -240,8 +248,8 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   "slice_ids": [
     "OX-LS.6"
   ],
-  "stage": "PUBLISH",
-  "prior_cycle_state": "ACTIVE",
+  "stage": "CLOSED",
+  "prior_cycle_state": "IDLE",
   "accepted_boards": [
     ".codex/test-artifacts/222-oxls6-source-aware-shadows/README.md",
     ".codex/test-artifacts/222-oxls6-source-aware-shadows/footprint-implementation-review.md",
@@ -279,7 +287,9 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   "completed_gates": [
     "gate1_plan_approved",
     "gate2_behavior_approved",
-    "gate2_ui_artwork_approved"
+    "gate2_ui_artwork_approved",
+    "gate3_publication_approved",
+    "gate3_commit_pushed_and_verified"
   ],
   "decisions": [
     "Installed morning and near-noon frames under the approved 0.48 solar / 0.24 lunar caps still do not show distinct caster silhouettes at normal full-screen scale; the visible-shadow exit criterion failed.",
@@ -289,7 +299,7 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Product owner approved the receiver-anchored Park shadow-footprint plan for OX-LS.6 on 2026-12-20.",
     "Reduced the two receiver-space footprint widths to 52 px and 58 px under the approved source-mask/anchor scope; final installed morning, midday, and late-afternoon frames show distinct silhouettes.",
     "Final APK and installed APK hashes match; all selected-state XML and metadata sidecars parse and link checks pass; automated tests were not run.",
-    "Both Gate 2 packages are approved; Gate 3 preparation may proceed. Publication remains pending owner approval."
+    "Both Gate 2 packages and the Gate 3 candidate were approved; commit 71b4989a95167a93d932ca3cdd414ce09ff25fe1 was pushed and verified on origin/main."
   ],
   "open_questions": [],
   "completed_outputs": [
@@ -348,12 +358,8 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     ".codex/test-artifacts/222-oxls6-source-aware-shadows/source-state-metadata.json",
     ".codex/history/222-oxls6-source-aware-shadows.md"
   ],
-  "next_stage_read_set": [
-    ".codex/current.md",
-    ".codex/plans/222-oxls6-source-aware-shadows.md",
-    "docs/ROADMAP.md"
-  ],
-  "next_action": "Record the verified closeout and publication outcome."
+  "next_stage_read_set": [],
+  "next_action": "Cycle closed; OX-LS.7 planning was separately selected by the owner."
 }
 ```
 <!-- cycle-checkpoint:end -->
