@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="0 0 1200 850" role="img" aria-labelledby="title desc">
+<title id="title">OX-ATM.2 actual cloud asset registration map</title>
+<desc id="desc">Four source geometry masters map to the thirteen existing Park cloud instances across three stable role tracks. Coverage alpha is kept separate from future lighting response.</desc>
+<defs><style>
+text{font-family:Arial,sans-serif;fill:#eef4f6}.title{font-size:34px;font-weight:700}.sub{font-size:17px;fill:#c4d2d9}.head{font-size:20px;font-weight:700}.body{font-size:18px}.small{font-size:15px;fill:#c2d0d7}.box{fill:#182a39;stroke:#6a8291;stroke-width:2}.master{fill:#d9e1e8;stroke:#91a3ae;stroke-width:2}.tag{fill:#203849;stroke:#7690a1;stroke-width:1.5}
+</style></defs>
+<rect width="1200" height="850" fill="#0b1721"/>
+<text class="title" x="48" y="60">OX-ATM.2 · Cloud asset registration</text>
+<text class="sub" x="48" y="92">Source-derived mapping · actual four masters · 13 current instances · static asset evidence</text>
+<text class="head" x="48" y="145">Reusable masters (exact source variation geometry)</text>
+<g>
+<rect class="box" x="48" y="165" width="250" height="205" rx="12"/><rect class="master" x="75" y="200" width="196" height="88" rx="5"/><text x="75" y="326" class="head">v0</text><text x="75" y="350" class="small">2 instances · L1, L3</text>
+<rect class="box" x="332" y="165" width="250" height="205" rx="12"/><rect class="master" x="359" y="200" width="196" height="88" rx="5"/><text x="359" y="326" class="head">v1</text><text x="359" y="350" class="small">4 instances · L1, L2, L3</text>
+<rect class="box" x="616" y="165" width="250" height="205" rx="12"/><rect class="master" x="643" y="200" width="196" height="88" rx="5"/><text x="643" y="326" class="head">v2</text><text x="643" y="350" class="small">5 instances · L1, L3</text>
+<rect class="box" x="900" y="165" width="250" height="205" rx="12"/><rect class="master" x="927" y="200" width="196" height="88" rx="5"/><text x="927" y="326" class="head">v3</text><text x="927" y="350" class="small">2 instances · L2, L3</text>
+</g>
+<text class="head" x="48" y="425">Current role tracks (source order preserved)</text>
+<rect class="box" x="48" y="448" width="1104" height="105" rx="12"/><text class="head" x="74" y="487">Layer 1 · 3 instances</text><text class="body" x="352" y="487">v0</text><text class="body" x="486" y="487">v1</text><text class="body" x="620" y="487">v2</text><text class="small" x="352" y="523">x/y/width/height retained from source calls</text>
+<rect class="box" x="48" y="568" width="1104" height="105" rx="12"/><text class="head" x="74" y="607">Layer 2 · 2 instances</text><text class="body" x="352" y="607">v3</text><text class="body" x="486" y="607">v1</text><text class="small" x="352" y="643">x/y/width/height retained from source calls</text>
+<rect class="box" x="48" y="688" width="1104" height="105" rx="12"/><text class="head" x="74" y="727">Layer 3 · 8 instances</text><text class="body" x="352" y="727">v2 · v0 · v1 · v3 · v2 · v2 · v1 · v2</text><text class="small" x="352" y="763">same layer identity, selected-time authority, ±W repeat and top-40% clip</text>
+<text class="small" x="48" y="823">Alpha = shape coverage only · no response mask · production renderer unchanged</text>
+</svg>

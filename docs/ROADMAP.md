@@ -2543,6 +2543,10 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Owner sequencing decision (2026-12-21):** OX-ATM.1 is the sole global `NEXT` for cycle 225 planning. This selects the slice for bounded plan review and does not approve or activate implementation.
 
+**Owner sequencing decision (2026-12-21):** After OX-ATM.1 closed, OX-ATM.2 is the sole global `NEXT` for cycle 226. This selects the approved cloud-artwork slice for planning and execution under the three-gate workflow.
+
+**Owner asset decision (2026-12-21):** For OX-ATM.2, approve four reusable shape masters, one per existing `drawStorybookCloud` variation value 0–3, as the narrow exception to the initial three-master cap. Preserve all 13 current instance placements and use alpha for coverage only; no response masks are required for the asset-only slice.
+
 **Serial workstream order:** OX-ATM → OX-SKY → OX-WORLD → OX-PACK → OX-RUN → OX-OBJ → OX-SURF → OX-INFO. This is the recommended delivery order; each leaf’s direct dependencies remain the eligibility gates. Existing accepted OX and OX-LS history remains authoritative.
 
 ### OX-ATM — Living Atmosphere
@@ -2595,7 +2599,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ---
 
-### OX-ATM.2 — Neutral Cloud PNG Masters and Registered Illumination Masks — PLANNED
+### OX-ATM.2 — Neutral Cloud PNG Masters — DONE
 
 **Objective/scope:** Deliver reusable, approved neutral cloud artwork for the existing Park cloud roles, without introducing a rendered weather behavior change.
 
@@ -2603,10 +2607,10 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **In scope**
 
-1. Inventory the current Park cloud track shapes and layer roles. Agree at Gate 1 on the minimal asset set, initially no more than three distinct masters (one per existing role unless reuse is sufficient).
-2. Design/create neutral transparent PNG masters aligned with Oxygen's current Park art direction. Texture, soft alpha, and intrinsic material variation are permissible; avoid baked day/night hues, cast shadows, or fixed Sun/Moon-side highlights.
-3. Produce registered illumination-response masks for each master as needed by the accepted OX-LS technique. Masks share the master's pixel dimensions, bounds, orientation, and stable pivot/anchor. Define the channel meaning explicitly; masks must not be misrepresented as measured optical thickness or reconstructed physical surface normals.
-4. Document dimensions, scale/density treatment, alpha convention, anchor, safe margins, source/asset provenance and repeatable preparation/export steps. Validate compositing over contrasting backgrounds for edge halos and unwanted RGB/alpha leakage.
+1. Inventory the current Park cloud track shapes and layer roles. Create four reusable masters, one per existing source variation value 0–3, and map all 13 instances to those masters while preserving their current normalized placement and size. The owner approved this narrow exception to the initial three-master cap to preserve the four source silhouettes.
+2. Design/create neutral transparent PNG masters aligned with Oxygen's current Park art direction. Use neutral pale-gray material with restrained non-directional texture; avoid baked day/night hues, cast shadows, or fixed Sun/Moon-side highlights.
+3. Use PNG alpha for cloud shape coverage only. Do not create companion response masks in OX-ATM.2; OX-ATM.3 may define a separate registered response contract if an actual consumer requires one. Do not misrepresent alpha or RGB values as measured optical thickness or reconstructed physical surface normals.
+4. Use one 1024 × 320 RGBA_8888 `drawable-nodpi` scale, with encoded caps of 350 KiB per master and 1.4 MiB total, decoded caps of 1.25 MiB per master and 5 MiB total. Document active bounds, nominal registration rectangle, anchor/baseline, safe margins, source/asset provenance and repeatable preparation/export steps. Validate compositing over contrasting backgrounds for edge halos and unwanted RGB/alpha leakage.
 5. Demonstrate the asset layout and registration in review materials. Add assets according to existing project resource conventions; keep the legacy Park production draw path unchanged until .3.
 
 **Implementation boundary:**
@@ -2615,24 +2619,24 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 - Excluded: new runtime cloud shading, motion, distribution, new scene packs, whole-scene artwork edits, asset-loading architecture change. Do not create a frame atlas or a day/night copy of every sprite.
 - Asset sizes must follow the project resource/memory budget approved at Gate 1; avoid multiplying scale variants without evidence.
 
-- Asset-only: record exact cloud master and same-size mask identities, finite sizes/alpha and provenance. Use approved registered effect bounds; no external manifest format change. Do not require installed captures for artwork not yet rendered; mark static asset proof distinctly.
+- Asset-only: record exact cloud master identities, coverage alpha, finite resource sizes, and provenance. No response masks are required in OX-ATM.2; OX-ATM.3 may define a separate registered response contract if an actual consumer requires one. Do not require installed captures for artwork not yet rendered; mark static asset proof distinctly.
 
 **Repo anchors:** current Park scene-pack assets/catalog and resource ownership; targeted existing cloud shape definitions in `drawStorybookCloud` and `drawUrbanParkCloudTrack`; OX-LS accepted asset/mask conventions.
 
 **Exit:**
 
-- [ ] Owner-approved neutral master(s) and registered companion mask(s) stored in the expected project resource structure.
-- [ ] Correct dimensions, pivots, bounds, transparent-edge behavior, reproducible asset metadata and provenance recorded.
-- [ ] Artwork supports current track identity and the OX-110 Park sky band without clipping surprises; intended wrap/seam behavior documented.
-- [ ] No active renderer behavior or UI change; buildable resources, no unauthorized assets, and no accidental lighting baked into assets.
+- [x] Four owner-approved neutral shape masters, one for each existing source variation 0–3, cover all 13 current Park instances. Alpha expresses shape coverage only; no response masks were added.
+- [x] The 1024 × 320 RGBA_8888 `drawable-nodpi` resources meet approved encoded and decoded budgets. Bounds, nominal registration, anchor/baseline, transparent RGB, source provenance, and repeatable preparation are recorded.
+- [x] Actual assets were reviewed on light and dark fields and in a static placement comparison over the actual Park background plate. Existing role placement, ±W track repeats, and the top-40% clip are documented.
+- [x] No renderer or runtime source changed. Existing cloud roles and placement remain unchanged, and the masters contain no baked day/night hues, directional highlights, or cast shadows.
 
-**Verification:** Inspect the actual neutral master/mask atlas for alpha, dimensions and registration against the role bounds. Asset-only: no build/install or device screenshot unless actual rendered behavior changes. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+**Verification:** PASS — `inspect_cloud_masters.py` checked dimensions, RGBA channels, alpha bounds, transparent RGB, and resource budgets. PASS — repeated preparation reproduced the captured PNG hashes. PASS — `render_review.py` rendered actual assets over contrasting fields and a static Park placement view. PASS — Gate 2 behavior and UI/artwork boards were approved on 2026-12-21. PASS — `python3 -B scripts/dev.py workflow` and `git diff --check`. Automated tests, build, install, and device capture were not run; excluded by the approved asset-only plan.
 
 **Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
 
-**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: Actual PNG/mask atlas, dimensions/alpha/provenance, accepted clipping/registration and source parity. README/raw artifacts, `.codex/history/<cycle-id>.md` and archived plan.
+**Evidence:** `.codex/test-artifacts/226-ox-atm2-neutral-cloud-art/README.md`, reproducible SVG sources and preparation/inspection scripts, actual-asset review, and Gate 2 boards. Prepared closeout: `.codex/history/226-ox-atm2-neutral-cloud-art.md`; archived plan: `.codex/history/plans/226-ox-atm2-neutral-cloud-art.md`.
 
-**Slice board(s):** pending `.codex/concepts/OX-ATM.2-neutral-cloud-art/`; behavior — resource/role registration and mask responsibilities; UI/artwork — master/mask atlas and Park placement comparison with actual assets.
+**Slice board(s):** Gate 2 approved on 2026-12-21: `.codex/test-artifacts/226-ox-atm2-neutral-cloud-art/behavior-board.md` and `ui-artwork-board.md`. The behavior board records all current variation-to-instance mappings and the coverage-alpha contract; the UI/artwork board shows the actual masters and source-mapped Park placement as static proof.
 
 **Context target:** 35–50%. Keep artwork iterations bounded; stop for direct owner approval if the visual direction or artwork scope changes.
 

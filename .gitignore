@@ -181,3 +181,6 @@ local.properties
 !.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/ui-artwork-board.md
 !.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/ui-artwork-board.svg
 !.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/ui-artwork-board.png
+# Keep the OX-ATM.2 approved Gate 2 package and reproducible asset evidence verifiable after checkout.
+!.codex/test-artifacts/226-ox-atm2-neutral-cloud-art/
+!.codex/test-artifacts/226-ox-atm2-neutral-cloud-art/*
