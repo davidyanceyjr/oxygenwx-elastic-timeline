@@ -50,3 +50,12 @@ object storage. The `main` branch history is clean; complete remote reclamation
 requires GitHub to release the remaining pull request ref and garbage-collect
 unreachable objects. Remote storage usage was not available for direct
 verification.
+
+## Follow-up evidence cleanup — 2026-12-21
+
+Removed local, untracked evidence-gathering files left by cycles 222 and 223:
+213 superseded OX-LS.6 captures, five OX-LS.7 exploratory files, and the
+supplied `Oxygen_Roadmaps_With_Migration_and_Integration_Guide.zip`. The final
+OX-LS.6 evidence package remains tracked in the repository. No tracked app
+source, final evidence, or application resource files were removed. This
+follow-up records repository housekeeping only; no build or tests were run.
