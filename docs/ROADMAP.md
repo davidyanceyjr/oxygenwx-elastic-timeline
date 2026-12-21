@@ -2526,3 +2526,1100 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 **Owner sequencing decision (2026-12-20):** The owner selected OX-LS.7 as the sole NEXT slice for Gate 1 planning after OX-LS.6 was published on `origin/main` at `71b4989`. This authorizes preparing the bounded plan only; implementation remains gated on explicit Gate 1 approval.
 
 **Owner approval and publication record (2026-12-20):** The owner approved the revised OX-LS.7 Gate 1 plan at SHA-256 `0a57cd7e9ee46c8fcaf4ad933bc08bafe87d22938a02b911ee0b4bf124c392b2`, explicitly excluding device and performance tests. The owner approved the complete Gate 2 documentation package at SHA-256 `5253b8da5fdab5117df4162269d0dc98f54de2e2fe1a12663186895123834a12`. The owner approved Gate 3 candidate `ce173ed362f769ac727ebc4c57aaa5a5ac4a2a55eebdb3d6c953f5a1e4448252`; commit `e7db9b7a79a71f860d11c592068b5f5547bccc4e` with message `feat(scene): integrate Park production lighting composition` is verified on `origin/main`. OX-LS.7 is DONE and published.
+
+## OX-INT — Integration roadmap adoption
+
+### OX-INT.1 — Adopt the integration roadmap for bounded execution — DONE
+
+**Objective/scope:** Reconcile and adopt the supplied Oxygen migration and integration roadmap as ordered, independently bounded roadmap slices. Verify slice dependencies and repository authority references, keep the first implementation leaf OX-ATM.1 PLANNED until this adoption slice closes, and retain OX-LS.7 as the resolved predecessor. Documentation and workflow records only.
+**Depends on:** OX-LS.7.
+**Exit:** The adopted roadmap sections and leaves match the supplied source documents, cite existing canonical repository authorities, preserve verified prerequisite outcomes, and leave OX-ATM.1 PLANNED. Gate 2 documentation records the actual reconciliation and workflow validation. No application behavior is claimed or changed.
+**Evidence:** Cycle 224 (`224-integration-roadmap-adoption`): `.codex/test-artifacts/224-integration-roadmap-adoption/README.md`; closeout `.codex/history/224-integration-roadmap-adoption.md` and archived plan `.codex/history/plans/224-integration-roadmap-adoption.md`.
+**Slice board(s):** Behavior/content-map board pending Gate 2 at `docs/ROADMAP.md`; UI artwork is not applicable because this slice changes no visible product behavior.
+
+## OX — Proposed rendering and installable theme workstreams
+
+**Owner adoption approval (2026-12-20):** The owner approved documentation-only adoption of these eight workstreams. All 34 leaves are `PLANNED`; no `NEXT` leaf or cycle was selected.
+
+**Serial workstream order:** OX-ATM → OX-SKY → OX-WORLD → OX-PACK → OX-RUN → OX-OBJ → OX-SURF → OX-INFO. This is the recommended delivery order; each leaf’s direct dependencies remain the eligibility gates. Existing accepted OX and OX-LS history remains authoritative.
+
+### OX-ATM — Living Atmosphere
+
+**Workstream outcome:** Typed shared atmosphere input; neutral cloud masters and masks; cloud illumination and motion; depth rain and snow; haze; bounded Urban Park cutover.
+
+### OX-ATM.1 — Shared Atmospheric State and Supported Weather Inputs — PLANNED
+
+**Objective/scope:** Establish the single atmospheric input contract. Separate what the weather source and selected time establish from artistic rendering choices.
+
+**Depends on:** OX-LS.7.
+
+**In scope**
+
+1. Trace the current selected-time reading from semantic scene planning into Urban Park composition. Inventory the existing supported cloud symbols/coverage (if any), wind speed and direction, rain/snow type or rate, explicit fog/haze categories, and visibility. Record units, valid time, availability, missing values, and current owner.
+2. Adopt or extend a small, immutable atmosphere projection within the existing semantic/composition boundary. Reuse the existing selected-time and lighting projections rather than reselecting data in the renderer.
+3. Establish an explicit supported/unknown policy for each relevant input. Preserve current categorical weather-to-role behavior; include continuous supported values only when actually provided and meaningful. Keep cloud role selection separate from future artwork illumination.
+4. Feed the new contract into the existing Park atmospheric roles without visual changes. If a thin adapter suffices, do not introduce a new model hierarchy.
+5. Record the shared contract for subsequent slices, including deterministic input identity, source-valid-time semantics and approved fallback behavior.
+
+**Implementation boundary:**
+
+- Allowed: the existing semantic weather projection, narrow Park composition adapter, documentation and evidence. A small pure mapping helper may be justified.
+- Excluded: PNG artwork, color changes, cloud travel changes, new precipitation or fog effects, weather provider/API changes, OX-LS changes, cross-world migration.
+- Do not invent normalized values that purport to be observed physical data. Artistic control values require explicit names/ownership and must remain separate from source measurements.
+
+- Use actual `SemanticScenePlan.kt` / `SceneReading` and `CatalogTimelinePresentation.kt` support semantics (including supportedPointFactAt). Canonical forecast already supplies wind speed km/h, bearing degrees, visibility km, snow depth cm, and explicit WMO fog/freezing fog mapping. Preserve supported zero and representative-cell/source-valid-time evidence. Extend the typed scene projection only for actual consumers; document snow depth for SURF. No new provider field/queries or formatted-label parsing. Keep existing one/two/three role decision; supplied cloud fraction is independent and must not imply clouds from carried rain.
+
+**Repo anchors:** `SemanticScenePlan`, `SceneReading`, `SceneWeatherDecision`, `SelectedTimeLightingProjection`, `UrbanParkComposition`; inspect the narrow source-reading mapping and existing consumers.
+
+**Exit:**
+
+- [ ] One documented, traceable atmospheric projection supplies Park's existing weather roles.
+- [ ] Supported zero and unknown remain distinguishable; selected-time/source validity preserved.
+- [ ] Park role counts, clear/unknown behavior, and visible baseline remain unchanged.
+- [ ] No additional provider reads, parallel weather classification, or lighting-state ownership introduced.
+- [ ] Subsequent leaves can consume the contract without reading provider implementation.
+
+**Verification:** Trace the typed input mapping and one representative supported and missing/zero decision by source; prove no new provider read or timeline write. Reuse accepted visual parity evidence if rendering is untouched. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: Source mapping and units/support metadata; source boundary and valid existing parity evidence. README/raw artifacts, `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** pending `.codex/concepts/OX-ATM.1-shared-input/`; behavior — selected-time read → atmospheric projection → existing Park roles, including unknown branch; UI/artwork — baseline parity comparison with no intended visual change.
+
+**Context target:** 40–55%. Stop if solving unavailable data requires provider expansion; return that requirement to the owner.
+
+---
+
+### OX-ATM.2 — Neutral Cloud PNG Masters and Registered Illumination Masks — PLANNED
+
+**Objective/scope:** Deliver reusable, approved neutral cloud artwork for the existing Park cloud roles, without introducing a rendered weather behavior change.
+
+**Depends on:** OX-ATM.1.
+
+**In scope**
+
+1. Inventory the current Park cloud track shapes and layer roles. Agree at Gate 1 on the minimal asset set, initially no more than three distinct masters (one per existing role unless reuse is sufficient).
+2. Design/create neutral transparent PNG masters aligned with Oxygen's current Park art direction. Texture, soft alpha, and intrinsic material variation are permissible; avoid baked day/night hues, cast shadows, or fixed Sun/Moon-side highlights.
+3. Produce registered illumination-response masks for each master as needed by the accepted OX-LS technique. Masks share the master's pixel dimensions, bounds, orientation, and stable pivot/anchor. Define the channel meaning explicitly; masks must not be misrepresented as measured optical thickness or reconstructed physical surface normals.
+4. Document dimensions, scale/density treatment, alpha convention, anchor, safe margins, source/asset provenance and repeatable preparation/export steps. Validate compositing over contrasting backgrounds for edge halos and unwanted RGB/alpha leakage.
+5. Demonstrate the asset layout and registration in review materials. Add assets according to existing project resource conventions; keep the legacy Park production draw path unchanged until .3.
+
+**Implementation boundary:**
+
+- Allowed: approved Park cloud resources, their manifest/metadata where the existing resource system needs it, asset preparation documentation, bounded reproducibility checks.
+- Excluded: new runtime cloud shading, motion, distribution, new scene packs, whole-scene artwork edits, asset-loading architecture change. Do not create a frame atlas or a day/night copy of every sprite.
+- Asset sizes must follow the project resource/memory budget approved at Gate 1; avoid multiplying scale variants without evidence.
+
+- Asset-only: record exact cloud master and same-size mask identities, finite sizes/alpha and provenance. Use approved registered effect bounds; no external manifest format change. Do not require installed captures for artwork not yet rendered; mark static asset proof distinctly.
+
+**Repo anchors:** current Park scene-pack assets/catalog and resource ownership; targeted existing cloud shape definitions in `drawStorybookCloud` and `drawUrbanParkCloudTrack`; OX-LS accepted asset/mask conventions.
+
+**Exit:**
+
+- [ ] Owner-approved neutral master(s) and registered companion mask(s) stored in the expected project resource structure.
+- [ ] Correct dimensions, pivots, bounds, transparent-edge behavior, reproducible asset metadata and provenance recorded.
+- [ ] Artwork supports current track identity and the OX-110 Park sky band without clipping surprises; intended wrap/seam behavior documented.
+- [ ] No active renderer behavior or UI change; buildable resources, no unauthorized assets, and no accidental lighting baked into assets.
+
+**Verification:** Inspect the actual neutral master/mask atlas for alpha, dimensions and registration against the role bounds. Asset-only: no build/install or device screenshot unless actual rendered behavior changes. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: Actual PNG/mask atlas, dimensions/alpha/provenance, accepted clipping/registration and source parity. README/raw artifacts, `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** pending `.codex/concepts/OX-ATM.2-neutral-cloud-art/`; behavior — resource/role registration and mask responsibilities; UI/artwork — master/mask atlas and Park placement comparison with actual assets.
+
+**Context target:** 35–50%. Keep artwork iterations bounded; stop for direct owner approval if the visual direction or artwork scope changes.
+
+---
+
+### OX-ATM.3 — Integrate Cloud Illumination with the Shared Lighting System — PLANNED
+
+**Objective/scope:** Replace the Park cloud color/shape treatment with the approved neutral assets rendered through the accepted shared lighting state, while retaining existing track placement and coverage behavior.
+
+**Depends on:** OX-ATM.2.
+
+**In scope**
+
+1. Locate the accepted OX-LS natural light, sky fill, and local illumination inputs applicable to clouds. Determine which inputs affect cloud artwork and which remain surface/local owners. Reuse these projections; do not introduce another solar/lunar/time classifier.
+2. Implement one bounded, alpha-isolated cloud compositing path using the .2 resources and registered masks. Use the existing rendering facilities and reuse cached resources. Where the accepted lighting system requires an adapter, restrict it to converting the existing cloud-relevant values.
+3. Preserve stable layer identities, old offsets/travel rates, categorical role counts, wrap behavior, and cloud depth ordering in this slice.
+4. Enforce the Park top-40% clipping rule on the complete cloud effect, including illuminated/blurred edges. Render clouds above the celestial elements they occlude and below the scene roles that must occlude them.
+5. Activate the new cloud illumination path for Park in the existing approved integration manner; retain a bounded legacy comparison route only if needed for later acceptance. Ensure only one cloud implementation draws per role.
+
+**Implementation boundary:**
+
+- Allowed: Park cloud rendering and small cloud-specific integration with accepted shared lighting and resource ownership.
+- Excluded: wind changes, precipitation/fog, global lighting/shadow tuning, moon geometry, sky replacement, global tint, other-world migration, new shader technology/API minimum without separate approval.
+- Visible cloud alpha/occlusion is not a second attenuation of already-accepted ground or sky lighting. Do not modify OX-LS surface response to compensate for cloud artwork.
+
+- Reuse accepted light output without duplicating cloud-induced world attenuation. Preserve shared celestial layers and old Park role activation. Make shared artwork/response ownership explicit for later world proofs.
+
+**Repo anchors:** `AtmosphericScene.kt` target ranges for `drawUrbanParkCloudLayer`, `drawUrbanParkCloudTrack`, `drawStorybookCloud`; `CatalogUrbanParkScene`, `ScenePlaneStack`, existing shared-lighting owners located during intake.
+
+**Exit:**
+
+- [ ] The approved artwork and masks drive Park cloud illumination through the single accepted lighting contract.
+- [ ] Representative day/twilight/night selections produce coherent cloud response without an independent time classifier, baked illumination, or tint leaks.
+- [ ] Alpha preserves sky/celestial occlusion, layer order, clipping, UI readability, and existing role counts.
+- [ ] Unchanged geometry/tracks at identical inputs; no double rendering, no duplicate attenuation.
+- [ ] Bounded resource reuse is demonstrated; an early comparison shows no owner-rejected responsiveness or resource regression.
+
+**Verification:** One installed cloud-light transition with matched baseline/reference, showing alpha/sky-band and celestial occlusion; inspect the accepted light owner and no duplicate attenuation. Cite unchanged role and timeline evidence. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: Matched device cloud-light/day/twilight evidence, alpha/sky-band and source-valid identity. README/raw artifacts, `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** pending `.codex/concepts/OX-ATM.3-cloud-lighting/`; behavior — accepted lighting projection → cloud response → alpha-isolated clouds; UI/artwork — matched captures showing illumination transition, sky-band boundary and occlusion.
+
+**Context target:** 50–65%. If the accepted OX-LS contract cannot illuminate cloud resources without reopening the lighting architecture, stop rather than building a competing contract.
+
+---
+
+### OX-ATM.4 — Wind-Driven Cloud Movement and Distribution — PLANNED
+
+**Objective/scope:** Replace fixed travel behavior with a deterministic, source-aware artistic wind projection while preserving stable cloud roles and the work already accepted in .3.
+
+**Depends on:** OX-ATM.3.
+
+**In scope**
+
+1. Review existing `UrbanParkCloudLayer` travel rates and selected-time track offset calculation. Establish at Gate 1 how the supported wind direction convention maps to cloud travel in the scene; meteorological direction typically describes the direction wind comes *from*, while motion is *toward*. Verify the actual project's convention and units before conversion.
+2. Define a bounded motion contract for known, calm, and unknown wind. Use supported speed/direction as artistic driver only; do not claim surface-level wind represents observed wind at cloud altitude. Preserve an explicitly approved existing fallback for unknown data. Retain stable role-specific speed/spacing variation if appropriate.
+3. Derive track offsets from a stable temporal anchor or integration over a bounded set of source-supported intervals. Do not multiply an instantaneous changing speed by an absolute epoch; avoid discontinuities at weather-reading transitions, wrap boundaries, or repeated timeline selection.
+4. Preserve deterministic distribution of the existing one/two/three cloud roles and sky-band constraint. Any proposed coverage-to-role or spacing change beyond current mapping must be explicitly source-supported and gate-approved; no synthetic cloud density.
+5. Keep computation independent of draw-loop timing; respect existing optional animation and reduced-motion behavior, preserving deterministic selected-time placement.
+
+**Implementation boundary:**
+
+- Allowed: cloud-track offsets, supported wind projection, deterministic spatial distribution of existing roles, minimal composition wiring.
+- Excluded: dynamic fluid simulation, upper-air wind modeling, provider changes, extra cloud layers, cloud artwork/lighting redesign, precipitation wind changes, any new weather inference.
+- Do not scan unbounded forecast history or introduce an expensive per-frame track integrator. Track wrap and changes in wind regime must be intentional and reviewable.
+
+- Any changed cloud cover/role policy for supported cloudy precipitation requires explicit owner approval and supported cloud evidence; keep existing no-cloud carried-rain behavior and dry-category truth. Wind convention and any continuous cover mapping are separate decisions.
+
+**Repo anchors:** `UrbanParkComposition.kt` layer identities and current fixed travel rates; targeted `cloudTrackOffset`, `drawUrbanParkCloudTrack` implementation; .1 wind contract and .3 artwork/lighting route.
+
+**Exit:**
+
+- [ ] Known supported wind drives bounded, correctly oriented role movement; calm and unknown follow documented distinct policies.
+- [ ] Scrubbing forward/back to the same selected time reproduces cloud positions, including re-entering Park.
+- [ ] No unjustified teleportation or visible wrap gap under supported transitions; no wall-clock-dependent semantic changes.
+- [ ] Prior illumination, role-count mapping, layer identities, sky-band clipping, and UI responsiveness retained.
+- [ ] Deterministic motion uses bounded computation and no extra source reads.
+
+**Verification:** One installed selected-time wind movement/return sequence; inspect known/calm/unknown mapping and track wrap bounds by source, only add an observed case when needed for the exit. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: Supported wind direction/units, fixed anchor and reverse seek/scene re-entry evidence. README/raw artifacts, `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** pending `.codex/concepts/OX-ATM.4-wind-tracks/`; behavior — source-supported wind → scene-coordinate projection → anchored deterministic tracks; UI/artwork — ordered Park captures at selected times, including a reverse-scrub comparison.
+
+**Context target:** 45–60%. If interval continuity needs an unavailable data history, adopt only an owner-approved bounded fallback or pause the leaf.
+
+---
+
+### OX-ATM.5 — Depth-Aware Rain and Snow Composition — PLANNED
+
+**Objective/scope:** Replace flat/independent precipitation presentation in Park with bounded, depth-aware versions of the existing rain and snow fields, driven by the shared atmosphere contract.
+
+**Depends on:** OX-ATM.4.
+
+**In scope**
+
+1. Trace current rain and snow decisions, field parameters and plane placement. Confirm supported type and intensity/rate semantics. Preserve current dry/unknown/unsupported handling; probability of precipitation must not activate a field by itself.
+2. Reuse the existing field primitives and introduce only the minimal depth distinction needed for Park: at most one near and one far field per supported type. Define ownership of the far and near draw positions against the accepted composition stack, including occlusion by applicable scene planes and avoidance of critical UI.
+3. Differentiate depth with bounded scale/density/opacity and appropriate motion behavior using existing deterministic mechanisms. Any adjustment from supported wind or light must reuse existing accepted projections and remain an artistic mapping; do not fabricate a rate or create new light sources.
+4. Use stable field identities/seed inputs and avoid fresh per-frame collections or particle objects. Preserve existing supported decorative animation where appropriate while keeping selected-time type/intensity deterministic.
+5. Replace the corresponding flat legacy Park draw route where the new path covers the same behavior. Keep any still-needed unsupported or mixed-condition fallback explicitly documented; no duplicated render of the same field.
+
+**Implementation boundary:**
+
+- Allowed: existing Park rain/snow primitives and depth/composition wiring; small shared helper only if necessary.
+- Excluded: lightning, hail or freezing-rain simulation, puddles, wet-surface reflection, snow accumulation, physics or collision systems, arbitrary new precipitation modes, changes to other worlds or lighting/shadows.
+- No whole-scene depth buffer or generalized particle engine. Keep density/particle budgets and pass count gate-approved and bounded; if an effect cannot be covered safely, do not expand the leaf.
+
+- Audit current AtmosphericScene.kt PRECIPITATION branch: rain/snow fields and vertical dark wash; STORM has no field today. Preserve unsupported-storm fallback, no inferred rain. Isolate, retire, or retain the wash under one explicitly approved owner; no duplicate OX-LS or .6 attenuation.
+
+**Repo anchors:** targeted `drawCityRainField`, `drawCitySnowField` and their existing Park placement; `ScenePlaneStack`, `drawScene`; .1 atmospheric input contract and existing precip decisions.
+
+**Exit:**
+
+- [ ] Supported rain and snow activate only the corresponding intended existing semantic weather modes, with explicitly bounded near/far depth.
+- [ ] Depth/occlusion is perceptible and consistent with the accepted scene plane stack; foreground/UI remains readable.
+- [ ] Clear/dry/unknown does not introduce invented precipitation; existing unsupported fallback remains explicitly intact.
+- [ ] No duplication, unbounded allocations, particle explosion, or unrelated shader/light/scene changes.
+- [ ] Rain/snow behavior is independently observable or its unobserved case is accurately qualified for owner acceptance.
+
+**Verification:** One compact installed rain/snow depth proof using supported available conditions or owner-approved labeled fixture; inspect dry/unknown/STORM fallback and wash ownership by source. Check bounded field count, not a performance benchmark. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: Actual rain/snow near/far placement, dry fallback, wash owner and incremental draw/resource evidence. README/raw artifacts, `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** pending `.codex/concepts/OX-ATM.5-precipitation-depth/`; behavior — source weather type → existing field → depth/occlusion placement; UI/artwork — matched rain/snow/dry capture panels with near/far annotations outside production UI.
+
+**Context target:** 50–65%. Do not expand to a third field/type or new accumulation behavior.
+
+---
+
+### OX-ATM.6 — Fog, Haze and Atmospheric Visibility — PLANNED
+
+**Objective/scope:** Deliver source-aware, depth-bounded atmospheric obscuration that belongs to the scene and preserves the accepted lighting, weather semantics and readable UI.
+
+**Depends on:** OX-ATM.5.
+
+**In scope**
+
+1. Inventory explicit fog/haze categories and supported visibility values in the .1 contract. Gate 1 must identify which present inputs genuinely authorize each effect and which merely describe visibility. Reduced visibility alone must not be reclassified as fog without an accepted rule.
+2. Extend/reuse the existing fog/atmosphere primitive with a bounded visibility response. Use at most two approved depth treatments (distant/background and nearer scene veil, if justified). Prefer the minimal effect consistent with the Park artwork.
+3. Define a documented, artistic visibility-to-strength mapping where supported. Preserve zero/unknown, avoid divide-by-zero/out-of-range behavior, and retain the accepted fallback if input is unavailable. Do not label artistic opacity as physical fog density or derived extinction.
+4. Integrate with the existing plane ordering and accepted lighting inputs where appropriate. Keep attenuation confined to the fog/haze contribution and its intended scene depth; protect celestial/foreground visibility according to accepted ownership. Never add a compensating full-screen tint or double-attenuate OX-LS surfaces.
+5. Preserve readout, interaction, and existing cloud/precipitation behavior under supported simultaneous conditions. Keep effect disabled where not authorized.
+
+**Implementation boundary:**
+
+- Allowed: existing fog/haze primitive, a small source-aware visibility mapping, depth placement and reusable resources within Park.
+- Excluded: volumetric ray marching, true optical/atmospheric transport, new weather classifiers/provider requests, air-quality or smoke inference, new weather conditions, full-screen UI filters, surface lighting retuning, new scene packs.
+- If fog/haze/visibility inputs are not available, finish only the supported approved behavior and its explicit fallback. If that fails the owner-approved objective, stop instead of synthesizing data or silently declaring the full feature complete.
+
+- Use explicitly supported fog/freezing fog and visibility from .1 with approved bounded artistic response. Do not interpret freezing fog as surface frost or visibility as a physical fog density. Coordinate existing precipitation wash and accepted light/haze ownership.
+
+**Repo anchors:** prior ATM.5 fog/wind primitives; targeted existing Park atmosphere/plane composition in `AtmosphericScene.kt`; .1 projection, accepted OX-LS contracts and .5 fields.
+
+**Exit:**
+
+- [ ] Supported fog/haze or approved visibility treatment activates only under its documented input policy.
+- [ ] Unknown and clear states maintain approved neutral behavior; no invented observation of fog or optical density.
+- [ ] Bounded depth treatment preserves scene hierarchy and mandatory text/readout; no unwanted edge/alpha overlap.
+- [ ] Already accepted cloud lighting, tracks, rain/snow and OX-LS lighting remain coherent, without duplicative attenuation.
+- [ ] No new unbounded render passes; incremental responsiveness/resource comparison accepted for the slice.
+
+**Verification:** One installed supported visibility/fog versus neutral comparison where available; inspect missing input and single attenuation owner. Reuse precipitation and lighting proofs. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: Supported fog/visibility and neutral examples or explicitly dispositioned unavailable case; ownership/contrast and resource checks. README/raw artifacts, `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** pending `.codex/concepts/OX-ATM.6-visibility-depth/`; behavior — explicit condition/visibility input → approved mapping → depth-specific veil; UI/artwork — actual comparison captures illustrating unobscured UI and relative scene depth.
+
+**Context target:** 45–60%. No expansion to volumetric effects or additional atmospheric categories.
+
+---
+
+### OX-ATM.7 — Production Integration and Legacy Retirement — PLANNED
+
+**Objective/scope:** Establish one accepted Urban Park production atmosphere path, demonstrate focused visual/semantic cutover acceptance, and retire only the conclusively superseded Park implementation.
+
+**Depends on:** OX-ATM.4, OX-ATM.5, OX-ATM.6, OX-LS.7.
+
+**In scope**
+
+1. Audit .1–.6 accepted contracts and actual evidence. Trace Park's production path from selected time to draws; identify duplicate role ownership, unnecessary adapters/caches and obsolete Park-only helpers introduced or superseded by the migration.
+2. At Gate 1 identify the changed cutover seam, one relevant installed comparison, and references to valid predecessor evidence. OX-LS.7 is qualitative; do not invent a measured baseline.
+3. Validate the final installed Park route in one representative supported state/selection sequence; cite .1–.6 proofs for unchanged weather roles and source-check retained non-Park callers.
+4. Retain bounded pass/asset/cache and responsiveness contracts; note actual limitations. Broad performance measurements require a separately authorized TEST slice if justified.
+5. Cut over to a single production Park atmosphere route if the gate-approved comparison passes. Retire only obsolete Park-specific drawing branches, obsolete resources and temporary comparison plumbing for which ownership/call-site analysis proves no remaining consumer. Preserve shared primitives used elsewhere.
+6. Run the approved post-removal focused smoke check; prove the final candidate, not merely a pre-cleanup build, satisfies the agreed acceptance criteria. Reconcile roadmap, contracts, limitations and evidence; publish through the usual gates.
+
+**Implementation boundary:**
+
+- Allowed: final integration/wiring, narrowly scoped cleanup of proven superseded Park-only code/assets, instrumentation/comparison using existing approved tooling, documentation.
+- Excluded: substantial optimization redesign, renderer architecture rewrite, general shader migration, mass asset repackaging, cross-world atmospheric conversion, broad automated/regression suite without authorization, unrelated performance backlog.
+- If essential semantics or finite resource bounds cannot be demonstrated, retain the safe accepted path/comparison evidence and stop for owner reconciliation. Do not delete the only proven rollback route or claim retirement prematurely; successful completion requires the agreed final acceptance and cleanup.
+
+- Handoff a compact runtime contract for WORLD/SKY: cloud role and master IDs, mask/depth and art-vs-source semantics, motion/particle/veil ownership, approved fallbacks, caps and current call sites. No pack schema, external asset migration or broad performance redesign. Cite predecessor evidence, repeat only mandatory final cutover checks.
+
+**Repo anchors:** .1–.6 changed paths and contracts, Park catalog/composition/renderer entry points, scoped reference search of legacy helpers/shared consumers, accepted predecessor evidence and workflow artifacts.
+
+**Exit:**
+
+- [ ] One production Park atmospheric path; no duplicated effects or parallel state ownership.
+- [ ] Legacy-only Park implementation removed or explicitly justified as an actively supported fallback (not silently left as dead code); no other-world/shared consumer broken.
+- [ ] Semantic input, placement, deterministic selection, visual/readability and interaction acceptance evidenced across the agreed matrix.
+- [ ] The final candidate has bounded resources and no unresolved cutover defect; prior evidence is reused for unchanged inputs.
+- [ ] Before/after evidence, limitations, accepted retained behavior, and the final published revision recorded; all seven leaves resolved according to normal workflow.
+- [ ] No unapproved eighth leaf, unrelated migration or implied claim that all worlds have been converted.
+
+**Verification:** One final installed post-cutover representative Park scene/short selection sequence; inspect the retired call sites and retained shared consumers. Reference valid .1–.6 evidence for all unchanged effects; no new weather matrix or benchmark. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: Post-cutover representative installed selected-time observation and retained non-Park source boundary, retired/retained call sites and reusable runtime handoff. README/raw artifacts, `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** pending `.codex/concepts/OX-ATM.7-atmosphere-production/`; behavior — final data flow, ordered render roles and retired/retained ownership; UI/artwork — representative matched installed captures referencing existing evidence.
+
+**Context target:** 55–65%. Do not consume the 30% reserve to complete integration. Major rework or a dependency not anticipated here requires scope reconciliation.
+
+---
+
+### OX-SKY — Atmospheric Sky
+
+**Workstream outcome:** Reuse the accepted selected-time lighting profile and sky/celestial ownership.
+
+### OX-SKY.1 — Declare reusable sky palette and projection ownership — PLANNED
+
+**Objective/scope:** Make the accepted sky treatment consumable from the existing selected-time lighting/semantic projection, with a narrow theme-neutral interface and a defined sky-palette authoring seam. Preserve Park appearance for identical inputs. Review ATM.2, OX-131/132/134, OX-LS.1/7; inventory relevant source ranges in scene planning and Park sky draw. Record the present Night, dawn/blue hour, sunrise/warm morning, daylight, sunset/warm evening, and dusk/blue hour transitions, blend ownership, and unavailable fallback.
+
+**Implementation boundary:**
+
+- Identify the current background sky renderer, gradient/stage input and artistic parameters. Reuse accepted values; no new clock/solar classifier, palette per weather symbol, or duplicated day/night state.
+- Separate selected-time semantic/light input from bounded palette/gradient appearance parameters. Expose only parameters needed by Park and a minimal alternate proof, using existing declaration/capability mechanism where feasible.
+- Keep the background underlay alpha/sky geometry and six lighting mode intent; do not recolor foreground plates or light emitters.
+- Keep visibility/haze mapping in OX-ATM.6; name where it applies so no second attenuation is created. No provider, Sun/Moon/star artwork, lighting/shadow, cloud or UI change.
+
+- Keep the palette a trusted runtime appearance profile; record existing precipitation wash and local Moon/city glow ownership. This is not an external pack change. Use the existing approved lighting contributions rather than calculating a second grade.
+
+**Repo anchors:** SceneWeatherDecision; SelectedTimeLightingProjection; EnvironmentalLightingState.kt; AtmosphericScene.kt: SKY_UNDERLAY, BACKGROUND, drawSkyPalette, drawSelectedTimeLighting. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-ATM.7, OX-134.
+
+**Exit:** One sky appearance route receives the accepted time/light state with bounded finite palette values and explicit unknown fallback. Matched Park day/twilight/night plus a source-derived missing input check preserve six-mode meaning, smooth selection, celestial visibility and existing clouds/readability. Existing non-Park route unchanged unless approved minimal parameter reuse is necessary. No competing source classifier or full-screen color wash.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One installed palette transition at matched selected times, if appearance changed; inspect bounded palette and missing fallback. Reuse retained celestial/visibility evidence. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. The cycle plan specifies exact paths under shared contract; before/after source-valid installed captures at representative modes, input/parameter mapping and ownership table, approved scoped build/interaction checks. Unobserved states separately labeled.
+
+**Slice board(s):** pending behavior `.codex/concepts/OX-SKY.1-sky-palette-behavior-board/` (DOT/SVG/PNG); UI artwork `.codex/concepts/OX-SKY.1-sky-palette-ui-board/` (matched actual captures).
+
+**Context target:** 40–55%. If no adaptation is required, present evidence for owner disposition rather than inventing refactor.
+
+### OX-SKY.2 — Prove coherent sky, celestial and visibility composition — PLANNED
+
+**Objective/scope:** Validate the .1 sky capability with one existing-world/approved minimal fixture variation and prove the intended ownership boundary across OX-ATM.6 visibility, OX-LUN celestial treatments, and OX-LS light state. Make only bounded sky-composition fixes required by the proof.
+
+**Implementation boundary:**
+
+- Select one distinct authored palette profile within .1's finite contract; keep the existing scene selection independent of location/time/catalog. No production theme art yet.
+- Verify background sky, stars, Sun/Moon and accepted glow remain under their existing owners. Missing solar/lunar evidence retains accepted fallback; never move celestial objects or fabricate visibility to obtain a screenshot.
+- Confirm that haze affects only its approved depths, clouds preserve their role/occlusion and Park top 40% restriction, and sky changes do not grade data or world receiver surfaces.
+- Verify that changing palette/profile produces no stale cached colors after scrub or world switch; use accepted cache strategy, not another renderer.
+
+- Use a trusted in-app alternate palette fixture, not a new external pack. Record the exact finite appearance fields that PACK.1 can expose or retain as app-owned defaults; no new public schema here.
+
+**Repo anchors:** AtmosphericScene.kt: drawSkyPalette, drawUrbanParkCityGlow, drawCityStars; prior Moon and SKY.1 profile owners. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-SKY.1, OX-LUN.10.
+
+**Exit:** Representative installed day/twilight/night Park captures plus a bounded profile/world comparison demonstrate accepted sky appearance, seamless transitions, preserved celestial/cloud order and no duplicate haze. A missing-input case is explicitly evidenced or dispositioned. Existing forecast, interaction and resource behavior remain within Gate 1 accepted scope; no new mandatory pack capability without compatibility rejection/fallback. Record the trusted runtime profile and exact public authoring candidates for PACK.1; actual external validation/activation is owned by PACK/RUN.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One matched alternate-profile versus Park comparison with a single selected-time change or switch sufficient to show shared profile ownership; cite unchanged sky/celestial/haze contracts. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Actual matched device captures and source/owner mapping, reverse scrub and switch/return outcomes, bounded resource inventory; history and plan by actual cycle.
+
+**Slice board(s):** pending behavior `.codex/concepts/OX-SKY.2-sky-composition-behavior-board/`; UI artwork `.codex/concepts/OX-SKY.2-sky-composition-ui-board/`.
+
+**Context target:** 45–60%.
+
+**Deferred:** sky-scattering simulation, star catalog/astronomy redesign, optical depth inference, aurora/storm art, palette editor, and new theme artwork. No separate celestial implementation roadmap absent an evidence-backed gap.
+
+### OX-WORLD — Physical World
+
+**Workstream outcome:** Registered plane geometry, eligible receiver resources, and one alternate in-app trusted fixture.
+
+### OX-WORLD.1 — Stabilize registered world plane geometry — PLANNED
+
+**Objective/scope:** Establish explicit reusable registered plane/anchor geometry with one accepted viewport transform, preserving existing Park arrangement and source alpha. The result is an inspectable runtime contract, not a new set of art or a universal graph.
+
+**Depends on:** OX-LS.7, OX-111D.
+
+**Implementation boundary:**
+- Inventory actual Background, Middleground, Foreground source dimensions, canvas, alpha bounds, horizon, masks and representative location/mural/fixture anchors. Confirm source-pixel versus normalized geometry and correspondence to the existing transform.
+- Reuse `ScenePlaneStack.centerCropTransform` and `ScenePlaneTransform`; do not introduce a second scaling/cropping system. Preserve the three required planes. Optional *roles* may be omitted only by an explicit local contract; optional physical planes would require separately approved behavior. Reject invalid or misregistered required geometry rather than silently stretch it.
+- Expose only the minimal typed runtime descriptor/helper that the Park and one future alternate world can consume. Keep :scene-core independent of app, forecast and named worlds. Record exact registration convention for mask and information owners.
+- No pack manifest/installer change, art substitution, parallax/camera, broad renderer refactor, weather changes, relocation of accepted data surfaces, or timeline implementation change.
+
+**Repo anchors:** OX-34/35, OX-99, OX-111A–D, OX-114/115, OX-LS.2; `scene-core/.../ScenePlaneStack.kt`, `SceneDescription.kt`, `ScenePaintedDataSurface.kt`; `CatalogUrbanParkScene` resource and transform seam in `app/.../ui/AtmosphericScene.kt`.
+
+**Exit:** A source-linked registration contract states actual required planes, dimensions, coordinate and crop conventions, valid/invalid bounds and optional-role behavior. Reused geometry reproduces the accepted Park anchor alignment, alpha and scene order under approved viewport examples. Existing lights/mural, sky band and horizon stay registered, no timeline relayout, input interception or regression. A malformed required geometry example is rejected or dispositioned by the exact existing boundary; no unsupported optional plane claim.
+
+**Verification:** Inspect actual registration/geometry and one matched installed comparison proving changed plane positioning; reuse valid timeline evidence unless its interaction seam was changed. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: plane/mask dimensions/hash/coordinate table, source/consumer mapping, registration overlays, actual installed captures and metadata, focused interaction, README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior and UI artwork pending, `.codex/concepts/OX-WORLD.1-registered-plane-geometry/`; diagram registration and actual before/after anchors.
+
+**Context target:** 45–60%. Target geometry and relevant current assets only. Handoff exact role/transform contracts and registration checks.
+
+### OX-WORLD.2 — Declare neutral plate eligibility and registered receiver resources — PLANNED
+
+**Objective/scope:** Make the accepted OX-LS grade, directional responses, local emitters and limited shadow receiver/caster operations reusable by a scene-local declaration. Prove one registered existing Park receiver and a noneligible role, without expanding lighting coverage or external pack validation.
+
+**Depends on:** OX-WORLD.1, OX-LS.7.
+
+**Implementation boundary:**
+- Inspect actual accepted OX-LS.2/.3/.4/.5/.6 ownership and limits. Identify one walkway/ground or wall receiver, associated aligned mask/alpha and eligible source contribution. Retain the approved caster/receiver limits and local fixture geometry (e.g. current Park streetlamp and wall sconce declarations).
+- Declare minimal internal runtime resources/role, stable anchor, dimensions, receiver eligibility and explicit exclusions. Keep image decode/asset reference concerns out of pure lighting decision; reuse `drawScenePlaneWithGrade`, `drawScenePlaneDirectionalResponse`, `drawScenePlaneLocalEmitter` and accepted shadow helper. No new solar/lunar policy or duplicated full-viewport gradation.
+- Required missing/invalid resource is a safe local candidate failure; optional nonreceiver/no mask behavior is explicit. Protect transparent pixels, noneligible surfaces, data glyphs and other scene depths. Resource paths can stay trusted app-owned for this proof; do not claim external manifest ingestion.
+- Record finite source/decoded geometry cost and handed-off budget inputs; no arbitrary new universal maximum. Exclude external manifest/validator/install changes (OX-PACK/RUN), broader lighting, water/weather surfaces or reauthoring all Park artwork.
+
+**Repo anchors:** `EnvironmentalLightingState.kt`, `UrbanParkArtificialEmitter.kt`, `UrbanParkSolarReceiver`/accepted lunar/shadow response owners; `scene-core/.../ScenePlaneDirectionalResponse.kt`, `ScenePlaneStack.kt`; Park physical plane branches and masks in `AtmosphericScene.kt`.
+
+**Exit:** One registered receiver consumes accepted source-aware light/shadow through the internal declaration only on eligible pixels. Nonreceiver, transparent areas and protected information remain unchanged; invalid/missing required resource rejects before drawing a partial world. Prior Park approved source response and geometry remain visually coherent, no duplicate grading/shadow, precise selected-time readout and timeline UI/interaction intact. Document internal runtime descriptor and unimplemented pack boundary explicitly.
+
+**Verification:** One installed eligible receiver comparison showing aligned mask, alpha and neutral fallback; source-check noneligible/invalid resource handling and record actual dimensions/decoded estimates. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: receiver/source/mask/anchor table, actual before/after and noneligible/negative disposition, actual resource limits and evidence limitations, README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior and UI artwork pending, `.codex/concepts/OX-WORLD.2-receiver-eligibility/`.
+
+**Context target:** 50–60%. Read accepted receivers and one target draw branch. Handoff exact typed resource/receiver inputs, registration and source eligibility.
+
+### OX-WORLD.3 — Prove theme-independent physical world composition — PLANNED
+
+**Objective/scope:** Use one small trusted in-app alternate world/fixture of authorized existing art to prove that the registered plane, receiver and sky/atmospheric roles can use the existing shared drawing operations without Park-specific resource IDs or a separate weather renderer. This is the runtime proof consumed by later pack definition/activation, not the original Atmosphere theme.
+
+**Depends on:** OX-WORLD.2, OX-SKY.2, OX-ATM.7.
+
+**Implementation boundary:**
+- Reuse `:scene-core` runner and existing shared scene entry machinery. Define the minimal trusted world construction seam: required neutral registered planes, one eligible receiver, approved bounded sky profile and app-owned celestial/cloud/precipitation/haze defaults as applicable to the fixture. Share the accepted typed selected-time/light response; do not reimplement Park cloud, fog, rain, snow or light decisions.
+- Isolate remaining Park-specific resource IDs and artwork anchors from the reusable operation where necessary for this concrete alternate consumer. Keep Park and existing worlds' exact routes and public facts intact. Do not convert all old worlds or create an arbitrary renderer graph. A single small fixture is sufficient, with explicit capability/retained omissions; if a fundamental runtime dependency prevents reuse, stop for owner-reconciled scope before adding another renderer.
+- Resolve role order and fallback locally before draw using trusted app-owned declarations. Reuse existing scene selection or an authorized comparison route that does not change user controls. No external file schema, pack version change, install/release resolver or full new artwork. OX-PACK and OX-RUN own those milestones.
+- Inventory per-role source/art dimensions, known required versus optional behavior, expected budget, actual interface and candidate ownership. Record which default sky/celestial/atmosphere capabilities apply to any composed world without authored pack fields; which minimal asset/parameter fields must be declared publicly later.
+
+**Repo anchors:** OX-111A–D shared scene-core, OX-19 world independence, `SceneDescription.kt`, `ScenePlaneStack.kt`, `FirstCityComposition.kt`, `UrbanParkComposition.kt`, `AtmosphericScene.kt` targeted active-world paths; `CatalogTimeLabScreen.kt` only approved consumer seam; accepted OX-ATM/SKY/WORLD handoffs.
+
+**Exit:** An actual installed, explicitly trusted in-app alternate fixture shows registered world art and one eligible lighting receiver using shared accepted state/operations, and a distinct accepted sky profile; representative same-time scene comparisons show inherited relevant celestial and atmosphere role behavior without duplicate renderer or Park resource dependence in shared code. Source trace names exact which supported common roles are demonstrated, unobserved or retained. Missing/unsupported required fixture input fails without half drawing. Park and existing mode/selected time, location/catalog, facts, responsiveness, gestures and readout remain unchanged. Actual resource inventory/checked estimates and precise public-declaration needs delivered to OX-PACK. Do not claim independently installed content or release pack readiness.
+
+**Verification:** One installed trusted alternate fixture compared with Park at matched time; trace capability registration and no theme-specific shared dependency. Reuse predecessor weather/lighting checks. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: internal declaration sample and ownership table, actual capture set and source metadata, required/optional role disposition, capability/public-fields handoff for OX-PACK.1, resource ledger and limitations, README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior and UI artwork pending, `.codex/concepts/OX-WORLD.3-trusted-world-composition/`; contrast runtime fixture proof with future pack path.
+
+**Context target:** 55–65%. Read only relevant accepted interfaces and minimal fixture path. If shared atmosphere integration forces substantial renderer surgery, ask for a narrower new roadmap; do not stretch the scope.
+
+### OX-PACK — Scene Pack Definition
+
+**Workstream outcome:** Versioned additive contract, deterministic archive, strict decoding and admission, and an actual validated fixture.
+
+### OX-PACK.1 — Define the versioned multi-plane manifest and public capability policy — PLANNED
+
+**Objective/scope:** Adopt a closed, versioned, data-only definition and finite resource contract for the minimal OX-WORLD.3 multi-plane fixture. Decide exact new schema and policy identifiers, supported capability/parameter meanings and legacy compatibility without changing runtime behavior.
+
+**Depends on:** OX-WORLD.3, OX-20, OX-52, OX-53.
+
+**Implementation boundary:**
+- Compare `docs/SCENE_PACK_MANIFEST_V2.md`, `SCENE_PACK_RENDERER_COMPATIBILITY.md`, `SCENE_PACK_ASSET_REFERENCES.md`, `SCENE_PACK_RESOURCE_VALIDATION.md` and actual builder/decoder. Keep v2/policy v1 existing shape, one-capability/one-asset limits and identities unchanged; no reinterpretation as the new format.
+- Define a new closed schema with version and world identity, known public capability IDs/versions, required vs explicitly policy-approved optional roles, typed bounded parameters, asset IDs/relative paths/media type/digest and registration metadata where proved necessary. Required three planes and one registered eligible receiver/mask set are minimum real inputs; approved sky-profile parameters and trusted app-default atmosphere are not executable behavior. Name coordinate/alpha conventions from WORLD.1/.2, required geometry/dimensions, defaults and omissions.
+- Define exact version dispatch/rejection, closed fields, no duplicates, ambiguous role or conflicting reference, safe handling of unknown/unrecognized required and optional declarations, and validation ownership (decoder vs archive validator vs candidate admission). Missing required resource or malformed declared asset rejects; optional absence is permitted only when explicit and safe in known policy. No wildcard optional arbitrary unknown fields.
+- Set finite preliminary encoded/decoded/role/archive count and bounds contract based on actual fixture dimensions and historical budgets; label proposed limits and methodology. Separate archive, decoded pixel estimate and runtime peak budgets to be validated in PACK.5/RUN.2/5; no arbitrary increase of legacy caps.
+- Document extension policy: new public capability only for current proven trusted consumer; versioned schema/policy evolution and backward compatibility disposition; no pre-registering future water/frost/data types on speculation. No executable scripts/shaders/URLs/fetch, theme-defined weather/time selection, broad asset ecosystem, installer, decoder or renderer implementation.
+
+**Repo anchors:** `docs/SCENE_PACK_MANIFEST_V2.md`, `SCENE_PACK_RENDERER_COMPATIBILITY.md`, `SCENE_PACK_RESOURCE_VALIDATION.md`, existing v2 examples, `ScenePackManifestDecoder.kt`, `scripts/build_scene_pack.py`, OX-WORLD.3 handoff.
+
+**Exit:** Owner-approved public contract with exact schema/policy versions, field shapes/ranges and cross-reference rules, compact representative multi-plane manifest example using actual fixture resources (example not activated), valid/invalid/optional disposition table, legacy v2 compatibility policy and explicit fixture-derived provisional bounds. Each declaration maps to a proven runtime consumer or a named mandatory blocker; no unowned capability or claim of implemented parser. Source/diff proof confirms no timeline or production rendering changes.
+
+**Verification:** Review the actual manifest example and finite version/capability/role/range policy against WORLD contract; source/document inspection only, no runtime or repeated tests. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: approved contract, schema/registry matrix, sample manifest and resource provenance/size table, legacy compatibility and budget rationale, README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior pending, `.codex/concepts/OX-PACK.1-versioned-contract/`; data ownership/version/rejection flow. UI artwork not applicable unless visible scope is separately approved.
+
+**Context target:** 45–60%. Read relevant contracts and WORLD handoff, not entire app. Hand off exact versioned contract and bounded fixture to PACK.2/.3.
+
+### OX-PACK.2 — Build deterministic non-executable multi-asset archives — PLANNED
+
+**Objective/scope:** Extend the existing developer-facing builder to produce the approved new version's deterministic archive from one declared source manifest and its authorized registered assets; preserve the legacy v2 build contract. No runtime decode, validation/installation or app rendering changes.
+
+**Depends on:** OX-PACK.1, OX-30, OX-54.
+
+**Implementation boundary:**
+- Adapt the existing `scripts/build_scene_pack.py` version dispatch, input contract and documented invocation; reuse the accepted classic ZIP/container format unless the new approved contract explicitly changes it. Legacy v2 examples and behavior unchanged.
+- Read only root-confined declared paths; verify actual media type/dimensions/digest using the approved build-time checks; stable ordering and reproducible metadata/content identity. Reject path escapes, symlinks/unsupported file types, duplicate IDs/paths, mismatched/missing required asset, undeclared payload and finite-budget violation. No implicit remote downloads or resource discovery.
+- Produce one actual minimal multi-plane fixture archive plus manifest/asset inventory and deterministic rebuild evidence. Ensure output is not treated as validated/installed; runtime validator remains independent (untrusted pack may bypass builder). No application code or new user-facing import mechanism.
+- Separate version-specific validation rules; do not change policy v1. Build CLI uses only supported declared file format, no theme executable payload. Do not build final Atmosphere artwork.
+
+**Repo anchors:** `scripts/build_scene_pack.py`, `docs/SCENE_PACK_BUILDER.md`, v2 examples and PACK.1 contract.
+
+**Exit:** Approved reproducible invocation builds the new version fixture from real declared resources; two identical authorized builds have identical expected bytes/digests or an explicitly contract-approved reproducibility criterion, and manifest contents/order match contract. Legacy supported v2 invocation retains its established result; approved invalid input produces clear bounded rejection, no partial success archive. No change to timeline/application code. New pack remains a build artifact, not claimed decoder-valid yet.
+
+**Verification:** One bounded reproducibility proof (two builds are necessary only to establish archive determinism), inspect member/hash inventory and existing compatibility evidence; one risk-selected invalid input if required to prove the changed builder contract. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: repeatable CLI, manifest/source asset hashes, archive digest/rebuild report, v2 sentinel and invalid-case outcomes, README; `.codex/history/<cycle-id>.md` and archived plan. Preserve approved fixture source path for subsequent leaves.
+
+**Slice board(s):** Behavior pending, `.codex/concepts/OX-PACK.2-deterministic-builder/`; version dispatch, safe source admission and output. UI artwork not applicable.
+
+**Context target:** 40–55%. Read builder's targeted parsing/ZIP functions and contract only. Hand off actual artifact identity and exact command.
+
+### OX-PACK.3 — Decode versioned manifest declarations strictly — PLANNED
+
+**Objective/scope:** Add strict typed decoding for the approved version while retaining v2 semantics and bounded failures. Produce validated manifest structure, not resource validation or an active scene.
+
+**Depends on:** OX-PACK.1, OX-26.
+
+**Implementation boundary:**
+- Reuse `ScenePackManifestDecoder` and its accepted strict parser/failure result model; explicit version dispatch before interpretation. Preserve v2 exact accepted fields/values and rejection behavior; do not reinterpret unknown versions or silently map them to another registry.
+- Decode new closed schema into an immutable, version-aware bounded declaration. Validate exact fields/types, ranges, finite values, known required IDs, declared optional policy, role/asset reference identity and unique/conflict rules. Keep decoder independent of ZIP IO/bitmap decode; geometry/ref constraints knowable from metadata only here, actual bytes checked in PACK.4.
+- Reject malformed JSON, duplicate keys, unsafe/noncanonical references, excess counts/lengths, invalid version/capability/parameter combinations and out-of-bounds declared geometry according to contract. No partially accepted manifest or exception leakage. Optional unsupported role handling only as explicitly registered; preserve exact reason.
+- No renderer compilation, source/provider access, installer or timeline changes. Use PACK.2 output if published by execution order; decode versioned fixture separately from actual archive/asset admission.
+
+**Repo anchors:** `app/.../data/scenepack/ScenePackManifestDecoder.kt`, `docs/SCENE_PACK_MANIFEST_DECODER.md`, PACK.1 schema and public capability policy, existing decoder results.
+
+**Exit:** New manifest fixture decodes to exact typed declarations with documented bounded reasons on representative invalid cases. v2 sentinel accepts same valid declaration and rejects unsupported version/shape according to existing contract; no unknown capability accepted by permissive fallback. No resource decode, installation, arbitrary code or timeline modification. Handoff exact accepted declaration representation and compatibility cases.
+
+**Verification:** One valid new-version decode and one representative changed rejection path; inspect all required checks and unchanged legacy routing by source. Reuse existing v2 proof if inputs unchanged. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: typed acceptance/rejection examples with version/capability, bounded reason and actual command/fixture result, README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior pending, `.codex/concepts/OX-PACK.3-versioned-decoder/`; decoder acceptance state machine and legacy version boundary. No UI artwork.
+
+**Context target:** 45–60%. Target decoder paths and approved schema, not runtime scene code.
+
+### OX-PACK.4 — Validate multi-resource archive identity and finite admission — PLANNED
+
+**Objective/scope:** Extend existing archive/resource validation to admit all declared resources for a new version atomically or reject the candidate. Keep v2 acceptance/limits, content trust and validator/installer boundary intact.
+
+**Depends on:** OX-PACK.2, OX-PACK.3, OX-91.
+
+**Implementation boundary:**
+- Reuse `ScenePackResourceValidator` archive/member checks and versioned typed manifest result; require exact root manifest and declared canonical resource member set, enforce confinement, unique members, supported file/container modes, no undeclared payload, no path traversal/symlink/encrypted or unsupported archive variants per approved profile.
+- Apply version-specific per-member, aggregate, manifest, entry, path and size bounds before expensive allocation; enforce actual bytes read and checked safe arithmetic. Validate PNG container/media, nonzero bounded dimensions, supported format, actual digest plus manifest registration metadata agreement. Add bounded pixel/decoded-estimate admission inputs from contract; no actual renderer bitmap decode in validator.
+- Validate required role/mask/asset relationships as known from decoded metadata and actual PNG headers; declared malformed/missing asset is rejection, explicitly optional absent role is omitted only when applicable registered policy says so. No partially usable resources. Immutable validated complete resource set with version/identity and bounded rejection reason; retain old v2 content identity semantics.
+- Keep installer/runtime candidate load separate. Do not widen legacy v2 caps or loosen validation to make a fixture pass. No timeline, forecast, UI selection or new pack import code.
+
+**Repo anchors:** `app/.../data/scenepack/ScenePackResourceValidator.kt`, PACK.3 accepted typed declaration, PACK.2 fixture/build evidence, `docs/SCENE_PACK_RESOURCE_VALIDATION.md`, legacy OX-91 limits.
+
+**Exit:** Actual approved multi-resource fixture is accepted as one complete validated declaration/resource set with stable identity; representative invalid member/digest/dimension/budget/missing-required cases reject whole candidate with bounded reason; legacy v2 sentinel retains previous acceptance/limits. Declared assets align with required role geometry at admission boundary; no partial install/activate, bitmap decode or application timeline changes. Record exact enforced thresholds and version ownership.
+
+**Verification:** One valid archive and representative newly changed trust-boundary rejection(s) selected at Gate 1; source-check remaining digest/path/dimension/aggregate bounds. No broad fuzzing or repeated legacy matrix. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: valid archive identity/resource set, negative-case dispositions, byte/pixel/bounds table, legacy sentinel, README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior pending, `.codex/concepts/OX-PACK.4-multi-resource-validation/`; complete-set contract and refusal branches. No UI artwork.
+
+**Context target:** 55–65%. Read targeted central-directory/member/PNG validation and typed decoder handoff. If changing both archive/profile and storage ownership would exceed ceiling, stop; do not extend installer here.
+
+### OX-PACK.5 — Accept actual registered fixture and definition budgets — PLANNED
+
+**Objective/scope:** Close definition work with one reproducible actual multi-plane archive that passes the independently built/decoded/validated contract, has matching geometry/resources, and carries a bounded admission/budget handoff for OX-RUN. No installation, release UI, rendering or final theme artwork.
+
+**Depends on:** OX-PACK.4, OX-WORLD.3.
+
+**Implementation boundary:**
+- Bring together existing PACK.1–4 actual evidence by reference; run only targeted approved end-to-end build→decode→validate fixture comparison. Confirm required three plane geometry, registered receiver/mask, version/public role, sky profile and app-owned default list against the trusted WORLD.3 proof; no speculative additional role.
+- Record actual stored archive/declared resource bytes, dimensions/pixel count, computed decode estimates and registration. Compare to approved limits. Account for old/current candidate overlap in RUN admission estimates; these are not measured process memory or frame timing. No profiling requirement in PACK. Example reference Park matte 887×1774 is ~6 MiB decoded ARGB_8888; old 8 MiB single-candidate cap cannot be copied to three full planes. Measure actual fixture resources, no arbitrary cap raising.
+- Verify legacy v2 sample remains accepted under old policies, plus one relevant failure boundary no partial result. If resource target fails, revise approved fixture or return to owner; do not bypass digest/budget checks. Limit fixes to definition defects already in approved scope.
+- Deliver compact external manifest authoring notes, version/capability/status matrix and validated resource-set interface for RUN.1; mark runtime-only, default-app-owned, validated-but-not-activated and unsupported roles distinctly. No installation or running app claim; established timeline unchanged.
+
+**Repo anchors:** PACK.1–4 published handoffs, WORLD.1–3 notation/fixture; existing builder, decoder, validator; prior legacy `OlivePackCandidate.kt` cap as comparison, not new budget.
+
+**Exit:** One exact reproducible new-version archive, complete validated resource set and actual bounded geometry/byte inventory are accepted under the defined public policy; legacy proof remains valid; specific rejection behavior evidenced. Public authoring and actual archive/estimated decoded limits distinguish contract from runtime requirements. No unowned field, unsupported declaration or partial acceptance; accepted handoff names precise files/interfaces and thresholds for runtime loading and actual release acceptance. No theme installation/activation is claimed.
+
+**Verification:** Verify exact fixture hash and actual resource/geometry ledger; reference unchanged PACK.2–4 build/decode/validation and rejection results. Rerun only a changed input needed to establish this exact accepted archive. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: reproducible fixture/archive identity and inventory, versioned capability/registration/budget ledger, exact executed results, legacy/reject comparison and limitations, README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior pending, `.codex/concepts/OX-PACK.5-definition-acceptance/`; build/decode/validation pipeline handoff; UI artwork not applicable (existing WORLD screenshots referenced, not new UI).
+
+**Context target:** 45–60%. Read compact handoffs and one fixture, no broad verification. If definition cannot be accepted within scope, pause rather than report pack readiness.
+
+### OX-RUN — Scene Pack Runtime
+
+**Workstream outcome:** Atomic generation, bounded candidate ownership, trusted construction, production local activation and recovery, and an independent release fixture.
+
+### OX-RUN.1 — Install validated multi-resource generations atomically — PLANNED
+
+**Objective/scope:** Extend existing app-managed local installer/persistence to stage and commit a complete validated multi-resource generation without exposing a half-installed pack. Keep old v2 generation compatibility and failure recovery for its supported route. No renderer load, release selection UI or new import interface in this slice.
+
+**Depends on:** OX-PACK.5, OX-57, OX-58.
+
+**Implementation boundary:**
+- Trace `ScenePackInstaller`, `ScenePackCurrentGeneration`, persisted record/current generation pointer and `InstalledThemeCatalog`. Use immutable validated declaration/resource-set interface from PACK.4/.5. Reuse staging, atomic promotion, registration and content identity, app-owned root/path confinement; only bounded multi-resource record and resolver extension needed.
+- Stage the whole required set and validated manifest identity/version; verify persisted per-resource references/digests before returning a current generation. Carry explicit supported optional omission; never register an incomplete candidate. Avoid mutable external references after installation.
+- Preserve v2 existing record/read path and accepted compatibility semantics; if versioned record is required define explicit discriminator and recovery without rewriting old data in place. Keep existing valid generation when failure occurs; cleanup staged incomplete data under existing policy. Corrupt/missing generation resolves bounded rejection/unavailability and safe prior catalog behavior.
+- Approve finite staged disk/path/resource budgets from PACK, no unbounded unpack, directory traversal or partial pointer. Use authorized local proof/staging route, not final release import. No payment/store/network/download, renderer decoding, theme chooser, timeline or weather changes.
+
+**Repo anchors:** `app/.../data/scenepack/ScenePackInstaller.kt`, `InstalledThemeCatalog.kt`, existing `ScenePackInstallRecordCodec`, `ScenePackCurrentGeneration`, `docs/SCENE_PACK_INSTALLATION.md`, `docs/INSTALLED_THEME_CATALOG.md`, PACK.4/.5 accepted result.
+
+**Exit:** Approved actual multi-resource fixture installs into one complete validated current generation with correct immutable manifest/resource identity and explicit compatibility catalog entry. Read/relaunch of record resolves that same valid set through existing trusted boundary; representative failed/missing/corrupt candidate does not replace prior good generation or expose partial assets. Existing v2 supported local path and legacy record remain compatible. No renderer activation or timeline/UI changes. Document bounded disk/staging/rollback and exact runtime load input.
+
+**Verification:** One actual generation installation and representative staged failure/rollback; inspect pointer/record and unchanged legacy route. No release UI checks or broad recovery matrix. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: fixture identity, generation/record/resource inventory, staged failure/recovery outcome, legacy record disposition, finite storage cost and README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior pending, `.codex/concepts/OX-RUN.1-atomic-multi-resource-install/`; stage→verify→commit pointer/rollback. No UI artwork unless visible behavior separately in scope.
+
+**Context target:** 50–65%. Read targeted installer and record/pointer paths; do not modify chooser or resource decode. If recovery format migration is too large, owner replan.
+
+### OX-RUN.2 — Load bounded world candidates and manage resource ownership — PLANNED
+
+**Objective/scope:** Load one validated installed multi-resource generation into an all-required-ready immutable runtime candidate, with checked resource budget and safe old/new resource ownership. Preserve actual existing v2 canopy path. Do not activate world or change release UI.
+
+**Depends on:** OX-RUN.1, OX-55, OX-60.
+
+**Implementation boundary:**
+- Reuse `FirstCityCanopyCandidateLoader`'s bounded admission, background decode and complete-candidate concept, but do not force multi-plane world into the single-image candidate type. Introduce minimal version-aware candidate/resource owner for the established WORLD descriptor using RUN.1 complete verified set.
+- Before allocation check registration, per-resource decoded pixel/format estimate and safe aggregate arithmetic; account for compressed input, decoded bitmap(s), masks, in-flight buffers, cache and simultaneous old/new residency at switch. Actual thresholds selected in Gate 1 using PACK.5 actual fixture inventory, checked estimates and applicable existing evidence; preserve legacy 8 MiB/one-image policy, independent new-version limits. Never decode per frame or block main thread.
+- Decode only required/recognized optional resource classes on approved background path, validate actual dimensions/alpha format and immutable identity. Required invalid/missing resource yields no candidate; explicit fallback/optional omission only approved registry. Release partially acquired resources on failure/cancellation; define ownership lifetime when old/new candidates coexist. Reuse existing cache/eviction mechanisms where suitable; no generalized asset manager.
+- Prove bounded representative load/failure and release in a minimal authorized device/proof route without swapping visible production world. Keep app-owned weather/timeline/UI untouched; no render dispatch, installation storage rewrite or final performance acceptance.
+
+**Repo anchors:** `app/.../ui/OlivePackCandidate.kt` (legacy candidate, caps and loader), `ScenePackCurrentGeneration`, `ScenePlaneStack.kt`, approved geometry/asset descriptor, PACK.5 and RUN.1 interfaces, OX-55/OX-60 lifecycle evidence.
+
+**Exit:** Valid installed generation yields one complete immutable candidate with actual registered decoded resources, exact version/content identity and explicit optional disposition. Invalid/overbudget/decode/cancel case returns safe failure and releases temporary resources; no incomplete candidate replaces the current world. Actual bounded load and checked resource accounting fits the selected limits; legacy canopy candidate/behavior preserved. Candidate acquisition separated from scene rendering; no timeline/selection/UI changes. Document ownership/release interface and actual limits.
+
+**Verification:** One bounded actual load and one risk-selected invalid/overbudget or cancellation proof; inspect resource ownership/release and checked allocation ledger. Only a specific essential authorized admission measurement, not process-wide profiling. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: exact verified generation and candidate assets/dimensions/identity, admission calculations, actual load and resource accounting, failure/release disposition, README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior pending, `.codex/concepts/OX-RUN.2-bounded-candidate-load/`; decode, old/new ownership, rejection and cleanup. UI artwork not applicable for acquisition-only proof.
+
+**Context target:** 55–65%. Read only generation/candidate and approved resource lifetimes; if target limits require a major resource architecture rework, stop for owner replan.
+
+### OX-RUN.3 — Compose a validated candidate through trusted world capabilities — PLANNED
+
+**Objective/scope:** Convert complete validated new world candidate into one minimal trusted scene composition through the accepted WORLD/SKY/ATM/LS rendering operations. The same physical fixture should render from external pack declarations as from its approved internal reference, without a pack-authored callback, duplicate renderer or Park resources in shared code. Use a bounded proof route, not yet unrestricted release selection.
+
+**Depends on:** OX-RUN.2, OX-WORLD.3.
+
+**Implementation boundary:**
+- Translate the exact approved public IDs/parameters/resource references to the existing trusted internal runtime declarations/geometry and ordered draw entry operations. Required unsupported capability fails before visible activation; optional omission/fallback only exact registry. Do not execute data as Kotlin/JS/shader, expose arbitrary callbacks, inject weather selectors or use pack-authored provider endpoints. Preserve legacy v2 canopy composition through its proven route.
+- Reuse WORLD.3 three required neutral planes, one registered receiver, profile and applicable app-owned shared weather/celestial/illumination/precipitation capabilities. Use the same selected reading, source availability and bounded local clipping; no literal painter-order assumption or general graph builder. Any capability beyond the concrete fixture needs owner authorization rather than scope expansion.
+- Use a narrowly approved actual on-device comparison route: internal fixture vs installed candidate at same selected time/view, independent scene choice, correct resource registration and one representative weather/light response. Keep candidate lifetime/validity checks; if invalid show existing safe fallback rather than partial scene. No release import/chooser/persist changes until RUN.4.
+- Maintain app-owned readout and current timeline controls/selected state. Do not modify gesture logic. Handoff exact accepted capability dispatch mapping and default-app-owned vs pack-declared support to RUN.4 and later workstreams.
+
+**Repo anchors:** WORLD.3 accepted runtime builder, `SceneDescription.kt`, `ScenePlaneStack.kt`, `drawScene`, `AtmosphericScene.kt` relevant consumer, `CatalogTimeLabScreen.kt` at authorized consumer seam, PACK.3 registry and RUN.2 candidate contract.
+
+**Exit:** Actual installed external-payload candidate renders the agreed minimal fixture via trusted declared-role mapping, matching corresponding internal fixture placement and relevant light/sky/atmosphere behavior at same valid selection. Required invalid input safely rejects; no duplicate callback/render, reused existing operations and no pack code. Preserve current Park and v2 sentinel, exact selected instant/place/catalog, readout, timeline layout/input and responsiveness. Record exact runtime capabilities demonstrated versus not demonstrated. This is consumer proof; not yet a release-installed/selectable product claim.
+
+**Verification:** One installed same-time candidate comparison showing trusted registered composition and affected transition if needed; reference PACK/RUN validated identity and prior negative proof. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: version→trusted-role mapping, internal vs external actual captures/source metadata, failure path/retained consumers, resource observations, README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior and UI artwork pending, `.codex/concepts/OX-RUN.3-trusted-world-composition/`.
+
+**Context target:** 55–65%. Do not turn this into a generic renderer. Reconcile material missing runtime capability with owner before execution.
+
+### OX-RUN.4 — Enable production local pack activation, persistence and fallback — PLANNED
+
+**Objective/scope:** Admit an independently installed approved new-version pack into the existing release theme lifecycle: trusted local import/resolve, compatible selection, atomic activation, persistence and safe fallback. Remove only the obstacle to this specific approved route while preserving debug-only behavior and current available bundled choices. No store/remote service/new UX.
+
+**Depends on:** OX-RUN.3, OX-32, OX-61, OX-62, OX-69.
+
+**Implementation boundary:**
+- At Gate 1 establish the owner's approved local pack acquisition/install mechanism and exact release boundary. Reuse app-managed installer/catalog generation contract and existing theme Settings selection/restore. If the existing route lacks a small safe release entry point (e.g. trusted local file import), specify it narrowly; if a new UI/permission/storage platform feature is required beyond the budget, pause for owner decision. No network, entitlement, marketplace, arbitrary path access or debug extras in release.
+- Replace the exact-id/debug restriction only with a versioned compatible trusted production path for approved packs, not a blanket removal of debug checks. `MainActivity` release resolution/persistence and `CatalogTimeLabScreen` compatible catalog item/activation route use RUN.1–3 complete verified candidate; debug variant hooks and legacy v2 supported proof remain appropriate to their original boundaries. No half-visible scene during pending load.
+- Activate candidate atomically after complete load/validation; keep previously accepted world on rejected/cancelled change. Persist only successfully activated choice and restore through verified current generation; missing/corrupt/unsupported choice resolves existing safe fallback, no broken screen or invalid resource use. Use actual approved identity and existing lifecycle semantics.
+- Inspect existing world-specific main-area/readout gestures and location route in `CatalogTimeLabScreen.kt`. Agree which existing interaction behavior applies to new theme; preserve legacy worlds, current bottom timeline UI, mode transitions, exact selection/location/catalog and existing NOW, accessibility/readable fallback. Only the narrow approved world and readout routing seam may change; no timeline control or gesture implementation redesign.
+- Do not add new pack features beyond validated fixture. Preserve release vs debug separation and no theme-triggered forecast fetch. Full scoped release integration comparison is RUN.5; this leaf must still prove production path works.
+
+**Repo anchors:** `app/.../MainActivity.kt` debug-gated resolution/persistence (audited lines 370–377), `ActivityVariantDelegate.kt`, `CatalogTimeLabScreen.kt` existing world choice/debug filter/main-area/Settings call sites, `CatalogSettingsScreen.kt`, `InstalledThemeCatalog.kt`, applicable existing selection persistence/loader owners, RUN.1–3.
+
+**Exit:** A non-debuggable release can accept the approved physical fixture via the authorized local path, list/select and atomically activate it as a compatible installed theme; persist and restore accepted identity, handle a representative invalid/unavailable candidate safely without visible half-scene. Existing bundled/default and debug paths remain supported within their original policy; no debug backdoor. Exact selected instant, place/catalog, mode, control UI/readout and existing gesture ownership are unchanged during switch. Record the actual import route and limitations; not yet claim complete release readiness of all future capabilities.
+
+**Verification:** One actual non-debuggable release selection/restore/fallback sequence proving the changed production route, retaining exact selected instant; inspect source-fetch and unchanged interaction ownership. Reuse candidate build and install. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: actual release artifact/config and package facts, import/compatible selection/candidate lifecycle, prior/restore/fallback captures and metadata, source/gesture boundary, executed outcomes, README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior and UI artwork pending, `.codex/concepts/OX-RUN.4-release-activation/`; compatible selection state, atomic activation, persistence/fallback and existing UI.
+
+**Context target:** 55–65%. Narrow release consumer and existing lifecycle only; if safe release local import or persistence cannot be handled without independent scope, ask owner for another bounded roadmap rather than exceed 70%.
+
+### OX-RUN.5 — Accept the independently installed runtime fixture on release — PLANNED
+
+**Objective/scope:** Close pack runtime work with actual non-debuggable installed device proof of the actual minimum multi-plane world and its compatibility/recovery lifecycle. Verify the final candidate path, not just the trusted bundled comparison. Produce capability and budget handoff for later object/surface/info increments; no final original Atmosphere artwork.
+
+**Depends on:** OX-RUN.4, OX-PACK.5, OX-LS.7, OX-ATM.7.
+
+**Implementation boundary:**
+- Reference actual PACK/RUN accepted fixture hashes, schema/policy, declared and app-owned default capabilities, install/current generation and trusted candidate. At Gate 1 choose a bounded release activation proof using RUN.2 resource limits and valid earlier evidence; no routine benchmark.
+- Demonstrate independent release installation of the actual archive and one selected-world observation. Reuse RUN.4 actual selection/restore/fallback evidence if the relevant release inputs are unchanged; repeat only changed lifecycle seams.
+- Confirm exact same location/catalog/selection, existing current daily/hourly controls/mode behavior, touched-date current-local-time double tap, precision, NOW where applicable, readable facts and existing gesture arbitration. Compare representative source-valid light/atmosphere state(s) demonstrated by current capability; no unbounded weather cross-product.
+- Retain checked resource admission and lifecycle bounds; distinguish estimates from measurements. Stale state, missing required acceptance, exceeded admission limits or unsafe fallback block closure. Broad measurements only in an authorized TEST slice.
+- Restrict implementation changes to bounded integration defects in approved scope; new renderer, platform validation overhaul or major optimization returns to owner. Record future capability extension rule and matrix; distinguish PACK-validated vs installed/runtime/production proof, and mandatory future Atmosphere roles not yet implemented by OBJ/SURF/INFO.
+
+**Repo anchors:** accepted RUN.1–4 and PACK.5 handoffs, current release theme consumer/candidate/resource owners, prior OX-73/96/LS.7/ATM.7 scoped evidence and actual authorized device tooling; current P.2.35 timeline rules.
+
+**Exit:** Actual non-debuggable target-device release independently installs/selects the approved multi-plane pack, shows accepted trusted capability composition, restores and switches/falls back safely; no duplicate renderer, half-installed or stale candidate, lost/changed timeline mode/selection/gesture, unreadable data or extra source fetch. Checked admission limits hold for the final candidate; legacy compatibility is preserved and prior valid evidence referenced. Publish compact capability matrix, exact public version/authoring constraints, resource limits, release evidence and incremental addition requirements; no full-theme or all-device certification.
+
+**Verification:** One independently installed final release fixture and selected-time observation; cite unchanged RUN.1–4 generation, recovery, switch and legacy evidence. Repeat only a material changed lifecycle seam; record exact release identity and capability ledger. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: complete fixture identity and non-debuggable installed release evidence, selected/source-valid states, switches/restore/fallback outcomes, actual admission/resource ledger and evidence limits, current capability ledger, README; `.codex/history/<cycle-id>.md` and archived plan.
+
+**Slice board(s):** Behavior and UI artwork pending, `.codex/concepts/OX-RUN.5-release-fixture-acceptance/`.
+
+**Context target:** 55–65%. Use accepted compact evidence and one focused sequence; if required compatibility correction is substantial, pause rather than overrun.
+
+### OX-OBJ — Environmental Objects
+
+**Workstream outcome:** One optional public object capability at a time: declaration, vegetation, water, and banner.
+
+### OX-OBJ.1 — Declare registered optional environmental objects — PLANNED
+
+**Objective/scope:** Extend the accepted role/geometry/asset declaration only as needed for one existing Park object. Separate identity, anchor, depth/order, neutral art, optional motion/receiver eligibility and optional information anchor from the callback that draws it.
+
+**Implementation boundary:**
+
+- Review OX-06/23/34/35/36, OX-43, OX-WORLD.1–3, accepted OX-LS light/shadow receiver/caster limits and existing Park composition. Start from an existing tree/bench/banner or equivalent actual owner, not a new object engine.
+- Reuse shared viewport geometry, validated resource references and scene-local entries. Define finite object bounds/anchor and stable IDs; optional unsupported objects omit safely only according to compatibility policy; required unsupported declarations reject.
+- Keep neutral art, eligible masks, draw owner, semantic inputs and motion policy separate. Existing declarative data is non-executable; no arbitrary expressions, global object registry or per-object weather provider.
+- Record current static fallback, layering, cache lifetime, any existing information anchor. Do not recompose art, animate objects, expand shadow caster coverage or change UI.
+
+- Choose one existing static scene-local object, e.g. canopy; expose only its actual bounded role in the approved public registry. Reuse validated resource/geometry descriptors and RUN installation route. No collection of speculative roles.
+- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
+
+**Repo anchors:** LivingUrbanParkComposition; UrbanParkComposition.kt; ScenePlaneStack.kt; RUN.3 trusted descriptor mapping; PACK.1/.3 capability policy and registry. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-RUN.5, OX-43.
+
+**Exit:** One current object is represented/rendered through a reusable validated declaration with stable identity and transform; no visible change at the same inputs. Omitted optional and invalid required resources have explicit safe outcomes. Existing pack and scene selection behavior preserved, anchor/occlusion remain registered. Subsequent leaves consume the same pattern without a parallel hierarchy.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One actual independently installed release role with registration and unchanged Park comparison as needed; source-check optional absence and required rejection, reference prior validator/lifecycle proof. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. exact declaration and ownership mapping; installed baseline comparison and approved source/negative-case evidence; plan, raw artifacts and closeout per shared contract.
+
+**Slice board(s):** pending `.codex/concepts/OX-OBJ.1-object-declaration-behavior-board/` plus `OX-OBJ.1-object-declaration-ui-board`.
+
+**Context target:** 40–55%.
+
+### OX-OBJ.2 — Introduce bounded wind-responsive vegetation — PLANNED
+
+**Objective/scope:** Author one representative vegetation element (e.g., existing tree canopy or shrubs) with a static neutral master and registered pivot/region for subtle wind response. Preserve existing Park art style and depth.
+
+**Implementation boundary:**
+
+- Confirm actual eligible object/resource; reuse isolated neutral PNG component(s), not a whole moving background plate. Preserve rooted trunk/ground contact and keep motion in the approved flexible region.
+- Consume .1 object role and OX-ATM.4 supported wind convention/projection. Keep calibrated artistic amplitude and direction bounded; distinguish calm, unknown and supported wind. Surface-wind data is not a measured canopy motion profile.
+- Keep time-derived state deterministic or isolate optional ambient animation from weather/selection. Provide static/reduced-motion fallback according to current app support. No independent timer that changes selected time, unbounded per-frame mesh/object allocations or new wind reads.
+- Use existing OX-LS grade and accepted eligible masks. Preserve stable caster/receiver assumptions; where motion makes a shadow inconsistent, constrain the proof or return to owner. Do not expand cast-shadow scope.
+
+- Limit to one vegetation resource, fixed root/pivot and bounded flexible region. If the accepted role lacks motion parameters, add only reviewed finite capability parameters via the approved version/admission path.
+- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
+
+**Repo anchors:** SceneReading; UrbanParkComposition.kt; accepted OBJ.1 role; ATM.4 motion convention and OX-LS receiver operations. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-OBJ.1, OX-ATM.4.
+
+**Exit:** One rooted neutral vegetation object moves within approved bounds under supported wind and holds approved fallback in calm/unknown/static states; repeated selected-time evaluation preserves semantic response and location. Layer/receiver registration, cloud clipping, protected facts and interaction remain intact. Installed supported examples and an approved motion observation route show intended behavior; finite declared resource and motion bounds.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One installed wind-responsive vegetation observation showing fixed root and bounded response; inspect calm/unknown/static and prior pack route by source. No separate motion matrix or benchmark. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Actual asset/mask/pivot inventory, selected-time wind source/convention, installed calm/wind and static comparison, movement capture and scoped resource/interaction results; unobservable cases disclosed.
+
+**Slice board(s):** pending `.codex/concepts/OX-OBJ.2-vegetation-wind-behavior-board/` plus `OX-OBJ.2-vegetation-wind-ui-board`.
+
+**Context target:** 45–60%.
+
+### OX-OBJ.3 — Add one optional bounded water element — PLANNED
+
+**Objective/scope:** Prove a neutral, registered water object or water plane region that responds visually to accepted lighting and optional supported wind. No water body is assumed present in current Park artwork; use an approved small fixture or existing suitable element.
+
+**Implementation boundary:**
+
+- Define one transparent neutral water asset/region and mask, bounded bank/edge, depth, anchor, and eligibility to accepted ambient/directional light. Use an existing lighting response where suitable. Avoid a second sky image or new reflection engine.
+- If approved, add one restrained ripple or highlight treatment confined to the water mask. Wind influences an artistic pattern only if supported; maintain calm/unknown and static behavior. No claim of wave height, stream speed, tide, water temperature or water level.
+- Keep water itself separate from wet-surface treatment. No rainfall accumulation, fluid simulation, real-time scene reflection, puddle generation, displacement of nearby scenery or novel shadow engine.
+- Ensure no water in a theme without the authored element; validate optional resource/capability with the existing pack path.
+
+- One optional water role and one small fixture: public declaration, neutral resource and mask, optional bounded visual response. No assumptions about existing Park water; no physical reflection.
+- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
+
+**Repo anchors:** ScenePlaneStack.kt; SceneDescription.kt; accepted OBJ.1 descriptor, world transform, PACK registry and RUN trusted composition. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-OBJ.1.
+
+**Exit:** A single declared eligible water region draws registered neutral art and bounded approved response at correct scene depth; no water leaks beyond mask/bank or alters UI or adjacent plates; missing optional water produces no visible artifact. Valid installed fixture/world or accepted device proof shows contrasting light states and static/animated behavior as applicable. A deactivated or unsupported element is safe and no new fetch occurs.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One actual release water fixture showing mask-confined response; inspect absent role and static/motion policy. Reuse unrelated lifecycle and lighting proof. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Actual art/registration and optionality contract, installed matched day/night and optional-absent state, source-valid wind example if used, focused interaction evidence if applicable.
+
+**Slice board(s):** pending `.codex/concepts/OX-OBJ.3-water-object-behavior-board/` plus `OX-OBJ.3-water-object-ui-board`.
+
+**Context target:** 45–60%. Seek owner disposition if the only feasible proof requires designing a full new world.
+
+### OX-OBJ.4 — Separate banner motion from live information and integrate optional objects — PLANNED
+
+**Objective/scope:** Make one existing Park banner or flag an authored, registered optional object with a bounded motion/static variant, keeping the exact selected-time wind readout intact. Consolidate the .1–.3 object capability seam without generalizing all existing objects.
+
+**Implementation boundary:**
+
+- Review OX-124/127 and actual banner/light/foreground composition; use one neutral banner with fixed attachment and restrained movement. Consume supported wind direction and speed through OX-ATM.4 or accepted static fallback.
+- Treat decorative fabric and text-bearing region as distinct roles with shared anchor. The existing wind glyph/text/units and independent missing field behavior remain authoritative; ensure display geometry is stationary/readable or uses a bounded approved transform.
+- Keep lighting/shadows eligible only within accepted masks. Reuse object declaration across vegetation/water/banner proof; verify optional absence, static mode and resource release on switch. Retire only superseded banner-specific draw helpers if proven no remaining caller.
+- Do not change banner factual content, font hierarchy, mural layout, interaction mechanics, new animation engine or all-world art. If text cannot remain readable with animation, retain static text-bearing fabric and animate only approved decorative region.
+
+- One public decorative banner role, separate exact text from fabric geometry; reuse current wind binding and application gesture/readout ownership. Record earlier OBJ.2/.3 proofs by reference; this is not a full object matrix.
+- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
+
+**Repo anchors:** UrbanParkWindBannerReading; createUrbanParkWindBannerSurface; CatalogTimeLabScreen.kt; OBJ.1 descriptor and approved existing banner draw sites. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-OBJ.1, OX-124, OX-127, OX-ATM.4.
+
+**Exit:** Installed representative Park banner preserves wind facts and readability while accepted decorative response remains bounded and rooted. Supported unknown/calm/absent cases follow recorded policy. Existing objects and other-world/pack compatibility remain intact by prior evidence or changed-seam proof; no competing optional-object route or stale assets. Bounded resource/role ownership and concrete pack-authorable versus runtime-only list recorded.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One installed banner showing readable exact wind fact and bounded decorative response; source-check missing fields and static fallback. Cite vegetation, water, switch and optional-role evidence rather than repeating it. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. before/after banner/readout with source-valid weather and reverse scrub; relevant animation/static/switch observations; actual role/call-site inventory, resource bounds and limitations.
+
+**Slice board(s):** pending `.codex/concepts/OX-OBJ.4-banner-object-behavior-board/` plus `OX-OBJ.4-banner-object-ui-board`.
+
+**Context target:** 50–65%.
+
+**Deferred:** generalized animation/tween engine, collision/physics, realistic water reflections, vegetation ecology, accumulation or expanded lighting/caster support, multi-object population systems, new information layout.
+
+### OX-SURF — Surface States
+
+**Workstream outcome:** Pure eligibility and precedence, then one registered wet, snow, frost, or seasonal treatment.
+
+### OX-SURF.1 — Resolve surface treatment eligibility and precedence — PLANNED
+
+**Objective/scope:** Establish a minimal pure contract for optional artistic surface treatments derived from the shared selected-time scene reading and approved authoring policy. No visual change and no new provider fields.
+
+**Implementation boundary:**
+
+- Inventory actual supported precipitation type/rate, temperature, supplied forecast snow depth and any other supported surface-condition fields, selected local date/location and source-valid semantics from OX-ATM.1. Record supported, carried/unavailable, zero and existing dry classifications. Do not use precipitation probability as active rain/snow or temperature alone as observed frost.
+- Separate explicit source-supported surface condition (if it exists) from illustrative policy. Gate 1 proposes a small, owner-approved decision table for active rain wet look, active snow illustrative dusting, possible frost art only with a justified explicit policy/input, and seasonal palette opt-in. Missing/unapproved policies are neutral, not a fabricated observation.
+- Establish a deterministic bounded precedence for each receiver so wet, snow, frost and season are not indiscriminately layered. Preserve weather truth and source-time disclosure; no accumulated past precipitation or forecasts beyond selected reading.
+- Reuse registered eligible resources and OX-LS response; no treatment implementation, new simulation, UI settings, probability thresholds or provider acquisition. If no supported/approved trigger exists for a treatment, record exact gap and obtain owner decision before its dependent leaf.
+
+- Canonical forecast snow depth exists (cm); distinguish from falling snowfall amount and preserve support/valid-time semantics. Freezing fog and freezing temperature alone are not surface frost. Define eligibility/precedence only, no public role expansion or rendering.
+
+**Repo anchors:** SemanticScenePlan.kt: SceneReading; CatalogTimelinePresentation.kt: supportedPointFactAt; accepted ATM.1 typed inputs; WORLD.2 receiver registration. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-ATM.1, OX-ATM.5, OX-WORLD.2, OX-RUN.5.
+
+**Exit:** Source-linked decision/eligibility table and minimal shared projection differentiate neutral, explicitly supported and owner-approved illustrative states, including missing and unsupported. Deterministic conflict/precedence, no duplicate provider reads or mutation of exact weather/UI facts. Gate-approved mapping proof covers representative supported and unknown examples; Park output unchanged.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** Inspect the small source-linked eligibility/precedence decision table and immutable selected-time boundary. No installed screenshot or automated matrix for logic-only work unless approved change requires it. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Field availability/unit/source-time inventory, decision table with input provenance and actual representative mapping results, source/installed parity as applicable, recorded decisions for unavailable policies. Cycle-specific artifacts per shared contract.
+
+**Slice board(s):** pending `.codex/concepts/OX-SURF.1-surface-eligibility-behavior-board/`; UI board only if Gate 1 identifies visible behavior in scope (none intended).
+
+**Context target:** 40–55%.
+
+### OX-SURF.2 — Render one registered wet-surface treatment — PLANNED
+
+**Objective/scope:** Add subtle illustrative wet appearance to one eligible existing ground/path receiver. No persistent wetness or simulated puddles; only the .1 approved selected-time input rule activates it.
+
+**Implementation boundary:**
+
+- Choose a neutral existing PNG receiver and aligned optional wet-response mask; preserve base texture and transparent edges. Document asset provenance, role, bounds, pivot and integrity.
+- Use restrained darkening/material response and eligible highlight via accepted OX-LS state. Keep treatment within receiver, avoid multiplying directional response or placing reflected objects/celestial imagery on surface.
+- Preserve dry/unknown/off as neutral. No wetness inference from probability, no temporal carryover after rain, no wetness assignment to other materials, no new light model.
+- Maintain depth relative to .5 precipitation fields and scene objects; protect mural/banner/forecast text and original ground anchors.
+
+- One wet receiver role and one public optional treatment; no persistent wetness. Only approved supported/illustrative active rain rule controls it, never probability.
+- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
+
+**Repo anchors:** WORLD.2 eligible receiver registry and alpha masks; OX-LS accepted response; AtmosphericScene.kt actual registered draw hook; PACK/RUN capability seam. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-SURF.1.
+
+**Exit:** One declared eligible path/ground visibly changes under the approved supported/illustrative wet rule and returns to baseline on dry/unknown/disabled condition; no leaked tint, duplicated light response or new weather fact. Installed matching states and interaction evidence show correct depth/registration, preserved exact data and finite resource/draw bounds. Missing optional asset omits safely under declared compatibility policy.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One installed wet-to-neutral receiver comparison, with reverse selection only if needed to prove no state carryover; inspect mask, unknown/absence and precedence contract. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Actual master/mask registration, installed wet/dry state and selected/source-valid precipitation, approved unknown/fallback proof, finite resource inventory. No claim of observed wet ground.
+
+**Slice board(s):** pending `.codex/concepts/OX-SURF.2-wet-surface-behavior-board/` plus `OX-SURF.2-wet-surface-ui-board`.
+
+**Context target:** 45–60%.
+
+### OX-SURF.3 — Render one registered snow-surface treatment — PLANNED
+
+**Objective/scope:** Add a bounded neutral snow dusting/cover artwork response to one approved receiver using .1 eligibility. Keep falling snow OX-ATM.5 separate; no snow-depth estimation, accumulation, compaction or melting model.
+
+**Implementation boundary:**
+
+- Author one neutral transparent snow overlay/mask registered to a selected existing ground/receiver. Preserve edges, geometry and established surface landmarks; use approved receiver eligibility and finite resource budgets.
+- Use the .1 supported surface input or explicit illustrative active-snow policy; clearly preserve distinction between art and observed snowpack. No permanent cover from previous forecast hours or temperature inferred snowfall.
+- Reuse accepted OX-LS illumination/occlusion treatment; retain base art and shadow contract. Compose with wetness only under .1 precedence, not as independent overlapping full-plane tints.
+- Keep moving particles exclusively in OX-ATM.5, preserve dry/unknown fallback and information anchors. No other seasonal art or new receiver categories.
+
+- One public optional aligned snow treatment; consume supported forecast snow depth only under approved policy, or clearly illustrative active-snow rule. Never equate snowfall accumulation with snow on ground or imply measured cover.
+- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
+
+**Repo anchors:** SceneReading snow depth projection; SURF.1 policy; WORLD.2 receiver mask and OX-LS grade; PACK/RUN validated role mapping. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-SURF.1.
+
+**Exit:** Under the approved trigger, one eligible receiver shows an aligned snow treatment with coherent lighting; when inactive/unknown it returns to specified neutral state. Falling snow and ground response are independent draw responsibilities, with no fictional accumulation or depth. Installed matched supported vs neutral state demonstrates receiver-only changes, readability and finite resource bounds. If a supported input cannot be demonstrated, obtain owner disposition rather than claim installed acceptance.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One installed snow-treatment to neutral example; trace supplied/illustrative input and distinction from falling snow. Inspect conflict/absence rules and reuse earlier wetness proof. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Actual PNG/mask/provenance, installed snow/neutral comparison and input evidence, precedence/alpha and responsiveness outcome; explicitly distinguish unavailable live case vs approved fixture.
+
+**Slice board(s):** pending `.codex/concepts/OX-SURF.3-snow-surface-behavior-board/` plus `OX-SURF.3-snow-surface-ui-board`.
+
+**Context target:** 45–60%.
+
+### OX-SURF.4 — Render one registered frost treatment with honest fallback — PLANNED
+
+**Objective/scope:** Add restrained frost texture on one eligible approved material/receiver (e.g., vegetation edge or a non-data-bearing exposed surface) only if .1 establishes supported/owner-approved eligibility. Frost is distinct from snow, fog and wetness.
+
+**Implementation boundary:**
+
+- Confirm exact approved trigger and available inputs. A freezing forecast temperature alone does not establish moisture, ice or frost. If no justified input/policy exists, stop for owner scope disposition; neutral fallback alone is not a completed frost implementation.
+- Author one aligned, neutral transparent frost response asset/mask, with bounded edge coverage and accepted lighting. Protect exact data surfaces and material/foreground depth.
+- Apply .1 precedence when wetness or snow is also eligible; no screen-wide whitening, fictitious measured icing, persistent overnight ice, road safety/condition claims or frost point calculations.
+- Retain approved static/no-effect fallback, resource reuse and optionality. Verify separate snow and frost appearance without inventing a test forecast case.
+
+- One publicly declared optional frost mask. Require owner-approved supported/illustrative decision before implementation; no implicit inference from freezing fog, temperature or snow. If absent, explicitly resolve blocker rather than claiming frost delivered.
+- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
+
+**Repo anchors:** SURF.1 approved frost decision; WORLD.2 receiver and supported lighting/mask response; PACK/RUN public role mapping. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-SURF.1.
+
+**Exit:** An explicit supported or owner-approved illustrative frost decision drives one registered eligible surface without describing observed frost; neutral/no-input returns to accepted fallback; snow/wet/conflict precedence holds. Installed matched evidence where possible and source/fixture cases accurately labeled. Existing alpha/lighting/data/readability preserved and finite resource limits respected.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One installed approved frost-to-neutral example; inspect source/illustrative policy and precedence. If no approved trigger exists, pause rather than fabricate evidence. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Actual asset/mask, eligibility/owner decision and source inputs, matched installed or authorized labeled fixture, fallback/precedence checks and limitations.
+
+**Slice board(s):** pending `.codex/concepts/OX-SURF.4-frost-surface-behavior-board/` plus `OX-SURF.4-frost-surface-ui-board`.
+
+**Context target:** 45–60%.
+
+### OX-SURF.5 — Author seasonal surface variation and integrate supported treatments — PLANNED
+
+**Objective/scope:** Give one eligible authored surface/material a small seasonal art variation set with explicit policy and demonstrate coherent final ordering of the accepted .1–.4 treatments. No UI controls or complete theme design.
+
+**Implementation boundary:**
+
+- Select one eligible registered material/vegetation asset and minimal authored alternate (one base plus one contrasting seasonal treatment sufficient for proof). Keep variants neutral so OX-LS controls actual selected-time grade/shadow.
+- Confirm owner-approved season policy: declared artistic variant, or an explicit bounded selected-local-date/location convention if desired and supported. Do not claim actual plant state or infer leaf-out, snow cover or frost from calendar season; hemisphere/location limitations documented. No new calendar UI or season selector.
+- Resolve base/season treatment versus wet/snow/frost overlay precedence per .1. Use the same anchors, masks, finite asset bounds/resource lifecycle; no unrelated plane changes.
+- Check current valid pack capabilities and safe omission for optional surface treatments; prove one existing approved fixture or variant and reference unchanged Park/non-Park evidence. Remove only proven superseded treatment-specific plumbing; no broad asset migration.
+- Reference accepted treatment and switch evidence; inspect changed seasonal resource bounds. No new performance comparison.
+
+- One base plus one public optional seasonal variant and approved selected-local-date/location convention or declared artistic variant. Keep final integration bounded; cite earlier actual treatment proofs rather than repeat a full matrix.
+- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
+
+**Repo anchors:** SURF.1 precedence; WORLD.2 transform; OBJ.2 vegetation role where relevant; PACK/RUN role policy and candidate lifecycle. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-SURF.2, OX-SURF.3, OX-SURF.4, OX-OBJ.4.
+
+**Exit:** One owner-approved seasonal art variation remains registered and independent of weather truth, with deterministic policy and neutral fallback. Supported wet/snow/frost treatments respect precedence and receiver/light ownership; no duplicate passes, stale variant or obscured data. Representative installed state changes, switch/return, prove the changed variant; accepted source-support limits and actual pack-authorable coverage recorded. No claim of observed environmental surface conditions.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One installed base/seasonal variation comparison; inspect date/location policy and precedence. Cite previously accepted wet/snow/frost and switching evidence; no full treatment matrix. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Registered seasonal asset table/provenance, actual supported/illustrative policy, representative installed comparison and source-valid weather, finite resource ledger and limitations, retained limitations, published closeout per shared contract.
+
+**Slice board(s):** pending `.codex/concepts/OX-SURF.5-seasonal-surface-behavior-board/` plus `OX-SURF.5-seasonal-surface-ui-board`.
+
+**Context target:** 50–65%.
+
+**Deferred:** persistent moisture/snow/ice models, optical transport/reflection, icing or road-safety inference, weather provider field expansion, all seasonal artwork variants, real phenology, new settings UI, whole-world surface migration. Each unsupported trigger needs owner reconciliation, not fabricated values or an automatic new slice.
+
+### OX-INFO — Information Surfaces
+
+**Workstream outcome:** Exact fact binding inventory, optional anchor, and assembled representative release proof.
+
+### OX-INFO.1 — Consolidate authoritative exact-fact binding inventory — PLANNED
+
+**Objective/scope:** Establish a source-linked, theme-neutral inventory and minimal shared binding interface for the already-present exact selected-time facts that an optional information surface can show. Preserve their existing central/painted presentation and source policies.
+
+**Implementation boundary:**
+
+- Trace OX-12/12A/37 and current OX-119/120/122–130 readout contracts. Inventory only actual fields (e.g., supported temperature, selected condition, wind direction/speed, feels-like, humidity/precipitation as already presented, date/time/location when appropriate). Distinguish forecast fields from location metadata such as population and from selected instant semantics. Do not add a new field because it would look attractive.
+- Reuse canonical scene/forecast binding, existing supported units/formatting, time zone and exact selected instant. Preserve distinct carried-condition source-time disclosure; temperature must not be interpolated or carried. Missing fields remain unavailable independently.
+- Record consuming surface/central text, approved formatter and eligibility. Extend interfaces only to remove real duplicate binding/reformatting for representative existing fact; drawing/pack cannot select/weather-format raw provider values.
+- No new fact computation, calendar sync, weather details cards, app navigation, timeline gesture change, font/layout change or broad UI reconstruction.
+
+- Use existing facts and formatter ownership. Compare independent source support for temperature/condition/wind and metadata; preserve precise selected Instant and carried-condition source-valid disclosure, never a new formatter stack.
+
+**Repo anchors:** CatalogTimelinePresentation.kt: SelectedTemperatureBinding, CatalogTimelineView, supportedPointFactAt, sourceTimeDisclosure, conditionSourceDisclosure; existing readout consumers. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-12, OX-37.
+
+**Exit:** One documented authoritative mapping for existing eligible facts with precise selected/source-valid time, supported/unavailable semantics, approved formatting and representative exact binding reuse. Existing Park and central/non-Park fact presentation unchanged. Source-supported and unavailable examples have independently traceable outputs; no extra fetch, duplicated weather read or inferred interpolation.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** Trace one representative existing fact, independent missing field and source-valid disclosure by source; reuse current installed presentation if unchanged. No parallel binding suite. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. field-to-canonical-source-to-formatter-to-consumer table, approved representative mapping checks, actual installed parity for same selected instant, explicit unsupported gaps; use shared evidence/history.
+
+**Slice board(s):** pending `.codex/concepts/OX-INFO.1-exact-binding-behavior-board/` plus `OX-INFO.1-exact-binding-ui-board` if visible parity reviewed.
+
+**Context target:** 40–55%.
+
+### OX-INFO.2 — Declare optional registered information-surface anchors — PLANNED
+
+**Objective/scope:** Reuse the accepted OX-37 surface declaration and OX-WORLD registration for one existing Park surface and one small alternative anchor proof. Provide the smallest validated optional binding/geometry contract, keeping the owner's existing visual placement and UI mechanics.
+
+**Implementation boundary:**
+
+- Inventory existing mural/wall, banner/date/location anchors and their actual owners. Select a representative supported fact/anchor (e.g., exact selected temperature or existing banner binding). Use canonical coordinate/bounds/crop and explicit occlusion/visibility constraints; avoid world-specific pixel assumptions in shared core.
+- Establish optional surface ID, permitted binding reference(s), bounded rectangle/shape, alignment and protected contrast/readability region only as needed. Use existing pack validation/capability mechanism; cannot embed executable formatting/weather logic or override accessible meaning.
+- Reuse current approved overlay/text renderer. Missing optional anchor, invalid required resource or unsupported binding follows recorded existing fallback/reject policy; critical facts remain available as existing central accessible text or equivalent accepted fallback. Do not make facts disappear with art.
+- Preserve current Park data and banner animation readability; no new permanent data row, card layout, on-theme editing controls, new gesture or information hierarchy. A simple alternate-anchor fixture proves capability; actual new theme design awaits owner.
+
+- Reuse existing painted quadrilateral/path geometry and app-owned source formatting, accessibility and world-specific main-area gesture routing. One public optional information anchor, one alternate authored release fixture; no extra duplicate visible or accessible fact.
+- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
+
+**Repo anchors:** ScenePaintedDataSurface; ScenePaintedPathSurface; UrbanParkWallReader.kt; UrbanParkLocationSurface.kt; CatalogTimeLabScreen.kt; approved PACK/RUN descriptor. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-INFO.1, OX-RUN.5, OX-WORLD.1.
+
+**Exit:** One optional declared surface on existing composition consumes canonical exact binding and registered geometry; one bounded alternate anchor demonstrates reuse. Missing/unsupported/invalid declarations safely retain critical fact access or reject a required invalid pack; selected time, units, source timing and meaning unchanged. Installed comparisons show alignment and readability at approved viewport, no unnecessary redraw or surface-specific provider code.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One actual installed alternate anchor showing exact binding, readable placement and protected bounds; inspect absence/fallback and invalid required declaration. Cite prior pack validation/lifecycle proof. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Source-linked declaration and geometry/contrast bounds, installed same-time normal/alternate/fallback states where applicable, approved validation evidence and interaction check. Keep raw captures separate from annotated boards.
+
+**Slice board(s):** pending `.codex/concepts/OX-INFO.2-information-anchor-behavior-board/` plus `OX-INFO.2-information-anchor-ui-board`.
+
+**Context target:** 45–60%.
+
+### OX-INFO.3 — Verify readable exact information across the completed scene system — PLANNED
+
+**Objective/scope:** Bounded integrated acceptance of the new information-surface contract under accepted sky, light, atmosphere, objects and surface states, with readiness notes for the forthcoming original theme. This is integration at the affected seams, not a whole-app testing campaign or new theme implementation.
+
+**Implementation boundary:**
+
+- Plan one assembled representative release scene with exact selected-time facts and applicable visible treatments; cite earlier role evidence for alternate conditions. Do not repeat the weather/world matrix.
+- Verify exact data remains readable, anchored and current throughout accepted scene composition. Atmospheric layering, grade/shadow, water, vegetation, banner and surface treatments cannot obscure mandatory information. Preserve existing accessible text and interaction ownership; no broad RTL/TalkBack matrix without separately authorized TEST leaf.
+- Verify omission of optional registered surface and safe fallback; no stale selected reading, extra source fetch, duplicate visible facts or lost source disclosure. Fix only bounded integration/anchor ownership defects; unrelated UI changes return to owner.
+- Record public authoring subset (actual supported binding IDs, anchor/geometry constraints, opt-in/fallback, validated pack capabilities), any runtime-only requirement that blocks actual theme authorability, and relevant existing evidence. No new system-wide performance or interaction matrix.
+- Provide a concise systems readiness handoff for a separate original theme design and pack implementation. If a capability essential to the later theme is not actually pack-authorable, flag the exact blocker for owner prioritization. Do not silently add a new compiler/installer or a fourth leaf.
+
+- Use one bounded assembled representative release fixture, not a complete new theme or Cartesian test matrix. Record actual public role/version/asset limits and installed proof for each required future capability, including app-owned defaults; any missing authoring or release consumer is an explicit blocker needing owner decision.
+
+**Repo anchors:** CatalogTimeLabScreen.kt and accepted timeline/readout owners; actual validated generation and installed capability evidence from PACK/RUN, SKY, OBJ and SURF. Locate exact owning files/ranges at Gate 1.
+
+**Depends on:** OX-INFO.2, OX-OBJ.4, OX-SURF.5, OX-SKY.2, OX-ATM.7, OX-RUN.5.
+
+**Exit:** Accepted installed representative information-surface behavior shows exact selected-time facts/source disclosure, registered/readable results, preserved interaction and fallback across affected scene conditions. Finite declared resource limits remain intact; all unobserved states and pack capability boundaries are explicitly recorded. No pending duplicate owner or authorability blocker is hidden. Publish accepted integration and bounded handoff for later theme review; do not claim the theme has been designed or installed here.
+
+**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+
+**Verification:** One assembled representative release scene showing readable exact facts and an affected selected-time interaction; link prior capability, optional fallback and timeline/pack evidence. No comprehensive weather, theme, daily/hourly gesture or performance matrix. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+
+**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Actual representative capture and selected-time/source metadata, fallback/switch evidence references, supported capability matrix and evidence references; approved boards and published cycle records.
+
+**Slice board(s):** pending `.codex/concepts/OX-INFO.3-information-integration-behavior-board/` plus `OX-INFO.3-information-integration-ui-board`.
+
+**Context target:** 50–65%.
+
+**Deferred to owner-directed product/UI roadmaps:** mechanical gestures, hourly/daily redesign, cards and lists, calendar events, new data visualizations or information hierarchy, screen layout/typography, cross-cutting accessibility/localization TEST work, and the actual original theme design. The theme can later reserve attractive data locations without locking future UI mechanics into its artwork.
