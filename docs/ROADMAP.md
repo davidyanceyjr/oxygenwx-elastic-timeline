@@ -2539,7 +2539,9 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ## OX — Proposed rendering and installable theme workstreams
 
-**Owner adoption approval (2026-12-20):** The owner approved documentation-only adoption of these eight workstreams. All 34 leaves are `PLANNED`; no `NEXT` leaf or cycle was selected.
+**Owner adoption approval (2026-12-20):** The owner approved documentation-only adoption of these eight workstreams. All 34 leaves were `PLANNED`; no `NEXT` leaf or cycle was selected at adoption.
+
+**Owner sequencing decision (2026-12-21):** OX-ATM.1 is the sole global `NEXT` for cycle 225 planning. This selects the slice for bounded plan review and does not approve or activate implementation.
 
 **Serial workstream order:** OX-ATM → OX-SKY → OX-WORLD → OX-PACK → OX-RUN → OX-OBJ → OX-SURF → OX-INFO. This is the recommended delivery order; each leaf’s direct dependencies remain the eligibility gates. Existing accepted OX and OX-LS history remains authoritative.
 
@@ -2547,7 +2549,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Workstream outcome:** Typed shared atmosphere input; neutral cloud masters and masks; cloud illumination and motion; depth rain and snow; haze; bounded Urban Park cutover.
 
-### OX-ATM.1 — Shared Atmospheric State and Supported Weather Inputs — PLANNED
+### OX-ATM.1 — Shared Atmospheric State and Supported Weather Inputs — DONE
 
 **Objective/scope:** Establish the single atmospheric input contract. Separate what the weather source and selected time establish from artistic rendering choices.
 

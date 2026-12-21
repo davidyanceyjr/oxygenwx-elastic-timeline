@@ -1,0 +1,24 @@
+digraph contract {
+  graph [rankdir=LR, bgcolor="#f7f6f1", pad="0.25", nodesep="0.35", ranksep="0.55", fontname="Arial", label="OX-ATM.1 · Shared selected-time atmospheric contract", labelloc=t, fontsize=20];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=11, margin="0.16,0.10", color="#48616c", fillcolor="#ffffff"];
+  edge [fontname="Arial", fontsize=9, color="#526973", arrowsize=0.75];
+  catalog [label="Canonical catalog\nexpected point + interval support\nsource facts and valid times", fillcolor="#e7eff1"];
+  presenter [label="CatalogTimelinePresenter\nprebuilds SemanticScenePlan\nevaluates exact selected Instant", fillcolor="#d9e9ed"];
+  reading [label="One SceneReading\nconditions · cloud cover\nrain interval · snowfall interval\nindependent evidence + source time", fillcolor="#e3f0e4"];
+  decision [label="SceneWeatherDecision\nexisting shared weather meaning\nclear / unknown / rain / snow / storm", fillcolor="#f6e9c9"];
+  park [label="LivingUrbanParkTheme.compose\nexisting 9 role declarations\nno provider/catalog read", fillcolor="#e8e1f2"];
+  visible [label="Existing visible baseline\nno intended change\nlighting ownership unchanged", fillcolor="#f1e1dc"];
+  catalog -> presenter [label="one catalog snapshot"];
+  presenter -> reading [label="selected-time projection"];
+  reading -> decision [label="one shared interpretation"];
+  decision -> park [label="typed handoff"];
+  park -> visible [label="existing composition"];
+  zero [label="Supplied zero\n0% → 0.0 fraction\nhidden", fillcolor="#e8f2f3"];
+  missing [label="Expected missing\nnull + no source time\nhidden", fillcolor="#f7e6df"];
+  nonzero [label="Supplied 88%\n0.88 fraction\nvisible", fillcolor="#e8f2f3"];
+  reading -> zero [style=dashed, label="existing OX-05"];
+  reading -> missing [style=dashed, label="existing SG.4"];
+  reading -> nonzero [style=dashed, label="existing OX-05"];
+  later [label="Inventoried for later consumers\nwind · visibility · snow depth\nphenomena · rate", fillcolor="#f0f0eb"];
+  catalog -> later [style=dotted, label="canonical facts; no Park input"];
+}

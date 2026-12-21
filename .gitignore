@@ -171,3 +171,13 @@ local.properties
 # Keep the OX-INT.1 Gate 2 reconciliation evidence verifiable after checkout.
 !.codex/test-artifacts/224-integration-roadmap-adoption/
 !.codex/test-artifacts/224-integration-roadmap-adoption/README.md
+# Keep the OX-ATM.1 approved Gate 2 documentation and source evidence verifiable after checkout.
+!.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/
+!.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/README.md
+!.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/behavior-board.md
+!.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/behavior-board.dot
+!.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/behavior-board.svg
+!.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/behavior-board.png
+!.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/ui-artwork-board.md
+!.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/ui-artwork-board.svg
+!.codex/test-artifacts/225-ox-atm1-shared-atmospheric-state/ui-artwork-board.png
