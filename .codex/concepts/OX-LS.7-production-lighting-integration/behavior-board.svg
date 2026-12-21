@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1660" viewBox="0 0 1400 1660" role="img" aria-labelledby="title desc">
+  <title id="title">OX-LS.7 actual Urban Park lighting composition</title>
+  <desc id="desc">Source-derived Park composition order showing retained plane lighting, solar and lunar response, contact shadows, local emitters, precipitation before readable painted data, and the removed broad city glow and full-screen night falloff.</desc>
+  <defs>
+    <style>
+      text{font-family:Inter,Arial,sans-serif;fill:#edf4f7}.title{font-size:35px;font-weight:700}.subtitle{font-size:17px;fill:#b9cbd5}.section{font-size:21px;font-weight:700}.cardtitle{font-size:18px;font-weight:700}.body{font-size:15px;fill:#d5e1e8}.small{font-size:13px;fill:#b9cbd5}.number{font-size:20px;font-weight:700;fill:#091421}.step{fill:#14263a;stroke:#4c6a80;stroke-width:2}.input{fill:#183149;stroke:#66bdd1;stroke-width:2}.retain{fill:#102b2b;stroke:#4db89a;stroke-width:2}.remove{fill:#342525;stroke:#df8069;stroke-width:2}.note{fill:#182539;stroke:#506782;stroke-width:2}.arrow{fill:none;stroke:#8ba9ba;stroke-width:3;marker-end:url(#arrowhead)}
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8ba9ba"/></marker>
+  </defs>
+  <rect width="1400" height="1660" fill="#0b1624"/>
+  <text class="title" x="48" y="58">OX-LS.7 · Production lighting composition</text>
+  <text class="subtitle" x="48" y="88">Actual source path · active-catalog Urban Park · selected-time state · documented after implementation</text>
+
+  <rect class="input" x="48" y="112" width="1304" height="102" rx="15"/>
+  <text class="section" x="72" y="147">Inputs already owned by the accepted slices</text>
+  <text class="body" x="72" y="178">Selected-time lighting + Park plane stack / transform + source-response contracts + weather layers + painted data surfaces</text>
+
+  <text class="section" x="48" y="256">Park pass order from UrbanParkComposition.layerOrder</text>
+  <rect class="step" x="48" y="278" width="862" height="122" rx="14"/>
+  <circle cx="82" cy="312" r="20" fill="#72c5d3"/><text class="number" x="76" y="319">1</text>
+  <text class="cardtitle" x="115" y="313">Background + sky treatment</text>
+  <text class="body" x="115" y="341">Opaque base plate and selected-time sky tint remain.</text>
+  <text class="body" x="115" y="366">The legacy broad city-glow gradient is removed.</text>
+  <path class="arrow" d="M480 402 L480 422"/>
+
+  <rect class="step" x="48" y="428" width="862" height="122" rx="14"/>
+  <circle cx="82" cy="462" r="20" fill="#72c5d3"/><text class="number" x="76" y="469">2</text>
+  <text class="cardtitle" x="115" y="463">Sky, celestial, and cloud passes</text>
+  <text class="body" x="115" y="491">Stars, visible Sun and Moon, and cloud layers keep their established calls.</text>
+  <text class="body" x="115" y="516">Moon-local sky fill and weather semantics remain unchanged.</text>
+  <path class="arrow" d="M480 552 L480 572"/>
+
+  <rect class="retain" x="48" y="578" width="862" height="122" rx="14"/>
+  <circle cx="82" cy="612" r="20" fill="#72c5d3"/><text class="number" x="76" y="619">3</text>
+  <text class="cardtitle" x="115" y="613">Depth planes + natural directional response</text>
+  <text class="body" x="115" y="641">Background, middleground, and foreground keep selected-time grades.</text>
+  <text class="body" x="115" y="666">Solar / lunar receiver responses and accepted silhouettes stay on the foreground.</text>
+  <path class="arrow" d="M480 702 L480 722"/>
+
+  <rect class="retain" x="48" y="728" width="862" height="105" rx="14"/>
+  <circle cx="82" cy="762" r="20" fill="#72c5d3"/><text class="number" x="76" y="769">4</text>
+  <text class="cardtitle" x="115" y="763">Contact shadows</text>
+  <text class="body" x="115" y="791">The two accepted fixed walkway contacts remain unchanged.</text>
+  <path class="arrow" d="M480 835 L480 855"/>
+
+  <rect class="retain" x="48" y="861" width="862" height="122" rx="14"/>
+  <circle cx="82" cy="895" r="20" fill="#72c5d3"/><text class="number" x="76" y="902">5</text>
+  <text class="cardtitle" x="115" y="896">Local artificial emitters</text>
+  <text class="body" x="115" y="924">Air glow → fixture bulb → receiver pool, using the accepted OX-LS.5 calls.</text>
+  <text class="body" x="115" y="949">Emitter output stays after the physical-plane and shadow work.</text>
+  <path class="arrow" d="M480 985 L480 1005"/>
+
+  <rect class="step" x="48" y="1011" width="862" height="105" rx="14"/>
+  <circle cx="82" cy="1045" r="20" fill="#72c5d3"/><text class="number" x="76" y="1052">6</text>
+  <text class="cardtitle" x="115" y="1046">Precipitation</text>
+  <text class="body" x="115" y="1074">Weather wash and particle rendering now precede the painted data surfaces.</text>
+  <path class="arrow" d="M480 1118 L480 1138"/>
+
+  <rect class="retain" x="48" y="1144" width="862" height="105" rx="14"/>
+  <circle cx="82" cy="1178" r="20" fill="#72c5d3"/><text class="number" x="76" y="1185">7</text>
+  <text class="cardtitle" x="115" y="1179">Readable painted data</text>
+  <text class="body" x="115" y="1207">Date sign → location inscription → mural reader draw above precipitation.</text>
+
+  <rect class="remove" x="946" y="278" width="406" height="300" rx="14"/>
+  <text class="section" x="970" y="317">Removed broad Park passes</text>
+  <text class="cardtitle" x="970" y="359">Legacy city glow</text>
+  <text class="body" x="970" y="386">Retired after OX-LS.5 supplied</text>
+  <text class="body" x="970" y="409">localized fixture glow, bulbs, and pools.</text>
+  <text class="cardtitle" x="970" y="455">Full-viewport NIGHT_FALLOFF</text>
+  <text class="body" x="970" y="482">Retired because it covered graded</text>
+  <text class="body" x="970" y="505">physical planes and had no separate</text>
+  <text class="body" x="970" y="528">sky-only purpose.</text>
+
+  <rect class="note" x="946" y="600" width="406" height="304" rx="14"/>
+  <text class="section" x="970" y="639">Preserved seams</text>
+  <text class="body" x="970" y="680">• OX-LS.1–6 lighting contracts</text>
+  <text class="body" x="970" y="709">• OX-LUN.10 Moon-local sky fill</text>
+  <text class="body" x="970" y="738">• Celestial and cloud behavior</text>
+  <text class="body" x="970" y="767">• First City and other non-Park paths</text>
+  <text class="body" x="970" y="796">• Theme-neutral scene-core boundary</text>
+  <text class="small" x="970" y="851">No shared helper or accepted contract was retired.</text>
+
+  <rect class="note" x="946" y="926" width="406" height="323" rx="14"/>
+  <text class="section" x="970" y="965">Evidence and limits</text>
+  <text class="body" x="970" y="1006">Candidate debug build: PASS</text>
+  <text class="body" x="970" y="1035">Three focused classes: PASS individually</text>
+  <text class="body" x="970" y="1064">19 tests total</text>
+  <text class="body" x="970" y="1105">Three exact-anchor image pairs are</text>
+  <text class="body" x="970" y="1128">qualitative evidence only.</text>
+  <text class="body" x="970" y="1169">Device and performance tests are</text>
+  <text class="body" x="970" y="1192">outside the approved slice.</text>
+
+  <rect class="input" x="48" y="1283" width="1304" height="292" rx="14"/>
+  <text class="section" x="72" y="1324">Shared API boundary</text>
+  <text class="body" x="72" y="1357">The app resolves Park resources and weather state before calling common drawing operations.</text>
+  <text class="body" x="72" y="1386">Scene-core declarations use bitmap, mask, color, brush, geometry, transform, and callback values;</text>
+  <text class="body" x="72" y="1411">source inspection found no app weather types, theme identity, or Park resource IDs in scene-core.</text>
+  <text class="body" x="72" y="1452">Source anchors: UrbanParkComposition.kt · AtmosphericScene.kt · common-api-boundary.md</text>
+  <text class="body" x="72" y="1481">Actual qualitative images and state metadata: UI artwork board + cycle evidence directory.</text>
+  <text class="small" x="72" y="1530">Gate 2 approved · 2026-12-20 · qualitative scope only · no performance or all-state claims</text>
+</svg>

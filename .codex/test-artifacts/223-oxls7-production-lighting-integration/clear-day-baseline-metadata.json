@@ -1,0 +1,11 @@
+{
+  "build_revision": "71b4989a95167a93d932ca3cdd414ce09ff25fe1",
+  "build_variant": "debug",
+  "device": "Pixel 3 XL, 8AKY0M32X, Android 12, 1440x2960",
+  "location": "Phoenix, AZ",
+  "selected_local": "Friday, December 18, 2026, 10:07:55 AM MST",
+  "condition": "Sunny; precipitation 0%",
+  "plan_anchor": "Exact match: Friday, December 18, 2026, 10:07:55 AM MST",
+  "apk_sha256": "f77d12caead9cb0a8a26adad1e0c36629214f3a1ff0b60e532f75d551f8e0aaf",
+  "capture_status": "Fresh OX-LS.7 baseline capture from published revision; accessibility hierarchy confirms date, location, selected instant, and condition."
+}

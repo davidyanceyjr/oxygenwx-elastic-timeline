@@ -1,0 +1,12 @@
+{
+  "build_revision": "71b4989a95167a93d932ca3cdd414ce09ff25fe1",
+  "build_variant": "debug",
+  "device": "Pixel 3 XL, 8AKY0M32X, Android 12, 1440x2960",
+  "location": "Phoenix, AZ",
+  "selected_local": "Thursday, December 17, 2026, 7:02:13 PM MST",
+  "condition": "Clear night",
+  "moon_state": "Eligible, elevation +61.81 degrees, illuminated fraction 0.58651 (cross-checked against OX-LS.6 phoenix-bright-moon-after-verified-metadata.json)",
+  "plan_anchor": "Exact match: Thursday, December 17, 2026, 7:02:13 PM MST",
+  "apk_sha256": "f77d12caead9cb0a8a26adad1e0c36629214f3a1ff0b60e532f75d551f8e0aaf",
+  "capture_status": "Fresh OX-LS.7 baseline capture from published revision; accessibility hierarchy confirms date, location, selected instant, and clear-night condition."
+}

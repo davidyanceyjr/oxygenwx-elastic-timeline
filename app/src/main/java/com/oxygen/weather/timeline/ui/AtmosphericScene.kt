@@ -511,7 +511,6 @@ internal fun CatalogUrbanParkScene(
                                     // Tint the opaque base-sky plane from above, while remaining
                                     // below the Sun, middleground, and foreground scene passes.
                                     firstCity.selectedTimeLighting?.let { drawSelectedTimeLighting(it) }
-                                    drawUrbanParkCityGlow(firstCity.selectedTimeLighting)
                                 }
                                 UrbanParkLayer.STARS -> drawCityStars(
                                     firstCity.treatment,
@@ -654,9 +653,6 @@ internal fun CatalogUrbanParkScene(
                                         )
                                     }
                                 }
-                                UrbanParkLayer.NIGHT_FALLOFF -> drawUrbanParkNightFalloff(
-                                    firstCity.selectedTimeLighting,
-                                )
                                 UrbanParkLayer.CONTACT_SHADOWS -> drawScenePlaneContactShadows(
                                     image = foreground,
                                     receiverMask = walkwaySolarMask,
@@ -709,9 +705,6 @@ internal fun CatalogUrbanParkScene(
                                         )
                                     }
                                 }
-                                UrbanParkLayer.MURAL_READER -> drawScenePaintedPathSurface(
-                                    planes, planeTransform, muralReader,
-                                )
                                 UrbanParkLayer.PRECIPITATION -> {
                                     drawRect(
                                         brush = Brush.verticalGradient(
@@ -736,6 +729,9 @@ internal fun CatalogUrbanParkScene(
                                         CityPrecipitation.NONE, CityPrecipitation.STORM -> Unit
                                     }
                                 }
+                                UrbanParkLayer.MURAL_READER -> drawScenePaintedPathSurface(
+                                    planes, planeTransform, muralReader,
+                                )
                             }
                         }
                     }
@@ -2254,43 +2250,6 @@ private fun urbanParkPlaneGrade(
         .62f to Color(0xFF19263A).copy(alpha = nearDarkness * .38f),
         .78f to Color(0xFF101B2C).copy(alpha = nearDarkness * .72f),
         1f to Color(0xFF091323).copy(alpha = nearDarkness),
-    )
-}
-
-/** Retains the existing broad low skyline contribution pending its OX-LS.5 review. */
-private fun DrawScope.drawUrbanParkCityGlow(frame: SelectedTimeLightingFrame?) {
-    val ambientDarkness = frame?.ambientDarkness() ?: return
-    if (ambientDarkness <= 0f) return
-    drawRect(
-        brush = Brush.verticalGradient(
-            0f to Color.Transparent,
-            .28f to Color.Transparent,
-            .34f to Color(0xFFFFD69A).copy(alpha = .028f * ambientDarkness),
-            .42f to Color(0xFFFFD69A).copy(alpha = .012f * ambientDarkness),
-            .55f to Color.Transparent,
-            1f to Color.Transparent,
-        ),
-    )
-}
-
-/** Soft, scene-wide ambient darkness, with no object-specific shadow geometry. */
-private fun DrawScope.drawUrbanParkNightFalloff(
-    frame: SelectedTimeLightingFrame?,
-) {
-    val darkness = frame?.ambientDarkness() ?: return
-    if (darkness <= 0f) return
-    val shade = Color(0xFF03070D)
-    drawRect(
-        brush = Brush.verticalGradient(
-            0f to Color.Transparent,
-            .16f to Color.Transparent,
-            .22f to shade.copy(alpha = .38f * darkness),
-            .28f to shade.copy(alpha = .70f * darkness),
-            .34f to shade.copy(alpha = .88f * darkness),
-            .42f to shade.copy(alpha = .93f * darkness),
-            .56f to shade.copy(alpha = .95f * darkness),
-            1f to shade.copy(alpha = .955f * darkness),
-        ),
     )
 }
 

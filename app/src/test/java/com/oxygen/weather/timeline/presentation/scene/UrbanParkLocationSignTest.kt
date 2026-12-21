@@ -85,7 +85,8 @@ class UrbanParkLocationSignTest {
         )
 
         assertEquals("Welcome", UrbanParkLocationSurface.WELCOME_LABEL)
-        assertEquals(0xFF4A5F7A, UrbanParkLocationSurface.CITYSCAPE_TEXT_COLOR)
+        assertEquals(0xFF334A61, UrbanParkLocationSurface.DAY_TEXT_COLOR)
+        assertEquals(0xFFFFE6AC, UrbanParkLocationSurface.NIGHT_TEXT_COLOR)
         assertEquals(.618f, board.topLeft.x, 0.0001f)
         assertEquals(.754f, board.topRight.x, 0.0001f)
         assertTrue(board.topRight.x < .768f)

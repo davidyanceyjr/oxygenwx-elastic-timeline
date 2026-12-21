@@ -1,0 +1,12 @@
+{
+  "build_revision": "OX-LS.7 working candidate from published baseline 71b4989a95167a93d932ca3cdd414ce09ff25fe1",
+  "build_variant": "debug",
+  "device": "Pixel 3 XL, 8AKY0M32X, Android 12, 1440x2960",
+  "location": "Phoenix, AZ",
+  "selected_local": "Thursday, December 17, 2026, 7:02:13 PM MST",
+  "condition": "Clear night",
+  "moon_state": "Eligible, elevation +61.81 degrees, illuminated fraction 0.58651 (cross-checked against OX-LS.6 phoenix-bright-moon-after-verified-metadata.json)",
+  "plan_anchor": "Exact match: Thursday, December 17, 2026, 7:02:13 PM MST",
+  "apk_sha256": "6f1bb6daa5f6340793b50c13fdd4e8378570018db39712fe9717ee48f53cca54",
+  "capture_status": "Fresh OX-LS.7 candidate capture matched to the baseline at the exact selected instant; accessibility hierarchy confirms date, location, selected instant, and clear-night condition."
+}

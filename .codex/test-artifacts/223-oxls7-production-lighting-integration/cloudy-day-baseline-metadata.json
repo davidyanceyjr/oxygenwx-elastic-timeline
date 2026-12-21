@@ -1,0 +1,11 @@
+{
+  "build_revision": "71b4989a95167a93d932ca3cdd414ce09ff25fe1",
+  "build_variant": "debug",
+  "device": "Pixel 3 XL, 8AKY0M32X, Android 12, 1440x2960",
+  "location": "Chicago, IL",
+  "selected_local": "Thursday, December 17, 2026, 10:19:01 AM CST",
+  "condition": "Cloudy or overcast; precipitation 31%; catalog cloud fact 100% (OX-LS.6 footprint-overcast metadata)",
+  "plan_anchor": "Exact match: Thursday, December 17, 2026, 10:19:01 AM CST",
+  "apk_sha256": "f77d12caead9cb0a8a26adad1e0c36629214f3a1ff0b60e532f75d551f8e0aaf",
+  "capture_status": "Fresh OX-LS.7 baseline capture from published revision; accessibility hierarchy confirms date, location, selected instant, and condition. Cloud fact cross-checked against .codex/test-artifacts/222-oxls6-source-aware-shadows/footprint-overcast-final-metadata.json."
+}
