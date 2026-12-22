@@ -1,0 +1,20 @@
+digraph ParkWindTracks {
+  graph [rankdir=LR, bgcolor="#f3f6fa", pad="0.35", nodesep="0.3", ranksep="0.45", label="OX-ATM.4 · deterministic wind-driven Park cloud tracks", labelloc=t, fontsize=22, fontname="DejaVu Sans"];
+  node [shape=box, style="rounded,filled", fillcolor="#ffffff", color="#7b8aa0", fontname="DejaVu Sans", fontsize=11, margin="0.18,0.12"];
+  edge [color="#40566f", fontname="DejaVu Sans", fontsize=10, arrowsize=0.8];
+  active [label="Active catalog window\nexpected hourly support slots\nwind speed + wind-from bearing"];
+  pair [label="Finite O(N) precompute\nchronological two-pointer pairing\nsource-time skew ≤ 3600 s\npair anchored at later source time"];
+  anchor [label="Window-start anchor\ninitial offsets = (0, 0, 0)\nfixed selected-time authority"];
+  rate [label="Supported pair rate\nmin(speed, 50) / 50 × .06\n× −sin(wind-from bearing)\nrole multipliers .75 / 1 / 1.25; clamp ±.06"];
+  fallback [label="Fallback intervals\ncalm: zero drift\npartial / unknown / unsupported / gap:\n.085 / −.035 / .12 widths per hour"];
+  integrate [label="Piecewise-constant integration\naccumulate unwrapped offsets\nrate changes preserve position"];
+  render [label="Selected reading\nprecomputed normalized offsets\nwrap modulo one width; no source reads"];
+  park [label="Existing Park renderer\n3 stable roles; same artwork, counts,\n40% clip, layer order and lighting"];
+  active -> pair -> anchor;
+  pair -> rate;
+  pair -> fallback;
+  anchor -> integrate;
+  rate -> integrate;
+  fallback -> integrate;
+  integrate -> render -> park;
+}

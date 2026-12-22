@@ -560,21 +560,21 @@ internal fun CatalogUrbanParkScene(
                                     UrbanParkCloudLayer.LAYER_1,
                                     firstCity.selectedTimeLighting,
                                     firstCity.weatherDecision.environmentalLighting.ambientIntensity?.value?.toFloat(),
-                                    composition.selectedInstant,
+                                    firstCity.weatherDecision.reading.parkCloudTrackOffsets.layer1,
                                 )
                                 UrbanParkLayer.CLOUD_LAYER_2 -> drawUrbanParkCloudLayer(
                                     cloudArtwork,
                                     UrbanParkCloudLayer.LAYER_2,
                                     firstCity.selectedTimeLighting,
                                     firstCity.weatherDecision.environmentalLighting.ambientIntensity?.value?.toFloat(),
-                                    composition.selectedInstant,
+                                    firstCity.weatherDecision.reading.parkCloudTrackOffsets.layer2,
                                 )
                                 UrbanParkLayer.CLOUD_LAYER_3 -> drawUrbanParkCloudLayer(
                                     cloudArtwork,
                                     UrbanParkCloudLayer.LAYER_3,
                                     firstCity.selectedTimeLighting,
                                     firstCity.weatherDecision.environmentalLighting.ambientIntensity?.value?.toFloat(),
-                                    composition.selectedInstant,
+                                    firstCity.weatherDecision.reading.parkCloudTrackOffsets.layer3,
                                 )
                                 UrbanParkLayer.MIDDLEGROUND -> {
                                     drawUrbanParkPlane(
@@ -876,7 +876,7 @@ private fun DrawScope.drawUrbanParkCloudLayer(
     layer: UrbanParkCloudLayer,
     lightingFrame: SelectedTimeLightingFrame?,
     ambientIntensity: Float?,
-    selectedInstant: Instant,
+    trackOffset: Double,
 ) {
     if (size.width <= 0f || size.height <= 0f) return
 
@@ -888,7 +888,7 @@ private fun DrawScope.drawUrbanParkCloudLayer(
         right = size.width,
         bottom = size.height * URBAN_PARK_CLOUD_REGION_FRACTION,
     ) {
-        drawUrbanParkCloudTrack(cloudTrackOffset(selectedInstant, layer.travelPerHour)) {
+        drawUrbanParkCloudTrack(trackOffset.toFloat()) {
             when (layer) {
                 UrbanParkCloudLayer.LAYER_1 -> {
                     drawUrbanParkCloud(cloudArtwork, .02f, .139f, .23f, .080f, lightingFrame, tintStrength, 0)
@@ -923,14 +923,6 @@ private fun DrawScope.drawUrbanParkCloudTrack(
     listOf(offset - size.width, offset, offset + size.width).forEach { translateX ->
         withTransform({ translate(left = translateX) }, drawTrack)
     }
-}
-
-/** Cloud travel rates are renderer-local and intentionally distinct from the celestial paths. */
-private fun cloudTrackOffset(selectedInstant: Instant, travelPerHour: Double): Float {
-    val selectedHours = selectedInstant.epochSecond / 3600.0 +
-        selectedInstant.nano / 3_600_000_000_000.0
-    val travelledWidths = selectedHours * travelPerHour
-    return (travelledWidths - floor(travelledWidths)).toFloat()
 }
 
 /** A registered neutral master supplies coverage; its grayscale companion weights ambient tint. */

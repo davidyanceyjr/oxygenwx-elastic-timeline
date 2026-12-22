@@ -28,13 +28,10 @@ internal enum class UrbanParkLayer(val backToFrontPosition: Int) {
 }
 
 /** Stable Park cloud identities with their independent selected-time tracks. */
-internal enum class UrbanParkCloudLayer(
-    val sceneLayer: UrbanParkLayer,
-    val travelPerHour: Double,
-) {
-    LAYER_1(UrbanParkLayer.CLOUD_LAYER_1, .085),
-    LAYER_2(UrbanParkLayer.CLOUD_LAYER_2, -.035),
-    LAYER_3(UrbanParkLayer.CLOUD_LAYER_3, .12),
+internal enum class UrbanParkCloudLayer(val sceneLayer: UrbanParkLayer) {
+    LAYER_1(UrbanParkLayer.CLOUD_LAYER_1),
+    LAYER_2(UrbanParkLayer.CLOUD_LAYER_2),
+    LAYER_3(UrbanParkLayer.CLOUD_LAYER_3),
 }
 
 /** Park rendering reuses resolved First City weather/celestial inputs and adds Park-only cloud depth. */

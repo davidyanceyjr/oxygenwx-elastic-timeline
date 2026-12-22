@@ -19,6 +19,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** Display bounds are illustrative. Their endpoints are never reported weather-event times. */
 data class RepresentativeCell(val startInclusive: Instant, val endExclusive: Instant) {
@@ -64,6 +66,9 @@ data class SceneReading(
     val conditions: ScenePoint<Set<WeatherCondition>>? = null,
     val phenomena: ScenePoint<Set<WeatherPhenomenon>>? = null,
     val cloudCoverPercent: ScenePoint<Double>? = null,
+    val windSpeedKph: ScenePoint<Double>? = null,
+    val windDirectionDegrees: ScenePoint<Double>? = null,
+    val parkCloudTrackOffsets: ParkCloudTrackOffsets = ParkCloudTrackOffsets.ZERO,
     val precipitationChancePercent: ScenePoint<Double>? = null,
     val precipitationRate: ScenePoint<PrecipitationRate>? = null,
     val rainAmount: SceneInterval<AccumulatedMillimeters>? = null,
@@ -95,6 +100,13 @@ data class SceneReading(
     val lightPhase: LightPhase get() = lightInterval.phase
 }
 
+/** Normalized horizontal positions for the three fixed Park cloud tracks. */
+data class ParkCloudTrackOffsets(val layer1: Double, val layer2: Double, val layer3: Double) {
+    companion object {
+        val ZERO = ParkCloudTrackOffsets(0.0, 0.0, 0.0)
+    }
+}
+
 /** Generated local-clock light segment, clipped to the requested window. */
 data class LightInterval(val startInclusive: Instant, val endExclusive: Instant, val phase: LightPhase) {
     init { require(startInclusive < endExclusive) }
@@ -109,6 +121,9 @@ class SemanticScenePlan internal constructor(
     private val conditions: List<ScenePoint<Set<WeatherCondition>>>,
     private val phenomena: List<ScenePoint<Set<WeatherPhenomenon>>>,
     private val cloudCoverPercent: List<ScenePoint<Double>>,
+    private val windSpeedKph: List<ScenePoint<Double>>,
+    private val windDirectionDegrees: List<ScenePoint<Double>>,
+    private val parkCloudMotion: ParkCloudMotionTrack,
     private val precipitationChancePercent: List<ScenePoint<Double>>,
     private val precipitationRate: List<ScenePoint<PrecipitationRate>>,
     private val rainAmount: List<SceneInterval<AccumulatedMillimeters>>,
@@ -152,6 +167,9 @@ class SemanticScenePlan internal constructor(
             conditions = conditions.at(selectedInstant),
             phenomena = phenomena.at(selectedInstant),
             cloudCoverPercent = cloudCoverPercent.at(selectedInstant),
+            windSpeedKph = windSpeedKph.at(selectedInstant),
+            windDirectionDegrees = windDirectionDegrees.at(selectedInstant),
+            parkCloudTrackOffsets = parkCloudMotion.offsetsAt(selectedInstant),
             precipitationChancePercent = precipitationChancePercent.at(selectedInstant),
             precipitationRate = precipitationRate.at(selectedInstant),
             rainAmount = rainAmount.at(selectedInstant),
@@ -172,7 +190,7 @@ class SemanticScenePlan internal constructor(
 }
 
 object SemanticSceneGenerator {
-    const val VERSION = "sg9-typed-selected-scene-v4"
+    const val VERSION = "sg9-typed-selected-scene-v5"
 
     fun generate(catalog: CanonicalCatalog, window: CatalogWindow, start: Instant, end: Instant): SemanticScenePlan {
         require(start < end && start >= window.startInclusive && end <= window.endExclusive)
@@ -185,6 +203,9 @@ object SemanticSceneGenerator {
             facts.phenomena.takeIf { it.isNotEmpty() }
         }
         val cloudCoverPercent = pointTrack(window, start, end, CatalogField.CLOUD_COVER_PERCENT) { it.cloudCoverPercent }
+        val windSpeedKph = pointTrack(window, start, end, CatalogField.WIND_SPEED_KPH) { it.windSpeedKph }
+        val windDirectionDegrees = pointTrack(window, start, end, CatalogField.WIND_DIRECTION_DEGREES) { it.windDirectionDegrees }
+        val parkCloudMotion = ParkCloudMotionTrack.create(window, start, end)
         val precipitationChancePercent = pointTrack(
             window, start, end, CatalogField.PRECIPITATION_PROBABILITY_PERCENT,
         ) { it.precipitationProbabilityPercent }
@@ -215,6 +236,7 @@ object SemanticSceneGenerator {
             append('|').append(catalog.productSegments).append('|').append(start).append('|').append(end)
             append('|').append(window.zoneId.id).append('|')
             append(conditions).append('|').append(phenomena).append('|').append(cloudCoverPercent).append('|')
+            append(windSpeedKph).append('|').append(windDirectionDegrees).append('|').append(parkCloudMotion.identity).append('|')
             append(precipitationChancePercent).append('|').append(precipitationRate).append('|')
             append(rainAmount).append('|').append(totalPrecipitation).append('|').append(snowfall).append('|')
             append(coordinates).append('|').append(NrelSolarPositionModel.CATALOG_DELTA_T_SECONDS).append('|')
@@ -235,6 +257,9 @@ object SemanticSceneGenerator {
             conditions = conditions,
             phenomena = phenomena,
             cloudCoverPercent = cloudCoverPercent,
+            windSpeedKph = windSpeedKph,
+            windDirectionDegrees = windDirectionDegrees,
+            parkCloudMotion = parkCloudMotion,
             precipitationChancePercent = precipitationChancePercent,
             precipitationRate = precipitationRate,
             rainAmount = rainAmount,
@@ -256,6 +281,131 @@ private val CARRIED_CONDITIONS = setOf(
     WeatherCondition.RAIN,
     WeatherCondition.SNOW,
 )
+
+/** Finite anchored integration of the catalog's paired Park wind points. */
+internal class ParkCloudMotionTrack private constructor(
+    private val segments: List<Segment>,
+    val identity: String,
+) {
+    private data class Segment(
+        val start: Instant,
+        val end: Instant,
+        val rates: DoubleArray,
+        val startOffsets: DoubleArray,
+    )
+
+    fun offsetsAt(instant: Instant): ParkCloudTrackOffsets {
+        val segment = segments.firstOrNull { instant >= it.start && instant < it.end }
+            ?: return ParkCloudTrackOffsets.ZERO
+        val elapsedHours = Duration.between(segment.start, instant).toNanos() / 3_600_000_000_000.0
+        return ParkCloudTrackOffsets(
+            wrap(segment.startOffsets[0] + segment.rates[0] * elapsedHours),
+            wrap(segment.startOffsets[1] + segment.rates[1] * elapsedHours),
+            wrap(segment.startOffsets[2] + segment.rates[2] * elapsedHours),
+        )
+    }
+
+    companion object {
+        private val fallback = doubleArrayOf(.085, -.035, .12)
+
+        fun create(window: CatalogWindow, start: Instant, end: Instant): ParkCloudMotionTrack {
+            val speedPoints = mutableListOf<Pair<Instant, Double>>()
+            val directionPoints = mutableListOf<Pair<Instant, Double>>()
+            for (day in window.days) {
+                val support = day.expectedFieldSupport()
+                val speeds = (support[CatalogField.WIND_SPEED_KPH] as? ExpectedFieldSupport.Points)
+                    ?.instants.orEmpty()
+                val directions = (support[CatalogField.WIND_DIRECTION_DEGREES] as? ExpectedFieldSupport.Points)
+                    ?.instants.orEmpty()
+                for (slot in speeds) {
+                    if (slot < start || slot >= end) continue
+                    day.facts.firstOrNull { it.validTime == slot }?.windSpeedKph?.let { speedPoints += slot to it }
+                }
+                for (slot in directions) {
+                    if (slot < start || slot >= end) continue
+                    day.facts.firstOrNull { it.validTime == slot }?.windDirectionDegrees?.let { directionPoints += slot to it }
+                }
+            }
+            val paired = mutableListOf<Triple<Instant, Double, Double>>()
+            val speeds = speedPoints.sortedBy { it.first }
+            val directions = directionPoints.sortedBy { it.first }
+            var speedIndex = 0
+            var directionIndex = 0
+            while (speedIndex < speeds.size && directionIndex < directions.size) {
+                val speed = speeds[speedIndex]
+                val direction = directions[directionIndex]
+                val separationNanos = Duration.between(speed.first, direction.first).toNanos()
+                when {
+                    kotlin.math.abs(separationNanos) > 3_600_000_000_000L ->
+                        if (separationNanos < 0L) speedIndex++ else directionIndex++
+                    else -> {
+                        paired += Triple(maxOf(speed.first, direction.first), speed.second, direction.second)
+                        speedIndex++
+                        directionIndex++
+                    }
+                }
+            }
+            // The two-pointer pairing preserves chronological order in the pair sequence.
+            val points = paired
+            val intervals = mutableListOf<Pair<Instant, Pair<Instant, DoubleArray>>>()
+            if (points.firstOrNull()?.first?.let { it > start } != false) {
+                val first = points.firstOrNull()?.first ?: end
+                if (start < first) intervals += start to (first to fallback)
+            }
+            for (index in points.indices) {
+                val (slot, speed, bearing) = points[index]
+                val next = points.getOrNull(index + 1)?.first ?: end
+                if (slot >= end || slot >= next) continue
+                val intervalEnd = minOf(slot.plusSeconds(3600), next, end)
+                intervals += slot to (intervalEnd to windRates(speed, bearing))
+            }
+            if (intervals.isEmpty() || intervals.last().first + Duration.between(intervals.last().first, intervals.last().second.first) < end) {
+                val tailStart = intervals.lastOrNull()?.second?.first ?: start
+                if (tailStart < end) intervals += tailStart to (end to fallback)
+            }
+            val built = mutableListOf<Segment>()
+            var offsets = doubleArrayOf(0.0, 0.0, 0.0)
+            for ((segmentStart, endAndRates) in intervals) {
+                val (segmentEnd, rates) = endAndRates
+                if (segmentStart >= segmentEnd) continue
+                val effectiveStart = maxOf(segmentStart, start)
+                val effectiveEnd = minOf(segmentEnd, end)
+                if (effectiveStart >= effectiveEnd) continue
+                if (built.lastOrNull()?.end?.let { it < effectiveStart } == true) {
+                    val gapStart = built.last().end
+                    built += Segment(gapStart, effectiveStart, fallback, offsets.copyOf())
+                    integrate(offsets, fallback, gapStart, effectiveStart)
+                }
+                val base = offsets.copyOf()
+                built += Segment(effectiveStart, effectiveEnd, rates, base)
+                integrate(offsets, rates, effectiveStart, effectiveEnd)
+            }
+            if (built.isEmpty()) built += Segment(start, end, fallback, offsets.copyOf())
+            else if (built.last().end < end) {
+                val tail = built.last().end
+                val base = offsets.copyOf()
+                built += Segment(tail, end, fallback, base)
+            }
+            val identity = built.joinToString("|") { "${it.start}/${it.end}/${it.rates.joinToString(",")}" }
+            return ParkCloudMotionTrack(built, identity)
+        }
+
+        private fun windRates(speedKph: Double, bearingDegrees: Double): DoubleArray {
+            if (speedKph == 0.0) return doubleArrayOf(0.0, 0.0, 0.0)
+            val horizontal = -sin(bearingDegrees * PI / 180.0)
+            return doubleArrayOf(.75, 1.0, 1.25).map { multiplier ->
+                ((speedKph.coerceAtMost(50.0) / 50.0) * .06 * multiplier * horizontal).coerceIn(-.06, .06)
+            }.toDoubleArray()
+        }
+
+        private fun integrate(offsets: DoubleArray, rates: DoubleArray, start: Instant, end: Instant) {
+            val hours = Duration.between(start, end).toNanos() / 3_600_000_000_000.0
+            for (index in offsets.indices) offsets[index] += rates[index] * hours
+        }
+
+        private fun wrap(value: Double): Double = value - kotlin.math.floor(value)
+    }
+}
 
 /** Build the shared SG.1 cell for one field's expected point slot. */
 internal fun representativeCellForExpectedPoint(
