@@ -1,6 +1,6 @@
 # Cycle plan — 227-ox-atm3-cloud-lighting
 
-State: ACTIVE
+State: CLOSED
 Plan maturity: FINAL
 Cycle ID: `227-ox-atm3-cloud-lighting`
 Roadmap items: OX-ATM.3
@@ -20,16 +20,16 @@ Gate 3. It does not require board inputs to draft or approve a plan.
   "workflow_profile": "three_gate",
   "cycle_id": "227-ox-atm3-cloud-lighting",
   "plan_maturity": "FINAL",
-  "active_slice": "OX-ATM.3",
+  "active_slice": null,
   "slices": [
     {
       "id": "OX-ATM.3",
       "depends_on": [
         "OX-ATM.2"
       ],
-      "status": "ACTIVE",
+      "status": "DONE",
       "exit": "Park cloud artwork responds to the accepted selected-time shared-lighting contract. An initial working response is established with the currently visible Compose treatment. After the owner reviews that installed proof, the already-approved OX-ATM.2 neutral masters are integrated as the final artwork without a new art-direction revision. Each master has a separately registered grayscale response mask; master alpha remains coverage only, and mask values weight only the selected-time ambient tint/strength, with no physical optical or normal claim. No independent solar/lunar/time classifier is introduced. Representative day, twilight, and night selections show coherent response without baked illumination or tint leaks. Alpha, celestial occlusion, layer order, top-40% clipping, UI readability, existing role counts, geometry, tracks, and wrap behavior are preserved; no double rendering or duplicate attenuation occurs. One cached decode per master and response mask stays within a 10 MiB aggregate RGBA_8888 decoded budget, with no bitmap decode in the draw pass. The initial and final installed captures use matched selected-time states and baseline/reference; cite unchanged role and timeline evidence. Automated tests require separate explicit owner authorization.",
-      "outcome": "Implemented the approved selected-time ambient cloud response with the approved OX-ATM.2 masters and registered grayscale masks. Installed day, twilight and night evidence and final behavior/UI-artwork boards were reviewed and approved at Gate 2. Publication is pending Gate 3.",
+      "outcome": "Implemented and verified the approved selected-time cloud response; Gate 2 documentation was owner-approved and the exact approved candidate was published to origin/main as 0fa2cb836ef456e375a4e9dc828c5858a0d4fda7.",
       "evidence": [
         ".codex/test-artifacts/227-ox-atm3-cloud-lighting/README.md",
         ".codex/test-artifacts/227-ox-atm3-cloud-lighting/behavior-board.md",
@@ -129,8 +129,24 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       }
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "approved_by": "Owner",
+      "approved_on": "2026-12-21",
+      "scope_sha256": "ed39568b8fe55ffc4eafb8539f97278f90fbba81ae0cf025a5b2a60d167b7e31",
+      "commit": "0fa2cb836ef456e375a4e9dc828c5858a0d4fda7",
+      "remote": "origin",
+      "branch": "main"
     }
+  },
+  "closeout": {
+    "closed_on": "2026-12-21",
+    "summary": "Completed OX-ATM.3 and published the owner-approved implementation and evidence candidate to origin/main.",
+    "verification": [
+      "PASS — approved commit 0fa2cb836ef456e375a4e9dc828c5858a0d4fda7 is present on origin/main.",
+      "PASS — selected day, twilight, and night evidence and Gate 2 boards were owner-approved.",
+      "NOT RUN — automated tests; not authorized."
+    ],
+    "evidence_directory": ".codex/test-artifacts/227-ox-atm3-cloud-lighting/"
   }
 }
 ```
@@ -156,7 +172,9 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   "completed_gates": [
     "gate1_plan_approved",
     "gate2_behavior_approved",
-    "gate2_ui_artwork_approved"
+    "gate2_ui_artwork_approved",
+    "gate3_publication_approved",
+    "gate3_publication_verified"
   ],
   "decisions": [
     "Owner direction: establish the ambient lighting path with current visible artwork, review the installed proof, then integrate the already-approved OX-ATM.2 masters as final artwork without a new art-direction revision.",
@@ -169,23 +187,17 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "FINAL plan prepared for Gate 1 owner review; no implementation or automated tests run.",
     "Installed final day, twilight and night proof on Pixel 3 XL; assembled and installed the debug app; captured final accessibility/UI metadata.",
     "Recorded Gate 2 behavior and UI/artwork evidence package and owner approval.",
-    "Prepared the cycle history and archived plan for Gate 3 review; publication approval remains pending."
+    "Prepared the cycle history and archived plan for Gate 3 review; publication approval remains pending.",
+    "Published approved commit 0fa2cb836ef456e375a4e9dc828c5858a0d4fda7 to origin/main and verified the remote ref.",
+    "Recorded actual publication result and closed OX-ATM.3."
   ],
   "evidence": [
     ".codex/test-artifacts/227-ox-atm3-cloud-lighting/README.md",
     ".codex/test-artifacts/227-ox-atm3-cloud-lighting/behavior-board.md",
     ".codex/test-artifacts/227-ox-atm3-cloud-lighting/ui-artwork-board.md"
   ],
-  "next_stage_read_set": [
-    ".codex/history/227-ox-atm3-cloud-lighting.md",
-    ".codex/history/plans/227-ox-atm3-cloud-lighting.md",
-    "app/src/main/java/com/oxygen/weather/timeline/ui/AtmosphericScene.kt",
-    "app/src/main/res/drawable-nodpi/urban_park_cloud_response_v0.png",
-    "app/src/main/res/drawable-nodpi/urban_park_cloud_response_v1.png",
-    "app/src/main/res/drawable-nodpi/urban_park_cloud_response_v2.png",
-    "app/src/main/res/drawable-nodpi/urban_park_cloud_response_v3.png"
-  ],
-  "next_action": "Inspect the exact candidate, then obtain Gate 3 approval bound to its Git change set, commit message, origin remote, and main branch before commit or push."
+  "next_stage_read_set": [],
+  "next_action": "Cycle closed; no dependent slice was activated."
 }
 ```
 <!-- cycle-checkpoint:end -->

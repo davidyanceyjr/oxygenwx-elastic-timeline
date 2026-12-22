@@ -2642,7 +2642,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ---
 
-### OX-ATM.3 — Integrate Cloud Illumination with the Shared Lighting System — ACTIVE
+### OX-ATM.3 — Integrate Cloud Illumination with the Shared Lighting System — DONE
 
 **Owner sequencing decision (2026-12-21):** After OX-ATM.2 was published on `origin/main` at `62e02c9`, the owner selected OX-ATM.3 as the sole `NEXT` slice for Gate 1 planning. Begin by getting the shared cloud-lighting path working with the current artwork, then revisit the artwork and lighting together once that path is visible. The final Gate 1 plan must bound the iteration and preserve the accepted shared-lighting, alpha, depth, track, and timeline contracts; implementation remains gated on explicit Gate 1 approval.
 
@@ -2688,7 +2688,9 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ---
 
-### OX-ATM.4 — Wind-Driven Cloud Movement and Distribution — PLANNED
+### OX-ATM.4 — Wind-Driven Cloud Movement and Distribution — ACTIVE
+
+**Owner sequencing decision (2026-12-21):** After OX-ATM.3 closed and published on `origin/main`, the owner selected OX-ATM.4 as the sole global `NEXT` for cycle 228 Gate 1 planning. The owner approved the exact plan and authorized implementation. The implementation and Gate 2 documentation have since been approved and published on `origin/main`; cycle closeout remains pending.
 
 **Objective/scope:** Replace fixed travel behavior with a deterministic, source-aware artistic wind projection while preserving stable cloud roles and the work already accepted in .3.
 
