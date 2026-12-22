@@ -19,6 +19,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -28,7 +31,6 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -362,6 +364,24 @@ internal fun CatalogUrbanParkScene(
     val background = ImageBitmap.imageResource(R.drawable.urban_park_background)
     val middleground = ImageBitmap.imageResource(R.drawable.urban_park_middleground)
     val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground_matte)
+    val cloudArtwork = listOf(
+        UrbanParkCloudArtwork(
+            ImageBitmap.imageResource(R.drawable.urban_park_cloud_v0),
+            ImageBitmap.imageResource(R.drawable.urban_park_cloud_response_v0),
+        ),
+        UrbanParkCloudArtwork(
+            ImageBitmap.imageResource(R.drawable.urban_park_cloud_v1),
+            ImageBitmap.imageResource(R.drawable.urban_park_cloud_response_v1),
+        ),
+        UrbanParkCloudArtwork(
+            ImageBitmap.imageResource(R.drawable.urban_park_cloud_v2),
+            ImageBitmap.imageResource(R.drawable.urban_park_cloud_response_v2),
+        ),
+        UrbanParkCloudArtwork(
+            ImageBitmap.imageResource(R.drawable.urban_park_cloud_v3),
+            ImageBitmap.imageResource(R.drawable.urban_park_cloud_response_v3),
+        ),
+    )
     val walkwaySolarMask = ImageBitmap.imageResource(R.drawable.urban_park_walkway_solar_mask)
     val blueWallSolarMask = ImageBitmap.imageResource(R.drawable.urban_park_blue_wall_solar_mask)
     val directionalShadowFootprints = UrbanParkShadowArtwork.directionalFootprints.map { artwork ->
@@ -536,13 +556,25 @@ internal fun CatalogUrbanParkScene(
                                     )
                                 }
                                 UrbanParkLayer.CLOUD_LAYER_1 -> drawUrbanParkCloudLayer(
-                                    UrbanParkCloudLayer.LAYER_1, firstCity.clouds.daylight, composition.selectedInstant,
+                                    cloudArtwork,
+                                    UrbanParkCloudLayer.LAYER_1,
+                                    firstCity.selectedTimeLighting,
+                                    firstCity.weatherDecision.environmentalLighting.ambientIntensity?.value?.toFloat(),
+                                    composition.selectedInstant,
                                 )
                                 UrbanParkLayer.CLOUD_LAYER_2 -> drawUrbanParkCloudLayer(
-                                    UrbanParkCloudLayer.LAYER_2, firstCity.clouds.daylight, composition.selectedInstant,
+                                    cloudArtwork,
+                                    UrbanParkCloudLayer.LAYER_2,
+                                    firstCity.selectedTimeLighting,
+                                    firstCity.weatherDecision.environmentalLighting.ambientIntensity?.value?.toFloat(),
+                                    composition.selectedInstant,
                                 )
                                 UrbanParkLayer.CLOUD_LAYER_3 -> drawUrbanParkCloudLayer(
-                                    UrbanParkCloudLayer.LAYER_3, firstCity.clouds.daylight, composition.selectedInstant,
+                                    cloudArtwork,
+                                    UrbanParkCloudLayer.LAYER_3,
+                                    firstCity.selectedTimeLighting,
+                                    firstCity.weatherDecision.environmentalLighting.ambientIntensity?.value?.toFloat(),
+                                    composition.selectedInstant,
                                 )
                                 UrbanParkLayer.MIDDLEGROUND -> {
                                     drawUrbanParkPlane(
@@ -823,14 +855,33 @@ private fun com.oxygen.weather.scenecore.ScenePlaneQuadrilateral.projectedBounds
 }
 
 /** Draw one stable Park cloud identity on its independent selected-time track. */
+private data class UrbanParkCloudArtwork(
+    val master: ImageBitmap,
+    val ambientResponseMask: ImageBitmap,
+)
+
+private val cloudAmbientMaskAlphaFilter = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f,
+            1f, 0f, 0f, 0f, 0f,
+        ),
+    ),
+)
+
 private fun DrawScope.drawUrbanParkCloudLayer(
+    cloudArtwork: List<UrbanParkCloudArtwork>,
     layer: UrbanParkCloudLayer,
-    daylight: Double,
+    lightingFrame: SelectedTimeLightingFrame?,
+    ambientIntensity: Float?,
     selectedInstant: Instant,
 ) {
     if (size.width <= 0f || size.height <= 0f) return
 
-    val light = daylight.toFloat().takeIf(Float::isFinite)?.coerceIn(0f, 1f) ?: .35f
+    val tintStrength = ambientIntensity?.takeIf(Float::isFinite)?.coerceIn(0f, 1f)
+        ?.takeIf { lightingFrame != null }
     clipRect(
         left = 0f,
         top = 0f,
@@ -840,23 +891,23 @@ private fun DrawScope.drawUrbanParkCloudLayer(
         drawUrbanParkCloudTrack(cloudTrackOffset(selectedInstant, layer.travelPerHour)) {
             when (layer) {
                 UrbanParkCloudLayer.LAYER_1 -> {
-                    drawStorybookCloud(.02f, .139f, .23f, .080f, light, 0)
-                    drawStorybookCloud(.33f, .151f, .19f, .074f, light, 1)
-                    drawStorybookCloud(.70f, .132f, .25f, .084f, light, 2)
+                    drawUrbanParkCloud(cloudArtwork, .02f, .139f, .23f, .080f, lightingFrame, tintStrength, 0)
+                    drawUrbanParkCloud(cloudArtwork, .33f, .151f, .19f, .074f, lightingFrame, tintStrength, 1)
+                    drawUrbanParkCloud(cloudArtwork, .70f, .132f, .25f, .084f, lightingFrame, tintStrength, 2)
                 }
                 UrbanParkCloudLayer.LAYER_2 -> {
-                    drawStorybookCloud(-.06f, .178f, .50f, .088f, light, 3)
-                    drawStorybookCloud(.56f, .186f, .49f, .084f, light, 1)
+                    drawUrbanParkCloud(cloudArtwork, -.06f, .178f, .50f, .088f, lightingFrame, tintStrength, 3)
+                    drawUrbanParkCloud(cloudArtwork, .56f, .186f, .49f, .084f, lightingFrame, tintStrength, 1)
                 }
                 UrbanParkCloudLayer.LAYER_3 -> {
-                    drawStorybookCloud(-.18f, .151f, .43f, .106f, light, 2)
-                    drawStorybookCloud(.07f, .143f, .43f, .110f, light, 0)
-                    drawStorybookCloud(.32f, .153f, .43f, .105f, light, 1)
-                    drawStorybookCloud(.57f, .141f, .44f, .110f, light, 3)
-                    drawStorybookCloud(.82f, .152f, .43f, .105f, light, 2)
-                    drawStorybookCloud(-.04f, .205f, .45f, .122f, light, 2)
-                    drawStorybookCloud(.28f, .215f, .45f, .118f, light, 1)
-                    drawStorybookCloud(.56f, .205f, .45f, .125f, light, 2)
+                    drawUrbanParkCloud(cloudArtwork, -.18f, .151f, .43f, .106f, lightingFrame, tintStrength, 2)
+                    drawUrbanParkCloud(cloudArtwork, .07f, .143f, .43f, .110f, lightingFrame, tintStrength, 0)
+                    drawUrbanParkCloud(cloudArtwork, .32f, .153f, .43f, .105f, lightingFrame, tintStrength, 1)
+                    drawUrbanParkCloud(cloudArtwork, .57f, .141f, .44f, .110f, lightingFrame, tintStrength, 3)
+                    drawUrbanParkCloud(cloudArtwork, .82f, .152f, .43f, .105f, lightingFrame, tintStrength, 2)
+                    drawUrbanParkCloud(cloudArtwork, -.04f, .205f, .45f, .122f, lightingFrame, tintStrength, 2)
+                    drawUrbanParkCloud(cloudArtwork, .28f, .215f, .45f, .118f, lightingFrame, tintStrength, 1)
+                    drawUrbanParkCloud(cloudArtwork, .56f, .205f, .45f, .125f, lightingFrame, tintStrength, 2)
                 }
             }
         }
@@ -882,84 +933,65 @@ private fun cloudTrackOffset(selectedInstant: Instant, travelPerHour: Double): F
     return (travelledWidths - floor(travelledWidths)).toFloat()
 }
 
-/** Softly shaded, rounded storybook forms stay transparent beyond their cloud silhouettes. */
-private fun DrawScope.drawStorybookCloud(
+/** A registered neutral master supplies coverage; its grayscale companion weights ambient tint. */
+private fun DrawScope.drawUrbanParkCloud(
+    cloudArtwork: List<UrbanParkCloudArtwork>,
     xFraction: Float,
     yFraction: Float,
     widthFraction: Float,
     heightFraction: Float,
-    daylight: Float,
+    lightingFrame: SelectedTimeLightingFrame?,
+    tintStrength: Float?,
     variation: Int,
 ) {
-    val left = size.width * xFraction
-    val top = size.height * yFraction
-    val width = size.width * widthFraction
-    val height = size.height * heightFraction
-    val right = left + width
-    val baseline = top + height
-    val warmth = .30f + .70f * daylight
-    val highlight = lerp(Color(0xFFC8D9EB), Color(0xFFFFF2D8), warmth)
-    val body = lerp(Color(0xFF8DA4C2), Color(0xFFF2D8B7), warmth)
-    val shade = lerp(Color(0xFF465B7D), Color(0xFF967B8D), warmth)
-    val centerCrown = when (variation % 3) {
-        0 -> .59f
-        1 -> .55f
-        else -> .63f
-    }
-    val rightCrown = if (variation % 2 == 0) .84f else .81f
-    val cloud = Path().apply {
-        moveTo(left, baseline)
-        cubicTo(left + width * .02f, baseline - height * .17f,
-            left + width * .08f, baseline - height * .32f,
-            left + width * .19f, baseline - height * .29f)
-        cubicTo(left + width * .16f, baseline - height * .52f,
-            left + width * .25f, baseline - height * .75f,
-            left + width * .38f, baseline - height * .68f)
-        cubicTo(left + width * .42f, baseline - height * .97f,
-            left + width * (centerCrown - .08f), baseline - height * 1.04f,
-            left + width * centerCrown, baseline - height * .67f)
-        cubicTo(left + width * (centerCrown + .07f), baseline - height * .88f,
-            left + width * (rightCrown - .02f), baseline - height * .79f,
-            left + width * rightCrown, baseline - height * .48f)
-        cubicTo(left + width * .94f, baseline - height * .46f,
-            left + width * .99f, baseline - height * .34f,
-            right, baseline)
-        cubicTo(right - width * .05f, baseline + height * .02f,
-            right - width * .18f, baseline - height * .04f,
-            right - width * .30f, baseline - height * .02f)
-        cubicTo(left + width * .57f, baseline + height * .035f,
-            left + width * .46f, baseline - height * .06f,
-            left + width * .34f, baseline - height * .035f)
-        cubicTo(left + width * .18f, baseline + height * .025f,
-            left + width * .07f, baseline - height * .025f,
-            left, baseline)
-        close()
-    }
-    drawPath(
-        path = cloud,
-        brush = Brush.verticalGradient(
-            0f to highlight,
-            .33f to body,
-            .76f to shade,
-            1f to shade.copy(alpha = .92f),
-            startY = top,
-            endY = baseline,
-        ),
+    val artwork = cloudArtwork[variation]
+    val left = size.width * (xFraction - widthFraction * 32f / 960f)
+    val top = size.height * (yFraction - heightFraction * 32f / 256f)
+    val width = size.width * widthFraction * 1024f / 960f
+    val height = size.height * heightFraction * 320f / 256f
+    val destination = Rect(left, top, left + width, top + height)
+    val destinationOffset = IntOffset(left.roundToInt(), top.roundToInt())
+    val destinationSize = IntSize(width.roundToInt(), height.roundToInt())
+
+    drawContext.canvas.saveLayer(destination, androidx.compose.ui.graphics.Paint())
+    drawImage(
+        image = artwork.master,
+        dstOffset = destinationOffset,
+        dstSize = destinationSize,
+        filterQuality = FilterQuality.Medium,
     )
-    clipPath(cloud) {
-        listOf(.34f to .29f, centerCrown to .24f, rightCrown to .35f).forEach { (x, y) ->
-            val glowCenter = Offset(left + width * x, top + height * y)
-            drawOval(
-                brush = Brush.radialGradient(
-                    colors = listOf(highlight.copy(alpha = .36f), Color.Transparent),
-                    center = glowCenter,
-                    radius = width * .18f,
-                ),
-                topLeft = Offset(left + width * (x - .15f), top + height * (y - .23f)),
-                size = Size(width * .30f, height * .46f),
-            )
-        }
+
+    if (lightingFrame != null && tintStrength != null && tintStrength > 0f) {
+        val skyTint = Color(lightingFrame.skyTint)
+        val horizonTint = Color(lightingFrame.horizonTint)
+        drawContext.canvas.saveLayer(
+            destination,
+            androidx.compose.ui.graphics.Paint().apply { blendMode = BlendMode.SrcAtop },
+        )
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to skyTint,
+                .42f to skyTint.copy(alpha = skyTint.alpha * .76f),
+                .73f to lerp(skyTint, horizonTint, .55f),
+                1f to horizonTint,
+                startY = top + height * 51f / 320f,
+                endY = top + height * 290f / 320f,
+            ),
+            topLeft = Offset(left, top),
+            size = Size(width, height),
+        )
+        drawImage(
+            image = artwork.ambientResponseMask,
+            dstOffset = destinationOffset,
+            dstSize = destinationSize,
+            alpha = tintStrength,
+            colorFilter = cloudAmbientMaskAlphaFilter,
+            blendMode = BlendMode.DstIn,
+            filterQuality = FilterQuality.Medium,
+        )
+        drawContext.canvas.restore()
     }
+    drawContext.canvas.restore()
 }
 
 /** Wind facts are projected and textured as print on the actual flag face. */

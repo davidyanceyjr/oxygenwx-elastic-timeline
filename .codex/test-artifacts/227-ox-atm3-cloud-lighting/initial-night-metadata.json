@@ -1,0 +1,12 @@
+{
+  "image": ".codex/test-artifacts/227-ox-atm3-cloud-lighting/initial-night.png",
+  "requested_state": "OX-05 authored synthetic astronomy fixture, Chicago, selected 2026-10-28 7:26 PM CDT; PARTLY_SUNNY_CLOUDY; night frame with visible existing Compose clouds",
+  "state_verification": "not independently verified; image is the connected target's current screen",
+  "captured_at_utc": "2026-12-21T21:31:11+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p"
+}

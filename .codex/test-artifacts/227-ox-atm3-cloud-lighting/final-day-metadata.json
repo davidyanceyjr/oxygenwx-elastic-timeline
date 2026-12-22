@@ -1,0 +1,12 @@
+{
+  "image": ".codex/test-artifacts/227-ox-atm3-cloud-lighting/final-day.png",
+  "requested_state": "OX-05 Chicago fixture, selected morning daylight state",
+  "state_verification": "selected-time and fact sample recorded in adjacent UI hierarchy",
+  "captured_at_utc": "2026-12-21T23:08:10+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "capture": "adb exec-out screencap -p",
+  "image_width_px": 1440,
+  "image_height_px": 2960
+}

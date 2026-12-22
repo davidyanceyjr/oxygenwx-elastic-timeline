@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2220" viewBox="0 0 1200 2220" role="img" aria-labelledby="title desc">
+<title id="title">OX-ATM.3 installed cloud response comparison</title>
+<desc id="desc">Actual pre-change baseline and final master-integrated Pixel 3 XL screenshots for day, twilight, and night, with selected-time fact samples.</desc>
+<defs><style>
+text{font-family:Arial,sans-serif;fill:#eef4f6}.title{font-size:34px;font-weight:700}.sub{font-size:17px;fill:#c4d2d9}.head{font-size:22px;font-weight:700}.body{font-size:16px}.small{font-size:14px;fill:#c2d0d7}.panel{fill:#152635;stroke:#4f6878;stroke-width:2}.baseline{fill:#dbe6eb}.candidate{fill:#82c5c9}
+</style></defs>
+<rect width="1200" height="2220" fill="#0b1721"/>
+<text class="title" x="48" y="58">OX-ATM.3 · Installed cloud-lighting proof</text>
+<text class="sub" x="48" y="90">Original device captures · Pixel 3 XL · OX-05 authored synthetic astronomy fixture · Oct 28 · CDT</text>
+<rect class="baseline" x="145" y="120" width="18" height="18" rx="4"/><text class="body" x="174" y="136">Pre-change baseline</text>
+<rect class="candidate" x="665" y="120" width="18" height="18" rx="4"/><text class="body" x="694" y="136">Final approved-master integration</text>
+
+<g>
+<rect class="panel" x="32" y="158" width="1136" height="650" rx="16"/>
+<text class="head" x="64" y="198">Day · same 10:00 AM fact sample</text>
+<text class="small" x="170" y="229">Baseline · selected 9:45 AM</text><text class="small" x="770" y="229">Final · selected 9:57 AM</text>
+<image href="baseline-day.png" x="170" y="242" width="270" height="555" preserveAspectRatio="xMidYMid meet"/>
+<image href="final-day.png" x="770" y="242" width="270" height="555" preserveAspectRatio="xMidYMid meet"/>
+</g>
+<g>
+<rect class="panel" x="32" y="828" width="1136" height="650" rx="16"/>
+<text class="head" x="64" y="868">Twilight · same 5:00 PM fact sample</text>
+<text class="small" x="170" y="899">Baseline · selected 5:22 PM</text><text class="small" x="770" y="899">Final · selected 5:17 PM</text>
+<image href="baseline-twilight.png" x="170" y="912" width="270" height="555" preserveAspectRatio="xMidYMid meet"/>
+<image href="final-twilight.png" x="770" y="912" width="270" height="555" preserveAspectRatio="xMidYMid meet"/>
+</g>
+<g>
+<rect class="panel" x="32" y="1498" width="1136" height="650" rx="16"/>
+<text class="head" x="64" y="1538">Night · same 7:00 PM fact sample</text>
+<text class="small" x="170" y="1569">Baseline · selected 7:11 PM</text><text class="small" x="770" y="1569">Final · selected 7:13 PM</text>
+<image href="baseline-night.png" x="170" y="1582" width="270" height="555" preserveAspectRatio="xMidYMid meet"/>
+<image href="final-night.png" x="770" y="1582" width="270" height="555" preserveAspectRatio="xMidYMid meet"/>
+</g>
+<text class="small" x="48" y="2180">Full screenshots are preserved separately. UI hierarchies verify selected time and fact sample; exact minute selections differ slightly within each paired sample.</text>
+</svg>

@@ -1,0 +1,12 @@
+{
+  "image": ".codex/test-artifacts/227-ox-atm3-cloud-lighting/baseline-day.png",
+  "requested_state": "Pre-change build on Pixel 3 XL, OX-05 Chicago fixture, selected 2026-10-28 9:45 AM CDT; PARTLY_SUNNY_CLOUDY; same 10 AM fact sample as initial candidate",
+  "state_verification": "not independently verified; image is the connected target's current screen",
+  "captured_at_utc": "2026-12-21T21:36:05+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p"
+}

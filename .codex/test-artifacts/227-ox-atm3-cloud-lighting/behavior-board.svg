@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1040" viewBox="0 0 1280 1040" role="img" aria-labelledby="title desc">
+<title id="title">OX-ATM.3 selected-time cloud response behavior</title>
+<desc id="desc">Actual Park cloud renderer contract: selected-time lighting drives a tint layer weighted by grayscale response masks and composited against the approved master alpha. Layer roles, geometry, timeline authority, and cache limits remain unchanged.</desc>
+<defs><style>
+text{font-family:Arial,sans-serif;fill:#eef4f6}.title{font-size:34px;font-weight:700}.sub{font-size:17px;fill:#c4d2d9}.head{font-size:21px;font-weight:700}.body{font-size:17px}.small{font-size:15px;fill:#c2d0d7}.box{fill:#182a39;stroke:#6a8291;stroke-width:2}.selected{fill:#203849;stroke:#76b7c5;stroke-width:2}.edge{stroke:#8cb3be;stroke-width:3;fill:none;marker-end:url(#arrow)}.tag{fill:#243b4c;stroke:#7690a1;stroke-width:1.4}
+</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#8cb3be"/></marker></defs>
+<rect width="1280" height="1040" fill="#0b1721"/>
+<text class="title" x="48" y="58">OX-ATM.3 · Selected-time cloud response</text>
+<text class="sub" x="48" y="91">Actual implementation · approved OX-ATM.2 masters · installed day / twilight / night proof</text>
+
+<text class="head" x="48" y="145">Lighting inputs and neutral fallback</text>
+<rect class="selected" x="48" y="168" width="338" height="116" rx="14"/>
+<text class="head" x="70" y="205">Selected-time lighting</text>
+<text class="body" x="70" y="237">skyTint · horizonTint</text>
+<text class="body" x="70" y="263">ambientIntensity ∈ [0, 1]</text>
+<rect class="box" x="472" y="168" width="338" height="116" rx="14"/>
+<text class="head" x="494" y="205">Existing cloud role</text>
+<text class="body" x="494" y="237">13 source calls · 3 stable tracks</text>
+<text class="body" x="494" y="263">selectedInstant stays authoritative</text>
+<path class="edge" d="M386 226H462"/>
+<path class="edge" d="M810 226H886"/>
+<rect class="box" x="896" y="168" width="336" height="116" rx="14"/>
+<text class="head" x="918" y="205">Registered pair per call</text>
+<text class="body" x="918" y="237">approved neutral master v0–v3</text>
+<text class="body" x="918" y="263">same-index grayscale response mask</text>
+
+<text class="head" x="48" y="344">Cloud draw and alpha ownership</text>
+<rect class="box" x="48" y="370" width="264" height="168" rx="14"/>
+<text class="head" x="70" y="410">1 · Master</text>
+<text class="body" x="70" y="445">Full raster aligned by</text>
+<text class="body" x="70" y="471">nominal [32,32]–[992,288]</text>
+<text class="small" x="70" y="510">alpha = coverage only</text>
+<path class="edge" d="M312 454H352"/>
+<rect class="selected" x="362" y="370" width="264" height="168" rx="14"/>
+<text class="head" x="384" y="410">2 · Tint layer</text>
+<text class="body" x="384" y="445">skyTint → horizonTint</text>
+<text class="body" x="384" y="471">× ambientIntensity</text>
+<text class="small" x="384" y="510">missing input = no tint</text>
+<path class="edge" d="M626 454H666"/>
+<rect class="selected" x="676" y="370" width="264" height="168" rx="14"/>
+<text class="head" x="698" y="410">3 · Response mask</text>
+<text class="body" x="698" y="445">8-bit gray → tint alpha</text>
+<text class="body" x="698" y="471">1024 × 320 · value 255</text>
+<text class="small" x="698" y="510">uniform full response weight</text>
+<path class="edge" d="M940 454H980"/>
+<rect class="box" x="990" y="370" width="242" height="168" rx="14"/>
+<text class="head" x="1012" y="410">4 · Composite</text>
+<text class="body" x="1012" y="445">SrcAtop tint</text>
+<text class="body" x="1012" y="471">against master alpha</text>
+<text class="small" x="1012" y="510">then SourceOver scene</text>
+
+<text class="head" x="48" y="594">Existing role mapping stays fixed</text>
+<rect class="box" x="48" y="617" width="1184" height="166" rx="14"/>
+<text class="body" x="78" y="658">Layer 1 · 3 instances</text><text class="body" x="360" y="658">v0 → v1 → v2</text>
+<text class="body" x="78" y="704">Layer 2 · 2 instances</text><text class="body" x="360" y="704">v3 → v1</text>
+<text class="body" x="78" y="750">Layer 3 · 8 instances</text><text class="body" x="360" y="750">v2 → v0 → v1 → v3 → v2 → v2 → v1 → v2</text>
+<text class="small" x="875" y="658">13 total · variation counts 2 / 4 / 5 / 2</text>
+<text class="small" x="875" y="704">3 repeated positions: −W / 0 / +W</text>
+<text class="small" x="875" y="750">same track offsets · same wrap · same order</text>
+
+<rect class="tag" x="48" y="825" width="368" height="112" rx="12"/>
+<text class="head" x="70" y="866">Coverage and clipping</text>
+<text class="body" x="70" y="897">Master alpha only · top 40% clip</text>
+<text class="small" x="70" y="922">celestial / foreground order retained</text>
+<rect class="tag" x="456" y="825" width="368" height="112" rx="12"/>
+<text class="head" x="478" y="866">Time authority</text>
+<text class="body" x="478" y="897">No timeline code changed</text>
+<text class="small" x="478" y="922">no daylight fallback or new classifier</text>
+<rect class="tag" x="864" y="825" width="368" height="112" rx="12"/>
+<text class="head" x="886" y="866">Decoded resource cap</text>
+<text class="body" x="886" y="897">4 masters 5 MiB + 4 masks 5 MiB</text>
+<text class="small" x="886" y="922">10 MiB RGBA_8888 · decode outside draw</text>
+<text class="small" x="48" y="990">Source: AtmosphericScene.kt · drawUrbanParkCloudLayer / drawUrbanParkCloud · installed evidence in README.md</text>
+</svg>

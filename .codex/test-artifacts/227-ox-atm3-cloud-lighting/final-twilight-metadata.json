@@ -1,0 +1,10 @@
+{
+  "image": ".codex/test-artifacts/227-ox-atm3-cloud-lighting/final-twilight.png",
+  "requested_state": "OX-05 authored synthetic astronomy fixture, twilight, selected 5:17 PM CDT",
+  "state_verification": "selected-time and fact sample recorded in adjacent UI hierarchy",
+  "captured_at_utc": "2026-12-21T23:10:42+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "capture": "adb exec-out screencap -p"
+}
