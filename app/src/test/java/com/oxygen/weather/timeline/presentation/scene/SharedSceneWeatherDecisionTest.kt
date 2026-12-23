@@ -124,7 +124,7 @@ class SharedSceneWeatherDecisionTest {
         assertEquals(reading.precipitationRate, decision.reading.precipitationRate)
     }
 
-    @Test fun `eligible carried rain keeps its source time and does not infer cloud cover`() = runBlocking {
+    @Test fun `eligible carried rain keeps source time and shows clouds without inferring cloud cover`() = runBlocking {
         val selected = DebugOx18ReviewScenario.selectedInstant.plusSeconds(3600)
         val reading = sg4Reading(selected)
         val decision = SceneWeatherDecision.resolve(reading, zone)
@@ -139,8 +139,70 @@ class SharedSceneWeatherDecisionTest {
         assertEquals(ScenePrecipitation.RAIN, landscape.precipitation)
         assertNull(reading.cloudCoverPercent?.value)
         assertNull(city.clouds.coverFraction)
-        assertFalse(city.clouds.visible)
-        assertFalse(landscape.clouds.visible)
+        assertTrue(city.clouds.visible)
+        assertTrue(landscape.clouds.visible)
+        assertTrue(LivingUrbanParkTheme.compose(decision).weatherDecision.clouds.visible)
+    }
+
+    @Test fun `rain and snow always show clouds with absent or zero cover across scene compositions`() {
+        for (condition in listOf(WeatherCondition.RAIN, WeatherCondition.SNOW)) {
+            for (cover in listOf(null, 0.0)) {
+                val selected = Instant.parse("2026-12-23T12:37:00Z")
+                val suppliedCondition = ScenePoint(
+                    selected, selected, setOf(condition), SceneEvidence.SUPPLIED, null,
+                )
+                val suppliedCover = cover?.let {
+                    ScenePoint(selected, selected, it, SceneEvidence.SUPPLIED, null)
+                }
+                val reading = SceneReading(
+                    selectedInstant = selected,
+                    conditions = suppliedCondition,
+                    cloudCoverPercent = suppliedCover,
+                    precipitationChancePercent = ScenePoint(
+                        selected, selected, 53.0, SceneEvidence.SUPPLIED, null,
+                    ),
+                    lightInterval = LightInterval(
+                        selected.minusSeconds(60), selected.plusSeconds(60), LightPhase.DAY,
+                    ),
+                )
+                val decision = SceneWeatherDecision.resolve(reading, zone)
+                val firstCity = FirstCityTheme.compose(decision, zone)
+                val openLandscape = MinimalOpenLandscapeTheme.compose(decision)
+                val livingUrbanPark = LivingUrbanParkTheme.compose(decision)
+
+                assertTrue("$condition cover=$cover", decision.clouds.visible)
+                assertEquals(cover?.div(100.0), decision.clouds.coverFraction)
+                assertEquals(cover?.div(100.0), CloudCoverInputSlot.from(decision).coverFraction)
+                assertTrue("First City $condition cover=$cover", firstCity.clouds.visible)
+                assertTrue("Open Landscape $condition cover=$cover", openLandscape.clouds.visible)
+                assertTrue("Living Urban Park $condition cover=$cover", livingUrbanPark.weatherDecision.clouds.visible)
+            }
+        }
+    }
+
+    @Test fun `zero cover stays cloudless for clear or storm and probability alone remains inactive`() {
+        val selected = Instant.parse("2026-12-23T12:37:00Z")
+        for (condition in listOf(WeatherCondition.CLEAR, WeatherCondition.STORM)) {
+            val reading = SceneReading(
+                selectedInstant = selected,
+                conditions = ScenePoint(selected, selected, setOf(condition), SceneEvidence.SUPPLIED, null),
+                cloudCoverPercent = ScenePoint(selected, selected, 0.0, SceneEvidence.SUPPLIED, null),
+                precipitationChancePercent = ScenePoint(
+                    selected, selected, 95.0, SceneEvidence.PROBABILITY_ONLY, null,
+                ),
+                lightInterval = LightInterval(
+                    selected.minusSeconds(60), selected.plusSeconds(60), LightPhase.DAY,
+                ),
+            )
+            val decision = SceneWeatherDecision.resolve(reading, zone)
+
+            assertFalse("$condition", decision.clouds.visible)
+            assertEquals(0.0, decision.clouds.coverFraction!!, 0.0)
+            assertEquals(
+                if (condition == WeatherCondition.STORM) ScenePrecipitation.STORM else ScenePrecipitation.NONE,
+                decision.precipitation,
+            )
+        }
     }
 
     @Test fun `empty condition preserves independent clouds and chance without deriving precipitation`() = runBlocking {

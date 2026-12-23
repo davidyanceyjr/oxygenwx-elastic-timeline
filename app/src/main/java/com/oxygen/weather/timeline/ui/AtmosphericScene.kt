@@ -72,6 +72,7 @@ import com.oxygen.weather.scenecore.drawScenePlaneWithGrade
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmosphereInput
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmospherePreview
 import com.oxygen.weather.timeline.presentation.atmosphere.DepictionKind
+import com.oxygen.weather.timeline.presentation.atmosphere.PrecipitationKind
 import com.oxygen.weather.timeline.presentation.atmosphere.SceneVisualState
 import com.oxygen.weather.timeline.presentation.atmosphere.SceneVisualStateMapper
 import com.oxygen.weather.timeline.presentation.SkyFrame
@@ -84,6 +85,7 @@ import com.oxygen.weather.timeline.presentation.scene.ambientDarkness
 import com.oxygen.weather.timeline.presentation.scene.CityCloudDecision
 import com.oxygen.weather.timeline.presentation.scene.CityCloudAppearance
 import com.oxygen.weather.timeline.presentation.scene.CityPrecipitation
+import com.oxygen.weather.timeline.presentation.scene.ScenePrecipitation
 import com.oxygen.weather.timeline.presentation.scene.FirstCityDepthGroup
 import com.oxygen.weather.timeline.presentation.scene.FirstCityComposition
 import com.oxygen.weather.timeline.presentation.scene.FirstCityCanopyAsset
@@ -409,6 +411,9 @@ internal fun CatalogUrbanParkScene(
     val firstCity = composition.firstCity
     val moonlightStrength = urbanParkMoonlightStrength(firstCity)
     val precipitationCloudLayers = composition.cloudLayers.takeIf { firstCity.clouds.visible } ?: emptyList()
+    val precipitationCloudFallback = firstCity.clouds.visible && composition.cloudLayers.isEmpty() &&
+        (firstCity.precipitation == ScenePrecipitation.RAIN ||
+            firstCity.precipitation == ScenePrecipitation.SNOW)
     val lunarImage = rememberLunarPhaseImage(
         firstCity.lunarVisualState.takeIf { firstCity.moonCue.visible },
         urbanParkMaster = true,
@@ -522,6 +527,16 @@ internal fun CatalogUrbanParkScene(
                                                 1f to Color.Transparent,
                                             ))
                                         }
+                                    }
+                                    if (precipitationCloudFallback) {
+                                        drawUrbanParkCloudLayer(
+                                            cloudArtwork,
+                                            UrbanParkCloudLayer.LAYER_1,
+                                            firstCity.selectedTimeLighting,
+                                            firstCity.weatherDecision.environmentalLighting.ambientIntensity
+                                                ?.value?.toFloat(),
+                                            firstCity.weatherDecision.reading.parkCloudTrackOffsets.layer1,
+                                        )
                                     }
                                 }
                                 UrbanParkLayer.BACKGROUND -> {
@@ -1844,7 +1859,9 @@ private fun DrawScope.drawCityDepthCloudLayer(
 ) {
     if (size.width <= 0f) return
     val cloudiness = clouds.coverFraction?.toFloat()?.coerceIn(0f, 1f) ?: 0f
-    if (cloudiness <= .01f) return
+    val precipitationClouds = clouds.appearance == CityCloudAppearance.RAIN ||
+        clouds.appearance == CityCloudAppearance.SNOW
+    if (cloudiness <= .01f && !precipitationClouds) return
 
     val background = depth == FirstCityDepthGroup.BACKGROUND
     val yFraction = if (background) .012f else .076f
@@ -1969,8 +1986,10 @@ private fun DrawScope.drawOpenLandscapeClouds(
     reducedMotion: Boolean,
     style: OpenLandscapeCloudRenderStyle = OpenLandscapeCloudRenderStyle.DEFAULT,
 ) {
-    val cover = clouds.coverFraction?.toFloat()?.coerceIn(0f, 1f) ?: return
-    if (cover <= .01f || size.width <= 0f) return
+    val cover = clouds.coverFraction?.toFloat()?.coerceIn(0f, 1f) ?: 0f
+    val precipitationClouds = clouds.appearance == CityCloudAppearance.RAIN ||
+        clouds.appearance == CityCloudAppearance.SNOW
+    if ((cover <= .01f && !precipitationClouds) || size.width <= 0f) return
     val day = clouds.daylight.toFloat().coerceIn(0f, 1f)
     val base = if (clouds.appearance == CityCloudAppearance.STORM) Color(0xFF4E6075)
     else lerp(Color(0xFF7189A5), Color(0xFFE0EAF1), day)
@@ -2698,6 +2717,8 @@ private fun AtmosphericScene(
             state.cloudFraction?.toFloat()?.coerceIn(0f, 1f) ?: 0f,
             state.daylight,
             selectedHour,
+            isRain = state.precipitation == PrecipitationKind.RAIN,
+            isSnow = state.precipitation == PrecipitationKind.SYNTHETIC_SNOW,
             isStorm = state.hasStormVisual(),
         )
         drawLandscape(state.previewStrengths.haze.toFloat(), sceneHorizonColor(state), state)
@@ -2899,9 +2920,12 @@ private fun DrawScope.drawCloudFields(
     cloudiness: Float,
     daylight: Double?,
     selectedHour: Double,
+    isRain: Boolean,
+    isSnow: Boolean,
     isStorm: Boolean,
 ) {
-    if (cloudiness <= 0f) return
+    val visibleCloudiness = if ((isRain || isSnow) && cloudiness <= .01f) .32f else cloudiness
+    if (visibleCloudiness <= 0f) return
     val daylight01 = daylight?.toFloat()?.coerceIn(0f, 1f) ?: 0f
     val farColor = if (isStorm) Color(0xFF8B98A8) else lerp(Color(0xFF91A7C1), Color(0xFFE2EDF4), daylight01)
     val midColor = if (isStorm) Color(0xFF596A7E) else lerp(Color(0xFF7189A5), Color(0xFFD3E1EB), daylight01)
@@ -2913,7 +2937,7 @@ private fun DrawScope.drawCloudFields(
     ) {
         drawCloudGroup(
             shapes = farClouds,
-            cloudiness = cloudiness,
+            cloudiness = visibleCloudiness,
             selectedHour = selectedHour,
             rateDpPerHour = 2.0f,
             color = farColor,
@@ -2922,7 +2946,7 @@ private fun DrawScope.drawCloudFields(
         )
         drawCloudGroup(
             shapes = midClouds,
-            cloudiness = cloudiness,
+            cloudiness = visibleCloudiness,
             selectedHour = selectedHour,
             rateDpPerHour = 3.5f,
             color = midColor,

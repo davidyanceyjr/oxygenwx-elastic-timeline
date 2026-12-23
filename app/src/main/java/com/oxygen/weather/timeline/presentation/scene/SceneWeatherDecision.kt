@@ -80,7 +80,8 @@ class SceneWeatherDecision internal constructor(
                 daylight = daylight,
                 localHour = localHour,
                 appearance = cloudAppearance,
-                visible = cloudFraction?.let { it > .01 } == true,
+                visible = cloudFraction?.let { it > .01 } == true ||
+                    precipitation == ScenePrecipitation.RAIN || precipitation == ScenePrecipitation.SNOW,
             )
             return SceneWeatherDecision(
                 reading = reading,

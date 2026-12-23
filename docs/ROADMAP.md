@@ -2782,6 +2782,33 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ---
 
+### OX-ATM.5a — Visible Cloud Prerequisite for Rain and Snow — DONE
+
+**Objective/scope:** Ensure every supported rain or snow scene visibly renders cloud artwork, including when supplied cloud-cover data is missing or zero. Apply the rule to every scene consuming the shared scene-weather decision.
+
+**Owner-approved Gate 1 direction (2026-12-23):** Active semantic RAIN and SNOW always have visible clouds in every world/scene. This is a visual convention only; preserve supplied cloud-cover values, evidence, weather conditions, precipitation facts, and selection authority unchanged.
+
+**Depends on:** OX-ATM.5.
+
+**In scope**
+
+1. Resolve shared cloud visibility as visible when supplied cloud cover is positive or the supported precipitation decision is RAIN or SNOW.
+2. Ensure existing First City, Open Landscape, Urban Park, and Living Urban Park cloud render paths draw bounded, deterministic, scene-authored rain/snow cloud artwork when cover input is missing or zero. Preserve current appearance when usable cover is supplied.
+3. Keep precipitation connected to visible cloud artwork wherever the current renderer provides cloud-base placement; preserve OX-ATM.5's Urban Park depth fields and pass order.
+4. Preserve independent cloud-cover evidence and values in all data slots and UI. Do not fabricate a cloud-cover percentage or change precipitation inference.
+
+**Exclusions:** No changes to storm, unsupported, mixed, dry, or probability-only semantic behavior; provider/schema changes; other weather meaning; timeline selection; Park depth mechanics; new cloud assets; broad scene redesign.
+
+**Exit:** Rain and snow with absent/zero cloud cover visibly show cloud formations in every supported world/scene; supplied positive cloud cover keeps its existing scene-specific rendering; dry/unknown/storm behavior and reported cloud facts are unchanged. The focused shared-decision policy test passes, and installed review records actual rain/snow states and any unavailable cases.
+
+**Verification:** Run only `./gradlew :app:testDebugUnitTest --tests com.oxygen.weather.timeline.presentation.scene.SharedSceneWeatherDecisionTest`. Build and install the release candidate on the connected Pixel 3 XL, using the previously approved local signing approach. Capture rain and snow in each available world/scene, including the Chicago Park rain observations at 6:37 and 7:55 a.m. on December 23; inspect a dry/unknown control and record unobservable cases accurately. Do not run broader automated tests.
+
+**Evidence:** `.codex/test-artifacts/<cycle-id>/` with raw installed captures/metadata and a concise README; `.codex/history/<cycle-id>.md` after approved documentation and publication.
+
+**Context target:** 45–60%. Keep changes to shared visibility and the existing scene-specific cloud render paths.
+
+---
+
 ### OX-ATM.6 — Fog, Haze and Atmospheric Visibility — PLANNED
 
 **Objective/scope:** Deliver source-aware, depth-bounded atmospheric obscuration that belongs to the scene and preserves the accepted lighting, weather semantics and readable UI.
