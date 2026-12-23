@@ -5,15 +5,15 @@ Roadmap items: OX-ATM.5
 
 ## Outcome
 
-Cycle 230 resolved the OX-ATM.5 installed-evidence blocker for the already published implementation. Four final-source Pixel 3 XL REPLAY states were independently verified and documented: typed rain and snow, the SG4 19:30 tie with 0% precipitation and the observed Fog label, and the SG4 11:30 missing midpoint with selected hour unavailable. The owner approved the complete Gate 2 evidence note and both boards. No production source or tests changed. Gate 3 publication is pending owner approval of the exact candidate.
+Cycle 230 resolved the OX-ATM.5 installed-evidence blocker for the already published implementation. Four final-source Pixel 3 XL REPLAY states were independently verified and documented: typed rain and snow, the SG4 19:30 tie with 0% precipitation and the observed Fog label, and the SG4 11:30 missing midpoint with selected hour unavailable. The owner approved the complete Gate 2 evidence note and both boards. No production source or tests changed. Gate 3 was approved and published as `0c522297fa0419ee6d80239bb47ae72d85c56dd5` on `origin/main`.
 
 ## Slice outcomes
 
-- **OX-ATM.5 — DONE:** Published OX-ATM.5 behavior is now documented and verified with final-source installed rain and snow replays plus SG4 dry-tie and missing-midpoint states; documentation is Gate 2 approved. Publication remains pending Gate 3. Evidence: .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/README.md, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/behavior-board.png, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/ui-artwork-board.png, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/rain.png, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/snow.png, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/dry.png, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/unknown.png.
+- **OX-ATM.5 — DONE AND PUBLISHED:** Final-source installed rain and snow replays plus SG4 dry-tie and missing-midpoint states are documented; Gate 2 is approved and Gate 3 is published. Evidence: .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/README.md, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/behavior-board.png, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/ui-artwork-board.png, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/rain.png, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/snow.png, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/dry.png, .codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/unknown.png.
 
 ## Publication state
 
-This is a prepared three-gate closeout. It does not establish successful publication. Gate 3 remains unresolved until the approved commit is verified on its approved remote branch. The portable approval record is the exact commit message and verified Git ancestry.
+Cycle 230 Gate 3 was approved and published as `0c522297fa0419ee6d80239bb47ae72d85c56dd5` on `origin/main`. The approval and remote verification are recorded in `.codex/approvals/230-ox-atm5-installed-evidence-closeout-publication.json`.
 
 ## Verification actually performed
 

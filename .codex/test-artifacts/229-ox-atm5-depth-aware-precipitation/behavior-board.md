@@ -1,7 +1,7 @@
 # OX-ATM.5 behavior board
 
-**Gate 2 candidate · owner approval pending**  
-**Evidence status:** source and focused policy test verified; installed visual coverage is incomplete.
+**Cycle 229 historical board · Gate 2 approved**
+**Evidence status at cycle 229:** source and focused policy test verified; installed visual coverage was incomplete. Cycle 230 supplied final-source installed evidence; see its [behavior board](../230-ox-atm5-installed-evidence-closeout/behavior-board.md).
 
 ![Implemented Park precipitation routes, depth positions, field policy, and evidence limits](behavior-board.png)
 
@@ -29,4 +29,4 @@ Rain uses 400 marks per field and snow 240. FAR uses 0.68 scale, 0.50 opacity, a
 - [Focused policy test](../../../app/src/test/java/com/oxygen/weather/timeline/presentation/scene/UrbanParkPrecipitationPolicyTest.kt)
 - [Installed evidence note and capture metadata](README.md)
 
-This board is factual documentation, not Gate 2 approval. The installed visual acceptance set remains incomplete.
+This board records the cycle 229 evidence state and its Gate 2 approval. The installed visual evidence gap was resolved in cycle 230.

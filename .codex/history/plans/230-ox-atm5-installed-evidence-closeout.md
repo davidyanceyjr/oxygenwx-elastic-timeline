@@ -296,3 +296,7 @@ Resolve the one remaining OX-ATM.5 blocker: final-build installed visual evidenc
 ### Gate 1 approval basis
 
 This evidence-only plan follows the owner-approved OX-ATM.5 source plan and the owner's 2026-12-23 direction to resolve all blockers, keep to the specified changes, complete Gates 1 and 2, and stop at Gate 3 approval. It authorizes only installation/capture and evidence/board documentation described above.
+
+## Post-publication reconciliation (2026-12-23)
+
+This note was added after the cycle checkpoint to reconcile the final repository status. Gate 2 documentation was owner-approved. Gate 3 was approved and published as `0c522297fa0419ee6d80239bb47ae72d85c56dd5` on `origin/main`. The approval snapshot above records the candidate state at the earlier checkpoint; publication is verified in `.codex/approvals/230-ox-atm5-installed-evidence-closeout-publication.json`.

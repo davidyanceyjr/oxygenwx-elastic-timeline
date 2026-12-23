@@ -1,6 +1,6 @@
 # OX-ATM.5 UI-artwork board — cycle 230
 
-**Gate 2 documentation candidate · owner approval pending**  
+**Gate 2 documentation approved · cycle 230 published**
 **Capture source:** installed published debug build on Pixel 3 XL `8AKY0M32X`. Each original screenshot is paired with its accessibility XML and capture metadata. REPLAY means deterministic debug catalog data captured from SIMULATED, not live provider output.
 
 ![Four actual installed Park replay states](ui-artwork-board.png)

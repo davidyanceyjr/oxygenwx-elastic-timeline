@@ -1,6 +1,6 @@
-# OX-ATM.5 implementation and Gate 2 candidate evidence — cycle 229
+# OX-ATM.5 implementation and Gate 2 evidence — cycle 229
 
-Status: Gate 1 and Gate 2 approved. The approved boards document incomplete installed visual coverage. Gate 3 publication preparation is in progress; OX-ATM.5 is recorded as blocked on final installed evidence.
+Historical cycle 229 record: Gate 1 and Gate 2 were approved, and cycle 229 was published as `f1d438949c61e56658dcc992e0e2ba5985026e40` on `origin/main`. The installed-evidence blocker described below was resolved in cycle 230; see the [final installed evidence](../230-ox-atm5-installed-evidence-closeout/README.md).
 
 ## Implementation
 
@@ -25,7 +25,7 @@ The attempted SNOW replay selection did not yield a verified installed snow stat
 - PASS — `git diff --check`.
 - PASS — `python scripts/dev.py workflow` (workflow scaffold OK; cycle 229 active at EXECUTE).
 
-This evidence does not complete installed visual acceptance because the rain capture is pre-final and replay-unverified, and snow and dry/unknown are not captured. The owner approved the boards with those limits documented. The slice remains blocked until final installed evidence is available and verified.
+At the time of cycle 229, this evidence did not complete installed visual acceptance: the rain capture was pre-final and replay-unverified, and snow and dry/unknown were not captured. The owner approved the boards with those limits documented. Cycle 230 later supplied and verified final-source installed evidence for all four states.
 
 ## Gate 2 approved boards
 

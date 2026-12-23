@@ -1,6 +1,6 @@
 # OX-ATM.5 behavior board — cycle 230
 
-**Gate 2 documentation candidate · owner approval pending**  
+**Gate 2 documentation approved · cycle 230 published**
 **Evidence boundary:** installed captures verify four selected outcomes on the published debug app. Pass coordinates, particle counts, source-band rules, and NONE/STORM dispatch below are source-derived facts from the published implementation and its prior focused test.
 
 ![Depth-owned precipitation behavior and installed replay evidence](behavior-board.png)

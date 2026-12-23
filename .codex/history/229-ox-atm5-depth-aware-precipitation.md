@@ -5,15 +5,15 @@ Roadmap items: OX-ATM.5
 
 ## Outcome
 
-OX-ATM.5 implementation and focused policy verification are recorded, and Gate 2 behavior/UI boards are owner-approved. The slice remains blocked on final installed visual evidence; publication preparation preserves this limitation.
+Cycle 229 recorded the OX-ATM.5 implementation and focused policy verification. Its Gate 2 behavior/UI boards were owner-approved with the installed-evidence limitation documented. Cycle 229 was published as `f1d438949c61e56658dcc992e0e2ba5985026e40` on `origin/main`. The evidence blocker was later resolved in cycle 230.
 
 ## Slice outcomes
 
-- **OX-ATM.5 — BLOCKED:** Implementation and owner-approved focused test passed; Gate 2 boards were approved with the evidence limits recorded. The slice exit remains blocked because the final-source rain capture and installed snow and dry/unknown evidence are incomplete, so no completed visual acceptance is claimed. Evidence: .codex/test-artifacts/229-ox-atm5-depth-aware-precipitation/README.md, app/src/test/java/com/oxygen/weather/timeline/presentation/scene/UrbanParkPrecipitationPolicyTest.kt.
+- **OX-ATM.5 — BLOCKED IN CYCLE 229; RESOLVED IN CYCLE 230:** Implementation and owner-approved focused test passed; cycle 229 boards recorded incomplete installed evidence. Cycle 230 supplied final-source installed rain, snow, dry-tie, and unknown-midpoint evidence and closed the blocker. See `.codex/history/230-ox-atm5-installed-evidence-closeout.md`.
 
 ## Publication state
 
-This is a prepared three-gate closeout. It does not establish successful publication. Gate 3 remains unresolved until the approved commit is verified on its approved remote branch. The portable approval record is the exact commit message and verified Git ancestry.
+Cycle 229 was published as `f1d438949c61e56658dcc992e0e2ba5985026e40` on `origin/main`. The approval and remote verification are recorded in `.codex/approvals/229-ox-atm5-depth-aware-precipitation-publication.json`.
 
 ## Verification actually performed
 

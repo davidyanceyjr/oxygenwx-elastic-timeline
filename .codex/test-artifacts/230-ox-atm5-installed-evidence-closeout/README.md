@@ -1,6 +1,6 @@
 # OX-ATM.5 installed evidence closeout — cycle 230
 
-**Gate 2 documentation candidate · owner approval pending**  
+**Gate 2 documentation approved · cycle 230 published**
 **Scope:** evidence-only follow-up for the already published OX-ATM.5 implementation. No application source, debug fixture, test, or test source was changed in this cycle.
 
 ## Installed build and capture method
@@ -39,4 +39,4 @@ The published implementation keeps the shared `FirstCityComposition.precipitatio
 - [Behavior board](behavior-board.md), with [editable SVG](behavior-board.svg) and [rendered PNG](behavior-board.png).
 - [UI-artwork board](ui-artwork-board.md), with [editable SVG](ui-artwork-board.svg) and [rendered PNG](ui-artwork-board.png). Product screenshots in the board are scaled placements of the raw captures; the original files above remain unmodified. FAR/NEAR annotations sit outside product screenshots and identify the combined field only.
 
-Gate 2 approval is pending for this exact package. No Gate 3 publication action has been taken.
+The owner approved this Gate 2 package. Gate 3 was approved and published as `0c522297fa0419ee6d80239bb47ae72d85c56dd5` on `origin/main`.

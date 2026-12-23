@@ -16,7 +16,7 @@
   </defs>
   <rect width="1600" height="1120" fill="#edf3f6"/>
   <text x="48" y="60" font-size="36" font-weight="700">OX-ATM.5 · depth-aware Park precipitation</text>
-  <text x="50" y="96" font-size="18" class="muted">Implemented behavior · Gate 2 candidate · owner approval pending · installed visual coverage incomplete</text>
+  <text x="50" y="96" font-size="18" class="muted">Cycle 229 snapshot · Gate 2 approved · evidence gap later resolved in cycle 230</text>
 
   <g transform="translate(50 135)">
     <rect class="shared" width="300" height="180" rx="18"/>
@@ -76,14 +76,14 @@
   </g>
   <g transform="translate(800 700)">
     <rect class="gap" width="750" height="110" rx="18"/>
-    <text x="22" y="38" font-size="20" font-weight="700">Installed evidence still open</text>
-    <text x="22" y="70" font-size="16">Rain image predates final refinement and replay is unverified; no final snow or dry/unknown capture.</text>
+    <text x="22" y="38" font-size="20" font-weight="700">Cycle 229 evidence snapshot</text>
+  <text x="22" y="70" font-size="16">Cycle 229 lacked final captures; cycle 230 closed the installed-evidence gap.</text>
   </g>
 
   <rect x="50" y="850" width="1500" height="200" rx="18" fill="#f8fbfd" stroke="#bfd0da" stroke-width="2"/>
   <text x="75" y="890" font-size="21" font-weight="700">Review boundary</text>
   <text x="75" y="925" font-size="16">Source and focused test support the implemented rules above. Inspection confirms NONE/STORM no-draw behavior,</text>
   <text x="75" y="955" font-size="16">shared cloud source selection, fixed counts, unique pass ownership, and no Park precipitation wash.</text>
-  <text x="75" y="985" font-size="16">The historical rain image is not presented as final-build evidence; snow and dry/unknown are not visually claimed.</text>
+  <text x="75" y="985" font-size="16">This cycle's rain image was pre-final; snow and dry/unknown were not visually claimed here. Cycle 230 resolved the gap.</text>
   <text x="75" y="1028" font-size="14" class="muted">Sources: UrbanParkComposition.kt · AtmosphericScene.kt · UrbanParkPrecipitationPolicyTest.kt · cycle evidence README</text>
 </svg>

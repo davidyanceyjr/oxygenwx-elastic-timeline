@@ -1,7 +1,7 @@
 # OX-ATM.5 UI-artwork board
 
-**Gate 2 candidate · owner approval pending**  
-**Installed capture set:** incomplete; only a pre-final, unverified rain replay image is available.
+**Cycle 229 historical board · Gate 2 approved**
+**Installed capture set at cycle 229:** incomplete; only a pre-final, unverified rain replay image was available. Cycle 230 supplies the [final installed capture set](../230-ox-atm5-installed-evidence-closeout/ui-artwork-board.md).
 
 ![Installed precipitation capture status](ui-artwork-board.png)
 
@@ -13,4 +13,4 @@
 | Snow | No verified installed capture. | No screenshot or inferred rendering shown. |
 | Dry/unknown | No verified installed capture. | No screenshot or inferred rendering shown. |
 
-The source-level behavior and focused test are documented on the behavior board. This UI board records the actual visual evidence gap and does not substitute a mockup or source-derived image for a final installed capture. Gate 2 acceptance remains incomplete until the required installed visual evidence is captured or an approved labeled fallback is used.
+The source-level behavior and focused test are documented on the behavior board. This UI board preserves the actual visual evidence gap observed in cycle 229 and does not substitute a mockup or source-derived image for a final installed capture. The gap was resolved and documented in cycle 230.

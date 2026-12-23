@@ -2,7 +2,7 @@
 <defs><style>text{font-family:sans-serif;fill:#173344}.muted{fill:#536c79}.card{fill:#f8fbfd;stroke:#b8cbd5;stroke-width:2}.far{fill:#dceefa;stroke:#4f91b5;stroke-width:3}.near{fill:#fbe7d4;stroke:#be7a38;stroke-width:3}.line{stroke:#7694a2;stroke-width:4}</style></defs>
 <rect width="1600" height="1150" fill="#edf3f6"/>
 <text x="48" y="62" font-size="38" font-weight="700">OX-ATM.5 · precipitation behavior</text>
-<text x="50" y="98" font-size="20" class="muted">Cycle 230 · source-derived policy plus installed replay verification · Gate 2 candidate</text>
+<text x="50" y="98" font-size="20" class="muted">Cycle 230 · source-derived policy plus installed replay verification · Gate 2 approved</text>
 <rect class="card" x="45" y="135" width="720" height="490" rx="18"/>
 <text x="80" y="183" font-size="28" font-weight="700">One semantic decision · Park owns two depths</text>
 <rect class="card" x="85" y="220" width="300" height="90" rx="14"/><text x="115" y="275" font-size="23" font-weight="700">Shared precipitation</text>

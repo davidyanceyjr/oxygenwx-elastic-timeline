@@ -11,7 +11,7 @@
   </defs>
   <rect width="1500" height="1120" fill="#edf3f6"/>
   <text x="44" y="58" font-size="36" font-weight="700">OX-ATM.5 · installed UI evidence</text>
-  <text x="46" y="94" font-size="18" class="muted">Gate 2 candidate · actual capture status · not an inferred visual board</text>
+  <text x="46" y="94" font-size="18" class="muted">Cycle 229 snapshot · Gate 2 approved · cycle 230 has final installed captures</text>
 
   <rect class="historical" x="45" y="135" width="560" height="930" rx="18"/>
   <text x="70" y="178" font-size="23" font-weight="700">RAIN · historical pre-final capture</text>

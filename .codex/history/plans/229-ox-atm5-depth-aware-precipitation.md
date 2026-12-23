@@ -203,3 +203,7 @@ No lightning, hail, freezing-rain simulation, puddles, wet-surface reflection, a
 ### Gate 1 decision
 
 The owner explicitly approved the detailed source plan and instructed implementation to begin on 2026-12-23. Gate 1 approval applies to this fingerprinted cycle plan and the linked detailed plan. This approval does not approve Gate 2 documentation or Gate 3 publication.
+
+## Post-publication reconciliation (2026-12-23)
+
+This note was added after the cycle checkpoint to reconcile the final repository status. Cycle 229 was published as `f1d438949c61e56658dcc992e0e2ba5985026e40` on `origin/main`. OX-ATM.5's installed-evidence blocker was resolved in cycle 230, published as `0c522297fa0419ee6d80239bb47ae72d85c56dd5`. The checkpoint and approval snapshot above remain the historical record of cycle 229's state when it closed.
