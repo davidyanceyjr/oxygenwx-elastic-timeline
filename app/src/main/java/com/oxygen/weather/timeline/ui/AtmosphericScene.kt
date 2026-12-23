@@ -106,6 +106,7 @@ import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSurface
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLayer
+import com.oxygen.weather.timeline.presentation.scene.resolveUrbanParkFogHaze
 import com.oxygen.weather.timeline.presentation.scene.resolveUrbanParkEmitters
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkSolarMaskBounds
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkSolarReceiver
@@ -409,6 +410,7 @@ internal fun CatalogUrbanParkScene(
         state.instance.id to ImageBitmap.imageResource(state.instance.type.glassMaskRes)
     }
     val firstCity = composition.firstCity
+    val fogHaze = resolveUrbanParkFogHaze(firstCity.weatherDecision.reading)
     val moonlightStrength = urbanParkMoonlightStrength(firstCity)
     val precipitationCloudLayers = composition.cloudLayers.takeIf { firstCity.clouds.visible } ?: emptyList()
     val precipitationCloudFallback = firstCity.clouds.visible && composition.cloudLayers.isEmpty() &&
@@ -550,6 +552,16 @@ internal fun CatalogUrbanParkScene(
                                     // Tint the opaque base-sky plane from above, while remaining
                                     // below the Sun, middleground, and foreground scene passes.
                                     firstCity.selectedTimeLighting?.let { drawSelectedTimeLighting(it) }
+                                }
+                                UrbanParkLayer.FOG_HAZE -> fogHaze?.let { treatment ->
+                                    // A single distant skyline band belongs to the background
+                                    // plane. Clouds, nearer Park planes, lighting, and UI are
+                                    // drawn in their existing later/independent passes.
+                                    drawRect(
+                                        color = Color(0xFFDDE6E3).copy(alpha = treatment.ridgeBlend),
+                                        topLeft = Offset(0f, size.height * .45f),
+                                        size = Size(size.width, size.height * .11f),
+                                    )
                                 }
                                 UrbanParkLayer.STARS -> drawCityStars(
                                     firstCity.treatment,

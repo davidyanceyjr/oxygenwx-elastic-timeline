@@ -1,14 +1,41 @@
 package com.oxygen.weather.timeline.presentation.scene
 
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
+import com.oxygen.weather.timeline.data.catalog.WeatherEventId
 import androidx.compose.ui.unit.IntRect
 import com.oxygen.weather.scenecore.ScenePlaneContactShadow
 import java.time.Instant
+
+/** One bounded, distant-city veil. Event identities remain on the source reading. */
+internal data class UrbanParkFogHazeTreatment(
+    val eventIds: List<WeatherEventId>,
+    /** Maximum ridge blend is 0.30; this is an artistic blend, not physical extinction. */
+    val ridgeBlend: Float,
+)
+
+/** Explicit event authorization with a monotonic visibility modifier and a positive fallback. */
+internal fun resolveUrbanParkFogHaze(reading: SceneReading): UrbanParkFogHazeTreatment? {
+    val eventIds = reading.weatherEvents
+        ?.takeIf { it.evidence == SceneEvidence.SUPPLIED }
+        ?.value
+        ?.map { it.id }
+        ?.filter { it == WeatherEventId.FOG || it == WeatherEventId.FREEZING_FOG || it == WeatherEventId.HAZE_SMOKE }
+        .orEmpty()
+    if (eventIds.isEmpty()) return null
+
+    val visibility = reading.visibilityKm
+        ?.takeIf { it.evidence == SceneEvidence.SUPPLIED }
+        ?.value
+        ?.takeIf { it.isFinite() && it in 0.0..500.0 }
+    val blend = visibility?.let { .30 - .24 * (it / 500.0) } ?: .18
+    return UrbanParkFogHazeTreatment(eventIds, blend.coerceIn(0.0, .30).toFloat())
+}
 
 /** Park-only scene passes; their order is independent of First City's shared layer order. */
 internal enum class UrbanParkLayer(val backToFrontPosition: Int) {
     BACKGROUND(0),
     SKY_UNDERLAY(10),
+    FOG_HAZE(12),
     STARS(15),
     SUN(20),
     MOON(25),
@@ -117,6 +144,9 @@ internal data class UrbanParkComposition(
     val layerOrder: List<UrbanParkLayer> = buildList {
         add(UrbanParkLayer.SKY_UNDERLAY)
         add(UrbanParkLayer.BACKGROUND)
+        if (resolveUrbanParkFogHaze(firstCity.weatherDecision.reading) != null) {
+            add(UrbanParkLayer.FOG_HAZE)
+        }
         add(UrbanParkLayer.STARS)
         if (firstCity.sunCue.visible) add(UrbanParkLayer.SUN)
         if (firstCity.moonCue.visible) add(UrbanParkLayer.MOON)

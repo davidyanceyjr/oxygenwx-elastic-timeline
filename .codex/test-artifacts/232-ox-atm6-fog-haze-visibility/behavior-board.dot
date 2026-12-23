@@ -1,0 +1,28 @@
+digraph FogHazeBehavior {
+  graph [rankdir=LR, bgcolor="#edf3f6", pad="0.25", nodesep="0.35", ranksep="0.55", fontname="Arial", label="OX-ATM.6 · selected-time Park fog and haze policy\nCycle 232 · Gate 2 documentation candidate", labelloc=t, fontsize=22, fontcolor="#183344"];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, margin="0.16,0.12", color="#86a4b3", fontcolor="#183344"];
+  edge [fontname="Arial", fontsize=10, color="#31576b", fontcolor="#31576b", arrowsize=0.75];
+
+  source [label="Selected-hour catalog\nExact selected instant\nEvent identities when present\nIndependent visibilityKm support", fillcolor="#eaf4f8"];
+  event [label="Explicit authorization\nFOG · FREEZING_FOG\nHAZE_SMOKE", fillcolor="#e8f4e8"];
+  noevent [label="No event reading\nVisibility alone\nunknown / clear", fillcolor="#fff3df"];
+  vis [label="Supported visibility v\nfinite and 0–500 km", fillcolor="#eef6ee"];
+  mapped [label="Artistic ridge blend\n0.30 − 0.24 × (v / 500)\nclamped to 0–0.30\n0 km → 0.30 · 500 km → 0.06", fillcolor="#e8f4e8"];
+  fallback [label="Missing / invalid visibility\npositive event-only fallback 0.18", fillcolor="#fff5e9"];
+  neutral [label="No veil\nneutral production path", fillcolor="#fff3df"];
+  draw [label="One Park background band\n45–56% of scene height\nselected reading only", fillcolor="#f0eef8"];
+  hierarchy [label="Later passes remain in front\nclouds · precipitation · near planes\nlocation/date inscriptions · mural reader", fillcolor="#eaf4f8"];
+  evidence [label="Installed DEBUG comparison\nFOG + 0.3 km → band\nno event + 0.3 km → no band\nDEMO DATA / REPLAY label", fillcolor="#eaf4f8"];
+
+  source -> event [label="typed event ids"];
+  source -> vis [label="independent support"];
+  event -> vis [label="authorized"];
+  event -> fallback [label="visibility absent / invalid"];
+  vis -> mapped;
+  mapped -> draw;
+  fallback -> draw;
+  noevent -> neutral;
+  vis -> neutral [label="event absent"];
+  draw -> hierarchy;
+  draw -> evidence [style=dashed];
+}

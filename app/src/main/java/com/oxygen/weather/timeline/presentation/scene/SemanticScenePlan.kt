@@ -12,6 +12,7 @@ import com.oxygen.weather.timeline.data.catalog.ExpectedFieldSupport
 import com.oxygen.weather.timeline.data.catalog.GeoCoordinates
 import com.oxygen.weather.timeline.data.catalog.PrecipitationRate
 import com.oxygen.weather.timeline.data.catalog.WeatherCondition
+import com.oxygen.weather.timeline.data.catalog.WeatherEventFact
 import com.oxygen.weather.timeline.data.catalog.WeatherPhenomenon
 import java.security.MessageDigest
 import java.time.Duration
@@ -65,7 +66,11 @@ data class SceneReading(
     val selectedInstant: Instant,
     val conditions: ScenePoint<Set<WeatherCondition>>? = null,
     val phenomena: ScenePoint<Set<WeatherPhenomenon>>? = null,
+    /** Exact selected-hour event identities; absent without an event-bearing source hour. */
+    val weatherEvents: ScenePoint<List<WeatherEventFact>>? = null,
     val cloudCoverPercent: ScenePoint<Double>? = null,
+    /** Independent provider visibility support; never inferred from event evidence. */
+    val visibilityKm: ScenePoint<Double>? = null,
     val windSpeedKph: ScenePoint<Double>? = null,
     val windDirectionDegrees: ScenePoint<Double>? = null,
     val parkCloudTrackOffsets: ParkCloudTrackOffsets = ParkCloudTrackOffsets.ZERO,
@@ -120,6 +125,7 @@ class SemanticScenePlan internal constructor(
     val windowEnd: Instant,
     private val conditions: List<ScenePoint<Set<WeatherCondition>>>,
     private val phenomena: List<ScenePoint<Set<WeatherPhenomenon>>>,
+    private val visibilityKm: List<ScenePoint<Double>>,
     private val cloudCoverPercent: List<ScenePoint<Double>>,
     private val windSpeedKph: List<ScenePoint<Double>>,
     private val windDirectionDegrees: List<ScenePoint<Double>>,
@@ -166,7 +172,24 @@ class SemanticScenePlan internal constructor(
             selectedInstant = selectedInstant,
             conditions = conditions.at(selectedInstant),
             phenomena = phenomena.at(selectedInstant),
+            weatherEvents = days.asSequence()
+                .filter { selectedInstant >= it.localStart && selectedInstant < it.localEnd }
+                .flatMap { it.facts.asSequence() }
+                .firstOrNull { fact ->
+                    fact.events.isNotEmpty() && selectedInstant >= fact.validTime &&
+                        selectedInstant < fact.validTime.plusSeconds(3600)
+                }
+                ?.let { fact ->
+                    ScenePoint(
+                        expectedSlot = fact.validTime,
+                        sourceValidTime = fact.validTime,
+                        value = fact.events,
+                        evidence = SceneEvidence.SUPPLIED,
+                        representativeCell = null,
+                    )
+                },
             cloudCoverPercent = cloudCoverPercent.at(selectedInstant),
+            visibilityKm = visibilityKm.at(selectedInstant),
             windSpeedKph = windSpeedKph.at(selectedInstant),
             windDirectionDegrees = windDirectionDegrees.at(selectedInstant),
             parkCloudTrackOffsets = parkCloudMotion.offsetsAt(selectedInstant),
@@ -190,7 +213,7 @@ class SemanticScenePlan internal constructor(
 }
 
 object SemanticSceneGenerator {
-    const val VERSION = "sg9-typed-selected-scene-v5"
+    const val VERSION = "sg9-typed-selected-scene-v6"
 
     fun generate(catalog: CanonicalCatalog, window: CatalogWindow, start: Instant, end: Instant): SemanticScenePlan {
         require(start < end && start >= window.startInclusive && end <= window.endExclusive)
@@ -202,6 +225,7 @@ object SemanticSceneGenerator {
         val phenomena = pointTrack(window, start, end, CatalogField.PHENOMENA) { facts ->
             facts.phenomena.takeIf { it.isNotEmpty() }
         }
+        val visibilityKm = pointTrack(window, start, end, CatalogField.VISIBILITY_KM) { it.visibilityKm }
         val cloudCoverPercent = pointTrack(window, start, end, CatalogField.CLOUD_COVER_PERCENT) { it.cloudCoverPercent }
         val windSpeedKph = pointTrack(window, start, end, CatalogField.WIND_SPEED_KPH) { it.windSpeedKph }
         val windDirectionDegrees = pointTrack(window, start, end, CatalogField.WIND_DIRECTION_DEGREES) { it.windDirectionDegrees }
@@ -235,7 +259,8 @@ object SemanticSceneGenerator {
             append(catalog.location).append('|').append(catalog.provenance).append('|').append(catalog.asOf)
             append('|').append(catalog.productSegments).append('|').append(start).append('|').append(end)
             append('|').append(window.zoneId.id).append('|')
-            append(conditions).append('|').append(phenomena).append('|').append(cloudCoverPercent).append('|')
+            append(conditions).append('|').append(phenomena).append('|').append(visibilityKm).append('|')
+                .append(cloudCoverPercent).append('|')
             append(windSpeedKph).append('|').append(windDirectionDegrees).append('|').append(parkCloudMotion.identity).append('|')
             append(precipitationChancePercent).append('|').append(precipitationRate).append('|')
             append(rainAmount).append('|').append(totalPrecipitation).append('|').append(snowfall).append('|')
@@ -256,6 +281,7 @@ object SemanticSceneGenerator {
             windowEnd = end,
             conditions = conditions,
             phenomena = phenomena,
+            visibilityKm = visibilityKm,
             cloudCoverPercent = cloudCoverPercent,
             windSpeedKph = windSpeedKph,
             windDirectionDegrees = windDirectionDegrees,

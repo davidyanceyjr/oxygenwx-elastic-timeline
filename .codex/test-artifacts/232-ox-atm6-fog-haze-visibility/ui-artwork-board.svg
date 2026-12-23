@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+  <defs>
+    <style>
+      text { font-family: sans-serif; fill: #183344; }
+      .panel { fill: #fff; stroke: #bfd0da; stroke-width: 2; }
+      .caption { fill: #526c7a; }
+      .pill { fill: #eaf4f8; stroke: #86a4b3; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="1600" height="1120" fill="#edf3f6"/>
+  <text x="48" y="58" font-size="34" font-weight="700">OX-ATM.6 · installed Park fog/haze comparison</text>
+  <text x="50" y="91" font-size="17" class="caption">Pixel 3 XL · Chicago replay · both states use supported visibilityKm = 0.3</text>
+
+  <rect class="panel" x="48" y="120" width="730" height="920" rx="18"/>
+  <rect class="panel" x="822" y="120" width="730" height="920" rx="18"/>
+  <image href="captures/debug-catalog-fog-2026-10-28-0900.png" x="154" y="142" width="518" height="840" preserveAspectRatio="xMidYMid meet"/>
+  <image href="captures/debug-catalog-neutral-2026-10-28-1600.png" x="928" y="142" width="518" height="840" preserveAspectRatio="xMidYMid meet"/>
+
+  <rect class="pill" x="85" y="990" width="350" height="42" rx="18"/>
+  <text x="104" y="1018" font-size="17" font-weight="700">FOG · 09:00 CDT · code 45</text>
+  <text x="456" y="1018" font-size="16" class="caption">veil appears</text>
+  <rect class="pill" x="860" y="990" width="350" height="42" rx="18"/>
+  <text x="878" y="1018" font-size="17" font-weight="700">NO EVENT · 16:00 CDT</text>
+  <text x="1230" y="1018" font-size="16" class="caption">no veil</text>
+
+  <rect x="48" y="1055" width="1504" height="42" rx="10" fill="#fff3df" stroke="#bd8a4f"/>
+  <text x="68" y="1082" font-size="16" font-weight="700">DEMO DATA · REPLAY captured from SIMULATED · installed rendering evidence, not LIVE weather</text>
+</svg>

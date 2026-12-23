@@ -30,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.room.Room
 import com.oxygen.weather.timeline.MainActivity
 import com.oxygen.weather.timeline.data.catalog.CatalogActivationRequest
+import com.oxygen.weather.timeline.data.catalog.CatalogField
 import com.oxygen.weather.timeline.data.catalog.CatalogDatasetStorage
 import com.oxygen.weather.timeline.data.catalog.CatalogLoadRequest
 import com.oxygen.weather.timeline.data.catalog.CatalogLoadResult
@@ -38,6 +39,7 @@ import com.oxygen.weather.timeline.data.catalog.CatalogRecording
 import com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabase
 import com.oxygen.weather.timeline.data.catalog.CatalogStorageNamespace
 import com.oxygen.weather.timeline.data.catalog.CatalogLocation
+import com.oxygen.weather.timeline.data.catalog.ExpectedFieldSupport
 import com.oxygen.weather.timeline.data.catalog.WeatherCondition
 import com.oxygen.weather.timeline.data.catalog.DatasetId
 import com.oxygen.weather.timeline.data.catalog.SavedLocation
@@ -231,8 +233,23 @@ class DebugCatalogActivity : ComponentActivity() {
                 val instant = date.atTime(8 + index, 0).atZone(location.timeZone).toInstant()
                 recording.catalog.facts.firstOrNull { it.validTime == instant }?.let { fact ->
                     fact.events == listOf(DebugSg11VisibilityWindCatalogFixture.expectedEvents[index]) &&
-                        fact.primaryEventIndex == 0
+                        fact.primaryEventIndex == 0 &&
+                        (index != 1 || fact.visibilityKm == DebugSg11VisibilityWindCatalogFixture.COMPARISON_VISIBILITY_KM)
                 } == true
+            } && run {
+                val visibilityInstants = setOf(
+                    date.atTime(DebugSg11VisibilityWindCatalogFixture.FOG_HOUR, 0).atZone(location.timeZone).toInstant(),
+                    date.atTime(DebugSg11VisibilityWindCatalogFixture.NEUTRAL_VISIBILITY_HOUR, 0).atZone(location.timeZone).toInstant(),
+                )
+                val support = recording.expectedSupport[date]?.get(CatalogField.VISIBILITY_KM) as? ExpectedFieldSupport.Points
+                val neutralFact = recording.catalog.facts.firstOrNull {
+                    it.validTime == date.atTime(DebugSg11VisibilityWindCatalogFixture.NEUTRAL_VISIBILITY_HOUR, 0)
+                        .atZone(location.timeZone).toInstant()
+                }
+                support?.instants?.containsAll(visibilityInstants) == true && visibilityInstants.all { instant ->
+                    recording.catalog.facts.firstOrNull { it.validTime == instant }?.visibilityKm ==
+                        DebugSg11VisibilityWindCatalogFixture.COMPARISON_VISIBILITY_KM
+                } && neutralFact?.events?.isEmpty() == true
             }
         }
         val existing = storage.load(location, CatalogStorageNamespace.REPLAY, id)
