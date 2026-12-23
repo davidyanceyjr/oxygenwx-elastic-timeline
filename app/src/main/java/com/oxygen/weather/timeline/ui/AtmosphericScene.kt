@@ -96,6 +96,9 @@ import com.oxygen.weather.timeline.presentation.scene.FirstCityPassReference
 import com.oxygen.weather.timeline.presentation.scene.FirstCityTheme
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkCloudLayer
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
+import com.oxygen.weather.timeline.presentation.scene.urbanParkPrecipitationFieldSpec
+import com.oxygen.weather.timeline.presentation.scene.urbanParkPrecipitationPhase
+import com.oxygen.weather.timeline.presentation.scene.ParkCloudTrackOffsets
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkShadowArtwork
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkLocationSign
@@ -405,6 +408,7 @@ internal fun CatalogUrbanParkScene(
     }
     val firstCity = composition.firstCity
     val moonlightStrength = urbanParkMoonlightStrength(firstCity)
+    val precipitationCloudLayers = composition.cloudLayers.takeIf { firstCity.clouds.visible } ?: emptyList()
     val lunarImage = rememberLunarPhaseImage(
         firstCity.lunarVisualState.takeIf { firstCity.moonCue.visible },
         urbanParkMaster = true,
@@ -737,26 +741,37 @@ internal fun CatalogUrbanParkScene(
                                         )
                                     }
                                 }
-                                UrbanParkLayer.PRECIPITATION -> {
-                                    drawRect(
-                                        brush = Brush.verticalGradient(
-                                            0f to Color.Transparent,
-                                            .5f to Color(0x09091828),
-                                            1f to Color(0xDD081626),
-                                        ),
-                                    )
+                                UrbanParkLayer.PRECIPITATION_FAR,
+                                UrbanParkLayer.PRECIPITATION_NEAR -> {
+                                    val near = layer == UrbanParkLayer.PRECIPITATION_NEAR
                                     when (firstCity.precipitation) {
                                         CityPrecipitation.RAIN -> {
                                             val input = firstCity.rainRenderInput()
                                             check(input.selectedInstant == composition.selectedInstant)
+                                            check(input.id == FirstCityElementId.PRECIPITATION_FIELD)
                                             check(input.pass.layer == FirstCityLayer.PRECIPITATION)
-                                            drawRainRenderer(input)
+                                            drawUrbanParkRainField(
+                                                input = input,
+                                                instantMillis = composition.selectedInstant.toEpochMilli(),
+                                                near = near,
+                                                reducedMotion = !ValueAnimator.areAnimatorsEnabled(),
+                                                cloudLayers = precipitationCloudLayers,
+                                                cloudOffsets = firstCity.weatherDecision.reading.parkCloudTrackOffsets,
+                                            )
                                         }
                                         CityPrecipitation.SNOW -> {
                                             val input = firstCity.snowRenderInput()
                                             check(input.selectedInstant == composition.selectedInstant)
+                                            check(input.id == FirstCityElementId.PRECIPITATION_FIELD)
                                             check(input.pass.layer == FirstCityLayer.PRECIPITATION)
-                                            drawSnowRenderer(input)
+                                            drawUrbanParkSnowField(
+                                                input = input,
+                                                instantMillis = composition.selectedInstant.toEpochMilli(),
+                                                near = near,
+                                                reducedMotion = !ValueAnimator.areAnimatorsEnabled(),
+                                                cloudLayers = precipitationCloudLayers,
+                                                cloudOffsets = firstCity.weatherDecision.reading.parkCloudTrackOffsets,
+                                            )
                                         }
                                         CityPrecipitation.NONE, CityPrecipitation.STORM -> Unit
                                     }
@@ -889,26 +904,11 @@ private fun DrawScope.drawUrbanParkCloudLayer(
         bottom = size.height * URBAN_PARK_CLOUD_REGION_FRACTION,
     ) {
         drawUrbanParkCloudTrack(trackOffset.toFloat()) {
-            when (layer) {
-                UrbanParkCloudLayer.LAYER_1 -> {
-                    drawUrbanParkCloud(cloudArtwork, .02f, .139f, .23f, .080f, lightingFrame, tintStrength, 0)
-                    drawUrbanParkCloud(cloudArtwork, .33f, .151f, .19f, .074f, lightingFrame, tintStrength, 1)
-                    drawUrbanParkCloud(cloudArtwork, .70f, .132f, .25f, .084f, lightingFrame, tintStrength, 2)
-                }
-                UrbanParkCloudLayer.LAYER_2 -> {
-                    drawUrbanParkCloud(cloudArtwork, -.06f, .178f, .50f, .088f, lightingFrame, tintStrength, 3)
-                    drawUrbanParkCloud(cloudArtwork, .56f, .186f, .49f, .084f, lightingFrame, tintStrength, 1)
-                }
-                UrbanParkCloudLayer.LAYER_3 -> {
-                    drawUrbanParkCloud(cloudArtwork, -.18f, .151f, .43f, .106f, lightingFrame, tintStrength, 2)
-                    drawUrbanParkCloud(cloudArtwork, .07f, .143f, .43f, .110f, lightingFrame, tintStrength, 0)
-                    drawUrbanParkCloud(cloudArtwork, .32f, .153f, .43f, .105f, lightingFrame, tintStrength, 1)
-                    drawUrbanParkCloud(cloudArtwork, .57f, .141f, .44f, .110f, lightingFrame, tintStrength, 3)
-                    drawUrbanParkCloud(cloudArtwork, .82f, .152f, .43f, .105f, lightingFrame, tintStrength, 2)
-                    drawUrbanParkCloud(cloudArtwork, -.04f, .205f, .45f, .122f, lightingFrame, tintStrength, 2)
-                    drawUrbanParkCloud(cloudArtwork, .28f, .215f, .45f, .118f, lightingFrame, tintStrength, 1)
-                    drawUrbanParkCloud(cloudArtwork, .56f, .205f, .45f, .125f, lightingFrame, tintStrength, 2)
-                }
+            UrbanParkCloudPlacements.forLayer(layer).forEach { cloud ->
+                drawUrbanParkCloud(
+                    cloudArtwork, cloud.x, cloud.y, cloud.width, cloud.height,
+                    lightingFrame, tintStrength, cloud.variation,
+                )
             }
         }
     }
@@ -2059,6 +2059,202 @@ private fun DrawScope.drawCityRainField(startsAtCloudBase: Boolean = false) {
             strokeWidth = (.35f + (i % 3) * .16f) * density)
     }
 }
+
+private data class UrbanParkCloudPlacement(
+    val x: Float,
+    val y: Float,
+    val width: Float,
+    val height: Float,
+    val variation: Int,
+)
+
+/** Shared placement source for cloud drawing and the precipitation cloud-base projection. */
+private object UrbanParkCloudPlacements {
+    val layer1 = listOf(
+        UrbanParkCloudPlacement(.02f, .139f, .23f, .080f, 0),
+        UrbanParkCloudPlacement(.33f, .151f, .19f, .074f, 1),
+        UrbanParkCloudPlacement(.70f, .132f, .25f, .084f, 2),
+    )
+    val layer2 = listOf(
+        UrbanParkCloudPlacement(-.06f, .178f, .50f, .088f, 3),
+        UrbanParkCloudPlacement(.56f, .186f, .49f, .084f, 1),
+    )
+    val layer3 = listOf(
+        UrbanParkCloudPlacement(-.18f, .151f, .43f, .106f, 2),
+        UrbanParkCloudPlacement(.07f, .143f, .43f, .110f, 0),
+        UrbanParkCloudPlacement(.32f, .153f, .43f, .105f, 1),
+        UrbanParkCloudPlacement(.57f, .141f, .44f, .110f, 3),
+        UrbanParkCloudPlacement(.82f, .152f, .43f, .105f, 2),
+        UrbanParkCloudPlacement(-.04f, .205f, .45f, .122f, 2),
+        UrbanParkCloudPlacement(.28f, .215f, .45f, .118f, 1),
+        UrbanParkCloudPlacement(.56f, .205f, .45f, .125f, 2),
+    )
+
+    fun forLayer(layer: UrbanParkCloudLayer): List<UrbanParkCloudPlacement> = when (layer) {
+        UrbanParkCloudLayer.LAYER_1 -> layer1
+        UrbanParkCloudLayer.LAYER_2 -> layer2
+        UrbanParkCloudLayer.LAYER_3 -> layer3
+    }
+}
+
+private fun DrawScope.drawUrbanParkRainField(
+    input: SceneRainRenderInput<FirstCityElementId, FirstCityPassReference>,
+    instantMillis: Long,
+    near: Boolean,
+    reducedMotion: Boolean,
+    cloudLayers: List<UrbanParkCloudLayer>,
+    cloudOffsets: ParkCloudTrackOffsets,
+) {
+    check(input.decision.precipitation == CityPrecipitation.RAIN)
+    drawUrbanParkPrecipitation(
+        instantMillis = instantMillis,
+        near = near,
+        reducedMotion = reducedMotion,
+        rain = true,
+        cloudLayers = cloudLayers,
+        cloudOffsets = cloudOffsets,
+    )
+}
+
+private fun DrawScope.drawUrbanParkSnowField(
+    input: SceneSnowRenderInput<FirstCityElementId, FirstCityPassReference>,
+    instantMillis: Long,
+    near: Boolean,
+    reducedMotion: Boolean,
+    cloudLayers: List<UrbanParkCloudLayer>,
+    cloudOffsets: ParkCloudTrackOffsets,
+) {
+    check(input.decision.precipitation == CityPrecipitation.SNOW)
+    drawUrbanParkPrecipitation(
+        instantMillis = instantMillis,
+        near = near,
+        reducedMotion = reducedMotion,
+        rain = false,
+        cloudLayers = cloudLayers,
+        cloudOffsets = cloudOffsets,
+    )
+}
+
+private fun DrawScope.drawUrbanParkPrecipitation(
+    instantMillis: Long,
+    near: Boolean,
+    reducedMotion: Boolean,
+    rain: Boolean,
+    cloudLayers: List<UrbanParkCloudLayer>,
+    cloudOffsets: ParkCloudTrackOffsets,
+) {
+    val fieldSpec = urbanParkPrecipitationFieldSpec(
+        if (rain) CityPrecipitation.RAIN else CityPrecipitation.SNOW,
+        near,
+    )
+    val count = fieldSpec.markCount
+    val depthScale = fieldSpec.scale
+    val depthOpacity = fieldSpec.opacity
+    repeat(count) { index ->
+        val seedPhase = urbanParkPrecipitationPhase(index, 0L, fieldSpec.speed, reducedMotion = true)
+        val phase = urbanParkPrecipitationPhase(index, instantMillis, fieldSpec.speed, reducedMotion)
+        val xSeed = urbanParkSeedUnit(index, 83, 29, 19)
+        val hasVisibleClouds = cloudLayers.isNotEmpty()
+        val x = if (hasVisibleClouds) urbanParkCloudSourceX(xSeed, cloudLayers, cloudOffsets)
+            else size.width * xSeed
+        val sourceY = if (hasVisibleClouds) urbanParkCloudSourceY(xSeed, cloudLayers)
+            else size.height * (
+                fieldSpec.cloudlessSourceTop +
+                    (fieldSpec.cloudlessSourceBottom - fieldSpec.cloudlessSourceTop) *
+                    urbanParkSeedUnit(index, 127, 43, 53)
+            )
+        val y = sourceY + (size.height - sourceY) * phase.toFloat()
+        val quietMultiplier = if (inPrecipitationQuietZone(x, y)) .28f else 1f
+        if (rain) {
+            val length = (4.5f + urbanParkSeedUnit(index, 41, 17, 31) * 4.5f) * density * depthScale
+            val width = (.46f + urbanParkSeedUnit(index, 29, 11, 7) * .50f) * density * depthScale
+            val alpha = (.52f + urbanParkSeedUnit(index, 37, 23, 13) * .25f) * depthOpacity * quietMultiplier
+            val x2 = x - length * .07f
+            val y2 = (y + length).coerceAtMost(size.height)
+            val start = Offset(x, y)
+            val midpoint = Offset((x + x2) * .5f, (y + y2) * .5f)
+            val tip = Offset(x2, y2)
+            drawLine(Color(0xFFDCEEFF).copy(alpha = alpha), start, midpoint, width, StrokeCap.Round)
+            drawLine(Color(0xFFDCEEFF).copy(alpha = alpha), midpoint, tip, width * .42f, StrokeCap.Round)
+            drawLine(Color(0xFFEAF5FF).copy(alpha = alpha * .35f), start, tip, width * .18f, StrokeCap.Round)
+        } else {
+            val drift = if (reducedMotion) 0f else
+                kotlin.math.sin((phase + seedPhase) * (2.0 * Math.PI)).toFloat() * 8f * density
+            val radius = (.72f + urbanParkSeedUnit(index, 31, 19, 5) * .82f) * density * depthScale
+            val alpha = (.54f + urbanParkSeedUnit(index, 23, 7, 17) * .28f) * depthOpacity * quietMultiplier
+            val center = Offset((x + drift).coerceIn(0f, size.width), y)
+            if (index % 19 == 0) {
+                repeat(3) { arm ->
+                    val angle = arm * Math.PI / 3.0
+                    val dx = kotlin.math.cos(angle).toFloat() * radius * 2.2f
+                    val dy = kotlin.math.sin(angle).toFloat() * radius * 2.2f
+                    drawLine(Color(0xFFDCEEFF).copy(alpha = alpha),
+                        center - Offset(dx, dy), center + Offset(dx, dy), .48f * density * depthScale)
+                }
+            } else {
+                drawCircle(Color(0xFFEAF5FF).copy(alpha = alpha), radius, center)
+            }
+        }
+    }
+}
+
+private fun DrawScope.urbanParkCloudSourceX(
+    sourceSeed: Float,
+    cloudLayers: List<UrbanParkCloudLayer>,
+    cloudOffsets: ParkCloudTrackOffsets,
+): Float {
+    var placementCount = 0
+    cloudLayers.forEach { placementCount += UrbanParkCloudPlacements.forLayer(it).size }
+    if (placementCount == 0) return size.width * sourceSeed
+    var selectedOrdinal = (sourceSeed * placementCount).toInt().coerceAtMost(placementCount - 1)
+    cloudLayers.forEach { layer ->
+        val placements = UrbanParkCloudPlacements.forLayer(layer)
+        if (selectedOrdinal < placements.size) {
+            val cloud = placements[selectedOrdinal]
+            val offset = when (layer) {
+                UrbanParkCloudLayer.LAYER_1 -> cloudOffsets.layer1
+                UrbanParkCloudLayer.LAYER_2 -> cloudOffsets.layer2
+                UrbanParkCloudLayer.LAYER_3 -> cloudOffsets.layer3
+            }.toFloat() * size.width
+            val left = size.width * (cloud.x - cloud.width * 32f / 960f) + offset
+            val width = size.width * cloud.width * 1024f / 960f
+            var x = left + width * (.08f + sourceSeed * .84f)
+            while (x < 0f) x += size.width
+            while (x > size.width) x -= size.width
+            return x
+        }
+        selectedOrdinal -= placements.size
+    }
+    return size.width * sourceSeed
+}
+
+private fun DrawScope.urbanParkCloudSourceY(
+    sourceSeed: Float,
+    cloudLayers: List<UrbanParkCloudLayer>,
+): Float {
+    var placementCount = 0
+    cloudLayers.forEach { placementCount += UrbanParkCloudPlacements.forLayer(it).size }
+    if (placementCount == 0) return 0f
+    var selectedOrdinal = (sourceSeed * placementCount).toInt().coerceAtMost(placementCount - 1)
+    cloudLayers.forEach { layer ->
+        val placements = UrbanParkCloudPlacements.forLayer(layer)
+        if (selectedOrdinal < placements.size) {
+            val cloud = placements[selectedOrdinal]
+            val top = size.height * (cloud.y - cloud.height * 32f / 256f)
+            val height = size.height * cloud.height * 320f / 256f
+            return top + height * URBAN_PARK_CLOUD_VISIBLE_BOTTOM_FRACTION
+        }
+        selectedOrdinal -= placements.size
+    }
+    return 0f
+}
+
+private fun urbanParkSeedUnit(index: Int, linear: Int, quadratic: Int, offset: Int): Float {
+    val value = (index.toLong() * linear + index.toLong() * index * quadratic + offset) % 997L
+    return value.toFloat() / 997f
+}
+
+private const val URBAN_PARK_CLOUD_VISIBLE_BOTTOM_FRACTION = 290f / 320f
 
 private fun DrawScope.drawCityTimeWash(treatment: CityTreatment) {
     val color = when (treatment) {

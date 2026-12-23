@@ -1,6 +1,6 @@
 # Cycle plan — 228-ox-atm4-wind-cloud-tracks
 
-State: IMPLEMENTED
+State: CLOSED
 Plan maturity: FINAL
 Cycle ID: `228-ox-atm4-wind-cloud-tracks`
 Roadmap items: OX-ATM.4
@@ -27,9 +27,9 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       "depends_on": [
         "OX-ATM.3"
       ],
-      "status": "IMPLEMENTED",
+      "status": "DONE",
       "exit": "Supported wind drives bounded, correctly oriented movement of the existing Park cloud roles. Calm and unknown inputs follow explicit documented policies. Repeated selection, reverse scrubbing, and Park re-entry reproduce the same positions; changes between source intervals do not teleport clouds and track wrapping leaves no visible gap. Existing role mapping, illumination, clipping, layer order, and timeline authority remain intact. Motion evaluation has bounded work, introduces no extra source reads in the draw pass, and uses no wall-clock state.",
-      "outcome": "Implemented deterministic source-aware Park wind cloud tracks. Build and install passed; source and installed evidence document supported motion, calm and fallback policies, same-instant Park re-entry identity, and preserved scene boundaries. Automated tests were not run under the approved plan.",
+      "outcome": "Implemented and documented deterministic Park wind cloud tracks. The approved implementation and evidence were committed as f61cc7116ae94853d3e2a09edd1ff064f4910484 and verified on origin/main. Automated tests were not run under the approved plan.",
       "evidence": [
         ".codex/test-artifacts/228-ox-atm4-wind-cloud-tracks/README.md",
         ".codex/test-artifacts/228-ox-atm4-wind-cloud-tracks/active-window-motion.md",
@@ -74,7 +74,12 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       }
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "commit": "f61cc7116ae94853d3e2a09edd1ff064f4910484",
+      "remote": "origin",
+      "branch": "main",
+      "push_result": "Verified commit is contained in origin/main; current remote-tracking HEAD is ae59371bb5c73f02bec37de57d16c17f3bb43b0c.",
+      "reconciliation": "Owner directed cycle tracking records to be updated after commit and push on 2026-12-22."
     }
   }
 }
@@ -93,14 +98,15 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "OX-ATM.4"
   ],
   "stage": "PUBLISH",
-  "prior_cycle_state": "IMPLEMENTED",
+  "prior_cycle_state": "ACTIVE",
   "accepted_boards": [
     ".codex/test-artifacts/228-ox-atm4-wind-cloud-tracks/behavior-board.md",
     ".codex/test-artifacts/228-ox-atm4-wind-cloud-tracks/ui-artwork-board.md"
   ],
   "completed_gates": [
     "gate1_plan_approved",
-    "gate2_documentation_approved"
+    "gate2_documentation_approved",
+    "gate3_publication_verified"
   ],
   "decisions": [
     "Owner selected OX-ATM.4 as the sole global NEXT for cycle 228 Gate 1 planning; this does not authorize implementation.",
@@ -109,7 +115,8 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Owner approved calm as zero drift. Partial, wholly unknown, unsupported, stale-paired, and gapped intervals use the existing role-specific rates .085, -.035, and .12 scene widths per hour as fallback.",
     "Wind motion uses a fixed active-window-start anchor and piecewise-constant rates from consecutive supported hourly point readings; gaps use the owner-approved fallback while accumulated position remains continuous.",
     "Speed and direction may be paired only when both are supported and their source-valid times differ by no more than 3600 seconds; otherwise the selected reading is partial. A valid pair is placed at the later component source-valid time.",
-    "Owner approved the recommended Park direction mapping, supported-wind replacement, calm zero-drift policy, and existing-rate fallback for partial/unknown/unsupported/gapped intervals; owner directed a gentler motion cap."
+    "Owner approved the recommended Park direction mapping, supported-wind replacement, calm zero-drift policy, and existing-rate fallback for partial/unknown/unsupported/gapped intervals; owner directed a gentler motion cap.",
+    "Owner directed reconciliation of the published OX-ATM.4 commit and cycle tracking records on 2026-12-22."
   ],
   "open_questions": [],
   "completed_outputs": [
@@ -118,7 +125,9 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Resolved the three plan-review findings with an anchored piecewise-constant point model, a one-hour speed/direction source-time pairing limit, and an explicit finite-work and continuity evidence rule; implementation and verification have not started.",
     "Finalized OX-ATM.4 Gate 1 policy choices from owner direction; owner approved the exact plan and authorized implementation.",
     "Implemented and verified the approved scope; owner approved the complete Gate 2 behavior and UI/artwork documentation package.",
-    "Gate 3 publication candidate is being prepared; no commit or push has been authorized."
+    "Gate 3 publication candidate is being prepared; no commit or push has been authorized.",
+    "Verified published commit f61cc7116ae94853d3e2a09edd1ff064f4910484 is contained in origin/main.",
+    "Recorded the OX-ATM.4 published outcome and closed-cycle state."
   ],
   "evidence": [
     ".codex/test-artifacts/228-ox-atm4-wind-cloud-tracks/README.md",
@@ -127,13 +136,10 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     ".codex/test-artifacts/228-ox-atm4-wind-cloud-tracks/ui-artwork-board.md"
   ],
   "next_stage_read_set": [
-    ".codex/plans/228-ox-atm4-wind-cloud-tracks.md",
-    ".codex/test-artifacts/228-ox-atm4-wind-cloud-tracks/README.md",
-    "app/src/main/java/com/oxygen/weather/timeline/presentation/scene/SemanticScenePlan.kt",
-    "app/src/main/java/com/oxygen/weather/timeline/presentation/scene/UrbanParkComposition.kt",
-    "app/src/main/java/com/oxygen/weather/timeline/ui/AtmosphericScene.kt"
+    "docs/ROADMAP.md",
+    ".codex/history/228-ox-atm4-wind-cloud-tracks.md"
   ],
-  "next_action": "Owner review and explicit Gate 3 approval bound to the exact candidate Git change set, commit message, remote, and branch before commit or push."
+  "next_action": "OX-ATM.4 is closed and published. OX-ATM.5 is the sole NEXT slice; its Gate 1 plan remains unapproved."
 }
 ```
 <!-- cycle-checkpoint:end -->
@@ -198,4 +204,4 @@ Give the three existing Urban Park cloud tracks a deterministic, selected-time m
 
 ### Plan boundary
 
-This FINAL plan incorporates the owner's Gate 1 policy decisions and received explicit Gate 1 approval before implementation. Gate 2 documentation was approved by the owner after implementation and verification. Approval does not authorize automated tests; they remain excluded absent separate explicit authorization. Gate 3 publication approval is pending.
+This FINAL plan incorporates the owner's Gate 1 policy decisions and received explicit Gate 1 approval before implementation. Gate 2 documentation was approved by the owner after implementation and verification. Approval does not authorize automated tests; they remain excluded absent separate explicit authorization. The published implementation commit was verified on origin/main; cycle tracking was reconciled on 2026-12-22 at the owner’s direction.

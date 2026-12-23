@@ -184,3 +184,6 @@ local.properties
 # Keep the OX-ATM.2 approved Gate 2 package and reproducible asset evidence verifiable after checkout.
 !.codex/test-artifacts/226-ox-atm2-neutral-cloud-art/
 !.codex/test-artifacts/226-ox-atm2-neutral-cloud-art/*
+# Keep the approved OX-ATM.5 Gate 2 boards and qualified installed evidence reviewable after checkout.
+!.codex/test-artifacts/229-ox-atm5-depth-aware-precipitation/
+!.codex/test-artifacts/229-ox-atm5-depth-aware-precipitation/*

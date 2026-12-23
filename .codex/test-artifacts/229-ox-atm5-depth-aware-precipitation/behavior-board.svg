@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#31576b"/></marker>
+    <style>
+      text { font-family: sans-serif; fill: #183344; }
+      .card { fill: #f8fbfd; stroke: #bfd0da; stroke-width: 2; }
+      .shared { fill: #eaf4f8; stroke: #56869b; stroke-width: 2; }
+      .field { fill: #eef6ee; stroke: #6c9872; stroke-width: 2; }
+      .empty { fill: #fff5e9; stroke: #bd8a4f; stroke-width: 2; }
+      .depth { fill: #f0eef8; stroke: #8272a3; stroke-width: 2; }
+      .ok { fill: #e8f4e8; stroke: #71966e; stroke-width: 2; }
+      .gap { fill: #fff3df; stroke: #bf8748; stroke-width: 2; }
+      .line { fill: none; stroke: #31576b; stroke-width: 3; marker-end: url(#arrow); }
+      .muted { fill: #526c7a; }
+    </style>
+  </defs>
+  <rect width="1600" height="1120" fill="#edf3f6"/>
+  <text x="48" y="60" font-size="36" font-weight="700">OX-ATM.5 · depth-aware Park precipitation</text>
+  <text x="50" y="96" font-size="18" class="muted">Implemented behavior · Gate 2 candidate · owner approval pending · installed visual coverage incomplete</text>
+
+  <g transform="translate(50 135)">
+    <rect class="shared" width="300" height="180" rx="18"/>
+    <text x="22" y="42" font-size="22" font-weight="700">Shared weather decision</text>
+    <text x="22" y="82" font-size="17">FirstCityComposition</text>
+    <text x="22" y="112" font-size="16">selected instant + one type</text>
+    <text x="22" y="145" font-size="14">No amount/chance density mapping</text>
+  </g>
+  <g transform="translate(435 135)">
+    <rect class="field" width="330" height="180" rx="18"/>
+    <text x="22" y="42" font-size="22" font-weight="700">RAIN</text>
+    <text x="22" y="82" font-size="16">FAR 400 marks · NEAR 400</text>
+    <text x="22" y="112" font-size="15">same visible cloud-base region</text>
+    <text x="22" y="142" font-size="15">no clouds: y = 22–34% canvas</text>
+  </g>
+  <g transform="translate(835 135)">
+    <rect class="field" width="330" height="180" rx="18"/>
+    <text x="22" y="42" font-size="22" font-weight="700">SNOW</text>
+    <text x="22" y="82" font-size="16">FAR 240 flakes · NEAR 240</text>
+    <text x="22" y="112" font-size="15">same visible cloud-base region</text>
+    <text x="22" y="142" font-size="15">no clouds: y = 18–30% canvas</text>
+  </g>
+  <g transform="translate(1235 135)">
+    <rect class="empty" width="315" height="180" rx="18"/>
+    <text x="22" y="42" font-size="22" font-weight="700">NONE / STORM</text>
+    <text x="22" y="84" font-size="16">No rain or snow field draw</text>
+    <text x="22" y="116" font-size="15">No field inferred by Park</text>
+    <text x="22" y="145" font-size="14">Source route inspected; no capture</text>
+  </g>
+  <text x="50" y="374" font-size="23" font-weight="700">Tie-free back-to-front depth coordinates</text>
+  <text x="50" y="404" font-size="15" class="muted">Higher coordinate draws in front; UI remains above both precipitation fields.</text>
+  <path d="M80 478 H1510" stroke="#31576b" stroke-width="5" marker-end="url(#arrow)"/>
+  <g font-size="15" text-anchor="middle">
+    <circle cx="105" cy="478" r="11" fill="#56869b"/><text x="105" y="450">0</text><text x="105" y="514">Background</text>
+    <circle cx="300" cy="478" r="11" fill="#8272a3"/><text x="300" y="450">10–42</text><text x="300" y="514">Sky / clouds</text>
+    <circle cx="480" cy="478" r="13" fill="#6c9872"/><text x="480" y="450">50</text><text x="480" y="514">FAR rain/snow</text>
+    <circle cx="675" cy="478" r="11" fill="#56869b"/><text x="675" y="450">100</text><text x="675" y="514">Middleground</text>
+    <circle cx="865" cy="478" r="11" fill="#56869b"/><text x="865" y="450">200</text><text x="865" y="514">Foreground</text>
+    <circle cx="1050" cy="478" r="11" fill="#8272a3"/><text x="1050" y="450">210–222</text><text x="1050" y="514">Scene effects</text>
+    <circle cx="1245" cy="478" r="13" fill="#6c9872"/><text x="1245" y="450">250</text><text x="1245" y="514">NEAR rain/snow</text>
+    <circle cx="1450" cy="478" r="11" fill="#bd8a4f"/><text x="1450" y="450">300+</text><text x="1450" y="514">Data UI</text>
+  </g>
+
+  <g transform="translate(50 565)">
+    <rect class="card" width="710" height="245" rx="18"/>
+    <text x="24" y="42" font-size="22" font-weight="700">Fixed treatment and selected-time pose</text>
+    <text x="26" y="84" font-size="17">FAR: scale 0.68 · opacity 0.50 · speed 1.0</text>
+    <text x="26" y="116" font-size="17">NEAR: scale 1.0 · opacity 1.0 · speed 1.35</text>
+    <text x="26" y="148" font-size="16">phase = fractional part((epoch ms / 480,000) × speed + stable seed)</text>
+    <text x="26" y="180" font-size="16">Reduced motion: stable seed pose, no fall or snow drift.</text>
+    <text x="26" y="212" font-size="15">Snow side drift is bounded to ±8 dp at 1× design scale.</text>
+  </g>
+  <g transform="translate(800 565)">
+    <rect class="ok" width="750" height="110" rx="18"/>
+    <text x="22" y="38" font-size="20" font-weight="700">Verification passed</text>
+    <text x="22" y="72" font-size="16">Focused policy test: 3 passed · debug build/install · workflow · diff check</text>
+  </g>
+  <g transform="translate(800 700)">
+    <rect class="gap" width="750" height="110" rx="18"/>
+    <text x="22" y="38" font-size="20" font-weight="700">Installed evidence still open</text>
+    <text x="22" y="70" font-size="16">Rain image predates final refinement and replay is unverified; no final snow or dry/unknown capture.</text>
+  </g>
+
+  <rect x="50" y="850" width="1500" height="200" rx="18" fill="#f8fbfd" stroke="#bfd0da" stroke-width="2"/>
+  <text x="75" y="890" font-size="21" font-weight="700">Review boundary</text>
+  <text x="75" y="925" font-size="16">Source and focused test support the implemented rules above. Inspection confirms NONE/STORM no-draw behavior,</text>
+  <text x="75" y="955" font-size="16">shared cloud source selection, fixed counts, unique pass ownership, and no Park precipitation wash.</text>
+  <text x="75" y="985" font-size="16">The historical rain image is not presented as final-build evidence; snow and dry/unknown are not visually claimed.</text>
+  <text x="75" y="1028" font-size="14" class="muted">Sources: UrbanParkComposition.kt · AtmosphericScene.kt · UrbanParkPrecipitationPolicyTest.kt · cycle evidence README</text>
+</svg>

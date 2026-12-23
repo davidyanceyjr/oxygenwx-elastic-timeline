@@ -7,25 +7,80 @@ import java.time.Instant
 
 /** Park-only scene passes; their order is independent of First City's shared layer order. */
 internal enum class UrbanParkLayer(val backToFrontPosition: Int) {
-    SKY_UNDERLAY(0),
-    BACKGROUND(1),
-    STARS(2),
-    SUN(3),
-    MOON(4),
-    CLOUD_LAYER_1(5),
-    CLOUD_LAYER_2(6),
-    CLOUD_LAYER_3(7),
-    MIDDLEGROUND(8),
-    FOREGROUND(9),
-    CONTACT_SHADOWS(10),
-    ARTIFICIAL_EMITTER_AIR_GLOW(11),
-    ARTIFICIAL_EMITTER_BULBS(12),
-    ARTIFICIAL_EMITTER_POOLS(13),
-    PRECIPITATION(14),
-    DATE_SIGN(15),
-    LOCATION_INSCRIPTION(16),
-    MURAL_READER(17),
+    BACKGROUND(0),
+    SKY_UNDERLAY(10),
+    STARS(15),
+    SUN(20),
+    MOON(25),
+    CLOUD_LAYER_1(30),
+    CLOUD_LAYER_2(34),
+    CLOUD_LAYER_3(38),
+    PRECIPITATION_FAR(50),
+    MIDDLEGROUND(100),
+    FOREGROUND(200),
+    CONTACT_SHADOWS(210),
+    ARTIFICIAL_EMITTER_AIR_GLOW(214),
+    ARTIFICIAL_EMITTER_BULBS(218),
+    ARTIFICIAL_EMITTER_POOLS(222),
+    PRECIPITATION_NEAR(250),
+    DATE_SIGN(300),
+    LOCATION_INSCRIPTION(302),
+    MURAL_READER(304),
 }
+
+/** Fixed, testable treatment for one bounded Park precipitation depth field. */
+internal data class UrbanParkPrecipitationFieldSpec(
+    val markCount: Int,
+    val scale: Float,
+    val opacity: Float,
+    val speed: Double,
+    val cloudlessSourceTop: Float,
+    val cloudlessSourceBottom: Float,
+)
+
+internal fun urbanParkPrecipitationFieldSpec(
+    precipitation: CityPrecipitation,
+    near: Boolean,
+): UrbanParkPrecipitationFieldSpec {
+    require(precipitation == CityPrecipitation.RAIN || precipitation == CityPrecipitation.SNOW)
+    val rain = precipitation == CityPrecipitation.RAIN
+    return UrbanParkPrecipitationFieldSpec(
+        markCount = if (rain) URBAN_PARK_RAIN_MARKS_PER_FIELD else URBAN_PARK_SNOW_MARKS_PER_FIELD,
+        scale = if (near) 1f else URBAN_PARK_FAR_SCALE,
+        opacity = if (near) 1f else URBAN_PARK_FAR_OPACITY,
+        speed = if (near) URBAN_PARK_NEAR_SPEED else URBAN_PARK_FAR_SPEED,
+        cloudlessSourceTop = if (rain) .22f else .18f,
+        cloudlessSourceBottom = if (rain) .34f else .30f,
+    )
+}
+
+internal fun urbanParkPrecipitationPhase(
+    index: Int,
+    instantMillis: Long,
+    speed: Double,
+    reducedMotion: Boolean,
+): Double {
+    val seedPhase = urbanParkSeedPhase(index)
+    if (reducedMotion) return seedPhase
+    val epochCycles = instantMillis.toDouble() / URBAN_PARK_PRECIPITATION_CYCLE_MILLIS
+    val value = epochCycles * speed + seedPhase
+    return value - kotlin.math.floor(value)
+}
+
+private fun urbanParkSeedPhase(index: Int): Double = urbanParkSeedUnit(index, 97, 53, 101).toDouble()
+
+private fun urbanParkSeedUnit(index: Int, linear: Int, quadratic: Int, offset: Int): Float {
+    val value = (index.toLong() * linear + index.toLong() * index * quadratic + offset) % 997L
+    return value.toFloat() / 997f
+}
+
+private const val URBAN_PARK_RAIN_MARKS_PER_FIELD = 400
+private const val URBAN_PARK_SNOW_MARKS_PER_FIELD = 240
+private const val URBAN_PARK_FAR_SCALE = .68f
+private const val URBAN_PARK_FAR_OPACITY = .50f
+private const val URBAN_PARK_FAR_SPEED = 1.0
+private const val URBAN_PARK_NEAR_SPEED = 1.35
+private const val URBAN_PARK_PRECIPITATION_CYCLE_MILLIS = 480_000.0
 
 /** Stable Park cloud identities with their independent selected-time tracks. */
 internal enum class UrbanParkCloudLayer(val sceneLayer: UrbanParkLayer) {
@@ -73,7 +128,8 @@ internal data class UrbanParkComposition(
         add(UrbanParkLayer.ARTIFICIAL_EMITTER_BULBS)
         add(UrbanParkLayer.ARTIFICIAL_EMITTER_POOLS)
         if (FirstCityLayer.PRECIPITATION in firstCity.layerOrder) {
-            add(UrbanParkLayer.PRECIPITATION)
+            add(UrbanParkLayer.PRECIPITATION_FAR)
+            add(UrbanParkLayer.PRECIPITATION_NEAR)
         }
         add(UrbanParkLayer.DATE_SIGN)
         add(UrbanParkLayer.LOCATION_INSCRIPTION)

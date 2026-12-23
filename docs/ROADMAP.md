@@ -2688,9 +2688,9 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ---
 
-### OX-ATM.4 — Wind-Driven Cloud Movement and Distribution — ACTIVE
+### OX-ATM.4 — Wind-Driven Cloud Movement and Distribution — DONE
 
-**Owner sequencing decision (2026-12-21):** After OX-ATM.3 closed and published on `origin/main`, the owner selected OX-ATM.4 as the sole global `NEXT` for cycle 228 Gate 1 planning. The owner approved the exact plan and authorized implementation. The implementation and Gate 2 documentation have since been approved and published on `origin/main`; cycle closeout remains pending.
+**Owner sequencing decision (2026-12-21):** After OX-ATM.3 closed and published on `origin/main`, the owner selected OX-ATM.4 as the sole global `NEXT` for cycle 228 Gate 1 planning. The owner approved the exact plan and authorized implementation. The implementation and Gate 2 documentation were approved and published as `f61cc7116ae94853d3e2a09edd1ff064f4910484` on `origin/main`.
 
 **Objective/scope:** Replace fixed travel behavior with a deterministic, source-aware artistic wind projection while preserving stable cloud roles and the work already accepted in .3.
 
@@ -2734,9 +2734,11 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ---
 
-### OX-ATM.5 — Depth-Aware Rain and Snow Composition — PLANNED
+### OX-ATM.5 — Depth-Aware Rain and Snow Composition — BLOCKED
 
 **Objective/scope:** Replace flat/independent precipitation presentation in Park with bounded, depth-aware versions of the existing rain and snow fields, driven by the shared atmosphere contract.
+
+**Owner sequencing decision (2026-12-22):** The owner confirmed OX-ATM.4 is DONE and published, selected OX-ATM.5 as the sole NEXT slice, and confirmed its Gate 1 plan is not approved.
 
 **Depends on:** OX-ATM.4.
 
