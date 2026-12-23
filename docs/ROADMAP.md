@@ -2734,11 +2734,13 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ---
 
-### OX-ATM.5 — Depth-Aware Rain and Snow Composition — BLOCKED
+### OX-ATM.5 — Depth-Aware Rain and Snow Composition — DONE
 
 **Objective/scope:** Replace flat/independent precipitation presentation in Park with bounded, depth-aware versions of the existing rain and snow fields, driven by the shared atmosphere contract.
 
 **Owner sequencing decision (2026-12-22):** The owner confirmed OX-ATM.4 is DONE and published, selected OX-ATM.5 as the sole NEXT slice, and confirmed its Gate 1 plan is not approved.
+
+**Owner-directed re-entry (2026-12-23):** The owner directed resolution of the installed-evidence blocker through cycle 230. Scope is limited to final-build installed rain, snow, and dry/unknown evidence using existing labeled debug replay datasets, and refreshing the evidence note and Gate 2 boards. No application source or test changes are authorized. Stop before Gate 3 approval.
 
 **Depends on:** OX-ATM.4.
 

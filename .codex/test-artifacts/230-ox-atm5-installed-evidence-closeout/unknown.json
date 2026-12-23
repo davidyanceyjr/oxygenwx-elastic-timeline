@@ -1,0 +1,23 @@
+{
+  "image": ".codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/unknown.png",
+  "requested_state": "Installed Chicago SG4 replay; missing midpoint at 2026-10-15 11:30 CDT; selected hour unavailable",
+  "state_verification": "verified against captured Android accessibility hierarchy and existing SG4 fixture source",
+  "captured_at_utc": "2026-12-23T16:08:00+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p",
+  "catalog_origin": "REPLAY",
+  "location_id": "geonames:4887398",
+  "dataset_id": "sg4-canonical-gaps-v8",
+  "debug_fixture_file": "app/src/debug/java/com/oxygen/weather/timeline/data/debug/Sg4GapCatalogFixture.kt",
+  "app_source_commit": "f1d438949c61e56658dcc992e0e2ba5985026e40",
+  "app_debug_apk_sha256": "8e2f8717dc38a333757ac52ba39d2270a9a87f2cffbaec34da1014bb7aa795ec",
+  "accessibility_hierarchy": "unknown-ui.xml",
+  "selected_instant": "2026-10-15T16:30:00Z",
+  "selected_local_time": "2026-10-15 11:30 America/Chicago",
+  "support_state": "Missing midpoint; fixture removes the 11:00 hourly fact. App reports temperature unavailable and \u201cCondition from 10:00 AM CDT; selected hour unavailable.\u201d",
+  "semantic_condition": "selected hour unavailable; displayed fallback Fog condition"
+}
