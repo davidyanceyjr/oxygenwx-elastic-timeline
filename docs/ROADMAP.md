@@ -2601,6 +2601,8 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ### OX-ATM.2 — Neutral Cloud PNG Masters — DONE
 
+**Publication:** Gate 3 was approved on 2026-12-21; the exact candidate was published and verified on `origin/main` at `62e02c9bd798ba42b2b680f86013d3837e60ab2f` (`feat(scene): add neutral Park cloud masters`). Closeout: `.codex/history/226-ox-atm2-neutral-cloud-art.md`.
+
 **Objective/scope:** Deliver reusable, approved neutral cloud artwork for the existing Park cloud roles, without introducing a rendered weather behavior change.
 
 **Depends on:** OX-ATM.1.

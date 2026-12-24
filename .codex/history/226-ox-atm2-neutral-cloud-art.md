@@ -1,19 +1,19 @@
-# Prepared closeout 226-ox-atm2-neutral-cloud-art
+# Closeout 226-ox-atm2-neutral-cloud-art
 
 Date: 2026-12-21
 Roadmap items: OX-ATM.2
 
 ## Outcome
 
-Completed the approved OX-ATM.2 asset-only scope: four neutral reusable cloud masters for source variations 0–3, with source geometry, all 13 existing instance mappings, raster registration, alpha coverage, resource budgets, and reproducible source recorded. Gate 2 behavior and UI/artwork documentation packages were shown on DISPLAY=:0 and approved by the Owner. No renderer or runtime code changed. The prepared closeout does not claim publication; Gate 3 remains pending.
+Completed and published the approved OX-ATM.2 asset-only scope: four neutral reusable cloud masters for source variations 0–3, with source geometry, all 13 existing instance mappings, raster registration, alpha coverage, resource budgets, and reproducible source recorded. Gate 2 behavior and UI/artwork documentation packages were shown on DISPLAY=:0 and approved by the Owner. No renderer or runtime code changed.
 
 ## Slice outcomes
 
-- **OX-ATM.2 — DONE:** Created and verified four neutral reusable cloud masters for source variations 0–3, mapped to all 13 existing Urban Park instances with current registration, role, normalized placement, track repeat, clipping, and renderer behavior unchanged. Static source and actual-asset review documentation is complete; Gate 2 behavior and UI/artwork packages are owner-approved. Publication remains pending Gate 3. Evidence: .codex/test-artifacts/226-ox-atm2-neutral-cloud-art/README.md, .codex/test-artifacts/226-ox-atm2-neutral-cloud-art/behavior-board.md, .codex/test-artifacts/226-ox-atm2-neutral-cloud-art/ui-artwork-board.md, .codex/test-artifacts/226-ox-atm2-neutral-cloud-art/asset-compositing-placement-review.png.
+- **OX-ATM.2 — DONE and published:** Created and verified four neutral reusable cloud masters for source variations 0–3, mapped to all 13 existing Urban Park instances with current registration, role, normalized placement, track repeat, clipping, and renderer behavior unchanged. Static source and actual-asset review documentation is complete; Gate 2 behavior and UI/artwork packages are owner-approved. Gate 3 publication is verified at `62e02c9bd798ba42b2b680f86013d3837e60ab2f` on `origin/main`. Evidence: .codex/test-artifacts/226-ox-atm2-neutral-cloud-art/README.md, .codex/test-artifacts/226-ox-atm2-neutral-cloud-art/behavior-board.md, .codex/test-artifacts/226-ox-atm2-neutral-cloud-art/ui-artwork-board.md, .codex/test-artifacts/226-ox-atm2-neutral-cloud-art/asset-compositing-placement-review.png.
 
 ## Publication state
 
-This is a prepared three-gate closeout. It does not establish successful publication. Gate 3 remains unresolved until the approved commit is verified on its approved remote branch. The portable approval record is the exact commit message and verified Git ancestry.
+Gate 3 was approved by Owner on 2026-12-21 for `feat(scene): add neutral Park cloud masters` on `origin/main`. Commit `62e02c9bd798ba42b2b680f86013d3837e60ab2f` contains the exact approved candidate and its Gate 3 trailers; the remote branch was verified at that commit. The portable approval evidence is the commit message and verified Git ancestry. The local publication record is `.codex/approvals/226-ox-atm2-neutral-cloud-art-publication.json`. The embedded plan manifest retains its pre-publication `pending` snapshot; the later publication result is recorded here and in the publication record without changing the approved plan fingerprint.
 
 ## Verification actually performed
 
