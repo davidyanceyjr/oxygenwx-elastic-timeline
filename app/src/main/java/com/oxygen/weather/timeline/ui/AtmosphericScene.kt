@@ -96,6 +96,7 @@ import com.oxygen.weather.timeline.presentation.scene.FirstCitySnowRenderStyle
 import com.oxygen.weather.timeline.presentation.scene.FirstCityLayer
 import com.oxygen.weather.timeline.presentation.scene.FirstCityPassReference
 import com.oxygen.weather.timeline.presentation.scene.FirstCityTheme
+import com.oxygen.weather.timeline.presentation.scene.SelectedTimeSkyPalette
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkCloudLayer
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
 import com.oxygen.weather.timeline.presentation.scene.urbanParkPrecipitationFieldSpec
@@ -549,9 +550,7 @@ internal fun CatalogUrbanParkScene(
                                         layer = UrbanParkLayer.BACKGROUND,
                                         frame = firstCity.selectedTimeLighting,
                                     )
-                                    // Tint the opaque base-sky plane from above, while remaining
-                                    // below the Sun, middleground, and foreground scene passes.
-                                    firstCity.selectedTimeLighting?.let { drawSelectedTimeLighting(it) }
+                                    firstCity.selectedTimeLighting?.let { drawSelectedTimeLighting(it.skyPalette) }
                                 }
                                 UrbanParkLayer.FOG_HAZE -> fogHaze?.let { treatment ->
                                     // A single distant skyline band belongs to the background
@@ -2434,9 +2433,9 @@ private fun DrawScope.drawCityTimeCue(
     }
 }
 
-private fun DrawScope.drawSelectedTimeLighting(frame: SelectedTimeLightingFrame) {
-    val sky = Color(frame.skyTint)
-    val horizon = Color(frame.horizonTint)
+private fun DrawScope.drawSelectedTimeLighting(palette: SelectedTimeSkyPalette) {
+    val sky = Color(palette.skyTint)
+    val horizon = Color(palette.horizonTint)
     drawRect(
         brush = Brush.verticalGradient(
             0f to sky,

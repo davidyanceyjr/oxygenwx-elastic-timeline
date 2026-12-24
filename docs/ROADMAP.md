@@ -2913,7 +2913,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Workstream outcome:** Reuse the accepted selected-time lighting profile and sky/celestial ownership.
 
-### OX-SKY.1 — Declare reusable sky palette and projection ownership — PLANNED
+### OX-SKY.1 — Declare reusable sky palette and projection ownership — ACTIVE
 
 **Objective/scope:** Make the accepted sky treatment consumable from the existing selected-time lighting/semantic projection, with a narrow theme-neutral interface and a defined sky-palette authoring seam. Preserve Park appearance for identical inputs. Review ATM.2, OX-131/132/134, OX-LS.1/7; inventory relevant source ranges in scene planning and Park sky draw. Record the present Night, dawn/blue hour, sunrise/warm morning, daylight, sunset/warm evening, and dusk/blue hour transitions, blend ownership, and unavailable fallback.
 
@@ -2938,7 +2938,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. The cycle plan specifies exact paths under shared contract; before/after source-valid installed captures at representative modes, input/parameter mapping and ownership table, approved scoped build/interaction checks. Unobserved states separately labeled.
 
-**Slice board(s):** pending behavior `.codex/concepts/OX-SKY.1-sky-palette-behavior-board/` (DOT/SVG/PNG); UI artwork `.codex/concepts/OX-SKY.1-sky-palette-ui-board/` (matched actual captures).
+**Slice board(s):** approved behavior `.codex/concepts/OX-SKY.1-sky-palette-behavior-board/` (DOT/SVG/PNG); approved UI artwork `.codex/concepts/OX-SKY.1-sky-palette-ui-board/` (matched actual captures).
 
 **Context target:** 40–55%. If no adaptation is required, present evidence for owner disposition rather than inventing refactor.
 

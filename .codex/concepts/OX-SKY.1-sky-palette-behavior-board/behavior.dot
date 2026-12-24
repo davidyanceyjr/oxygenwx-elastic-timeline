@@ -1,0 +1,27 @@
+digraph OXSKY1 {
+  graph [rankdir=TB, bgcolor="#101821", pad=0.28, nodesep=0.28, ranksep=0.40, fontname="DejaVu Sans", label="OX-SKY.1 · Selected-time palette contract and actual Park order", labelloc=t, fontsize=20, fontcolor="#edf3f7"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, color="#527184", fillcolor="#1c2d39", fontcolor="#edf3f7", margin="0.17,0.11"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#8ba5b5", fontcolor="#c5d5df", arrowsize=0.7];
+
+  reading [label="SceneReading\nexact selected instant\nsolar elevation · sunrise/sunset", fillcolor="#233f50"];
+  projection [label="SelectedTimeLightingProjection\none accepted mode authority\nno second classifier", fillcolor="#29485b"];
+  unavailable [label="Missing / incomplete solar input\nprojection returns null\nno selected-time palette", fillcolor="#43343a", color="#986b74"];
+  frame [label="SelectedTimeLightingFrame\nsix-mode meaning\nsemantic state + appearance", fillcolor="#29485b"];
+  palette [label="SelectedTimeSkyPalette\npacked ARGB sky + horizon tints\neach channel bounded 0–255", fillcolor="#38586a"];
+  background [label="BACKGROUND pass\nplane grade + palette draw\nexisting selected-time call site", fillcolor="#31586b"];
+  base [label="Later SKY_UNDERLAY pass\nweather/local-clock sky gradient\nindependent rain wash", fillcolor="#52626b"];
+  visible [label="Visible Park sky\nweather sky remains authoritative\nexisting output preserved", fillcolor="#29485b"];
+  later [label="Later independent owners\nOX-ATM.6 haze · stars / Sun / Moon\nclouds · precipitation · Park planes · facts", fillcolor="#20352d", color="#547b5f"];
+  fallback [label="Fallbacks\nnull palette: keep weather sky\nnull weather sky: drawCityWorld(treatment)", fillcolor="#3b4a3c", color="#658267"];
+
+  reading -> projection [label="selected-time source"];
+  reading -> unavailable [label="absent / incomplete"];
+  projection -> frame [label="valid six-mode projection"];
+  frame -> palette [label="appearance values"];
+  palette -> background [label="Park palette consumer"];
+  background -> base [label="background-to-sky order"];
+  base -> visible [label="later opaque pass covers palette"];
+  base -> later;
+  unavailable -> fallback;
+  fallback -> visible [style=dashed];
+}

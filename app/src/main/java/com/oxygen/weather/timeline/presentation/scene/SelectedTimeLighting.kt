@@ -10,12 +10,22 @@ enum class SelectedTimeLightingMode {
     DUSK_BLUE_HOUR,
 }
 
-/** Sky and horizon overlays for one selected instant; these are illustrative scene colors. */
-data class SelectedTimeLightingFrame(
-    val mode: SelectedTimeLightingMode,
+/** Bounded scene appearance values for the selected-time sky and horizon tint. */
+data class SelectedTimeSkyPalette(
+    /** Packed ARGB channels are intrinsically bounded to 8 bits each. */
     val skyTint: Int,
+    /** Packed ARGB channels are intrinsically bounded to 8 bits each. */
     val horizonTint: Int,
 )
+
+/** Selected-time semantic mode plus the appearance profile projected for that instant. */
+data class SelectedTimeLightingFrame(
+    val mode: SelectedTimeLightingMode,
+    val skyPalette: SelectedTimeSkyPalette,
+) {
+    val skyTint: Int get() = skyPalette.skyTint
+    val horizonTint: Int get() = skyPalette.horizonTint
+}
 
 /** Normalized legacy ambient darkness shared by state projection and the existing Park renderer. */
 internal fun SelectedTimeLightingFrame.ambientDarkness(): Float {
@@ -68,20 +78,20 @@ object SelectedTimeLightingProjection {
             progress < .15 -> {
                 val fraction = (progress / .15).toFloat()
                 val dawn = dawnBlueHour(1f)
-                SelectedTimeLightingFrame(
+                frame(
                     SelectedTimeLightingMode.SUNRISE_MORNING,
                     blend(dawn.skyTint, daylight.first, fraction),
                     blend(dawn.horizonTint, daylight.second, fraction),
                 )
             }
-            progress < .70 -> SelectedTimeLightingFrame(
+            progress < .70 -> frame(
                 SelectedTimeLightingMode.DAYLIGHT,
                 daylight.first,
                 daylight.second,
             )
             else -> {
                 val fraction = ((progress - .70) / .30).toFloat()
-                SelectedTimeLightingFrame(
+                frame(
                     SelectedTimeLightingMode.SUNSET_EVENING,
                     blend(daylight.first, SUNSET_SKY_TINT, fraction),
                     blend(daylight.second, SUNSET_HORIZON_TINT, fraction),
@@ -90,23 +100,26 @@ object SelectedTimeLightingProjection {
         }
     }
 
-    private fun night(elevation: Double) = SelectedTimeLightingFrame(
+    private fun night(elevation: Double) = frame(
         SelectedTimeLightingMode.NIGHT,
         withAlpha(NIGHT_SKY, (.62 + ((BLUE_HOUR_ELEVATION - elevation) / 36.0).coerceIn(0.0, .22)).toFloat()),
         withAlpha(NIGHT_HORIZON, (.52 + ((BLUE_HOUR_ELEVATION - elevation) / 48.0).coerceIn(0.0, .20)).toFloat()),
     )
 
-    private fun dawnBlueHour(progress: Float): SelectedTimeLightingFrame = SelectedTimeLightingFrame(
+    private fun dawnBlueHour(progress: Float): SelectedTimeLightingFrame = frame(
         SelectedTimeLightingMode.DAWN_BLUE_HOUR,
         blend(withAlpha(TWILIGHT_SKY, .62f), withAlpha(DAWN_SKY, .30f), progress),
         blend(withAlpha(TWILIGHT_HORIZON, .58f), withAlpha(DAWN_HORIZON, .64f), progress),
     )
 
-    private fun duskBlueHour(progress: Float): SelectedTimeLightingFrame = SelectedTimeLightingFrame(
+    private fun duskBlueHour(progress: Float): SelectedTimeLightingFrame = frame(
         SelectedTimeLightingMode.DUSK_BLUE_HOUR,
         blend(withAlpha(TWILIGHT_SKY, .62f), SUNSET_SKY_TINT, progress),
         blend(withAlpha(TWILIGHT_HORIZON, .58f), SUNSET_HORIZON_TINT, progress),
     )
+
+    private fun frame(mode: SelectedTimeLightingMode, skyTint: Int, horizonTint: Int) =
+        SelectedTimeLightingFrame(mode, SelectedTimeSkyPalette(skyTint, horizonTint))
 
     /** Lower Sun elevation warms the sky and lengthens the visible horizon glow continuously. */
     private fun daylightTints(elevation: Double): Pair<Int, Int> {
