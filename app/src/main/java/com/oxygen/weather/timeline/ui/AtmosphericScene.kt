@@ -366,6 +366,7 @@ internal fun CatalogUrbanParkScene(
     locationTimeZone: ZoneId,
     windReading: UrbanParkWindBannerReading,
     onChooseLocation: (() -> Unit)? = null,
+    alternateSkyPalette: SelectedTimeSkyPalette? = null,
     modifier: Modifier = Modifier,
 ) {
     val background = ImageBitmap.imageResource(R.drawable.urban_park_background)
@@ -524,6 +525,9 @@ internal fun CatalogUrbanParkScene(
                                         val cloudiness = firstCity.clouds.coverFraction
                                         val storm = firstCity.precipitation == CityPrecipitation.STORM
                                         drawSkyPalette(sky.condition, sky.daylight, cloudiness, storm)
+                                        if (alternateSkyPalette != null && firstCity.selectedTimeLighting != null) {
+                                            drawSelectedTimeLighting(alternateSkyPalette)
+                                        }
                                         if (firstCity.precipitation == CityPrecipitation.RAIN) {
                                             drawRect(Brush.verticalGradient(
                                                 0f to Color(0xFF4B6072), .55f to Color(0xFF5F7385),

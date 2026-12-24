@@ -1,4 +1,4 @@
-# Prepared closeout 233-ox-atm7-production-integration
+# Published closeout 233-ox-atm7-production-integration
 
 Date: 2026-12-23
 Roadmap items: OX-ATM.7
@@ -13,7 +13,7 @@ OX-ATM.7 is complete. The selected-time Park production route retains accepted c
 
 ## Publication state
 
-This is a prepared three-gate closeout. It does not establish successful publication. Gate 3 remains unresolved until the approved commit is verified on its approved remote branch. The portable approval record is the exact commit message and verified Git ancestry.
+Gate 3 was approved for the exact candidate and message `test(scene): cover Park atmosphere integration contract`. Commit `eba080297e6e840d817c38d375c1b0d8c79214f0` was pushed to `origin/main` and verified. The refreshed remote tip `1eb336943540f5fc93472434acaa11a965cc9f6d` is a descendant containing the approved commit.
 
 ## Verification actually performed
 

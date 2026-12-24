@@ -795,7 +795,11 @@ def _git_candidate(root: pathlib.Path, paths: list[str], base: str | None = None
         env = os.environ.copy()
         env["GIT_INDEX_FILE"] = str(index)
         _git(root, "read-tree", base, env=env)
-        _git(root, "add", "--all", "--", *pathspecs, env=env)
+        # Publication paths are an explicit owner-reviewed allowlist. Some
+        # evidence roots (for example .codex/test-artifacts/) are intentionally
+        # ignored for ordinary development, but must still be publishable when
+        # named in a Gate 3 candidate.
+        _git(root, "add", "--all", "--force", "--", *pathspecs, env=env)
         candidate_tree = _git(root, "write-tree", env=env).stdout.strip()
         diff = _git(root, "diff", "--cached", "--binary", "--full-index", "--find-renames",
                     base, env=env).stdout
@@ -872,7 +876,7 @@ def _prepare_publication_index(root: pathlib.Path, approval: dict[str, Any]) -> 
     index_env = os.environ.copy()
     index_env["GIT_INDEX_FILE"] = str(git_dir)
     _git(root, "read-tree", approval["base"], env=index_env)
-    _git(root, "add", "--all", "--", *[_git_pathspec(path) for path in approval["input_paths"]], env=index_env)
+    _git(root, "add", "--all", "--force", "--", *[_git_pathspec(path) for path in approval["input_paths"]], env=index_env)
     tree = _git(root, "write-tree", env=index_env).stdout.strip()
     if tree != approval["tree"]:
         raise WorkflowError("Prepared Git index no longer matches the approved publication tree")

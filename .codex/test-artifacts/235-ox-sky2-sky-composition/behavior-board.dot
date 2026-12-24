@@ -1,0 +1,16 @@
+digraph SkyComposition {
+  graph [rankdir=TB, bgcolor="#f7f9fc", pad="0.25", nodesep="0.35", ranksep="0.55", label="OX-SKY.2 · selected-time sky composition", labelloc=t, fontsize=20, fontname="Arial"];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=11, color="#446078", fillcolor="#ffffff", margin="0.16,0.10"];
+  edge [fontname="Arial", fontsize=9, color="#526b80", arrowsize=0.7];
+  timeline [label="Recorded forecast instant\nexisting timeline scrub", fillcolor="#e8f0f8"];
+  selected [label="Selected-time projection\nmode · sky palette · sun/moon positions"];
+  scene [label="FirstCityComposition\nweather sky · selectedTimeLighting\nreceiver / ambient inputs"];
+  debug [label="DEBUG Park control\ndefault | alternate\n#663D638E · #66C28368", fillcolor="#fff1dc"];
+  underlay [label="SKY_UNDERLAY\nweather sky base, then optional alternate\nonly with sky + selected-time frame", fillcolor="#dceefa"];
+  layers [label="Existing owners remain later\nFOG_HAZE · stars · Sun/Moon · clouds\nplanes · mural text / forecast surfaces"];
+  fallback [label="Fallbacks preserved\nno sky → drawCityWorld(treatment)\nno frame or default → no overlay"];
+  timeline -> selected -> scene -> underlay -> layers;
+  debug -> underlay [label="Park only"];
+  scene -> fallback [style=dashed, label="missing input"];
+  {rank=same; scene; debug}
+}

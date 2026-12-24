@@ -2865,6 +2865,8 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Owner sequencing decision (2026-12-23):** The owner approved the bounded OX-ATM.7 plan and authorized its focused implementation after OX-ATM.6 publication. OX-ATM.7 is the sole NEXT slice for cycle intake.
 
+**Publication and next-slice decision (2026-12-23):** Cycle 233 Gate 3 was approved for the exact candidate and message `test(scene): cover Park atmosphere integration contract`; commit `eba080297e6e840d817c38d375c1b0d8c79214f0` was pushed to `origin/main`. Refreshed `origin/main` is `1eb336943540f5fc93472434acaa11a965cc9f6d`, a descendant containing that commit. OX-ATM.7 is published. At the owner's direction, OX-SKY.1 is the sole global `NEXT` for cycle 234 Gate 1 planning; this does not approve the plan or authorize implementation.
+
 **Objective/scope:** Establish one accepted Urban Park production atmosphere path, demonstrate focused visual/semantic cutover acceptance, and retire only the conclusively superseded Park implementation.
 
 **Depends on:** OX-ATM.4, OX-ATM.5, OX-ATM.6, OX-LS.7.
@@ -2913,7 +2915,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Workstream outcome:** Reuse the accepted selected-time lighting profile and sky/celestial ownership.
 
-### OX-SKY.1 — Declare reusable sky palette and projection ownership — ACTIVE
+### OX-SKY.1 — Declare reusable sky palette and projection ownership — DONE
 
 **Objective/scope:** Make the accepted sky treatment consumable from the existing selected-time lighting/semantic projection, with a narrow theme-neutral interface and a defined sky-palette authoring seam. Preserve Park appearance for identical inputs. Review ATM.2, OX-131/132/134, OX-LS.1/7; inventory relevant source ranges in scene planning and Park sky draw. Record the present Night, dawn/blue hour, sunrise/warm morning, daylight, sunset/warm evening, and dusk/blue hour transitions, blend ownership, and unavailable fallback.
 
@@ -2942,7 +2944,9 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 40–55%. If no adaptation is required, present evidence for owner disposition rather than inventing refactor.
 
-### OX-SKY.2 — Prove coherent sky, celestial and visibility composition — PLANNED
+### OX-SKY.2 — Prove coherent sky, celestial and visibility composition — DONE
+
+**Owner sequencing decision (2026-12-24):** After OX-SKY.1 closed and published, the owner selected OX-SKY.2 as the sole global `NEXT` for cycle 235 Gate 1 planning. This selection does not approve the plan or authorize implementation.
 
 **Objective/scope:** Validate the .1 sky capability with one existing-world/approved minimal fixture variation and prove the intended ownership boundary across OX-ATM.6 visibility, OX-LUN celestial treatments, and OX-LS light state. Make only bounded sky-composition fixes required by the proof.
 

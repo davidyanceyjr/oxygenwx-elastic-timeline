@@ -102,7 +102,15 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       }
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "approved_by": "owner",
+      "approved_on": "2026-12-23",
+      "message": "test(scene): cover Park atmosphere integration contract",
+      "remote": "origin",
+      "branch": "main",
+      "commit": "eba080297e6e840d817c38d375c1b0d8c79214f0",
+      "remote_tip": "1eb336943540f5fc93472434acaa11a965cc9f6d",
+      "remote_ref_verified": true
     }
   },
   "closeout": {
@@ -134,7 +142,7 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   "slice_ids": [
     "OX-ATM.7"
   ],
-  "stage": "PUBLISH",
+  "stage": "CLOSEOUT",
   "prior_cycle_state": "ACTIVE",
   "accepted_boards": [
     ".codex/test-artifacts/233-ox-atm7-production-integration/behavior-board.md",
@@ -189,7 +197,7 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     ".codex/plans/233-ox-atm7-production-integration.md",
     "docs/ROADMAP.md"
   ],
-  "next_action": "Record the verified closeout and publication outcome."
+  "next_action": "Select OX-SKY.1 and prepare cycle 234 Gate 1 plan."
 }
 ```
 <!-- cycle-checkpoint:end -->

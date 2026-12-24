@@ -112,6 +112,7 @@ import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkDateSign
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkWallReader
 import com.oxygen.weather.timeline.presentation.scene.SceneWeatherDecision
+import com.oxygen.weather.timeline.presentation.scene.SelectedTimeSkyPalette
 import com.oxygen.weather.timeline.LocalAppClock
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalog
@@ -211,6 +212,7 @@ private fun CatalogTimeLabScreenContent(
         if (onHourlyModeChange != null) onHourlyModeChange(value) else localPrecision = value
     }
     var hourlyEntryNotice by remember(view.generation) { mutableStateOf<Pair<Instant, String>?>(null) }
+    var alternateParkSkyActive by remember { mutableStateOf(false) }
     var browserOpen by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     BackHandler(enabled = settingsOpen) { settingsOpen = false }
@@ -391,6 +393,9 @@ private fun CatalogTimeLabScreenContent(
                         directionDegrees = view.windDirectionDegrees,
                     ),
                     onChooseLocation = onSearchForLocation ?: onChooseLocation,
+                    alternateSkyPalette = if (BuildConfig.DEBUG && alternateParkSkyActive) {
+                        SelectedTimeSkyPalette(skyTint = 0x663D638E, horizonTint = 0x66C28368)
+                    } else null,
                 )
             } else if (sceneReading != null && worldChoice.selected == CatalogWorld.LIVING_URBAN_PARK) {
                 CatalogLivingUrbanParkScene(
@@ -422,6 +427,18 @@ private fun CatalogTimeLabScreenContent(
                         view.interval.startInclusive, view.selectedInstant,
                     ) / 3600.0,
                 )
+            }
+            if (BuildConfig.DEBUG && isUrbanPark) {
+                TextButton(
+                    onClick = { alternateParkSkyActive = !alternateParkSkyActive },
+                    modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp)
+                        .testTag("parkSkyProfileControl"),
+                ) {
+                    Text(
+                        if (alternateParkSkyActive) "Park sky: alternate" else "Park sky: default",
+                        color = Color.White,
+                    )
+                }
             }
         }
         diagnosticOverlay?.let { content ->

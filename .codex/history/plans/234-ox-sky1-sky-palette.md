@@ -1,6 +1,6 @@
 # Cycle plan — 234-ox-sky1-sky-palette
 
-State: ACTIVE
+State: CLOSED
 Plan maturity: FINAL
 Cycle ID: `234-ox-sky1-sky-palette`
 Roadmap items: OX-SKY.1
@@ -20,7 +20,7 @@ Gate 3. It does not require board inputs to draft or approve a plan.
   "workflow_profile": "three_gate",
   "cycle_id": "234-ox-sky1-sky-palette",
   "plan_maturity": "FINAL",
-  "active_slice": "OX-SKY.1",
+  "active_slice": null,
   "slices": [
     {
       "id": "OX-SKY.1",
@@ -28,9 +28,9 @@ Gate 3. It does not require board inputs to draft or approve a plan.
         "OX-ATM.7",
         "OX-134"
       ],
-      "status": "ACTIVE",
+      "status": "DONE",
       "exit": "One sky appearance route receives the accepted time/light state with bounded finite palette values and explicit unknown fallback. Matched Park day/twilight/night plus a source-derived missing-input check preserve six-mode meaning, smooth selection, celestial visibility and existing clouds/readability. Existing non-Park route remains unchanged unless approved minimal parameter reuse is necessary. No competing source classifier or full-screen color wash.",
-      "outcome": null,
+      "outcome": "The accepted SelectedTimeLightingProjection remains the sole six-mode authority and carries a bounded SelectedTimeSkyPalette consumed by Park through the existing BACKGROUND draw. The weather/local-clock sky gradient, cloud wash, later SKY_UNDERLAY, separate plane-lighting and haze owners, and timeline mechanics retain their existing roles. On Pixel 3 XL 8AKY0M32X, matched pre-change and corrected-candidate captures at the six exact OX-134 Dec. 15 instants (05:59:06, 07:28:52, 11:58:19, 16:42:03, 17:38:09, and 22:44:19 CST) had matching selection XML; full-frame normalized MAE was 0.000377–0.000385 and top-sky-crop normalized MAE was 0–0.0000044. Source review covered unavailable-input fallback. Automated tests were not run because they were not authorized.",
       "evidence": [
         ".codex/test-artifacts/234-ox-sky1-sky-palette/README.md",
         ".codex/concepts/OX-SKY.1-sky-palette-behavior-board/behavior.md",
@@ -111,8 +111,34 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       }
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "approved_by": "owner",
+      "approved_on": "2026-12-24",
+      "message": "feat(scene): add selected-time sky palette\n\nGate3-Cycle: 234-ox-sky1-sky-palette\nGate3-Approved-By: owner\nGate3-Approved-On: 2026-12-24\nGate3-Remote: origin\nGate3-Branch: main",
+      "remote": "origin",
+      "branch": "main",
+      "scope_sha256": "9d9903889943d7859d0a34e322577834c45974d47eab530a8cd1cdb3828792f9",
+      "tree": "e3385d36726e0c7b6e5cfe8b0cebd985edb2933d",
+      "commit": "3dfe18a48f8e259e9fb344f735987cd51c460826",
+      "remote_tip": "3dfe18a48f8e259e9fb344f735987cd51c460826",
+      "remote_ref_verified": true
     }
+  },
+  "closeout": {
+    "closed_on": "2026-12-24",
+    "summary": "OX-SKY.1 is complete and published. The accepted SelectedTimeLightingProjection remains the sole six-mode authority and now carries a bounded SelectedTimeSkyPalette consumed by Park through the existing BACKGROUND draw. The weather/local-clock sky gradient, cloud wash, later SKY_UNDERLAY, and separate lighting and haze owners retain their existing roles. Same-device matched captures at all six exact OX-134 Dec. 15 selected instants, with matching selection XML, support preservation of the existing Park appearance. Source review records the missing-input fallback. Automated tests were not run because they were not authorized.",
+    "verification": [
+      "Corrected candidate: `python scripts/dev.py run --serial 8AKY0M32X` — PASS; debug build, install, and launch. The pre-change archive baseline also built, installed, and launched after copying the existing local.properties; its first clean-archive build attempt failed because local.properties was absent.",
+      "Six exact OX-134 Dec. 15 selections (05:59:06, 07:28:52, 11:58:19, 16:42:03, 17:38:09, and 22:44:19 CST): PASS; pre-change and corrected-candidate screenshots and matching selection XML were captured on Pixel 3 XL 8AKY0M32X. Full-frame normalized MAE was 0.000377–0.000385; top-sky-crop normalized MAE was 0–0.0000044.",
+      "Focused selected-time timeline scrub to the exact Dec. 15 instants and XML selection checks: PASS.",
+      "Missing/incomplete selected-time and missing weather-sky fallback: source review PASS; no installed missing-input capture was run.",
+      "Corrected Gate 2 behavior and UI artwork packages: owner-approved 2026-12-24; fingerprints retained in the archived plan.",
+      "Gate 3 publication: owner-approved exact candidate; commit `3dfe18a48f8e259e9fb344f735987cd51c460826` pushed to `origin/main`. `git ls-remote origin refs/heads/main` returned that exact commit.",
+      "`python -B scripts/dev.py workflow` — PASS after closeout.",
+      "`git diff --check` — PASS after closeout.",
+      "Automated tests — NOT RUN; not authorized."
+    ],
+    "evidence_directory": ".codex/test-artifacts/234-ox-sky1-sky-palette/"
   }
 }
 ```
@@ -147,7 +173,10 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "gate2_documentation_approved",
     "gate2_prior_package_superseded_after_matched_capture_review",
     "gate2_behavior_approved",
-    "gate2_ui_artwork_approved"
+    "gate2_ui_artwork_approved",
+    "gate3_publication_approved_by_owner_on_2026-12-24",
+    "gate3_published_commit_3dfe18a48f8e259e9fb344f735987cd51c460826_to_origin_main",
+    "cycle_closeout_authorized_by_owner_on_2026-12-24"
   ],
   "decisions": [
     "No boards are a Gate 1 input under this workstream three_gate profile; behavior and UI documentation are handled at Gate 2.",
@@ -161,7 +190,9 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "The initial implementation moved the palette draw above the opaque weather sky and visibly changed output. After reproducing the exact Dec 15 selections, the draw call was restored to its original BACKGROUND pass; the later SKY_UNDERLAY remains in place.",
     "The owner directed reconciliation of the Gate 1 plan fingerprint on 2026-12-24. The bounded scope and authorized verification remain unchanged; the manifest now binds approval to exact current plan fingerprint ccb75ff76560ea87296c13cc82ea8622283026dddced2c684a880ab4a8d8e270.",
     "Owner directed Gate 3 preparation on 2026-12-24; publication approval remains pending.",
-    "Owner reaffirmed Gate 1 approval on 2026-12-24 for exact current plan fingerprint dc591cc9cfcbca0e726ca3df305ffbb79b856130925157497705575773464280; scope and authorized verification remain unchanged."
+    "Owner reaffirmed Gate 1 approval on 2026-12-24 for exact current plan fingerprint dc591cc9cfcbca0e726ca3df305ffbb79b856130925157497705575773464280; scope and authorized verification remain unchanged.",
+    "Owner approved Gate 3 for the exact candidate tree e3385d36726e0c7b6e5cfe8b0cebd985edb2933d and message recorded in the publication record; commit 3dfe18a48f8e259e9fb344f735987cd51c460826 is verified on origin/main.",
+    "Owner authorized cycle closeout on 2026-12-24; no subsequent slice was selected or activated."
   ],
   "open_questions": [],
   "completed_outputs": [
@@ -175,30 +206,24 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Recorded Gate 2 behavior approval.",
     "Recorded Gate 2 ui_artwork approval.",
     "Gate 1 fingerprint reconciled, both Gate 2 boards approved, implementation evidence documented, and workflow validation passes.",
-    "Recorded owner Gate 1 approval for current plan fingerprint dc591cc9cfcbca0e726ca3df305ffbb79b856130925157497705575773464280; Gate 3 remains pending."
+    "Recorded owner Gate 1 approval for current plan fingerprint dc591cc9cfcbca0e726ca3df305ffbb79b856130925157497705575773464280; Gate 3 remains pending.",
+    "Gate 3 approved candidate published as 3dfe18a48f8e259e9fb344f735987cd51c460826 on origin/main; remote tip verified.",
+    "Recorded OX-SKY.1 as DONE and archived the verified closeout and approved plan."
   ],
   "evidence": [
     ".codex/test-artifacts/234-ox-sky1-sky-palette/README.md",
     ".codex/concepts/OX-SKY.1-sky-palette-behavior-board/behavior.md",
-    ".codex/concepts/OX-SKY.1-sky-palette-ui-board/ui-artwork.md"
+    ".codex/concepts/OX-SKY.1-sky-palette-ui-board/ui-artwork.md",
+    ".codex/approvals/234-ox-sky1-sky-palette-publication.json",
+    ".codex/history/234-ox-sky1-sky-palette.md"
   ],
   "next_stage_read_set": [
-    "AGENTS.md",
     ".codex/current.md",
-    ".codex/plans/234-ox-sky1-sky-palette.md",
-    "docs/ROADMAP.md",
-    "app/src/main/java/com/oxygen/weather/timeline/presentation/scene/SelectedTimeLighting.kt",
-    "app/src/main/java/com/oxygen/weather/timeline/ui/AtmosphericScene.kt",
-    ".codex/concepts/OX-SKY.1-sky-palette-behavior-board/behavior.md",
-    ".codex/concepts/OX-SKY.1-sky-palette-behavior-board/behavior.dot",
-    ".codex/concepts/OX-SKY.1-sky-palette-behavior-board/behavior.svg",
-    ".codex/concepts/OX-SKY.1-sky-palette-behavior-board/behavior.png",
-    ".codex/concepts/OX-SKY.1-sky-palette-ui-board/ui-artwork.md",
-    ".codex/concepts/OX-SKY.1-sky-palette-ui-board/ui-artwork.svg",
-    ".codex/concepts/OX-SKY.1-sky-palette-ui-board/ui-artwork.png",
-    ".codex/test-artifacts/234-ox-sky1-sky-palette/README.md"
+    ".codex/history/234-ox-sky1-sky-palette.md",
+    ".codex/history/plans/234-ox-sky1-sky-palette.md",
+    "docs/ROADMAP.md"
   ],
-  "next_action": "Inspect and stage the exact Gate 3 candidate, then request owner approval bound to its file set, commit message, remote, and branch; do not commit or push."
+  "next_action": "Cycle closed; no next slice was selected or activated."
 }
 ```
 <!-- cycle-checkpoint:end -->
