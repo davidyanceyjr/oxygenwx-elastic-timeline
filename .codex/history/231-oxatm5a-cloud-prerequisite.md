@@ -13,7 +13,7 @@ Added shared rain/snow cloud visibility and bounded scene-authored fallbacks acr
 
 ## Publication state
 
-This is a prepared three-gate closeout. It does not establish successful publication. Gate 3 remains unresolved until the approved commit is verified on its approved remote branch. The portable approval record is the exact commit message and verified Git ancestry.
+Gate 3 was approved and published as `e307b0685780b2e83852f9c2ff23fdf0282df43b` on `origin/main`. The approval, exact candidate files, and remote verification are recorded in `.codex/approvals/231-oxatm5a-cloud-prerequisite-publication.json`.
 
 ## Verification actually performed
 

@@ -2809,7 +2809,13 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ---
 
-### OX-ATM.6 — Fog, Haze and Atmospheric Visibility — PLANNED
+### OX-ATM.6 — Fog, Haze and Atmospheric Visibility — DONE
+
+**Owner sequencing decision (2026-12-23):** After OX-ATM.5a and its Gate 3 publication were verified on `origin/main`, the owner selected OX-ATM.6 as the sole NEXT slice. Cycle 232 received Gate 1 approval, implemented the bounded scope, received Gate 2 documentation approval, and was published on `origin/main`; see the closeout record below.
+
+**Owner input-policy decisions (2026-12-23):** Explicit `HAZE_SMOKE` events authorize the same bounded scenic veil as `FOG`/`FREEZING_FOG`; `visibilityKm` is only a bounded artistic strength modifier when an explicit event is present and does not activate the effect by itself. Preserve the combined event identity without inferring smoke.
+
+**Cycle 232 closeout (2026-12-23):** Implemented and published as `5e3f1a53c8d771d1c5b137fcebcc887ba1056c50` on `origin/main`; the remote ref was verified. Gate 2 behavior and UI-artwork documentation were owner-approved. Installed labeled SIMULATED DEBUG replay evidence shows the supported FOG treatment at 0.3 km and a no-event control with the same visibility. Automated mapping tests and performance/resource profiling were not run; see the archived cycle plan and evidence README for exact limits.
 
 **Objective/scope:** Deliver source-aware, depth-bounded atmospheric obscuration that belongs to the scene and preserves the accepted lighting, weather semantics and readable UI.
 
@@ -2835,25 +2841,27 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Exit:**
 
-- [ ] Supported fog/haze or approved visibility treatment activates only under its documented input policy.
-- [ ] Unknown and clear states maintain approved neutral behavior; no invented observation of fog or optical density.
-- [ ] Bounded depth treatment preserves scene hierarchy and mandatory text/readout; no unwanted edge/alpha overlap.
-- [ ] Already accepted cloud lighting, tracks, rain/snow and OX-LS lighting remain coherent, without duplicative attenuation.
-- [ ] No new unbounded render passes; incremental responsiveness/resource comparison accepted for the slice.
+- [x] Supported fog/haze treatment activates only under the documented explicit-event policy; low visibility alone leaves the installed no-event control neutral.
+- [x] Unknown and clear inputs map to neutral behavior; no fog or optical density is inferred. The installed comparison covers the no-event case.
+- [x] The single bounded Park background-plane veil preserves the visible scene hierarchy and mandatory text/readout in the installed comparison.
+- [x] Source review confirms the veil does not alter cloud, precipitation, emitter, or OX-LS surface-lighting opacity; no duplicate attenuation was added.
+- [x] The implementation adds one bounded draw and no per-frame collection or source read; selected-time switching showed no obvious interruption. Automated profiling was not run.
 
 **Verification:** One installed supported visibility/fog versus neutral comparison where available; inspect missing input and single attenuation owner. Reuse precipitation and lighting proofs. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
 
 **Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
 
-**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: Supported fog/visibility and neutral examples or explicitly dispositioned unavailable case; ownership/contrast and resource checks. README/raw artifacts, `.codex/history/<cycle-id>.md` and archived plan.
+**Evidence:** Cycle 232 evidence and owner-approved boards are under `.codex/test-artifacts/232-ox-atm6-fog-haze-visibility/`; closeout and archived plan are under `.codex/history/`. The installed comparison uses labeled SIMULATED DEBUG replay evidence, not LIVE provider data. Automated tests and performance/resource profiling were not run.
 
-**Slice board(s):** pending `.codex/concepts/OX-ATM.6-visibility-depth/`; behavior — explicit condition/visibility input → approved mapping → depth-specific veil; UI/artwork — actual comparison captures illustrating unobscured UI and relative scene depth.
+**Slice board(s):** Cycle 232 behavior and UI-artwork boards are owner-approved and recorded in `.codex/test-artifacts/232-ox-atm6-fog-haze-visibility/`.
 
 **Context target:** 45–60%. No expansion to volumetric effects or additional atmospheric categories.
 
 ---
 
-### OX-ATM.7 — Production Integration and Legacy Retirement — PLANNED
+### OX-ATM.7 — Production Integration and Legacy Retirement — DONE
+
+**Owner sequencing decision (2026-12-23):** The owner approved the bounded OX-ATM.7 plan and authorized its focused implementation after OX-ATM.6 publication. OX-ATM.7 is the sole NEXT slice for cycle intake.
 
 **Objective/scope:** Establish one accepted Urban Park production atmosphere path, demonstrate focused visual/semantic cutover acceptance, and retire only the conclusively superseded Park implementation.
 

@@ -78,7 +78,11 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       }
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "commit": "e307b0685780b2e83852f9c2ff23fdf0282df43b",
+      "remote": "origin",
+      "branch": "main",
+      "push_result": "Pushed e307b0685780b2e83852f9c2ff23fdf0282df43b to origin/main; git ls-remote confirmed origin/main points to the same commit."
     }
   },
   "closeout": {
@@ -104,7 +108,7 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   "slice_ids": [
     "OX-ATM.5a"
   ],
-  "stage": "PUBLISH",
+  "stage": "CLOSED",
   "prior_cycle_state": "ACTIVE",
   "accepted_boards": [
     ".codex/test-artifacts/231-oxatm5a-cloud-prerequisite/behavior-board.md",
@@ -115,7 +119,9 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "gate2_documentation_package_prepared",
     "gate2_behavior_approved",
     "gate2_ui_artwork_approved",
-    "gate2_documentation_approved"
+    "gate2_documentation_approved",
+    "gate3_publication_approved",
+    "gate3_publication_verified"
   ],
   "decisions": [
     "Owner approved complete Gate 2 documentation package on 2026-12-23."
@@ -132,7 +138,8 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Recorded Gate 2 ui_artwork approval.",
     "Recorded Gate 2 approvals for behavior and UI-artwork boards.",
     "Closed slice OX-ATM.5a as DONE.",
-    "Cycle closeout summary and verification archived."
+    "Cycle closeout summary and verification archived.",
+    "Gate 3 approval and publication recorded for e307b0685780b2e83852f9c2ff23fdf0282df43b on origin/main."
   ],
   "evidence": [
     "./gradlew :app:testDebugUnitTest --tests com.oxygen.weather.timeline.presentation.scene.SharedSceneWeatherDecisionTest: PASS",
@@ -143,12 +150,8 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     ".codex/test-artifacts/231-oxatm5a-cloud-prerequisite/README.md",
     ".codex/history/231-oxatm5a-cloud-prerequisite.md"
   ],
-  "next_stage_read_set": [
-    ".codex/current.md",
-    ".codex/plans/231-oxatm5a-cloud-prerequisite.md",
-    "docs/ROADMAP.md"
-  ],
-  "next_action": "Record the verified closeout and publication outcome."
+  "next_stage_read_set": [],
+  "next_action": "Cycle 231 is closed; the next eligible slice may be planned in a separate cycle."
 }
 ```
 <!-- cycle-checkpoint:end -->
