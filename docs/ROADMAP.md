@@ -3005,11 +3005,13 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Slice board(s):** Gate 2 approved [behavior board](../.codex/test-artifacts/236-ox-world1-registered-plane-geometry/behavior-board.md) and [UI artwork board](../.codex/test-artifacts/236-ox-world1-registered-plane-geometry/ui-artwork-board.md), using actual matched baseline and candidate captures.
 
-**Publication:** The slice outcome and closeout are prepared. Gate 3 approval, commit, push, and remote verification remain pending; no dependent slice is active.
+**Publication:** Gate 3 owner approval is recorded in commit `68b9c64b44209cc1c449947487b9393b5d0c94f2` (`feat(scene): enforce registered Park plane geometry`) with cycle, owner, date, remote, and branch trailers. A fresh `git ls-remote origin refs/heads/main` returned that exact commit on 2026-12-24. OX-WORLD.1 is published. The committed closeout and archived plan retain their earlier prepublication checkpoint as historical records.
 
 **Context target:** 45–60%. Target geometry and relevant current assets only. Handoff exact role/transform contracts and registration checks.
 
-### OX-WORLD.2 — Declare neutral plate eligibility and registered receiver resources — PLANNED
+### OX-WORLD.2 — Declare neutral plate eligibility and registered receiver resources — DONE
+
+**Owner sequencing decision (2026-12-24):** The owner selected OX-WORLD.2 as the sole `NEXT` slice for cycle 237 Gate 1 planning. Cycle 236 publication is verified above. This selection does not grant Gate 1 approval or implementation authorization.
 
 **Objective/scope:** Make the accepted OX-LS grade, directional responses, local emitters and limited shadow receiver/caster operations reusable by a scene-local declaration. Prove one registered existing Park receiver and a noneligible role, without expanding lighting coverage or external pack validation.
 
@@ -3025,7 +3027,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Exit:** One registered receiver consumes accepted source-aware light/shadow through the internal declaration only on eligible pixels. Nonreceiver, transparent areas and protected information remain unchanged; invalid/missing required resource rejects before drawing a partial world. Prior Park approved source response and geometry remain visually coherent, no duplicate grading/shadow, precise selected-time readout and timeline UI/interaction intact. Document internal runtime descriptor and unimplemented pack boundary explicitly.
 
-**Verification:** One installed eligible receiver comparison showing aligned mask, alpha and neutral fallback; source-check noneligible/invalid resource handling and record actual dimensions/decoded estimates. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+**Verification:** Matched installed baseline/candidate pairs for one Sun-eligible walkway state and one state without an eligible natural directional response. Check mask alignment and alpha in the eligible pair; check the unchanged plane grade and fixed contact shadows in the no-response pair. Source-check Background exclusion and invalid required-resource rejection; record actual dimensions and decoded estimates. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
 
 **Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: receiver/source/mask/anchor table, actual before/after and noneligible/negative disposition, actual resource limits and evidence limitations, README; `.codex/history/<cycle-id>.md` and archived plan.
 

@@ -1,0 +1,17 @@
+Cycle: 237-ox-world2-neutral-receiver-eligibility
+Device: Pixel 3 XL 8AKY0M32X, Android 12, 1440x2960
+Base revision: 68b9c64b44209cc1c449947487b9393b5d0c94f2
+Candidate source state: base revision plus the two implementation files; uncommitted
+
+Command: python scripts/dev.py build
+Result: PASS — Gradle debug build succeeded.
+
+Command: python scripts/dev.py run --serial 8AKY0M32X
+Result: PASS — debug APK build succeeded, streamed install returned Success, and MainActivity launched.
+Candidate APK: app/build/outputs/apk/debug/app-debug.apk
+Candidate APK SHA-256: a13ca6fe84467ce192c0efe6722d5b1417aef4bd5b585780e39103dd8071d3a7
+
+Pre-change baseline APK SHA-256: 00460556c6fe9951a371a38f862967d48ff0bf1c7dec09142a5f93036e5640b4
+The baseline APK was pulled from the installed package before candidate verification. Its hash was checked after reinstalling it for the baseline screenshots.
+
+No automated tests were run. The plan excludes test additions and execution.

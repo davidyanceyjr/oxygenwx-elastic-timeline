@@ -1,0 +1,31 @@
+{
+  "image": ".codex/test-artifacts/237-ox-world2-neutral-receiver-eligibility/captures/no-source-baseline.png",
+  "requested_state": "Installed pre-change Park, Phoenix AZ, Thursday 2026-12-10 12:00 AM MST, Clear night; Sun and Moon below horizon",
+  "state_verification": "Verified from paired UI hierarchy: Phoenix AZ, Thursday December 10, Clear night, selected 12:00:00 AM MST; Park Canvas bounds [0,171][1440,2386]. Source calculation gives Sun elevation -78.5036 degrees and Moon elevation -71.8597 degrees.",
+  "captured_at_utc": "2026-12-25T02:53:54+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p",
+  "build_revision": "68b9c64b44209cc1c449947487b9393b5d0c94f2",
+  "apk_sha256": "00460556c6fe9951a371a38f862967d48ff0bf1c7dec09142a5f93036e5640b4",
+  "selected_instant_utc": "2026-12-10T07:00:00Z",
+  "selected_local": "Thursday, December 10, 12:00:00 AM MST",
+  "condition": "Clear night",
+  "scene_canvas_bounds_px": "[0,171][1440,2386]",
+  "hierarchy_file": ".codex/test-artifacts/237-ox-world2-neutral-receiver-eligibility/captures/no-source-baseline.xml",
+  "source_calculation": {
+    "sun_model": "NREL SPA (NrelSolarPositionModel)",
+    "moon_model": "Astronomy Engine (AstronomyEngineLunarModel)",
+    "coordinates_degrees": {
+      "latitude": 33.4484,
+      "longitude": -112.074
+    },
+    "solar_geometric_elevation_degrees": -78.503569,
+    "lunar_geometric_elevation_degrees": -71.8597,
+    "lunar_illuminated_fraction": 0.014942,
+    "eligibility": "Neither natural source is above the horizon; walkway directional response is ineligible"
+  }
+}

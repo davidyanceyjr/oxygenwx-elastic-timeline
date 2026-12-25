@@ -1,5 +1,6 @@
 package com.oxygen.weather.timeline.ui
 
+import android.graphics.BitmapFactory
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -99,6 +100,7 @@ import com.oxygen.weather.timeline.presentation.scene.FirstCityTheme
 import com.oxygen.weather.timeline.presentation.scene.SelectedTimeSkyPalette
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkCloudLayer
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
+import com.oxygen.weather.timeline.presentation.scene.UrbanParkSceneResources
 import com.oxygen.weather.timeline.presentation.scene.urbanParkPrecipitationFieldSpec
 import com.oxygen.weather.timeline.presentation.scene.urbanParkPrecipitationPhase
 import com.oxygen.weather.timeline.presentation.scene.ParkCloudTrackOffsets
@@ -355,6 +357,20 @@ internal fun rememberLunarPhaseImage(
     return image.value
 }
 
+@Composable
+private fun loadRequiredUrbanParkBitmap(resourceId: Int): ImageBitmap? {
+    val context = LocalContext.current
+    return remember(context, resourceId) {
+        try {
+            BitmapFactory.decodeResource(context.resources, resourceId)
+                ?.takeIf { it.width > 0 && it.height > 0 }
+                ?.asImageBitmap()
+        } catch (_: RuntimeException) {
+            null
+        }
+    }
+}
+
 /** Urban Park keeps First City's resolved weather inputs over its own declared Park composition. */
 @Composable
 internal fun CatalogUrbanParkScene(
@@ -369,9 +385,28 @@ internal fun CatalogUrbanParkScene(
     alternateSkyPalette: SelectedTimeSkyPalette? = null,
     modifier: Modifier = Modifier,
 ) {
-    val background = ImageBitmap.imageResource(R.drawable.urban_park_background)
-    val middleground = ImageBitmap.imageResource(R.drawable.urban_park_middleground)
-    val foreground = ImageBitmap.imageResource(R.drawable.urban_park_foreground_matte)
+    val background = loadRequiredUrbanParkBitmap(R.drawable.urban_park_background)
+    val middleground = loadRequiredUrbanParkBitmap(R.drawable.urban_park_middleground)
+    val foreground = loadRequiredUrbanParkBitmap(R.drawable.urban_park_foreground_matte)
+    val walkwayMask = loadRequiredUrbanParkBitmap(R.drawable.urban_park_walkway_solar_mask)
+    if (background == null || middleground == null || foreground == null || walkwayMask == null) {
+        CatalogAtmosphericScene(composition.firstCity, modifier = modifier)
+        return
+    }
+    val sceneResources = UrbanParkSceneResources.register(
+        background = background,
+        middleground = middleground,
+        foreground = foreground,
+        walkwayMask = walkwayMask,
+        walkwayBounds = UrbanParkSolarMaskBounds.walkway,
+    )
+    if (sceneResources == null) {
+        CatalogAtmosphericScene(composition.firstCity, modifier = modifier)
+        return
+    }
+    val planes = sceneResources.planes
+    val backgroundDeclaration = sceneResources.background
+    val walkwayReceiver = sceneResources.walkwayReceiver
     val cloudArtwork = listOf(
         UrbanParkCloudArtwork(
             ImageBitmap.imageResource(R.drawable.urban_park_cloud_v0),
@@ -390,7 +425,6 @@ internal fun CatalogUrbanParkScene(
             ImageBitmap.imageResource(R.drawable.urban_park_cloud_response_v3),
         ),
     )
-    val walkwaySolarMask = ImageBitmap.imageResource(R.drawable.urban_park_walkway_solar_mask)
     val blueWallSolarMask = ImageBitmap.imageResource(R.drawable.urban_park_blue_wall_solar_mask)
     val directionalShadowFootprints = UrbanParkShadowArtwork.directionalFootprints.map { artwork ->
         ScenePlaneDirectionalShadowFootprint(
@@ -423,7 +457,6 @@ internal fun CatalogUrbanParkScene(
         urbanParkMaster = true,
     )
     val lunarGlow = ImageBitmap.imageResource(R.drawable.moon_glow)
-    val planes = ScenePlaneStack(background, middleground, foreground)
     val focusedInstant = composition.selectedInstant
     val dateSign = remember(focusedInstant, locationTimeZone) {
         UrbanParkDateSign(focusedInstant, locationTimeZone)
@@ -549,7 +582,7 @@ internal fun CatalogUrbanParkScene(
                                 UrbanParkLayer.BACKGROUND -> {
                                     drawUrbanParkPlane(
                                         stack = planes,
-                                        plane = ScenePlane.BACKGROUND,
+                                        plane = backgroundDeclaration.plane,
                                         transform = planeTransform,
                                         layer = UrbanParkLayer.BACKGROUND,
                                         frame = firstCity.selectedTimeLighting,
@@ -654,9 +687,9 @@ internal fun CatalogUrbanParkScene(
                                         UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
                                     )?.let { response ->
                                         drawScenePlaneDirectionalResponse(
-                                            image = foreground,
-                                            receiverMask = walkwaySolarMask,
-                                            receiverBounds = UrbanParkSolarMaskBounds.walkway,
+                                            image = walkwayReceiver.image,
+                                            receiverMask = walkwayReceiver.mask,
+                                            receiverBounds = walkwayReceiver.bounds,
                                             transform = planeTransform,
                                             tint = response.tint,
                                             intensity = response.intensity,
@@ -689,9 +722,9 @@ internal fun CatalogUrbanParkScene(
                                         UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
                                     )?.let { response ->
                                         drawScenePlaneDirectionalResponse(
-                                            image = foreground,
-                                            receiverMask = walkwaySolarMask,
-                                            receiverBounds = UrbanParkSolarMaskBounds.walkway,
+                                            image = walkwayReceiver.image,
+                                            receiverMask = walkwayReceiver.mask,
+                                            receiverBounds = walkwayReceiver.bounds,
                                             transform = planeTransform,
                                             tint = response.tint,
                                             intensity = response.intensity,
@@ -720,9 +753,9 @@ internal fun CatalogUrbanParkScene(
                                     }
                                 }
                                 UrbanParkLayer.CONTACT_SHADOWS -> drawScenePlaneContactShadows(
-                                    image = foreground,
-                                    receiverMask = walkwaySolarMask,
-                                    receiverBounds = UrbanParkSolarMaskBounds.walkway,
+                                    image = walkwayReceiver.image,
+                                    receiverMask = walkwayReceiver.mask,
+                                    receiverBounds = walkwayReceiver.bounds,
                                     transform = planeTransform,
                                     shadows = UrbanParkShadowArtwork.contactShadows,
                                     featherRadiusPx = 4f,

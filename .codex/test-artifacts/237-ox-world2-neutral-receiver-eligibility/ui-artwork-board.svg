@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1540" height="1740" viewBox="0 0 1540 1740">
+  <title>OX-WORLD.2 installed Urban Park receiver evidence</title>
+  <desc>Actual baseline and candidate screenshots for one Sun-visible walkway response and one state with no natural directional source.</desc>
+  <rect width="1540" height="1740" fill="#f4f8f9"/>
+  <text x="44" y="62" font-family="DejaVu Sans,sans-serif" font-size="31" font-weight="bold" fill="#173542">OX-WORLD.2 · Neutral Park receiver eligibility</text>
+  <text x="44" y="98" font-family="DejaVu Sans,sans-serif" font-size="17" fill="#4f6874">Actual Pixel 3 XL captures · 1440×2960 screenshots · Canvas [0,171][1440,2386]</text>
+  <line x1="44" y1="120" x2="1496" y2="120" stroke="#b8cbd1" stroke-width="2"/>
+
+  <text x="550" y="160" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="20" font-weight="bold" fill="#1d5367">PRE-CHANGE · 68b9c64</text>
+  <text x="940" y="160" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="20" font-weight="bold" fill="#1d5367">IMPLEMENTED CANDIDATE</text>
+
+  <rect x="32" y="180" width="1476" height="700" rx="14" fill="#ffffff" stroke="#cbdbe0"/>
+  <text x="58" y="225" font-family="DejaVu Sans,sans-serif" font-size="24" font-weight="bold" fill="#173542">SUN-VISIBLE · SUNNY</text>
+  <text x="58" y="264" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">Phoenix, AZ</text>
+  <text x="58" y="292" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">Dec 26, 2026</text>
+  <text x="58" y="320" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">Both display 11:24 AM</text>
+  <image x="390" y="184" width="320" height="658" xlink:href="captures/sun-baseline.png"/>
+  <image x="780" y="184" width="320" height="658" xlink:href="captures/sun-candidate.png"/>
+  <text x="1140" y="230" font-family="DejaVu Sans,sans-serif" font-size="17" font-weight="bold" fill="#1d5367">Source / Canvas</text>
+  <text x="1140" y="270" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Sun elevation: +31.197°</text>
+  <text x="1140" y="298" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">baseline · +31.151° candidate</text>
+  <text x="1140" y="340" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Same Sunny selection minute</text>
+  <text x="1140" y="368" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Exact selections 45 seconds apart</text>
+  <text x="1140" y="410" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Canvas MAE: 6.71327e−5</text>
+  <text x="1140" y="438" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Same walkway mask alignment</text>
+
+  <rect x="32" y="905" width="1476" height="700" rx="14" fill="#ffffff" stroke="#cbdbe0"/>
+  <text x="58" y="950" font-family="DejaVu Sans,sans-serif" font-size="24" font-weight="bold" fill="#173542">NO NATURAL DIRECTION · CLEAR NIGHT</text>
+  <text x="58" y="989" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">Phoenix, AZ</text>
+  <text x="58" y="1017" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">Dec 10, 2026</text>
+  <text x="58" y="1045" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">12:00 AM MST · exact match</text>
+  <image x="390" y="909" width="320" height="658" xlink:href="captures/no-source-baseline.png"/>
+  <image x="780" y="909" width="320" height="658" xlink:href="captures/no-source-candidate.png"/>
+  <text x="1140" y="955" font-family="DejaVu Sans,sans-serif" font-size="17" font-weight="bold" fill="#1d5367">Source / Canvas</text>
+  <text x="1140" y="995" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Sun elevation: −78.504°</text>
+  <text x="1140" y="1023" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Moon elevation: −71.860°</text>
+  <text x="1140" y="1065" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">No natural direction is eligible</text>
+  <text x="1140" y="1093" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Grade + fixed contacts remain</text>
+  <text x="1140" y="1135" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Canvas MAE: 0</text>
+  <text x="1140" y="1163" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">All Canvas pixels match</text>
+
+  <text x="44" y="1650" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#4c6671">Original screenshots, JSON metadata, and UI XML remain separate under captures/. The board does not retouch the source PNGs.</text>
+  <text x="44" y="1680" font-family="DejaVu Sans,sans-serif" font-size="14" fill="#627984">The Canvas crop used for each metric is 1440×2215 at screenshot origin (0,171).</text>
+</svg>

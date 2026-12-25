@@ -1,0 +1,32 @@
+digraph receiver_eligibility {
+  graph [rankdir=TB, bgcolor="#f7fafb", pad="0.35", nodesep="0.34", ranksep="0.48", fontname="DejaVu Sans", label="OX-WORLD.2  ·  Neutral Park receiver eligibility", labelloc=t, fontsize=23, fontcolor="#153341"];
+  node [shape=box, style="rounded,filled", color="#66808d", fillcolor="#eaf2f5", fontname="DejaVu Sans", fontsize=14, fontcolor="#153341", margin="0.18,0.13"];
+  edge [color="#476675", arrowsize=0.7, fontname="DejaVu Sans", fontsize=11];
+
+  resources [label="Trusted compiled resources\nBackground · Middleground · Foreground matte\nWalkway full-plane mask\n887 × 1774 each", fillcolor="#dcecf2"];
+  decode [label="Decode required Park inputs\npositive sizes · shared plane dimensions", fillcolor="#d7e9e2"];
+  invalid [label="Missing decode or invalid registration\nreject Park candidate before Park draw entries", fillcolor="#f7dfd9", color="#bf7667"];
+  fallback [label="Owner-selected existing route\nCatalogAtmosphericScene(composition.firstCity)\nTimeline host remains", fillcolor="#f4ecd8"];
+  register [label="UrbanParkSceneResources.register\nprivate validated declarations\nScenePlaneStack + receiver bounds", fillcolor="#d7e9e2"];
+  background [label="Background declaration\nNON_RECEIVER · no mask\nselected-time plane grade remains", fillcolor="#e1eaf5"];
+  receiver [label="Walkway receiver declaration\nForeground · 887 × 1774 image + mask\nbounds (298,1208,698,1773)\nno separate receiver anchor", fillcolor="#e8edf4"];
+  transform [label="Existing shared ScenePlaneTransform\nmask, image and planes share source grid\nand center-crop destination", fillcolor="#e1eaf5"];
+  response [label="Existing solar/lunar response\nsource eligibility unchanged\nmask + Foreground alpha clipping", fillcolor="#eaf2f5"];
+  neutral [label="No eligible natural direction\nomit directional tint + silhouettes\nretain grade + fixed contacts", fillcolor="#f4ecd8"];
+  contacts [label="Existing fixed contact shadows\nafter Foreground response\nstreetlamp (585,1260)\nmural edge (482,1226)", fillcolor="#e8edf4"];
+  emitters [label="Existing emitter passes\nordering and ownership unchanged", fillcolor="#e8edf4"];
+
+  resources -> decode;
+  decode -> invalid [label="missing / invalid", color="#bf7667"];
+  invalid -> fallback;
+  decode -> register [label="valid"];
+  register -> background;
+  register -> receiver;
+  receiver -> transform;
+  background -> transform [label="same plane stack"];
+  transform -> response;
+  response -> neutral [label="no source response"];
+  response -> contacts [label="eligible source"];
+  neutral -> contacts;
+  contacts -> emitters;
+}
