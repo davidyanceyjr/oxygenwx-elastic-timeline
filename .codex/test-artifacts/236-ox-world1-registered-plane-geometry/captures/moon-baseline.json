@@ -1,0 +1,19 @@
+{
+  "image": ".codex/test-artifacts/236-ox-world1-registered-plane-geometry/captures/moon-baseline.png",
+  "requested_state": "Phoenix, AZ; 2026-12-17 7:02:13 PM MST; Clear night; supported bright Moon; default Park sky; published 90b0fe8 baseline",
+  "state_verification": "Exact selected instant, Phoenix location, condition, and Canvas bounds verified from matching saved UI hierarchy",
+  "captured_at_utc": "2026-12-25T00:42:08+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p",
+  "build_revision": "90b0fe84f9c2443cff7802d0446ad3c543d04b9c",
+  "apk_sha256": "bfdece7b7c614871fe8f6976af285fb0f641ffafe3bb7faba0698ccb00312e7c",
+  "selected_instant_utc": "2026-12-18T02:02:13Z",
+  "selected_local": "Thursday, December 17, 7:02:13 PM MST",
+  "condition": "Clear night",
+  "scene_canvas_bounds_px": "[0,171][1440,2386]",
+  "hierarchy_file": ".codex/test-artifacts/236-ox-world1-registered-plane-geometry/captures/moon-baseline.xml"
+}

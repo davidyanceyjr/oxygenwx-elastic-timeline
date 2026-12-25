@@ -1,0 +1,48 @@
+app/src/main/res/drawable-nodpi/urban_park_background.png: PNG image data, 887 x 1774, 8-bit/color RGBA, non-interlaced
+518a1f7d051c5d034324ff41ef4c9d9bdc9793cad77dfa6d8e1d81efcfae2f85  app/src/main/res/drawable-nodpi/urban_park_background.png
+format=PNG size=887x1774 channels=srgba 4.0
+nonzero-alpha=887x1774+1+1
+app/src/main/res/drawable-nodpi/urban_park_middleground.png: PNG image data, 887 x 1774, 8-bit/color RGBA, non-interlaced
+335b83c9f9a7e9fab5e0f6f72c2909b24bc8ce50d7d8e0f79ab672beb9bab0dd  app/src/main/res/drawable-nodpi/urban_park_middleground.png
+format=PNG size=887x1774 channels=srgba 4.0
+nonzero-alpha=887x1692+1+83
+app/src/main/res/drawable-nodpi/urban_park_foreground_matte.png: PNG image data, 887 x 1774, 8-bit/color RGBA, non-interlaced
+793d571aee363a2389172d11c3d4fc3c5e14f32bffec063424f958191941e183  app/src/main/res/drawable-nodpi/urban_park_foreground_matte.png
+format=PNG size=887x1774 channels=srgba 4.0
+nonzero-alpha=875x1762+7+13
+app/src/main/res/drawable-nodpi/urban_park_foreground.png: PNG image data, 887 x 1774, 8-bit/color RGBA, non-interlaced
+55cffce0c0e79a487e43332a3481b996bd22c25440e66895ed11940eeca52686  app/src/main/res/drawable-nodpi/urban_park_foreground.png
+format=PNG size=887x1774 channels=srgba 4.0
+nonzero-alpha=875x1762+7+13
+app/src/main/res/drawable-nodpi/urban_park_walkway_solar_mask.png: PNG image data, 887 x 1774, 8-bit/color RGBA, non-interlaced
+1f80e96a26af799194dec87f206f507434d5a6f688a513c5811de0829f3f2bed  app/src/main/res/drawable-nodpi/urban_park_walkway_solar_mask.png
+format=PNG size=887x1774 channels=srgba 4.0
+nonzero-alpha=400x565+299+1209
+app/src/main/res/drawable-nodpi/urban_park_blue_wall_solar_mask.png: PNG image data, 887 x 1774, 8-bit/color RGBA, non-interlaced
+1587a1a4b7f618e3b100a779cb52621a2ff30b18179bb8a41a963ab98b8beb09  app/src/main/res/drawable-nodpi/urban_park_blue_wall_solar_mask.png
+format=PNG size=887x1774 channels=srgba 4.0
+nonzero-alpha=376x371+7+921
+app/src/main/res/drawable-nodpi/urban_park_mural_edge_shadow_mask.png: PNG image data, 887 x 1774, 8-bit gray+alpha, non-interlaced
+4abeff7a2373a6d3bdc43cfc7f6250ee60b9cd3ba4eaa1392faa675b627de14e  app/src/main/res/drawable-nodpi/urban_park_mural_edge_shadow_mask.png
+format=PNG size=887x1774 channels=graya 2.0
+nonzero-alpha=99x266+302+871
+app/src/main/res/drawable-nodpi/urban_park_streetlamp_glass_mask.png: PNG image data, 887 x 1774, 8-bit/color RGBA, non-interlaced
+758fbc78ee50d6300c1a83acb64c8f3227f4474fd1695cd8743772550316c69a  app/src/main/res/drawable-nodpi/urban_park_streetlamp_glass_mask.png
+format=PNG size=887x1774 channels=srgba 4.0
+nonzero-alpha=79x60+712+410
+app/src/main/res/drawable-nodpi/urban_park_streetlamp_pool_mask.png: PNG image data, 887 x 1774, 8-bit gray+alpha, non-interlaced
+be8c11bb1546846f1dc0022681baf78871fa59b79f53ec38eb85d270fe979d3a  app/src/main/res/drawable-nodpi/urban_park_streetlamp_pool_mask.png
+format=PNG size=887x1774 channels=graya 2.0
+nonzero-alpha=321x344+354+1164
+app/src/main/res/drawable-nodpi/urban_park_streetlamp_shadow_mask.png: PNG image data, 887 x 1774, 8-bit gray+alpha, non-interlaced
+a6b3f8445485d5352cb535913f7225653e466f463cb149ff752f10e8aaf2da36  app/src/main/res/drawable-nodpi/urban_park_streetlamp_shadow_mask.png
+format=PNG size=887x1774 channels=graya 2.0
+nonzero-alpha=175x907+700+297
+app/src/main/res/drawable-nodpi/urban_park_wall_sconce_glass_mask.png: PNG image data, 887 x 1774, 8-bit/color RGBA, non-interlaced
+8374d80f6d612bccdfe5e693cc526f47fc53e8c986ab94f602fbd3d1012d4eed  app/src/main/res/drawable-nodpi/urban_park_wall_sconce_glass_mask.png
+format=PNG size=887x1774 channels=srgba 4.0
+nonzero-alpha=23x11+201+866
+app/src/main/res/drawable-nodpi/urban_park_wall_sconce_pool_mask.png: PNG image data, 887 x 1774, 16-bit gray+alpha, non-interlaced
+09b571be6e633efb817c43a27423691218ff94284c9f6b55c3026972e0970b38  app/src/main/res/drawable-nodpi/urban_park_wall_sconce_pool_mask.png
+format=PNG size=887x1774 channels=graya 2.0
+nonzero-alpha=286x142+95+859

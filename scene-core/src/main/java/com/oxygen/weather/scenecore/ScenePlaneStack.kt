@@ -1,5 +1,6 @@
 package com.oxygen.weather.scenecore
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
@@ -14,6 +15,20 @@ public class ScenePlaneStack(
     public val middleground: ImageBitmap,
     public val foreground: ImageBitmap,
 ) {
+    init {
+        require(background.width > 0 && background.height > 0) {
+            "Scene plane images must have positive source dimensions."
+        }
+        require(
+            middleground.width == background.width &&
+                middleground.height == background.height &&
+                foreground.width == background.width &&
+                foreground.height == background.height,
+        ) {
+            "Background, Middleground, and Foreground images must share identical source dimensions."
+        }
+    }
+
     /** Calculates the shared destination from the Background plane and the active viewport. */
     public fun centerCropTransform(viewport: Size): ScenePlaneTransform {
         val scale = maxOf(
@@ -41,6 +56,12 @@ public enum class ScenePlane { BACKGROUND, MIDDLEGROUND, FOREGROUND }
 public class ScenePlaneTransform internal constructor(
     public val destinationOffset: IntOffset,
     public val destinationSize: IntSize,
+)
+
+/** Projects a normalized source-plane point through the shared plane destination. */
+public fun ScenePlanePoint.toViewport(transform: ScenePlaneTransform): Offset = Offset(
+    x = transform.destinationOffset.x + x * transform.destinationSize.width,
+    y = transform.destinationOffset.y + y * transform.destinationSize.height,
 )
 
 /** Draws one theme-owned plane with the shared destination while retaining its source alpha. */

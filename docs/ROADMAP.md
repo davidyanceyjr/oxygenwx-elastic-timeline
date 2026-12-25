@@ -2981,7 +2981,9 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Workstream outcome:** Registered plane geometry, eligible receiver resources, and one alternate in-app trusted fixture.
 
-### OX-WORLD.1 — Stabilize registered world plane geometry — PLANNED
+### OX-WORLD.1 — Stabilize registered world plane geometry — DONE
+
+**Owner sequencing decision (2026-12-24):** The owner selected OX-WORLD.1 as the sole global `NEXT` slice for cycle 236 Gate 1 planning. This selects the bounded plan work and does not approve implementation.
 
 **Objective/scope:** Establish explicit reusable registered plane/anchor geometry with one accepted viewport transform, preserving existing Park arrangement and source alpha. The result is an inspectable runtime contract, not a new set of art or a universal graph.
 
@@ -2997,11 +2999,13 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Exit:** A source-linked registration contract states actual required planes, dimensions, coordinate and crop conventions, valid/invalid bounds and optional-role behavior. Reused geometry reproduces the accepted Park anchor alignment, alpha and scene order under approved viewport examples. Existing lights/mural, sky band and horizon stay registered, no timeline relayout, input interception or regression. A malformed required geometry example is rejected or dispositioned by the exact existing boundary; no unsupported optional plane claim.
 
-**Verification:** Inspect actual registration/geometry and one matched installed comparison proving changed plane positioning; reuse valid timeline evidence unless its interaction seam was changed. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+**Verification:** Inspect actual registration/geometry and one matched installed comparison proving preserved Park anchor alignment, alpha, crop, and scene order under the shared transform; reuse valid timeline evidence unless its interaction seam was changed. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
 
-**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: plane/mask dimensions/hash/coordinate table, source/consumer mapping, registration overlays, actual installed captures and metadata, focused interaction, README; `.codex/history/<cycle-id>.md` and archived plan.
+**Evidence:** Cycle 236 [README](../.codex/test-artifacts/236-ox-world1-registered-plane-geometry/README.md), [source registration table](../.codex/test-artifacts/236-ox-world1-registered-plane-geometry/source-registration-table.md), matched installed Phoenix Sunny and bright-Moon captures with metadata and UI hierarchies, [prepared closeout](../.codex/history/236-ox-world1-registered-plane-geometry.md), and [archived plan](../.codex/history/plans/236-ox-world1-registered-plane-geometry.md). The installed comparison and source review passed; automated tests were not authorized or run.
 
-**Slice board(s):** Behavior and UI artwork pending, `.codex/concepts/OX-WORLD.1-registered-plane-geometry/`; diagram registration and actual before/after anchors.
+**Slice board(s):** Gate 2 approved [behavior board](../.codex/test-artifacts/236-ox-world1-registered-plane-geometry/behavior-board.md) and [UI artwork board](../.codex/test-artifacts/236-ox-world1-registered-plane-geometry/ui-artwork-board.md), using actual matched baseline and candidate captures.
+
+**Publication:** The slice outcome and closeout are prepared. Gate 3 approval, commit, push, and remote verification remain pending; no dependent slice is active.
 
 **Context target:** 45–60%. Target geometry and relevant current assets only. Handoff exact role/transform contracts and registration checks.
 

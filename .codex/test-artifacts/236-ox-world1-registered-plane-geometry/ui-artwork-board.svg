@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1540" height="1770" viewBox="0 0 1540 1770">
+  <title>OX-WORLD.1 matched installed Urban Park geometry</title>
+  <desc>Four actual Pixel 3 XL screenshots: published baseline and candidate at exact Phoenix Sunny and clear bright Moon selected instants.</desc>
+  <rect width="1540" height="1770" fill="#f4f8f9"/>
+  <text x="44" y="64" font-family="DejaVu Sans,sans-serif" font-size="31" font-weight="bold" fill="#173542">OX-WORLD.1 · Registered Park planes</text>
+  <text x="44" y="101" font-family="DejaVu Sans,sans-serif" font-size="17" fill="#4f6874">Actual Pixel 3 XL captures · 1440×2960 screenshot · Canvas [0,171][1440,2386] · default sky</text>
+  <line x1="44" y1="121" x2="1496" y2="121" stroke="#b8cbd1" stroke-width="2"/>
+
+  <text x="390" y="170" font-family="DejaVu Sans,sans-serif" font-size="21" font-weight="bold" fill="#1d5367">PUBLISHED BASELINE · 90b0fe8</text>
+  <text x="810" y="170" font-family="DejaVu Sans,sans-serif" font-size="21" font-weight="bold" fill="#1d5367">OX-WORLD.1 CANDIDATE</text>
+
+  <rect x="34" y="195" width="1472" height="700" rx="14" fill="#ffffff" stroke="#cbdbe0"/>
+  <text x="62" y="239" font-family="DejaVu Sans,sans-serif" font-size="25" font-weight="bold" fill="#173542">SUN · SUNNY</text>
+  <text x="62" y="276" font-family="DejaVu Sans,sans-serif" font-size="17" fill="#4c6671">Phoenix, AZ</text>
+  <text x="62" y="304" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">Dec 18, 2026</text>
+  <text x="62" y="332" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">10:07:55 AM MST</text>
+  <image x="390" y="199" width="330" height="678" xlink:href="captures/sun-baseline.png"/>
+  <image x="810" y="199" width="330" height="678" xlink:href="captures/sun-candidate.png"/>
+  <g fill="none" stroke-width="3">
+    <circle cx="616" cy="556" r="10" stroke="#e5a53c"/><circle cx="1036" cy="556" r="10" stroke="#e5a53c"/>
+    <circle cx="463" cy="510" r="10" stroke="#27a9b8"/><circle cx="883" cy="510" r="10" stroke="#27a9b8"/>
+    <circle cx="669" cy="407" r="10" stroke="#d3617e"/><circle cx="1089" cy="407" r="10" stroke="#d3617e"/>
+  </g>
+  <text x="1182" y="254" font-family="DejaVu Sans,sans-serif" font-size="17" font-weight="bold" fill="#1d5367">Registration observed</text>
+  <text x="1182" y="290" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Same Sun position</text>
+  <text x="1182" y="320" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Same skyline crop</text>
+  <text x="1182" y="350" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Kiosk + wall aligned</text>
+  <text x="1182" y="380" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Foreground banner above</text>
+  <text x="1182" y="410" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">the sky/celestial pass</text>
+  <text x="1182" y="442" font-family="DejaVu Sans,sans-serif" font-size="14" font-weight="bold" fill="#4c6671">Projected source points</text>
+  <circle cx="1191" cy="465" r="6" fill="#e5a53c"/><text x="1212" y="471" font-family="DejaVu Sans,sans-serif" font-size="14" fill="#354d58">Kiosk (.686,.598)</text>
+  <circle cx="1191" cy="497" r="6" fill="#27a9b8"/><text x="1212" y="503" font-family="DejaVu Sans,sans-serif" font-size="14" fill="#354d58">Wall (.220,.527)</text>
+  <circle cx="1191" cy="529" r="6" fill="#d3617e"/><text x="1212" y="535" font-family="DejaVu Sans,sans-serif" font-size="14" fill="#354d58">Banner (.844,.371)</text>
+
+  <rect x="34" y="925" width="1472" height="700" rx="14" fill="#ffffff" stroke="#cbdbe0"/>
+  <text x="62" y="969" font-family="DejaVu Sans,sans-serif" font-size="25" font-weight="bold" fill="#173542">MOON · CLEAR NIGHT</text>
+  <text x="62" y="1006" font-family="DejaVu Sans,sans-serif" font-size="17" fill="#4c6671">Phoenix, AZ</text>
+  <text x="62" y="1034" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">Dec 17, 2026</text>
+  <text x="62" y="1062" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">7:02:13 PM MST</text>
+  <text x="62" y="1094" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#4c6671">Eligible Moon +61.81°</text>
+  <image x="390" y="929" width="330" height="678" xlink:href="captures/moon-baseline.png"/>
+  <image x="810" y="929" width="330" height="678" xlink:href="captures/moon-candidate.png"/>
+  <g fill="none" stroke-width="3">
+    <circle cx="616" cy="1286" r="10" stroke="#e5a53c"/><circle cx="1036" cy="1286" r="10" stroke="#e5a53c"/>
+    <circle cx="463" cy="1240" r="10" stroke="#27a9b8"/><circle cx="883" cy="1240" r="10" stroke="#27a9b8"/>
+    <circle cx="669" cy="1137" r="10" stroke="#d3617e"/><circle cx="1089" cy="1137" r="10" stroke="#d3617e"/>
+  </g>
+  <text x="1182" y="984" font-family="DejaVu Sans,sans-serif" font-size="17" font-weight="bold" fill="#1d5367">Registration observed</text>
+  <text x="1182" y="1020" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Same Moon + glow</text>
+  <text x="1182" y="1050" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Same alpha/crop edges</text>
+  <text x="1182" y="1080" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Kiosk + mural aligned</text>
+  <text x="1182" y="1110" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#354d58">Lamp/banner order held</text>
+  <text x="1182" y="1142" font-family="DejaVu Sans,sans-serif" font-size="14" font-weight="bold" fill="#4c6671">Projected source points</text>
+  <circle cx="1191" cy="1165" r="6" fill="#e5a53c"/><text x="1212" y="1171" font-family="DejaVu Sans,sans-serif" font-size="14" fill="#354d58">Kiosk (.686,.598)</text>
+  <circle cx="1191" cy="1197" r="6" fill="#27a9b8"/><text x="1212" y="1203" font-family="DejaVu Sans,sans-serif" font-size="14" fill="#354d58">Wall (.220,.527)</text>
+  <circle cx="1191" cy="1229" r="6" fill="#d3617e"/><text x="1212" y="1235" font-family="DejaVu Sans,sans-serif" font-size="14" fill="#354d58">Banner (.844,.371)</text>
+
+  <text x="44" y="1670" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">Original full-resolution PNGs, screenshot metadata, and matching UI hierarchy XML remain separate in captures/.</text>
+  <text x="44" y="1701" font-family="DejaVu Sans,sans-serif" font-size="16" fill="#4c6671">Canvas-only normalized MAE: Sunny 2.97228e−7 · Moon 2.93509e−6. Differences are tiny; no pixel-identity claim.</text>
+  <text x="44" y="1732" font-family="DejaVu Sans,sans-serif" font-size="15" fill="#627984">Full device screenshot includes status bar and timeline; comparisons use the measured Canvas bounds.</text>
+</svg>

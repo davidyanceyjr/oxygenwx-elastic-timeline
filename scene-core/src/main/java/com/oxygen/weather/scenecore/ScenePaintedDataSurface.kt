@@ -536,10 +536,8 @@ private fun ScenePlaneQuadrilateral.toViewportPath(transform: ScenePlaneTransfor
     }
 }
 
-private fun viewportPoint(point: ScenePlanePoint, transform: ScenePlaneTransform): Point = Point(
-    transform.destinationOffset.x + point.x * transform.destinationSize.width,
-    transform.destinationOffset.y + point.y * transform.destinationSize.height,
-)
+private fun viewportPoint(point: ScenePlanePoint, transform: ScenePlaneTransform): Point =
+    point.toViewport(transform).let { Point(it.x, it.y) }
 
 private fun List<Point>.toFloatArray(): FloatArray =
     flatMap { listOf(it.x, it.y) }.toFloatArray()
