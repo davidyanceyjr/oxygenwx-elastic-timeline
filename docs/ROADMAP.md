@@ -3065,7 +3065,13 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Workstream outcome:** Versioned additive contract, deterministic archive, strict decoding and admission, and an actual validated fixture.
 
-### OX-PACK.1 — Define the versioned multi-plane manifest and public capability policy — PLANNED
+### OX-PACK.1 — Define the versioned multi-plane manifest and public capability policy — DONE
+
+**Owner sequencing decision (2026-12-26):** After OX-WORLD.3 closed and the listed dependencies were confirmed DONE, the owner selected OX-PACK.1 as the sole next slice for planning and implementation through the three-gate workflow. This selection authorizes Gate 1 planning; implementation requires explicit approval of the bounded plan. Automated tests are not authorized by this selection.
+
+**Outcome:** Published the design-time manifest v3, renderer policy 2, fixture example, legacy compatibility/resource documentation, and approved behavior board. The existing v2/policy-1 contract is unchanged; no runtime v3 implementation or timeline behavior was added. `registered-multi-plane` remains unavailable until RUN.3 proves the trusted mapping.
+
+**Evidence:** `.codex/history/239-ox-pack1-versioned-multiplane-contract.md`; archived plan `.codex/history/plans/239-ox-pack1-versioned-multiplane-contract.md`; `.codex/concepts/OX-PACK.1-versioned-contract/behavior-board.md`, `.svg`, and `.png`; published contract `docs/SCENE_PACK_MANIFEST_V3.md` and example `docs/scene-pack-examples/multi-plane-fixture-v3.json`.
 
 **Objective/scope:** Adopt a closed, versioned, data-only definition and finite resource contract for the minimal OX-WORLD.3 multi-plane fixture. Decide exact new schema and policy identifiers, supported capability/parameter meanings and legacy compatibility without changing runtime behavior.
 
