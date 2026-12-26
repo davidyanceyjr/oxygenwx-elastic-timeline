@@ -1,0 +1,43 @@
+digraph OX_PACK_1 {
+  graph [rankdir=TB, bgcolor="#f8fafc", pad="0.28", nodesep="0.42", ranksep="0.56", fontname="Inter", fontsize=16, label="OX-PACK.1 · versioned multi-plane contract\nDesign-time contract; v3 runtime activation is not implemented", labelloc=t, labeljust=l];
+  node [shape=box, style="rounded,filled", color="#64748b", fillcolor="#ffffff", fontname="Inter", fontsize=10, margin="0.14,0.10"];
+  edge [color="#475569", fontname="Inter", fontsize=9, arrowsize=0.7];
+
+  input [label="Closed JSON manifest\nexact keys · duplicate-key reject\nfinite size / depth / token budget", fillcolor="#e0f2fe"];
+  dispatch [label="Exact version dispatch\n(2,1) → unchanged v2 / policy 1\n(3,2) → v3 / policy 2\nall other pairs reject", fillcolor="#dbeafe"];
+  v2 [label="Legacy contract\none capability · one asset\nexisting limits and meanings", fillcolor="#f1f5f9"];
+  structure [label="PACK.3 · v3 structure\n3 unique planes + 1 receiver\n4 references · shared canvas\nclosed fields / capability agreement", fillcolor="#dcfce7"];
+  archive [label="PACK.4 · archive and bytes\nexact declared membership\nconfined paths · PNG IHDR\nencoded caps · exact SHA-256", fillcolor="#fef3c7"];
+  inventory [label="PACK.5 · fixture handoff\naccepted four-resource inventory\nchecked estimates to runtime owners", fillcolor="#ffedd5"];
+  storage [label="RUN.1 · installed generation\nstorage limits and atomic state", fillcolor="#f3e8ff"];
+  load [label="RUN.2 · candidate admission\ndecode / allocations / overlap\nmeasure actual costs", fillcolor="#f3e8ff"];
+  mapping [label="RUN.3 · trusted mapping gate\nmap roles to composition\nprove selected-time palette use", fillcolor="#fce7f3"];
+  active [label="Activation only after RUN.3 proof\ntrusted role mapping is established", fillcolor="#dcfce7"];
+  reject [label="Reject whole candidate\nno visible activation\nretain current safe scene / fallback", fillcolor="#fee2e2"];
+
+  input -> dispatch;
+  dispatch -> v2 [label="2 / 1"];
+  dispatch -> structure [label="3 / 2"];
+  dispatch -> reject [label="unsupported", color="#b91c1c", fontcolor="#b91c1c"];
+  structure -> archive;
+  archive -> inventory;
+  inventory -> storage;
+  storage -> load;
+  load -> mapping;
+  mapping -> active [label="trusted mapping proved"];
+  mapping -> reject [label="not proved", style=dashed, color="#b91c1c", fontcolor="#b91c1c"];
+
+  subgraph cluster_policy {
+    label="Policy 2 · public ID → closed fields";
+    color="#94a3b8"; style="rounded,dashed"; fontname="Inter"; fontsize=11;
+    planes [label="world.planes.image-png\nrequired\nplanes + assetReferences + canvas", fillcolor="#ecfccb"];
+    receiver [label="world.receiver.mask-png\nrequired\nreceiver + assetReferences + canvas", fillcolor="#ecfccb"];
+    sky [label="world.sky.fixed-tint\noptional: fixed ARGB pair only\nomission: no pack overlay; app sky remains", fillcolor="#fef9c3"];
+  }
+  structure -> planes [style=dotted, arrowhead=none];
+  structure -> receiver [style=dotted, arrowhead=none];
+  structure -> sky [style=dotted, arrowhead=none];
+
+  fixture [shape=note, label="OX-WORLD.3 source evidence\n887 × 1774 · Park art reused\nreceiver Foreground bounds [298,698) × [1208,1773)\nfixed palette: 0x663D638E / 0x66C28368\ndifferent-art pack load is not proved", fillcolor="#fff7ed", color="#c2410c"];
+  fixture -> structure [style=dashed, label="fixture-derived contract", color="#c2410c", fontcolor="#9a3412"];
+}

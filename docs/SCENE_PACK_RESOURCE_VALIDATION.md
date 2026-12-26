@@ -52,6 +52,24 @@ bytes and the olive PNG is 1,386,266 bytes. The resource limit leaves 186,598
 bytes above the larger sample. OX-57's later staged extraction limits and
 OX-55's renderer-load memory limits remain separate.
 
+## Provisional v3 resource contract
+
+The rules above remain the current manifest-v2 / renderer-policy-1 limits and
+are unchanged. The new v3 / policy-2 proposal has a separate, provisional
+resource budget in [manifest v3](SCENE_PACK_MANIFEST_V3.md#provisional-v3-resource-budget).
+Its four fixture PNGs total 3,916,742 encoded bytes (largest 1,726,943) and
+25,176,608 estimated RGBA8888 pixel bytes. The proposed 2 MiB per-resource,
+8 MiB aggregate, 8,429,568-byte total stored ZIP, four-reference, 16-entry
+archive, 16 KiB central-directory, 2,097,152-pixel canvas, and 48 MiB candidate
+planning ceilings are proposals, not live-process measurements. They do not
+alter OX-91's existing v2 1.5 MiB limits or OX-55's measured v2 candidate-load cap.
+
+PACK.3 owns manifest structure/count bounds; PACK.4 owns archive/member and
+actual encoded-byte enforcement; PACK.5 records accepted fixture inventory;
+RUN.1 owns installed-generation storage; RUN.2 owns decoded-resource and
+candidate/old-new overlap admission and measurement. RUN.3 adds no byte
+budget.
+
 ## PNG container validation
 
 For the registered `image/png` type, the validator checks the actual resource

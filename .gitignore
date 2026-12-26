@@ -168,6 +168,9 @@ local.properties
 !.codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-candidate.png
 !.codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-candidate-metadata.json
 !.codex/test-artifacts/223-oxls7-production-lighting-integration/bright-moon-candidate-ui.xml
+# Keep the approved OX-PACK.1 Gate 2 behavior board verifiable after checkout.
+!.codex/concepts/OX-PACK.1-versioned-contract/behavior-board.png
+!.codex/concepts/OX-PACK.1-versioned-contract/behavior-board.svg
 # Keep the OX-INT.1 Gate 2 reconciliation evidence verifiable after checkout.
 !.codex/test-artifacts/224-integration-roadmap-adoption/
 !.codex/test-artifacts/224-integration-roadmap-adoption/README.md

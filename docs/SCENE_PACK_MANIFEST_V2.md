@@ -74,6 +74,13 @@ pack-root and resource rules, as specified in
 [Scene-pack resource validation](SCENE_PACK_RESOURCE_VALIDATION.md); this
 does not change the v2 schema.
 
+## Later registered multi-plane contract
+
+This document continues to define the unchanged v2 / policy-1 envelope. The
+separate v3 schema, paired policy 2, fixture example, and provisional limits
+are documented in [Scene-pack manifest v3](SCENE_PACK_MANIFEST_V3.md). A v2
+reader does not reinterpret or migrate v3 fields.
+
 ## Scope limit
 
 These examples and this schema contract do not implement a pack builder,

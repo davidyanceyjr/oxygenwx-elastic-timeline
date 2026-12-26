@@ -34,6 +34,14 @@ Paths use canonical slash-separated relative syntax. Reject:
 Resolve an accepted path from the pack root and keep the resolved file inside
 that root. Do not normalize a non-canonical path into an accepted spelling.
 
+## V3 references
+
+The rules in this document remain the asset-reference integrity baseline.
+Manifest v3 uses exactly four distinct `image/png` references and adds
+role-to-reference and shared-grid constraints in its closed schema; see
+[Scene-pack manifest v3](SCENE_PACK_MANIFEST_V3.md). V3 does not change the
+meaning of exact-byte SHA-256 or pack-root-relative canonical paths.
+
 ## Example and enforcement boundaries
 
 `scene-pack-asset-reference-examples.json` contains one accepted reference to
