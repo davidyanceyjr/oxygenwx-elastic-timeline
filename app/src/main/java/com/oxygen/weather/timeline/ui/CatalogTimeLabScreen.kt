@@ -220,6 +220,12 @@ private fun CatalogTimeLabScreenContent(
     val committedWorld = worldChoice.committed
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val world3FixtureDeclaration = if (
+        BuildConfig.DEBUG && worldChoice.selected == CatalogWorld.WORLD3_COMPOSITION_PROOF
+    ) rememberCatalogWorld3FixtureDeclaration() else null
+    val resolvedWorld = if (
+        worldChoice.selected == CatalogWorld.WORLD3_COMPOSITION_PROOF && world3FixtureDeclaration == null
+    ) CatalogWorld.FIRST_CITY else worldChoice.selected
     val selectedCanopyImage = when (committedWorld.world) {
         CatalogWorld.BASELINE_PROOF -> ImageBitmap.imageResource(R.drawable.sg2_city_canopy)
         CatalogWorld.OLIVE_PACK, CatalogWorld.INSTALLED_PACK -> committedWorld.candidate?.image
@@ -360,17 +366,20 @@ private fun CatalogTimeLabScreenContent(
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF11263D))) {
         val compactLayout = compact || maxWidth < 400.dp || maxHeight < 400.dp
-        val isUrbanPark = sceneReading != null && worldChoice.selected == CatalogWorld.URBAN_PARK
+        val isUrbanPark = sceneReading != null && resolvedWorld == CatalogWorld.URBAN_PARK
+        val isWorld3Fixture = sceneReading != null &&
+            resolvedWorld == CatalogWorld.WORLD3_COMPOSITION_PROOF && world3FixtureDeclaration != null
+        val isParkFactsHost = isUrbanPark || isWorld3Fixture
         // Keep foreground typography and pictograms proportional to the available
         // width. The atmospheric canvas already scales independently to fill it.
         val responsiveScale = (maxWidth.value / 411f).coerceIn(.75f, 1f)
-        val hourlyMainAreaTap = if (precision && isUrbanPark) {
+        val hourlyMainAreaTap = if (precision && isParkFactsHost) {
             Modifier.pointerInput(Unit) {
                 detectTapGestures(onTap = { setPrecision(false); hourlyEntryNotice = null })
             }
         } else Modifier
         Box(Modifier.fillMaxSize().then(hourlyMainAreaTap)) {
-            if (sceneReading != null && worldChoice.selected == CatalogWorld.URBAN_PARK) {
+            if (sceneReading != null && resolvedWorld == CatalogWorld.URBAN_PARK) {
                 CatalogUrbanParkScene(
                     composition = UrbanParkComposition(
                         firstCity = composition ?: FirstCityTheme.compose(sceneReading, view.zone),
@@ -397,13 +406,40 @@ private fun CatalogTimeLabScreenContent(
                         SelectedTimeSkyPalette(skyTint = 0x663D638E, horizonTint = 0x66C28368)
                     } else null,
                 )
-            } else if (sceneReading != null && worldChoice.selected == CatalogWorld.LIVING_URBAN_PARK) {
+            } else if (sceneReading != null && resolvedWorld == CatalogWorld.WORLD3_COMPOSITION_PROOF &&
+                world3FixtureDeclaration != null
+            ) {
+                CatalogWorld3FixtureScene(
+                    declaration = world3FixtureDeclaration,
+                    composition = UrbanParkComposition(
+                        firstCity = composition ?: FirstCityTheme.compose(sceneReading, view.zone),
+                        selectedWeatherSymbolId = view.weatherSymbolId,
+                        wallReader = UrbanParkWallReader(
+                            selectedInstant = view.selectedInstant,
+                            weatherSymbolId = view.weatherSymbolId,
+                            description = view.weatherSymbolName ?: view.condition,
+                            currentTemperature = view.temperature,
+                            feelsLikeTemperature = view.apparentTemperature,
+                        ),
+                    ),
+                    selectedLocationName = view.selectedLocationName,
+                    selectedLocationDisplayLabel = view.selectedLocationDisplayLabel,
+                    selectedLocationPopulation = view.selectedLocationPopulation,
+                    precipitationChancePercent = view.precipitationChancePercent,
+                    locationTimeZone = view.zone,
+                    windReading = UrbanParkWindBannerReading.from(
+                        speedLabel = view.wind,
+                        directionDegrees = view.windDirectionDegrees,
+                    ),
+                    onChooseLocation = onSearchForLocation ?: onChooseLocation,
+                )
+            } else if (sceneReading != null && resolvedWorld == CatalogWorld.LIVING_URBAN_PARK) {
                 CatalogLivingUrbanParkScene(
                     composition = LivingUrbanParkTheme.compose(SceneWeatherDecision.resolve(sceneReading, view.zone)),
                     temperatureBinding = requireNotNull(view.selectedTemperatureBinding),
                     locationTimeZone = view.zone,
                 )
-            } else if (sceneReading != null && worldChoice.selected == CatalogWorld.OPEN_LANDSCAPE) {
+            } else if (sceneReading != null && resolvedWorld == CatalogWorld.OPEN_LANDSCAPE) {
                 CatalogOpenLandscapeScene(
                     MinimalOpenLandscapeTheme.compose(SceneWeatherDecision.resolve(sceneReading, view.zone)),
                 )
@@ -481,10 +517,10 @@ private fun CatalogTimeLabScreenContent(
             Box(
                 modifier = Modifier.fillMaxWidth()
                     .height((if (compactLayout) 56.dp else 72.dp) * responsiveScale)
-                    .then(if (isUrbanPark) Modifier else readoutGestures),
+                    .then(if (isParkFactsHost) Modifier else readoutGestures),
                 contentAlignment = Alignment.Center,
             ) {
-                if (!isUrbanPark) {
+                if (!isParkFactsHost) {
                     WeatherSymbolIcon(
                         symbol = view.weatherSymbolId ?: WeatherSymbolId.CONDITION_UNAVAILABLE,
                         modifier = Modifier.size((if (compactLayout) 56.dp else 72.dp) * responsiveScale),
@@ -503,7 +539,7 @@ private fun CatalogTimeLabScreenContent(
                     view.selectedLocationName ?: "Selected location",
                     // Keep the presentation value in the accessibility tree; Urban Park paints
                     // its visible copy into the tower face.
-                    color = if (worldChoice.selected == CatalogWorld.URBAN_PARK) {
+                    color = if (isParkFactsHost) {
                         Color.Transparent
                     } else {
                         Color.White
@@ -513,31 +549,31 @@ private fun CatalogTimeLabScreenContent(
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = if (worldChoice.selected == CatalogWorld.URBAN_PARK) {
+                    style = if (isParkFactsHost) {
                         TextStyle()
                     } else {
                         TextStyle(shadow = readoutShadow)
                     },
                     modifier = Modifier.testTag("catalogSelectedLocation")
                         .then(
-                            if (isUrbanPark && onChooseLocation != null) {
+                            if (isParkFactsHost && onChooseLocation != null) {
                                 Modifier.semantics { hideFromAccessibility() }
                             } else {
                                 Modifier
                             },
                         ),
                 )
-                if (onChooseLocation != null && !isUrbanPark) {
+                if (onChooseLocation != null && !isParkFactsHost) {
                     CatalogLocationPickerControl(onChooseLocation, responsiveScale)
                 }
             }
             Spacer(Modifier.height(7.dp))
             Column(
                 Modifier.fillMaxWidth()
-                    .then(if (isUrbanPark) Modifier else readoutGestures),
+                    .then(if (isParkFactsHost) Modifier else readoutGestures),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (!isUrbanPark) {
+                if (!isParkFactsHost) {
                     Text(view.condition ?: "Condition unavailable", color = Color(0xFFECF3F8),
                         fontSize = 18.sp * responsiveScale, fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -553,7 +589,7 @@ private fun CatalogTimeLabScreenContent(
                             .testTag("catalogConditionSourceDisclosure"))
                 }
                 Spacer(Modifier.height(7.dp))
-                if (!isUrbanPark) {
+                if (!isParkFactsHost) {
                     Row(horizontalArrangement = Arrangement.Center) {
                         Text(view.temperature ?: "—", color = Color.White,
                             fontSize = (if (compactLayout) 78.sp else 102.sp) * responsiveScale,
@@ -573,7 +609,7 @@ private fun CatalogTimeLabScreenContent(
                     }
                 }
             }
-            if (!isUrbanPark) {
+            if (!isParkFactsHost) {
                 Spacer(Modifier.height(20.dp))
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
@@ -639,15 +675,19 @@ private fun CatalogTimeLabScreenContent(
             CatalogSettingsScreen(
                 catalogEntries = themeCatalogEntries,
                 activeThemeId = when {
-                    committedWorld.world == CatalogWorld.LIVING_URBAN_PARK ->
+                    resolvedWorld == CatalogWorld.LIVING_URBAN_PARK ->
                         InstalledThemeCatalog.BUNDLED_SELECTABLE_THEME_ID.value
                     else -> committedWorld.installedTheme?.id?.value
                 },
-                bundledFreeThemeActive = committedWorld.world == CatalogWorld.URBAN_PARK &&
+                bundledFreeThemeActive = resolvedWorld == CatalogWorld.URBAN_PARK &&
                     committedWorld.installedTheme == null,
-                selectedWorld = committedWorld.world,
+                selectedWorld = resolvedWorld,
                 debugWorldChoices = if (BuildConfig.DEBUG) {
-                    listOf(CatalogWorld.OLIVE_PACK, CatalogWorld.BASELINE_PROOF)
+                    listOf(
+                        CatalogWorld.OLIVE_PACK,
+                        CatalogWorld.BASELINE_PROOF,
+                        CatalogWorld.WORLD3_COMPOSITION_PROOF,
+                    )
                 } else emptyList(),
                 onBack = { settingsOpen = false },
                 onSelectTheme = selectCatalogTheme,
@@ -664,6 +704,7 @@ internal enum class CatalogWorld(val label: String, val chooserLabel: String) {
     OPEN_LANDSCAPE("Open Landscape", "Minimal Open Landscape"),
     OLIVE_PACK("First City · Olive pack", "First City · Olive pack"),
     BASELINE_PROOF("First City · Baseline proof", "First City · Baseline proof"),
+    WORLD3_COMPOSITION_PROOF("World composition proof", "World composition proof"),
     INSTALLED_PACK("Installed pack", "Installed pack"),
 }
 

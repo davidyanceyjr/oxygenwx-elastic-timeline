@@ -190,3 +190,12 @@ local.properties
 # Keep the OX-ATM.5 installed evidence closeout review package visible for Gate 2.
 !.codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/
 !.codex/test-artifacts/230-ox-atm5-installed-evidence-closeout/*
+# Track only the OX-WORLD.3 review boards; capture files and other local evidence stay ignored.
+!.codex/test-artifacts/238-ox-world3-independent-world-composition/
+.codex/test-artifacts/238-ox-world3-independent-world-composition/*
+!.codex/test-artifacts/238-ox-world3-independent-world-composition/behavior-board.md
+!.codex/test-artifacts/238-ox-world3-independent-world-composition/behavior-board.svg
+!.codex/test-artifacts/238-ox-world3-independent-world-composition/behavior-board.png
+!.codex/test-artifacts/238-ox-world3-independent-world-composition/ui-artwork-board.md
+!.codex/test-artifacts/238-ox-world3-independent-world-composition/ui-artwork-board.svg
+!.codex/test-artifacts/238-ox-world3-independent-world-composition/ui-artwork-board.png

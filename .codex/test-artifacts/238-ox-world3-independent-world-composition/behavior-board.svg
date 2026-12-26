@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#31576b"/></marker>
+    <style>
+      text { font-family: sans-serif; fill: #183344; }
+      .card { fill: #f8fbfd; stroke: #bfd0da; stroke-width: 2; }
+      .host { fill: #eaf4f8; stroke: #56869b; stroke-width: 2; }
+      .seam { fill: #eef6ee; stroke: #6c9872; stroke-width: 2; }
+      .route { fill: #f0eef8; stroke: #8272a3; stroke-width: 2; }
+      .evidence { fill: #e5f2e7; stroke: #6a9872; stroke-width: 2; }
+      .fallback { fill: #fff5e9; stroke: #bd8a4f; stroke-width: 2; }
+      .connector { fill: none; stroke: #31576b; stroke-width: 3; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1600" height="1120" fill="#edf3f6"/>
+  <text x="48" y="56" font-size="34" font-weight="700">OX-WORLD.3 · independent world composition</text>
+  <text x="48" y="89" font-size="18">Implemented debug proof · Gate 2 candidate · owner approval pending</text>
+
+  <g transform="translate(50 130)">
+    <rect class="host" width="275" height="150" rx="16"/>
+    <text x="20" y="38" font-size="20" font-weight="700">Debug screen host</text>
+    <text x="20" y="72" font-size="15">WORLD3 proof choice</text>
+    <text x="20" y="100" font-size="15">declaration resolves first</text>
+    <text x="20" y="127" font-size="14">CatalogTimeLabScreen</text>
+  </g>
+  <g transform="translate(385 130)">
+    <rect class="host" width="335" height="150" rx="16"/>
+    <text x="20" y="38" font-size="20" font-weight="700">Required declaration</text>
+    <text x="20" y="72" font-size="15">3 equal positive planes · 887 × 1774</text>
+    <text x="20" y="100" font-size="15">same-grid walkway mask + bounds</text>
+    <text x="20" y="127" font-size="14">fixed accepted sky palette</text>
+  </g>
+  <path class="connector" d="M325 205 H375"/>
+  <g transform="translate(785 130)">
+    <rect class="route" width="320" height="150" rx="16"/>
+    <text x="20" y="38" font-size="20" font-weight="700">Valid registration</text>
+    <text x="20" y="72" font-size="15">fixture declaration accepted</text>
+    <text x="20" y="100" font-size="15">Park painted-facts host</text>
+    <text x="20" y="127" font-size="14">fixture-owned role order</text>
+  </g>
+  <g transform="translate(1170 130)">
+    <rect class="fallback" width="380" height="150" rx="16"/>
+    <text x="20" y="38" font-size="20" font-weight="700">Rejected registration</text>
+    <text x="20" y="72" font-size="15">required image/mask mismatch</text>
+    <text x="20" y="100" font-size="15">resolved to generic First City</text>
+    <text x="20" y="127" font-size="14">same-instant fallback captured</text>
+  </g>
+  <path class="connector" d="M720 174 H775"/>
+  <path class="connector" d="M720 236 C900 330 1110 330 1160 236"/>
+
+  <g transform="translate(50 340)">
+    <rect class="route" width="570" height="240" rx="18"/>
+    <text x="24" y="42" font-size="22" font-weight="700">Caller A · default Urban Park</text>
+    <text x="24" y="82" font-size="16">Park declaration and UrbanParkLayer order</text>
+    <text x="24" y="113" font-size="16">sorted by backToFrontPosition</text>
+    <text x="24" y="153" font-size="16">one SceneDescription → one drawScene</text>
+    <text x="24" y="189" font-size="15">same registered plane/receiver operations</text>
+    <text x="24" y="218" font-size="14">local wind + star-ambient draws after runner</text>
+  </g>
+  <g transform="translate(980 340)">
+    <rect class="route" width="570" height="240" rx="18"/>
+    <text x="24" y="42" font-size="22" font-weight="700">Caller B · proof fixture</text>
+    <text x="24" y="82" font-size="16">own CatalogWorld3FixtureRole order</text>
+    <text x="24" y="113" font-size="16">Background → Sky → later local roles</text>
+    <text x="24" y="153" font-size="16">one SceneDescription → one drawScene</text>
+    <text x="24" y="189" font-size="15">same registered plane/receiver operations</text>
+    <text x="24" y="218" font-size="14">local wind + star-ambient draws after runner</text>
+  </g>
+  <path class="connector" d="M335 580 C400 650 560 655 630 680"/>
+  <path class="connector" d="M1260 580 C1190 650 1040 655 970 680"/>
+  <g transform="translate(470 645)">
+    <rect class="seam" width="660" height="205" rx="18"/>
+    <text x="26" y="42" font-size="22" font-weight="700">Neutral registered plane / receiver seam</text>
+    <text x="26" y="82" font-size="16">RegisteredWorldPlanes · RegisteredSceneReceiver</text>
+    <text x="26" y="116" font-size="16">plane draw · directional receiver · fixed contacts</text>
+    <text x="26" y="151" font-size="15">No Park IDs, layer enum, anchors, or weather policy</text>
+    <text x="26" y="181" font-size="14">weather and art inputs are resolved by each caller</text>
+  </g>
+
+  <g transform="translate(50 900)">
+    <rect class="evidence" width="480" height="125" rx="16"/>
+    <text x="20" y="40" font-size="20" font-weight="700">PASS · matched Sun + return</text>
+    <text x="20" y="72" font-size="15">Phoenix · 7:19:18 AM MST</text>
+    <text x="20" y="101" font-size="14">clean APK 67e93ca9…e64376</text>
+  </g>
+  <g transform="translate(560 900)">
+    <rect class="evidence" width="480" height="125" rx="16"/>
+    <text x="20" y="40" font-size="20" font-weight="700">PASS · FOG replay</text>
+    <text x="20" y="72" font-size="15">Chicago · 9:00 AM CDT · code 45</text>
+    <text x="20" y="101" font-size="14">clean APK · painted facts retained</text>
+  </g>
+  <g transform="translate(1070 900)">
+    <rect class="fallback" width="480" height="125" rx="16"/>
+    <text x="20" y="40" font-size="20" font-weight="700">PASS · invalid mask fallback</text>
+    <text x="20" y="72" font-size="15">886 × 1774 mask against 887 × 1774 planes</text>
+    <text x="20" y="101" font-size="14">First City facts · proof label absent</text>
+  </g>
+  <text x="50" y="1080" font-size="14">Optional Moon, cloud, precipitation, and emitter states are source-reviewed or unobserved; see the role matrix.</text>
+</svg>

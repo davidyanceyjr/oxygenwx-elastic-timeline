@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -16,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -48,6 +50,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
 import com.oxygen.weather.scenecore.SceneDescription
 import com.oxygen.weather.scenecore.SceneEntry
 import com.oxygen.weather.scenecore.ScenePaintedDataSurface
@@ -58,18 +63,15 @@ import com.oxygen.weather.scenecore.ScenePaintedSurfaceGeometry
 import com.oxygen.weather.scenecore.ScenePlane
 import com.oxygen.weather.scenecore.ScenePlanePoint
 import com.oxygen.weather.scenecore.ScenePlaneQuadrilateral
-import com.oxygen.weather.scenecore.ScenePlaneStack
 import com.oxygen.weather.scenecore.ScenePlaneTransform
 import com.oxygen.weather.scenecore.ScenePlaneDirectionalShadowFootprint
 import com.oxygen.weather.scenecore.createScenePaintedGlyphPath
 import com.oxygen.weather.scenecore.drawScene
 import com.oxygen.weather.scenecore.drawScenePaintedDataSurface
 import com.oxygen.weather.scenecore.drawScenePaintedPathSurface
-import com.oxygen.weather.scenecore.drawScenePlane
 import com.oxygen.weather.scenecore.drawScenePlaneDirectionalResponse
 import com.oxygen.weather.scenecore.drawScenePlaneContactShadows
 import com.oxygen.weather.scenecore.drawScenePlaneLocalEmitter
-import com.oxygen.weather.scenecore.drawScenePlaneWithGrade
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmosphereInput
 import com.oxygen.weather.timeline.presentation.atmosphere.AtmospherePreview
 import com.oxygen.weather.timeline.presentation.atmosphere.DepictionKind
@@ -101,6 +103,12 @@ import com.oxygen.weather.timeline.presentation.scene.SelectedTimeSkyPalette
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkCloudLayer
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkSceneResources
+import com.oxygen.weather.timeline.presentation.scene.RegisteredWorldPlanes
+import com.oxygen.weather.timeline.presentation.scene.RegisteredSceneReceiver
+import com.oxygen.weather.timeline.presentation.scene.CatalogWorld3FixtureDeclaration
+import com.oxygen.weather.timeline.presentation.scene.drawRegisteredPlanePass
+import com.oxygen.weather.timeline.presentation.scene.drawRegisteredDirectionalReceiverPass
+import com.oxygen.weather.timeline.presentation.scene.drawRegisteredContactPass
 import com.oxygen.weather.timeline.presentation.scene.urbanParkPrecipitationFieldSpec
 import com.oxygen.weather.timeline.presentation.scene.urbanParkPrecipitationPhase
 import com.oxygen.weather.timeline.presentation.scene.ParkCloudTrackOffsets
@@ -371,6 +379,582 @@ private fun loadRequiredUrbanParkBitmap(resourceId: Int): ImageBitmap? {
     }
 }
 
+/** Resolves every required debug-fixture resource before the screen chooses its fact host. */
+@Composable
+internal fun rememberCatalogWorld3FixtureDeclaration(): CatalogWorld3FixtureDeclaration? {
+    if (!com.oxygen.weather.timeline.BuildConfig.DEBUG) return null
+    val background = loadRequiredUrbanParkBitmap(CatalogWorld3FixtureDeclaration.backgroundResourceId)
+    val middleground = loadRequiredUrbanParkBitmap(CatalogWorld3FixtureDeclaration.middlegroundResourceId)
+    val foreground = loadRequiredUrbanParkBitmap(CatalogWorld3FixtureDeclaration.foregroundResourceId)
+    val walkwayMask = loadRequiredUrbanParkBitmap(CatalogWorld3FixtureDeclaration.walkwayMaskResourceId)
+    return remember(background, middleground, foreground, walkwayMask) {
+        if (background == null || middleground == null || foreground == null || walkwayMask == null) {
+            null
+        } else {
+            CatalogWorld3FixtureDeclaration.register(
+                background = background,
+                middleground = middleground,
+                foreground = foreground,
+                walkwayMask = walkwayMask,
+            )
+        }
+    }
+}
+
+private enum class CatalogWorld3FixtureRole {
+    SKY_UNDERLAY,
+    BACKGROUND,
+    FOG_HAZE,
+    STARS,
+    SUN,
+    MOON,
+    CLOUD_1,
+    CLOUD_2,
+    CLOUD_3,
+    MIDDLEGROUND,
+    FOREGROUND,
+    CONTACT_SHADOWS,
+    EMITTER_AIR_GLOW,
+    EMITTER_BULBS,
+    EMITTER_POOLS,
+    PRECIPITATION_FAR,
+    PRECIPITATION_NEAR,
+    DATE_SIGN,
+    LOCATION_INSCRIPTION,
+    MURAL_READER,
+}
+
+/** A fixture-owned order built from the selected first-city facts and Park art roles. */
+private fun catalogWorld3FixtureRoleOrder(
+    composition: UrbanParkComposition,
+): List<CatalogWorld3FixtureRole> = buildList {
+    val firstCity = composition.firstCity
+    add(CatalogWorld3FixtureRole.BACKGROUND)
+    add(CatalogWorld3FixtureRole.SKY_UNDERLAY)
+    if (resolveUrbanParkFogHaze(firstCity.weatherDecision.reading) != null) {
+        add(CatalogWorld3FixtureRole.FOG_HAZE)
+    }
+    add(CatalogWorld3FixtureRole.STARS)
+    if (firstCity.sunCue.visible) add(CatalogWorld3FixtureRole.SUN)
+    if (firstCity.moonCue.visible) add(CatalogWorld3FixtureRole.MOON)
+    composition.cloudLayers.forEach { layer ->
+        add(when (layer) {
+            UrbanParkCloudLayer.LAYER_1 -> CatalogWorld3FixtureRole.CLOUD_1
+            UrbanParkCloudLayer.LAYER_2 -> CatalogWorld3FixtureRole.CLOUD_2
+            UrbanParkCloudLayer.LAYER_3 -> CatalogWorld3FixtureRole.CLOUD_3
+        })
+    }
+    add(CatalogWorld3FixtureRole.MIDDLEGROUND)
+    add(CatalogWorld3FixtureRole.FOREGROUND)
+    add(CatalogWorld3FixtureRole.CONTACT_SHADOWS)
+    add(CatalogWorld3FixtureRole.EMITTER_AIR_GLOW)
+    add(CatalogWorld3FixtureRole.EMITTER_BULBS)
+    add(CatalogWorld3FixtureRole.EMITTER_POOLS)
+    if (FirstCityLayer.PRECIPITATION in firstCity.layerOrder) {
+        add(CatalogWorld3FixtureRole.PRECIPITATION_FAR)
+        add(CatalogWorld3FixtureRole.PRECIPITATION_NEAR)
+    }
+    add(CatalogWorld3FixtureRole.DATE_SIGN)
+    add(CatalogWorld3FixtureRole.LOCATION_INSCRIPTION)
+    add(CatalogWorld3FixtureRole.MURAL_READER)
+}
+
+/** Independently declared same-art fixture using the registered plane and receiver seam. */
+@Composable
+internal fun CatalogWorld3FixtureScene(
+    declaration: CatalogWorld3FixtureDeclaration,
+    composition: UrbanParkComposition,
+    selectedLocationName: String?,
+    selectedLocationDisplayLabel: String?,
+    selectedLocationPopulation: Int?,
+    precipitationChancePercent: Double?,
+    locationTimeZone: ZoneId,
+    windReading: UrbanParkWindBannerReading,
+    onChooseLocation: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    val registeredPlanes = declaration.planes
+    val planes = registeredPlanes.stack
+    val middleground = planes.middleground
+    val foreground = planes.foreground
+    val walkwayReceiver = declaration.walkwayReceiver
+    val firstCity = composition.firstCity
+    val cloudArtwork = listOf(
+        UrbanParkCloudArtwork(
+            loadRequiredUrbanParkBitmap(R.drawable.urban_park_cloud_v0),
+            loadRequiredUrbanParkBitmap(R.drawable.urban_park_cloud_response_v0),
+        ),
+        UrbanParkCloudArtwork(
+            loadRequiredUrbanParkBitmap(R.drawable.urban_park_cloud_v1),
+            loadRequiredUrbanParkBitmap(R.drawable.urban_park_cloud_response_v1),
+        ),
+        UrbanParkCloudArtwork(
+            loadRequiredUrbanParkBitmap(R.drawable.urban_park_cloud_v2),
+            loadRequiredUrbanParkBitmap(R.drawable.urban_park_cloud_response_v2),
+        ),
+        UrbanParkCloudArtwork(
+            loadRequiredUrbanParkBitmap(R.drawable.urban_park_cloud_v3),
+            loadRequiredUrbanParkBitmap(R.drawable.urban_park_cloud_response_v3),
+        ),
+    )
+    val blueWallSolarMask = loadRequiredUrbanParkBitmap(R.drawable.urban_park_blue_wall_solar_mask)
+    val directionalShadowFootprints = UrbanParkShadowArtwork.directionalFootprints.mapNotNull { artwork ->
+        loadRequiredUrbanParkBitmap(artwork.maskResource)?.let { image ->
+            ScenePlaneDirectionalShadowFootprint(
+                image = image,
+                casterBounds = artwork.casterBounds,
+                anchorX = artwork.anchorX,
+                anchorY = artwork.anchorY,
+                width = artwork.width,
+            )
+        }
+    }
+    val emitterStates = resolveUrbanParkEmitters(
+        firstCity.weatherDecision.environmentalLighting.selectedTimeMode,
+        emptySet(),
+    )
+    val emitterArtwork = emitterStates.mapNotNull { state ->
+        val receiverMask = loadRequiredUrbanParkBitmap(state.instance.receiverMaskRes)
+        val glassMask = loadRequiredUrbanParkBitmap(state.instance.type.glassMaskRes)
+        if (receiverMask == null || glassMask == null) null
+        else state.instance.id to (receiverMask to glassMask)
+    }.toMap()
+    val fogHaze = resolveUrbanParkFogHaze(firstCity.weatherDecision.reading)
+    val moonlightStrength = urbanParkMoonlightStrength(firstCity)
+    val precipitationCloudLayers = composition.cloudLayers.takeIf { firstCity.clouds.visible } ?: emptyList()
+    val precipitationCloudFallback = firstCity.clouds.visible && composition.cloudLayers.isEmpty() &&
+        (firstCity.precipitation == ScenePrecipitation.RAIN ||
+            firstCity.precipitation == ScenePrecipitation.SNOW)
+    val lunarImage = rememberLunarPhaseImage(
+        firstCity.lunarVisualState.takeIf { firstCity.moonCue.visible },
+        urbanParkMaster = true,
+    )
+    val lunarGlow = loadRequiredUrbanParkBitmap(R.drawable.moon_glow)
+    val focusedInstant = composition.selectedInstant
+    val dateSign = remember(focusedInstant, locationTimeZone) {
+        UrbanParkDateSign(focusedInstant, locationTimeZone)
+    }
+    val locationSign = remember(
+        selectedLocationDisplayLabel, selectedLocationPopulation, precipitationChancePercent,
+        focusedInstant, locationTimeZone,
+    ) {
+        UrbanParkLocationSign(
+            selectedLocationDisplayLabel ?: selectedLocationName,
+            focusedInstant,
+            locationTimeZone,
+            selectedLocationPopulation,
+            precipitationChancePercent,
+        )
+    }
+    val locationTextIsNight = firstCity.weatherDecision.environmentalLighting.selectedTimeMode ==
+        SelectedTimeLightingMode.NIGHT
+    val locationTextStyle = remember(middleground, locationTextIsNight) {
+        urbanParkPlacardTextStyle(middleground, locationTextIsNight, 24f, 14f, 1f)
+    }
+    val locationValueSurface = remember(foreground, locationSign.locationText, locationTextStyle) {
+        ScenePaintedDataSurface(
+            locationSign.locationText, IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.locationValue, locationTextStyle,
+        )
+    }
+    val muralReader = remember(composition.wallReader, foreground, locationSign, dateSign) {
+        createUrbanParkWallReaderSurface(
+            composition.wallReader,
+            foreground,
+            locationSign.currentTimeLabel,
+            dateSign.monthDayLabel,
+        )
+    }
+    val context = LocalContext.current
+    val windBanner = remember(windReading, foreground, context) {
+        createUrbanParkWindBannerSurface(windReading, foreground)
+    }
+    val windHeading = remember(foreground, context) {
+        createUrbanParkWindHeadingSurface(
+            foreground,
+            context.resources.getFont(R.font.unifrakturcook_bold),
+        )
+    }
+    val welcomeSurface = remember(foreground, locationTextStyle) {
+        ScenePaintedDataSurface(
+            value = UrbanParkLocationSurface.WELCOME_LABEL,
+            sourcePlaneSize = IntSize(foreground.width, foreground.height),
+            geometry = UrbanParkLocationSurface.welcome,
+            style = locationTextStyle,
+        )
+    }
+    val populationValueSurface = remember(foreground, locationSign.populationText, locationTextStyle) {
+        locationSign.populationText?.let { value -> ScenePaintedDataSurface(
+            value,
+            IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.populationValue,
+            locationTextStyle,
+        ) }
+    }
+    val precipitationChanceSurface = remember(
+        foreground, locationSign.precipitationChanceText, locationTextStyle,
+    ) {
+        locationSign.precipitationChanceText?.let { value -> ScenePaintedDataSurface(
+            value,
+            IntSize(foreground.width, foreground.height),
+            UrbanParkLocationSurface.precipitationValue,
+            locationTextStyle,
+        ) }
+    }
+    val viewportSize = remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current
+    Box(modifier.fillMaxSize()) {
+        Canvas(
+            modifier = Modifier.fillMaxSize()
+                .onSizeChanged { viewportSize.value = it }
+                .semantics {
+                    contentDescription = "${dateSign.accessibleDescription} " +
+                        "${locationSign.accessibleDescription} " +
+                        composition.wallReader.accessibleDescription + " " +
+                        windReading.contentDescription
+                }
+                .testTag("world3CompositionProofCanvas"),
+        ) {
+            check(composition.wallReader.selectedInstant == composition.selectedInstant)
+            val planeTransform = registeredPlanes.stack.centerCropTransform(size)
+            val sceneDescription = SceneDescription(
+                entries = catalogWorld3FixtureRoleOrder(composition).map { role ->
+                    SceneEntry {
+                        when (role) {
+                            CatalogWorld3FixtureRole.SKY_UNDERLAY -> {
+                                val sky = firstCity.sky
+                                if (sky == null) {
+                                    drawCityWorld(firstCity.treatment)
+                                } else {
+                                    drawSkyPalette(
+                                        sky.condition,
+                                        sky.daylight,
+                                        firstCity.clouds.coverFraction,
+                                        firstCity.precipitation == CityPrecipitation.STORM,
+                                    )
+                                    if (firstCity.selectedTimeLighting != null) {
+                                        drawSelectedTimeLighting(declaration.skyPalette)
+                                    }
+                                    if (firstCity.precipitation == CityPrecipitation.RAIN) {
+                                        drawRect(Brush.verticalGradient(
+                                            0f to Color(0xFF4B6072), .55f to Color(0xFF5F7385),
+                                            1f to Color.Transparent,
+                                        ))
+                                    }
+                                }
+                                if (precipitationCloudFallback) {
+                                    drawUrbanParkCloudLayer(
+                                        cloudArtwork,
+                                        UrbanParkCloudLayer.LAYER_1,
+                                        firstCity.selectedTimeLighting,
+                                        firstCity.weatherDecision.environmentalLighting.ambientIntensity
+                                            ?.value?.toFloat(),
+                                        firstCity.weatherDecision.reading.parkCloudTrackOffsets.layer1,
+                                    )
+                                }
+                            }
+                            CatalogWorld3FixtureRole.BACKGROUND -> {
+                                drawRegisteredPlanePass(
+                                    registeredPlanes,
+                                    ScenePlane.BACKGROUND,
+                                    planeTransform,
+                                    firstCity.selectedTimeLighting?.let {
+                                        urbanParkPlaneGrade(UrbanParkLayer.BACKGROUND, it)
+                                    },
+                                )
+                                firstCity.selectedTimeLighting?.let { drawSelectedTimeLighting(it.skyPalette) }
+                            }
+                            CatalogWorld3FixtureRole.FOG_HAZE -> fogHaze?.let { treatment ->
+                                drawRect(
+                                    color = Color(0xFFDDE6E3).copy(alpha = treatment.ridgeBlend),
+                                    topLeft = Offset(0f, size.height * .45f),
+                                    size = Size(size.width, size.height * .11f),
+                                )
+                            }
+                            CatalogWorld3FixtureRole.STARS -> drawCityStars(
+                                firstCity.treatment,
+                                firstCity.selectedTimeLighting?.mode,
+                            )
+                            CatalogWorld3FixtureRole.SUN -> drawCityTimeCue(
+                                firstCity.sunCue,
+                                firstCity.treatment,
+                            )
+                            CatalogWorld3FixtureRole.MOON -> {
+                                drawUrbanParkLunarCue(
+                                    cue = firstCity.moonCue,
+                                    referenceScale = firstCity.sunCue.scale,
+                                    lunarImage = lunarImage,
+                                    glowImage = lunarGlow,
+                                    lightPhase = firstCity.weatherDecision.reading.lightPhase,
+                                    illumination = firstCity.lunarVisualState?.illuminatedFraction,
+                                )
+                                drawUrbanParkMoonlightAmbient(
+                                    moonPosition = firstCity.moonCue.position.takeIf { firstCity.moonCue.visible },
+                                    strength = moonlightStrength,
+                                )
+                            }
+                            CatalogWorld3FixtureRole.CLOUD_1 -> drawUrbanParkCloudLayer(
+                                cloudArtwork,
+                                UrbanParkCloudLayer.LAYER_1,
+                                firstCity.selectedTimeLighting,
+                                firstCity.weatherDecision.environmentalLighting.ambientIntensity?.value?.toFloat(),
+                                firstCity.weatherDecision.reading.parkCloudTrackOffsets.layer1,
+                            )
+                            CatalogWorld3FixtureRole.CLOUD_2 -> drawUrbanParkCloudLayer(
+                                cloudArtwork,
+                                UrbanParkCloudLayer.LAYER_2,
+                                firstCity.selectedTimeLighting,
+                                firstCity.weatherDecision.environmentalLighting.ambientIntensity?.value?.toFloat(),
+                                firstCity.weatherDecision.reading.parkCloudTrackOffsets.layer2,
+                            )
+                            CatalogWorld3FixtureRole.CLOUD_3 -> drawUrbanParkCloudLayer(
+                                cloudArtwork,
+                                UrbanParkCloudLayer.LAYER_3,
+                                firstCity.selectedTimeLighting,
+                                firstCity.weatherDecision.environmentalLighting.ambientIntensity?.value?.toFloat(),
+                                firstCity.weatherDecision.reading.parkCloudTrackOffsets.layer3,
+                            )
+                            CatalogWorld3FixtureRole.MIDDLEGROUND -> drawRegisteredPlanePass(
+                                registeredPlanes,
+                                ScenePlane.MIDDLEGROUND,
+                                planeTransform,
+                                firstCity.selectedTimeLighting?.let {
+                                    urbanParkPlaneGrade(UrbanParkLayer.MIDDLEGROUND, it)
+                                },
+                            )
+                            CatalogWorld3FixtureRole.FOREGROUND -> {
+                                drawRegisteredPlanePass(
+                                    registeredPlanes,
+                                    ScenePlane.FOREGROUND,
+                                    planeTransform,
+                                    firstCity.selectedTimeLighting?.let {
+                                        urbanParkPlaneGrade(UrbanParkLayer.FOREGROUND, it)
+                                    },
+                                )
+                                val lighting = firstCity.weatherDecision.environmentalLighting
+                                val solarAnchors = firstCity.weatherDecision.reading.solarPathAnchors
+                                val solarShadowProjection = resolveUrbanParkSolarShadowProjection(lighting, solarAnchors)
+                                val lightPhase = firstCity.weatherDecision.reading.lightPhase
+                                val lunarShadowProjection = resolveUrbanParkLunarShadowProjection(lighting, lightPhase)
+                                resolveUrbanParkSolarResponse(
+                                    lighting,
+                                    solarAnchors,
+                                    UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
+                                )?.let { response ->
+                                    drawRegisteredDirectionalReceiverPass(
+                                        receiver = walkwayReceiver,
+                                        transform = planeTransform,
+                                        tint = response.tint,
+                                        intensity = response.intensity,
+                                        cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
+                                        shadowFootprints = directionalShadowFootprints,
+                                        shadowProjection = solarShadowProjection,
+                                        shadowContrastOpacityCap = 0.48f,
+                                        shadowContrastSourceStrength = response.shadowContrastStrength,
+                                        shadowFeatherRadiusPx = 12f,
+                                    )
+                                }
+                                blueWallSolarMask?.let { mask ->
+                                    resolveUrbanParkSolarResponse(
+                                        lighting,
+                                        solarAnchors,
+                                        UrbanParkSolarReceiver.BLUE_WALL_SCENE_LEFT_FACING,
+                                    )?.let { response ->
+                                        drawScenePlaneDirectionalResponse(
+                                            image = foreground,
+                                            receiverMask = mask,
+                                            receiverBounds = UrbanParkSolarMaskBounds.blueWall,
+                                            transform = planeTransform,
+                                            tint = response.tint,
+                                            intensity = response.intensity,
+                                            cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
+                                        )
+                                    }
+                                }
+                                resolveUrbanParkLunarResponse(
+                                    lighting,
+                                    lightPhase,
+                                    UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
+                                )?.let { response ->
+                                    drawRegisteredDirectionalReceiverPass(
+                                        receiver = walkwayReceiver,
+                                        transform = planeTransform,
+                                        tint = response.tint,
+                                        intensity = response.intensity,
+                                        cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
+                                        shadowFootprints = directionalShadowFootprints,
+                                        shadowProjection = lunarShadowProjection,
+                                        shadowContrastOpacityCap = 0.24f,
+                                        shadowContrastSourceStrength = response.shadowContrastStrength,
+                                        shadowFeatherRadiusPx = 12f,
+                                    )
+                                }
+                                blueWallSolarMask?.let { mask ->
+                                    resolveUrbanParkLunarResponse(
+                                        lighting,
+                                        lightPhase,
+                                        UrbanParkSolarReceiver.BLUE_WALL_SCENE_LEFT_FACING,
+                                    )?.let { response ->
+                                        drawScenePlaneDirectionalResponse(
+                                            image = foreground,
+                                            receiverMask = mask,
+                                            receiverBounds = UrbanParkSolarMaskBounds.blueWall,
+                                            transform = planeTransform,
+                                            tint = response.tint,
+                                            intensity = response.intensity,
+                                            cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
+                                        )
+                                    }
+                                }
+                            }
+                            CatalogWorld3FixtureRole.CONTACT_SHADOWS -> drawRegisteredContactPass(
+                                receiver = walkwayReceiver,
+                                transform = planeTransform,
+                                shadows = UrbanParkShadowArtwork.contactShadows,
+                                featherRadiusPx = 4f,
+                            )
+                            CatalogWorld3FixtureRole.EMITTER_AIR_GLOW,
+                            CatalogWorld3FixtureRole.EMITTER_BULBS,
+                            CatalogWorld3FixtureRole.EMITTER_POOLS -> {
+                                val drawAirGlow = role == CatalogWorld3FixtureRole.EMITTER_AIR_GLOW
+                                val drawBulb = role == CatalogWorld3FixtureRole.EMITTER_BULBS
+                                val drawReceiverPool = role == CatalogWorld3FixtureRole.EMITTER_POOLS
+                                emitterStates.forEach { state ->
+                                    val images = emitterArtwork[state.instance.id] ?: return@forEach
+                                    val instance = state.instance
+                                    val type = instance.type
+                                    drawScenePlaneLocalEmitter(
+                                        image = foreground,
+                                        receiverMask = images.first,
+                                        glassMask = images.second,
+                                        receiverBounds = type.receiverBounds,
+                                        glassBounds = type.glassBounds,
+                                        transform = planeTransform,
+                                        anchorX = instance.anchorX + type.bulbOffset.first,
+                                        anchorY = instance.anchorY + type.bulbOffset.second,
+                                        tint = type.tint,
+                                        bulbIntensity = state.bulb,
+                                        glowIntensity = state.glow,
+                                        poolIntensity = state.pool,
+                                        filamentLength = type.filamentLength,
+                                        filamentWidth = type.filamentWidth,
+                                        filamentAngleDegrees = type.filamentAngleDegrees,
+                                        bulbGlowRadiusX = type.bulbGlowRadiusX,
+                                        bulbGlowRadiusY = type.bulbGlowRadiusY,
+                                        airGlowRadiusX = type.airGlowRadiusX,
+                                        airGlowRadiusY = type.airGlowRadiusY,
+                                        poolCenterX = type.poolCenterX,
+                                        poolCenterY = type.poolCenterY,
+                                        poolRadiusX = type.poolRadiusX,
+                                        poolRadiusY = type.poolRadiusY,
+                                        poolRotationDegrees = type.poolRotationDegrees,
+                                        poolFalloffHeightFraction = type.poolFalloffHeightFraction,
+                                        poolPeakAlpha = type.poolPeakAlpha,
+                                        drawAirGlow = drawAirGlow,
+                                        drawBulb = drawBulb,
+                                        drawReceiverPool = drawReceiverPool,
+                                    )
+                                }
+                            }
+                            CatalogWorld3FixtureRole.PRECIPITATION_FAR,
+                            CatalogWorld3FixtureRole.PRECIPITATION_NEAR -> {
+                                val near = role == CatalogWorld3FixtureRole.PRECIPITATION_NEAR
+                                when (firstCity.precipitation) {
+                                    CityPrecipitation.RAIN -> {
+                                        val input = firstCity.rainRenderInput()
+                                        check(input.selectedInstant == composition.selectedInstant)
+                                        check(input.id == FirstCityElementId.PRECIPITATION_FIELD)
+                                        check(input.pass.layer == FirstCityLayer.PRECIPITATION)
+                                        drawUrbanParkRainField(
+                                            input = input,
+                                            instantMillis = composition.selectedInstant.toEpochMilli(),
+                                            near = near,
+                                            reducedMotion = !ValueAnimator.areAnimatorsEnabled(),
+                                            cloudLayers = precipitationCloudLayers,
+                                            cloudOffsets = firstCity.weatherDecision.reading.parkCloudTrackOffsets,
+                                        )
+                                    }
+                                    CityPrecipitation.SNOW -> {
+                                        val input = firstCity.snowRenderInput()
+                                        check(input.selectedInstant == composition.selectedInstant)
+                                        check(input.id == FirstCityElementId.PRECIPITATION_FIELD)
+                                        check(input.pass.layer == FirstCityLayer.PRECIPITATION)
+                                        drawUrbanParkSnowField(
+                                            input = input,
+                                            instantMillis = composition.selectedInstant.toEpochMilli(),
+                                            near = near,
+                                            reducedMotion = !ValueAnimator.areAnimatorsEnabled(),
+                                            cloudLayers = precipitationCloudLayers,
+                                            cloudOffsets = firstCity.weatherDecision.reading.parkCloudTrackOffsets,
+                                        )
+                                    }
+                                    CityPrecipitation.NONE, CityPrecipitation.STORM -> Unit
+                                }
+                            }
+                            CatalogWorld3FixtureRole.DATE_SIGN -> Unit
+                            CatalogWorld3FixtureRole.LOCATION_INSCRIPTION -> {
+                                drawScenePaintedDataSurface(planes, planeTransform, locationValueSurface)
+                                drawScenePaintedDataSurface(planes, planeTransform, welcomeSurface)
+                                populationValueSurface?.let {
+                                    drawScenePaintedDataSurface(planes, planeTransform, it)
+                                }
+                                precipitationChanceSurface?.let {
+                                    drawScenePaintedDataSurface(planes, planeTransform, it)
+                                }
+                            }
+                            CatalogWorld3FixtureRole.MURAL_READER ->
+                                drawScenePaintedPathSurface(planes, planeTransform, muralReader)
+                        }
+                    }
+                },
+            )
+            drawScene(sceneDescription)
+            drawScenePaintedPathSurface(planes, planeTransform, windHeading)
+            drawScenePaintedPathSurface(planes, planeTransform, windBanner)
+            drawUrbanParkStarAmbient(firstCity.selectedTimeLighting)
+        }
+
+        Text(
+            text = "OX-WORLD.3 · shared plane proof",
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
+                .testTag("world3CompositionProofLabel"),
+        )
+        val viewport = viewportSize.value
+        if (onChooseLocation != null && viewport.width > 0 && viewport.height > 0) {
+            val planeTransform = registeredPlanes.stack.centerCropTransform(
+                Size(viewport.width.toFloat(), viewport.height.toFloat()),
+            )
+            val bounds = UrbanParkLocationSurface.board.projectedBounds(planeTransform)
+            val targetWidthPx = bounds.width
+            val targetHeightPx = bounds.height
+            val targetOffset = IntOffset(
+                (bounds.center.x - targetWidthPx / 2f).roundToInt(),
+                (bounds.center.y - targetHeightPx / 2f).roundToInt(),
+            )
+            val locationLabel = selectedLocationDisplayLabel?.takeIf(String::isNotBlank)
+                ?: selectedLocationName?.takeIf(String::isNotBlank) ?: "selected location"
+            Box(
+                modifier = Modifier.offset { targetOffset }
+                    .size(
+                        width = with(density) { targetWidthPx.toDp() },
+                        height = with(density) { targetHeightPx.toDp() },
+                    )
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "Choose location for $locationLabel"
+                    }
+                    .clickable(
+                        role = Role.Button,
+                        indication = null,
+                        interactionSource = null,
+                    ) { onChooseLocation() },
+            )
+        }
+    }
+}
+
 /** Urban Park keeps First City's resolved weather inputs over its own declared Park composition. */
 @Composable
 internal fun CatalogUrbanParkScene(
@@ -404,7 +988,8 @@ internal fun CatalogUrbanParkScene(
         CatalogAtmosphericScene(composition.firstCity, modifier = modifier)
         return
     }
-    val planes = sceneResources.planes
+    val registeredPlanes = sceneResources.planes
+    val planes = registeredPlanes.stack
     val backgroundDeclaration = sceneResources.background
     val walkwayReceiver = sceneResources.walkwayReceiver
     val cloudArtwork = listOf(
@@ -580,12 +1165,13 @@ internal fun CatalogUrbanParkScene(
                                     }
                                 }
                                 UrbanParkLayer.BACKGROUND -> {
-                                    drawUrbanParkPlane(
-                                        stack = planes,
+                                    drawRegisteredPlanePass(
+                                        planes = registeredPlanes,
                                         plane = backgroundDeclaration.plane,
                                         transform = planeTransform,
-                                        layer = UrbanParkLayer.BACKGROUND,
-                                        frame = firstCity.selectedTimeLighting,
+                                        grade = firstCity.selectedTimeLighting?.let {
+                                            urbanParkPlaneGrade(UrbanParkLayer.BACKGROUND, it)
+                                        },
                                     )
                                     firstCity.selectedTimeLighting?.let { drawSelectedTimeLighting(it.skyPalette) }
                                 }
@@ -644,12 +1230,13 @@ internal fun CatalogUrbanParkScene(
                                     firstCity.weatherDecision.reading.parkCloudTrackOffsets.layer3,
                                 )
                                 UrbanParkLayer.MIDDLEGROUND -> {
-                                    drawUrbanParkPlane(
-                                        stack = planes,
+                                    drawRegisteredPlanePass(
+                                        planes = registeredPlanes,
                                         plane = ScenePlane.MIDDLEGROUND,
                                         transform = planeTransform,
-                                        layer = UrbanParkLayer.MIDDLEGROUND,
-                                        frame = firstCity.selectedTimeLighting,
+                                        grade = firstCity.selectedTimeLighting?.let {
+                                            urbanParkPlaneGrade(UrbanParkLayer.MIDDLEGROUND, it)
+                                        },
                                     )
                                 }
                                 UrbanParkLayer.LOCATION_INSCRIPTION -> {
@@ -663,12 +1250,13 @@ internal fun CatalogUrbanParkScene(
                                     }
                                 }
                                 UrbanParkLayer.FOREGROUND -> {
-                                    drawUrbanParkPlane(
-                                        stack = planes,
+                                    drawRegisteredPlanePass(
+                                        planes = registeredPlanes,
                                         plane = ScenePlane.FOREGROUND,
                                         transform = planeTransform,
-                                        layer = UrbanParkLayer.FOREGROUND,
-                                        frame = firstCity.selectedTimeLighting,
+                                        grade = firstCity.selectedTimeLighting?.let {
+                                            urbanParkPlaneGrade(UrbanParkLayer.FOREGROUND, it)
+                                        },
                                     )
                                     val lighting = firstCity.weatherDecision.environmentalLighting
                                     val solarAnchors = firstCity.weatherDecision.reading.solarPathAnchors
@@ -686,10 +1274,8 @@ internal fun CatalogUrbanParkScene(
                                         solarAnchors,
                                         UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
                                     )?.let { response ->
-                                        drawScenePlaneDirectionalResponse(
-                                            image = walkwayReceiver.image,
-                                            receiverMask = walkwayReceiver.mask,
-                                            receiverBounds = walkwayReceiver.bounds,
+                                        drawRegisteredDirectionalReceiverPass(
+                                            receiver = walkwayReceiver,
                                             transform = planeTransform,
                                             tint = response.tint,
                                             intensity = response.intensity,
@@ -721,10 +1307,8 @@ internal fun CatalogUrbanParkScene(
                                         lightPhase,
                                         UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
                                     )?.let { response ->
-                                        drawScenePlaneDirectionalResponse(
-                                            image = walkwayReceiver.image,
-                                            receiverMask = walkwayReceiver.mask,
-                                            receiverBounds = walkwayReceiver.bounds,
+                                        drawRegisteredDirectionalReceiverPass(
+                                            receiver = walkwayReceiver,
                                             transform = planeTransform,
                                             tint = response.tint,
                                             intensity = response.intensity,
@@ -752,10 +1336,8 @@ internal fun CatalogUrbanParkScene(
                                         )
                                     }
                                 }
-                                UrbanParkLayer.CONTACT_SHADOWS -> drawScenePlaneContactShadows(
-                                    image = walkwayReceiver.image,
-                                    receiverMask = walkwayReceiver.mask,
-                                    receiverBounds = walkwayReceiver.bounds,
+                                UrbanParkLayer.CONTACT_SHADOWS -> drawRegisteredContactPass(
+                                    receiver = walkwayReceiver,
                                     transform = planeTransform,
                                     shadows = UrbanParkShadowArtwork.contactShadows,
                                     featherRadiusPx = 4f,
@@ -934,8 +1516,8 @@ private fun com.oxygen.weather.scenecore.ScenePlaneQuadrilateral.projectedBounds
 
 /** Draw one stable Park cloud identity on its independent selected-time track. */
 private data class UrbanParkCloudArtwork(
-    val master: ImageBitmap,
-    val ambientResponseMask: ImageBitmap,
+    val master: ImageBitmap?,
+    val ambientResponseMask: ImageBitmap?,
 )
 
 private val cloudAmbientMaskAlphaFilter = ColorFilter.colorMatrix(
@@ -999,7 +1581,9 @@ private fun DrawScope.drawUrbanParkCloud(
     tintStrength: Float?,
     variation: Int,
 ) {
-    val artwork = cloudArtwork[variation]
+    val artwork = cloudArtwork.getOrNull(variation) ?: return
+    val master = artwork.master ?: return
+    val ambientResponseMask = artwork.ambientResponseMask ?: return
     val left = size.width * (xFraction - widthFraction * 32f / 960f)
     val top = size.height * (yFraction - heightFraction * 32f / 256f)
     val width = size.width * widthFraction * 1024f / 960f
@@ -1010,7 +1594,7 @@ private fun DrawScope.drawUrbanParkCloud(
 
     drawContext.canvas.saveLayer(destination, androidx.compose.ui.graphics.Paint())
     drawImage(
-        image = artwork.master,
+        image = master,
         dstOffset = destinationOffset,
         dstSize = destinationSize,
         filterQuality = FilterQuality.Medium,
@@ -1036,7 +1620,7 @@ private fun DrawScope.drawUrbanParkCloud(
             size = Size(width, height),
         )
         drawImage(
-            image = artwork.ambientResponseMask,
+            image = ambientResponseMask,
             dstOffset = destinationOffset,
             dstSize = destinationSize,
             alpha = tintStrength,
@@ -2483,27 +3067,6 @@ private fun DrawScope.drawSelectedTimeLighting(palette: SelectedTimeSkyPalette) 
     )
 }
 
-/** Draws one Park plate through the shared source-alpha-isolated grade operation. */
-private fun DrawScope.drawUrbanParkPlane(
-    stack: ScenePlaneStack,
-    plane: ScenePlane,
-    transform: ScenePlaneTransform,
-    layer: UrbanParkLayer,
-    frame: SelectedTimeLightingFrame?,
-) {
-    val image = when (plane) {
-        ScenePlane.BACKGROUND -> stack.background
-        ScenePlane.MIDDLEGROUND -> stack.middleground
-        ScenePlane.FOREGROUND -> stack.foreground
-    }
-    val grade = frame?.let { urbanParkPlaneGrade(layer, it) }
-    if (grade == null) {
-        drawScenePlane(stack, plane, transform)
-    } else {
-        drawScenePlaneWithGrade(image, transform, grade)
-    }
-}
-
 /** Resolves only the migrated depth grade; the warm city glow remains a separate operation. */
 private fun urbanParkPlaneGrade(
     layer: UrbanParkLayer,
@@ -2659,7 +3222,7 @@ private fun DrawScope.drawUrbanParkLunarCue(
     cue: com.oxygen.weather.timeline.presentation.scene.CityCueDecision,
     referenceScale: Float,
     lunarImage: ImageBitmap?,
-    glowImage: ImageBitmap,
+    glowImage: ImageBitmap?,
     lightPhase: LightPhase,
     illumination: Double?,
 ) {
@@ -2676,16 +3239,18 @@ private fun DrawScope.drawUrbanParkLunarCue(
         lightPhase != LightPhase.DAY &&
         glowAlpha != null && glowAlpha > URBAN_PARK_NEW_MOON_GLOW_CUTOFF
     ) {
-        drawImage(
-            image = glowImage,
-            dstOffset = IntOffset(
-                (center.x - glowSize / 2f).roundToInt(),
-                (center.y - glowSize / 2f).roundToInt(),
-            ),
-            dstSize = IntSize(glowSize, glowSize),
-            alpha = glowAlpha,
-            filterQuality = FilterQuality.Medium,
-        )
+        glowImage?.let {
+            drawImage(
+                image = it,
+                dstOffset = IntOffset(
+                    (center.x - glowSize / 2f).roundToInt(),
+                    (center.y - glowSize / 2f).roundToInt(),
+                ),
+                dstSize = IntSize(glowSize, glowSize),
+                alpha = glowAlpha,
+                filterQuality = FilterQuality.Medium,
+            )
+        }
     }
 
     lunarImage ?: return

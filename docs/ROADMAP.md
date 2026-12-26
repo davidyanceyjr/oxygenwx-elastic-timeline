@@ -3035,7 +3035,9 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 50–60%. Read accepted receivers and one target draw branch. Handoff exact typed resource/receiver inputs, registration and source eligibility.
 
-### OX-WORLD.3 — Prove theme-independent physical world composition — PLANNED
+### OX-WORLD.3 — Prove theme-independent physical world composition — DONE
+
+**Owner sequencing decision (2026-12-25):** The owner selected OX-WORLD.3 as the next slice and requested Gate 1 planning. OX-WORLD.2, OX-SKY.2, and OX-ATM.7 are DONE. This selection authorizes plan preparation; implementation requires explicit approval of the bounded Gate 1 plan.
 
 **Objective/scope:** Use one small trusted in-app alternate world/fixture of authorized existing art to prove that the registered plane, receiver and sky/atmospheric roles can use the existing shared drawing operations without Park-specific resource IDs or a separate weather renderer. This is the runtime proof consumed by later pack definition/activation, not the original Atmosphere theme.
 
