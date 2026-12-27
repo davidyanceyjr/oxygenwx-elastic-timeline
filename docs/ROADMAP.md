@@ -3096,7 +3096,9 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 45–60%. Read relevant contracts and WORLD handoff, not entire app. Hand off exact versioned contract and bounded fixture to PACK.2/.3.
 
-### OX-PACK.2 — Build deterministic non-executable multi-asset archives — PLANNED
+### OX-PACK.2 — Build deterministic non-executable multi-asset archives — DONE
+
+**Owner sequencing decision (2026-12-26):** After OX-PACK.1 closed and OX-30 and OX-54 were confirmed DONE, the owner selected OX-PACK.2 as the next slice for planning and implementation through the three-gate workflow. This selection authorizes Gate 1 planning; implementation requires explicit approval of the bounded plan. Automated tests were not authorized by this selection.
 
 **Objective/scope:** Extend the existing developer-facing builder to produce the approved new version's deterministic archive from one declared source manifest and its authorized registered assets; preserve the legacy v2 build contract. No runtime decode, validation/installation or app rendering changes.
 
@@ -3114,9 +3116,11 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Verification:** One bounded reproducibility proof (two builds are necessary only to establish archive determinism), inspect member/hash inventory and existing compatibility evidence; one risk-selected invalid input if required to prove the changed builder contract. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
 
-**Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: repeatable CLI, manifest/source asset hashes, archive digest/rebuild report, v2 sentinel and invalid-case outcomes, README; `.codex/history/<cycle-id>.md` and archived plan. Preserve approved fixture source path for subsequent leaves.
+**Outcome:** The local builder produces reproducible, data-only v3 ZIP archives from the approved four-PNG fixture while preserving the v2 baseline path and identity. Oversized top-level v2 signatures route immediately through the existing v2 validator. The archive remains a build artifact and is not runtime-validated, installed, trusted, or activated.
 
-**Slice board(s):** Behavior pending, `.codex/concepts/OX-PACK.2-deterministic-builder/`; version dispatch, safe source admission and output. UI artwork not applicable.
+**Evidence:** `.codex/test-artifacts/240-ox-pack2-deterministic-builder/README.md`; prepared closeout `.codex/history/240-ox-pack2-deterministic-builder.md`; archived plan `.codex/history/plans/240-ox-pack2-deterministic-builder.md`; builder guide `docs/SCENE_PACK_BUILDER.md`. Gate 3 publication is pending; the prepared closeout does not establish publication. Preserve the approved fixture source path for subsequent leaves.
+
+**Slice board(s) — Behavior:** Owner approved the package on 2026-12-26: `.codex/test-artifacts/240-ox-pack2-deterministic-builder/README.md`, `behavior-board.dot`, and `behavior-board.svg`. It governs exact version dispatch, v2 compatibility, bounded v3 source admission, rejection, and deterministic archive output. No additional constraints were stated. UI artwork does not apply because no visible app behavior changed.
 
 **Context target:** 40–55%. Read builder's targeted parsing/ZIP functions and contract only. Hand off actual artifact identity and exact command.
 

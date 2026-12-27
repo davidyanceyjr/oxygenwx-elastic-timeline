@@ -1,0 +1,55 @@
+digraph OX_PACK_2 {
+  graph [
+    label="OX-PACK.2 | Deterministic non-executable multi-asset archives\nImplementation behavior and observed build evidence",
+    labelloc=t,
+    fontsize=22,
+    fontname="DejaVu Sans",
+    bgcolor="#f7f8fb",
+    pad=0.28,
+    nodesep=0.38,
+    ranksep=0.52,
+    splines=polyline,
+    compound=true
+  ];
+  node [shape=box, style="rounded,filled", color="#384960", penwidth=1.2,
+    fontname="DejaVu Sans", fontsize=11, margin="0.15,0.10", fillcolor="#ffffff"];
+  edge [color="#52647a", penwidth=1.15, arrowsize=0.75, fontname="DejaVu Sans", fontsize=9];
+
+  source [fillcolor="#e5f0ff", label="Developer source root\nmanifest.json + four declared PNGs\nregistered multi-plane fixture"];
+  dispatch [fillcolor="#fff4d6", label="Version dispatch\nExact success pairs: (2,1) and (3,2)"];
+  source -> dispatch;
+
+  subgraph cluster_v2 {
+    label="v2 compatibility path";
+    color="#aab8c8";
+    style="rounded";
+    v2route [fillcolor="#ffffff", label="A top-level v2 signature routes\nto the existing validator immediately\nfor oversized manifests"];
+    v2check [fillcolor="#e7f5ea", label="Existing v2 checks\nOnly (2,1) succeeds\nMalformed v2 keeps field-specific rejection"];
+    v2result [fillcolor="#e7f5ea", label="v2 baseline result\nOX-54 identity preserved"];
+    v2route -> v2check -> v2result;
+  }
+
+  subgraph cluster_v3 {
+    label="v3 multi-asset path";
+    color="#aab8c8";
+    style="rounded";
+    v3shape [fillcolor="#ffffff", label="Exact (3,2)\nClosed manifest, parser and path limits\nPlanes, receiver, capabilities and references"];
+    inventory [fillcolor="#ffffff", label="Source admission\nRoot manifest + four declared files only\nRegular, non-executable files; bounded reads"];
+    png [fillcolor="#ffffff", label="PNG container checks\nSignature, chunks, CRC, IHDR, IDAT, IEND\nExact dimensions and SHA-256\nNo inflate or pixel decode"];
+    write [fillcolor="#d6efdc", label="Canonical stored ZIP\n5 sorted members; fixed 1980 timestamp\nUnix 0644; no extras/comments/ZIP64\nAtomic replace after verification"];
+    identity [fillcolor="#e5f0ff", label="Two separate digests\nOX-54 payload content identity\nZIP-byte SHA-256 for reproducibility"];
+    v3shape -> inventory -> png -> write -> identity;
+  }
+
+  dispatch -> v2route [label="v2-shaped"];
+  dispatch -> v3shape [label="exact (3,2)"];
+  reject [fillcolor="#ffe5e1", label="Readable rejection\nNo new or partial output\nExisting output stays in place"];
+  dispatch -> reject [label="other tuple"];
+  v2check -> reject [label="malformed input", style=dashed];
+  inventory -> reject [label="source violation", style=dashed];
+  png -> reject [label="resource violation", style=dashed];
+
+  evidence [shape=note, fillcolor="#eef1f6", label="Observed: two v3 builds produced identical 3,919,130-byte ZIPs\nZIP SHA-256 e2cf08717c82ee1b0522816b0b0adf21bae975a842273e5286c7cd5840576075\nOX-54 sha256:afafd444b9393f118ee60ee9505fff8ef95ccc022dbb430b53fa521f4a68f50e\nv2 archive SHA matched the OX-30 baseline; undeclared unexpected.py rejected with exit 2"];
+  identity -> evidence [style=dashed, label="evidence"];
+
+}

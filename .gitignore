@@ -62,6 +62,11 @@ local.properties
 /docs/scene-pack-examples/**/*.psd
 /docs/scene-pack-examples/**/*.mp4
 /docs/scene-pack-examples/**/*.webm
+# Keep the OX-PACK.2 reusable v3 fixture's exact payload sources reviewable.
+!/docs/scene-pack-examples/multi-plane-fixture-v3/assets/world/background.png
+!/docs/scene-pack-examples/multi-plane-fixture-v3/assets/world/middleground.png
+!/docs/scene-pack-examples/multi-plane-fixture-v3/assets/world/foreground.png
+!/docs/scene-pack-examples/multi-plane-fixture-v3/assets/world/walkway-mask.png
 /prior-drafts/**/*.png
 /prior-drafts/**/*.PNG
 /prior-drafts/**/*.jpg
@@ -202,3 +207,9 @@ local.properties
 !.codex/test-artifacts/238-ox-world3-independent-world-composition/ui-artwork-board.md
 !.codex/test-artifacts/238-ox-world3-independent-world-composition/ui-artwork-board.svg
 !.codex/test-artifacts/238-ox-world3-independent-world-composition/ui-artwork-board.png
+# Keep the OX-PACK.2 Gate 2 evidence and editable/rendered behavior board reviewable after checkout.
+!.codex/test-artifacts/240-ox-pack2-deterministic-builder/
+.codex/test-artifacts/240-ox-pack2-deterministic-builder/*
+!.codex/test-artifacts/240-ox-pack2-deterministic-builder/README.md
+!.codex/test-artifacts/240-ox-pack2-deterministic-builder/behavior-board.dot
+!.codex/test-artifacts/240-ox-pack2-deterministic-builder/behavior-board.svg

@@ -1,0 +1,63 @@
+{
+  "packId": "registered-park-fixture-v3",
+  "manifestVersion": 3,
+  "worldDefinitionRef": "registered-multi-plane",
+  "engineCompatibility": 1,
+  "rendererPolicyVersion": 2,
+  "requiredCapabilities": [
+    "world.planes.image-png",
+    "world.receiver.mask-png"
+  ],
+  "optionalCapabilities": [
+    "world.sky.fixed-tint"
+  ],
+  "assetReferences": [
+    {
+      "refId": "plane-background",
+      "path": "assets/world/background.png",
+      "mediaType": "image/png",
+      "sha256": "518a1f7d051c5d034324ff41ef4c9d9bdc9793cad77dfa6d8e1d81efcfae2f85"
+    },
+    {
+      "refId": "plane-middleground",
+      "path": "assets/world/middleground.png",
+      "mediaType": "image/png",
+      "sha256": "335b83c9f9a7e9fab5e0f6f72c2909b24bc8ce50d7d8e0f79ab672beb9bab0dd"
+    },
+    {
+      "refId": "plane-foreground",
+      "path": "assets/world/foreground.png",
+      "mediaType": "image/png",
+      "sha256": "793d571aee363a2389172d11c3d4fc3c5e14f32bffec063424f958191941e183"
+    },
+    {
+      "refId": "receiver-walkway",
+      "path": "assets/world/walkway-mask.png",
+      "mediaType": "image/png",
+      "sha256": "1f80e96a26af799194dec87f206f507434d5a6f688a513c5811de0829f3f2bed"
+    }
+  ],
+  "canvas": {
+    "width": 887,
+    "height": 1774
+  },
+  "planes": [
+    { "role": "Background", "assetRef": "plane-background" },
+    { "role": "Middleground", "assetRef": "plane-middleground" },
+    { "role": "Foreground", "assetRef": "plane-foreground" }
+  ],
+  "receiver": {
+    "assetRef": "receiver-walkway",
+    "planeRole": "Foreground",
+    "bounds": {
+      "left": 298,
+      "top": 1208,
+      "right": 698,
+      "bottom": 1773
+    }
+  },
+  "skyProfile": {
+    "skyTintArgb": 1715299214,
+    "horizonTintArgb": 1724023656
+  }
+}
