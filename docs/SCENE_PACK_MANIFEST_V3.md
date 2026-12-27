@@ -1,9 +1,11 @@
 # Scene-pack manifest v3: registered multi-plane contract
 
-This design-time contract defines one closed data-only envelope for the
-registered three-plane world and one Foreground receiver. It does not add a
-production decoder, archive validator, installer, or renderer path. A manifest
-that is structurally valid can still be unavailable for runtime activation.
+This contract defines one closed data-only envelope for the registered
+three-plane world and one Foreground receiver. PACK.3 now decodes it and PACK.4
+validates its complete archive and resource set. Installation, bitmap decode,
+trusted external-pack composition, and activation are still unimplemented. A
+manifest that is structurally valid can therefore remain unavailable for
+runtime activation.
 
 ## Version dispatch and compatibility
 
@@ -46,7 +48,7 @@ contract values are restricted to ASCII where stated.
 
 Every integer is an exact JSON integer, not a decimal or exponent spelling and
 not a Boolean. Manifest UTF-8 encoding, parser work, and nesting are bounded
-under the provisional budgets below. Arrays are unordered except that plane
+under the enforced definition limits below. Arrays are unordered except that plane
 render roles are identified by their `role` values; consumers must not infer
 role from array position. Plane compositing order is fixed by role:
 Background, then Middleground, then Foreground.
@@ -114,34 +116,38 @@ The copies are not included here and this file does not claim to be a built
 archive. Source paths, measured sizes, dimensions, and hashes are recorded in
 [the fixture provenance table](../.codex/test-artifacts/239-ox-pack1-versioned-multiplane-contract/resource-provenance.md).
 The fixture uses 887 × 1774 for all four images and receiver bounds
-`(298,1208,698,1773)`.
+`(298,1208,698,1773)`. The separately built archive's actual inventory and
+validator acceptance are recorded in
+[`SCENE_PACK_DEFINITION_ACCEPTANCE.md`](SCENE_PACK_DEFINITION_ACCEPTANCE.md).
 
 The valid fixture proves the typed registered operation with reused Park art.
 Different-art acceptance, third-party pack validation, and activation are not
 proved. In particular, `registered-multi-plane` remains unavailable until
 RUN.3 proves the trusted mapping.
 
-## Provisional v3 resource budget
+## Enforced v3 definition limits and runtime estimates
 
-These are design ceilings for later implementation, not measured live-process
-peaks. They apply only to v3; v2 limits remain unchanged. The four measured
-fixture PNGs total 3,916,742 encoded bytes; the largest is 1,726,943 bytes.
-At 887 × 1774, each RGBA8888 plane/mask estimate is 6,294,152 bytes and all
-four total 25,176,608 bytes before bitmap/object overhead.
+The manifest and archive definition limits below are enforced by PACK.3 and
+PACK.4. They apply only to v3; v2 limits remain unchanged. Decoded RGBA values
+are arithmetic estimates, not runtime admission limits or measured live
+memory. The four accepted fixture PNGs total 3,916,742 encoded bytes; the
+largest is 1,726,943 bytes. At 887 × 1774, each RGBA8888 plane/mask estimate is
+6,294,152 bytes and all four total 25,176,608 bytes before bitmap/object
+overhead.
 
-| Quantity | Provisional v3 ceiling | Fixture basis and owner |
+| Quantity | Enforced v3 definition limit or estimate | Fixture basis and owner |
 | --- | ---: | --- |
-| UTF-8 manifest | 16,384 bytes | Same bounded input ceiling as current decoder; PACK.3 enforces. |
-| Nesting / parser tokens | Depth 4 / 256 tokens | Fixed closed shape; PACK.3 enforces. |
-| IDs / paths | 64 / 194 ASCII bytes; at most 3 path segments | Four references can require at most 8 distinct ancestor directories; PACK.3 checks syntax and PACK.4 checks resolved archive paths. |
-| Roles / asset references | 3 plane roles + 1 receiver / 4 references | Exact fixed cardinality; PACK.3 structure, PACK.4 membership. |
-| ZIP entries / central-directory bytes | 16 / 16,384 bytes | Four resources + manifest + at most 8 distinct ancestor directories = 13 entries; 3-entry headroom. PACK.4. |
-| Total stored ZIP bytes | 8,429,568 bytes | 8 MiB resource aggregate + 16 KiB manifest + 16 KiB central directory + 8 KiB local-header / EOCD reserve. PACK.4. |
-| Encoded resource size | 2,097,152 bytes each | Largest fixture 1,726,943; 370,209 bytes headroom; PACK.4 checks actual bytes. |
-| Encoded resources aggregate | 8,388,608 bytes | Fixture 3,916,742; 4,471,866 bytes headroom; PACK.4 checks actual bytes. |
-| Canvas dimensions / pixels | 2048 × 2048 per axis; 2,097,152 pixels | Fixture 887 × 1774 = 1,573,538 pixels; ~33.3% area headroom; PACK.3 metadata, PACK.4 PNG IHDR. |
-| Decoded RGBA estimate | 33,554,432 bytes | Four resources × max 2,097,152 pixels × 4; estimate only; RUN.2 owns admission. |
-| Candidate peak planning ceiling | 50,331,648 bytes | Decoded estimate + encoded aggregate + 8 MiB reserve, rounded to 48 MiB; RUN.2 must measure actual allocation/overlap and may tighten or reject before admission. |
+| UTF-8 manifest | 16,384-byte limit | Decoder input bound; PACK.3 enforces. |
+| Nesting / parser tokens | Depth 4 / 256 tokens | Closed v3 shape; PACK.3 enforces. |
+| IDs / paths | 64 / 194 ASCII bytes; at most 3 path segments | PACK.3 checks syntax; PACK.4 checks resolved archive paths. |
+| Roles / asset references | 3 plane roles + 1 receiver / exactly 4 references | PACK.3 checks structure; PACK.4 checks membership. |
+| ZIP entries / central-directory bytes | 16 / 16,384 bytes after v3 decode | Shared initial scan remains 64 entries / 65,536 bytes; PACK.4 enforces both stages. |
+| Total stored ZIP bytes | 8,429,568 bytes after v3 decode | 8 MiB resource aggregate + 16 KiB manifest + 16 KiB central directory + 8 KiB local-header / EOCD reserve; PACK.4 enforces. |
+| Encoded resource size | 2,097,152 bytes each | Fixture maximum 1,726,943; 370,209 bytes headroom; PACK.4 counts actual bytes. |
+| Encoded resources aggregate | 8,388,608 bytes | Fixture 3,916,742; 4,471,866 bytes headroom; PACK.4 uses checked accumulation. |
+| Canvas dimensions / pixels | 1–2048 per axis; at most 2,097,152 pixels | Fixture 887 × 1774 = 1,573,538 pixels; 523,614-pixel headroom; PACK.3 metadata and PACK.4 PNG IHDR. |
+| Maximum four-resource RGBA8888 estimate | 33,554,432 bytes at the maximum canvas | Four resources × 2,097,152 pixels × 4; estimate only, not an admission cap; RUN.2 owns admission. |
+| Candidate peak planning figure | 50,331,648 bytes (48 MiB) | Provisional arithmetic planning only; not a measured peak or enforced v3 budget. RUN.2 must establish actual ownership and overlap. |
 
 The ZIP uses the current classic, single-disk, stored, unencrypted OX-30
 profile: no ZIP64, data descriptors, extra fields, entry comments, or archive
@@ -150,10 +156,10 @@ local headers plus EOCD fit within the 8 KiB reserve. The central directory
 has its own 16 KiB cap. The ZIP byte cap, resource-byte cap, decoded estimate,
 and candidate peak are separate quantities.
 
-The fixture decoded estimate is 25,176,608 bytes. The candidate peak ceiling
-is arithmetic planning headroom, not a measured Android allocation. PACK.5
+The fixture decoded estimate is 25,176,608 bytes. The candidate planning
+figure is arithmetic headroom, not a measured Android allocation. PACK.5
 records accepted fixture inventory and checked estimates; RUN.1 owns installed
-generation storage; RUN.2 owns decoded-resource and old/new candidate overlap
+generation storage; RUN.2 owns bitmap decoding and old/new candidate overlap
 admission. RUN.3 adds no byte budget and proves only the trusted mapping.
 
 ## Contract evolution

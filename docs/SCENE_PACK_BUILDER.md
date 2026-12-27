@@ -62,3 +62,10 @@ OX-54 now reports a canonical content identity derived from the exact
 validated payload members before ZIP creation. Its byte-level definition and
 the distinction from archive/transport-byte integrity are specified in
 [`SCENE_PACK_CONTENT_IDENTITY.md`](SCENE_PACK_CONTENT_IDENTITY.md).
+
+OX-PACK.5's accepted registered Park archive, exact source provenance,
+reproducibility comparison, and checked definition/runtime budget handoff are
+recorded in
+[`SCENE_PACK_DEFINITION_ACCEPTANCE.md`](SCENE_PACK_DEFINITION_ACCEPTANCE.md).
+The builder result remains a data-only archive; validator acceptance is a
+separate step.

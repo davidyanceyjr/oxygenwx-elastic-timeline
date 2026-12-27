@@ -1,0 +1,74 @@
+digraph OX_PACK5 {
+  graph [
+    rankdir=TB,
+    bgcolor="#f8fafc",
+    pad="0.28",
+    nodesep="0.34",
+    ranksep="0.52",
+    fontname="DejaVu Sans",
+    fontsize=18,
+    label="OX-PACK.5 | Actual registered fixture and definition budgets\nVerified build → typed decode → complete resource validation → bounded RUN handoff",
+    labelloc=t,
+    labeljust=l
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, color="#526477", penwidth=1.2, margin="0.15,0.10"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#536577", penwidth=1.2, arrowsize=0.75];
+
+  subgraph cluster_build {
+    label="1 · Data-only fixture build";
+    color="#b9c8d6";
+    style="rounded";
+
+    sources [fillcolor="#eaf2f8", label="Committed fixture source\nmanifest + 4 Park PNGs\n887 × 1774 shared grid"];
+    builder [fillcolor="#eaf2f8", label="Scene-pack builder\nclosed (3,2) contract\nfixed stored ZIP metadata"];
+    archive [fillcolor="#d7e8f5", label="Fresh archive · PASS\n3,919,130 bytes\nSHA-256 e2cf0871…76075\nOX-54 sha256:afafd444…f50e"];
+    cmp [fillcolor="#dff1e2", color="#4b8b59", label="cmp with PACK.2 artifact\nPASS · exact byte equality"];
+
+    sources -> builder -> archive -> cmp;
+  }
+
+  subgraph cluster_accept {
+    label="2 · Existing decoder and validator";
+    color="#b9c8d6";
+    style="rounded";
+
+    scan [fillcolor="#fff3d7", label="Shared initial ZIP scan\n≤64 entries · ≤65,536 directory bytes"];
+    decode [fillcolor="#eaf2f8", label="Manifest decoder\n(2,1) keeps v2 result\n(3,2) → ScenePackManifestV3"];
+    v3limits [fillcolor="#fff3d7", label="v3 limits after decode\n≤16 entries · ≤16,384 directory bytes\n≤8,429,568 archive bytes"];
+    resources [fillcolor="#eaf2f8", label="Complete resource checks\n4 exact resources · PNG/IHDR · SHA-256\n3,916,742 encoded bytes total"];
+    accepted [fillcolor="#dff1e2", color="#4b8b59", penwidth=1.5, label="AcceptedV3 · PASS\ntyped manifest + all 4 resources\nOX-54 identity · defensive copies"];
+    rejected [fillcolor="#fde6e3", color="#b55b52", label="Rejected(reason)\nno partial resource set"];
+    v2 [fillcolor="#edf2f6", label="Existing v2 acceptance\n1.5 MiB resource + aggregate limits\nPACK.4 baseline / Olive evidence"];
+    test [fillcolor="#dff1e2", color="#4b8b59", label="Focused real-fixture test · PASS\n1 test · 0 skipped / failures / errors"];
+
+    scan -> decode;
+    decode -> v3limits [label="v3"];
+    decode -> v2 [label="v2"];
+    v3limits -> resources -> accepted;
+    scan -> rejected [style=dashed, label="bounded reject"];
+    decode -> rejected [style=dashed, label="bounded reject"];
+    v3limits -> rejected [style=dashed, label="limit reject"];
+    resources -> rejected [style=dashed, label="read / digest / membership reject"];
+    accepted -> test;
+  }
+
+  subgraph cluster_boundary {
+    label="3 · Activation boundary and later owners";
+    color="#b9c8d6";
+    style="rounded";
+
+    installer [fillcolor="#fde6e3", color="#b55b52", label="Current installer boundary\nREJECTED · OX91_MANIFEST_REJECTED\nbefore writes · source-reviewed"];
+    run1 [fillcolor="#f1ecfa", label="RUN.1 · installed generation storage"];
+    run2 [fillcolor="#f1ecfa", label="RUN.2 · bitmap decode, candidate and\nold/new overlap admission"];
+    run3 [fillcolor="#f1ecfa", label="RUN.3 · trusted registered-multi-plane\nmapping and safe activation"];
+    limitnote [shape=note, fillcolor="#fff8e8", label="25,176,608-byte fixture RGBA estimate\nis arithmetic, not a measured peak.\n48 MiB figure is provisional; RUN.2 owns admission."];
+
+    installer -> run1 [style=dashed, label="future work"];
+    run1 -> run2 [style=dashed];
+    run2 -> run3 [style=dashed];
+    run2 -> limitnote [style=dotted, arrowhead=none];
+  }
+
+  cmp -> scan;
+  accepted -> installer;
+}

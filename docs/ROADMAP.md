@@ -3176,7 +3176,11 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 55–65%. Read targeted central-directory/member/PNG validation and typed decoder handoff. Do not extend installer storage or candidate load here.
 
-### OX-PACK.5 — Accept actual registered fixture and definition budgets — PLANNED
+### OX-PACK.5 — Accept actual registered fixture and definition budgets — DONE
+
+**Owner sequencing decision (2026-12-27):** After OX-PACK.4 and OX-WORLD.3 were confirmed DONE, the owner approved the final OX-PACK.5 Gate 1 plan and its exact fixture-build, archive-comparison, focused-validator-test, and bounded inventory verification. At that Gate 1 decision, Cycle 243 was ACTIVE; Gate 2 documentation approval and Gate 3 publication were pending.
+
+**Gate 2 owner decision (2026-12-27):** The owner approved the complete nine-file behavior/documentation package after implementation and verification. Its exact fingerprints are recorded in `.codex/plans/243-ox-pack5-definition-acceptance.md`. Cycle 243 is at PUBLISH; Gate 3 publication approval remains pending.
 
 **Objective/scope:** Close definition work with one reproducible actual multi-plane archive that passes the independently built/decoded/validated contract, has matching geometry/resources, and carries a bounded admission/budget handoff for OX-RUN. No installation, release UI, rendering or final theme artwork.
 
@@ -3196,7 +3200,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: reproducible fixture/archive identity and inventory, versioned capability/registration/budget ledger, exact executed results, legacy/reject comparison and limitations, README; `.codex/history/<cycle-id>.md` and archived plan.
 
-**Slice board(s):** Behavior pending, `.codex/concepts/OX-PACK.5-definition-acceptance/`; build/decode/validation pipeline handoff; UI artwork not applicable (existing WORLD screenshots referenced, not new UI).
+**Slice board(s):** The behavior documentation package was approved by the owner at Gate 2 on 2026-12-27: `.codex/test-artifacts/243-ox-pack5-definition-acceptance/behavior-board.dot`, `.svg`, and `.png`, with the complete package and fingerprints recorded in `.codex/plans/243-ox-pack5-definition-acceptance.md`. UI artwork is not applicable: no visible behavior changes, and existing WORLD.3 installed evidence is referenced with its limits.
 
 **Context target:** 45–60%. Read compact handoffs and one fixture, no broad verification. If definition cannot be accepted within scope, pause rather than report pack readiness.
 

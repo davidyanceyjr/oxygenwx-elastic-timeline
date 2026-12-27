@@ -106,3 +106,7 @@ rejection reasons, and finite limits is recorded in
 The unit checks validate PNG container framing but do not inflate IDAT, measure
 live memory, measure candidate overlap, or prove a v3 renderer or installer
 path.
+
+The accepted Park fixture's actual archive identity, four-resource provenance,
+enforced definition-limit ledger, and separate RUN memory handoff are recorded
+in [`SCENE_PACK_DEFINITION_ACCEPTANCE.md`](SCENE_PACK_DEFINITION_ACCEPTANCE.md).
