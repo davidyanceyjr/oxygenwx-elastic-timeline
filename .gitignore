@@ -213,3 +213,11 @@ local.properties
 !.codex/test-artifacts/240-ox-pack2-deterministic-builder/README.md
 !.codex/test-artifacts/240-ox-pack2-deterministic-builder/behavior-board.dot
 !.codex/test-artifacts/240-ox-pack2-deterministic-builder/behavior-board.svg
+# Keep the OX-PACK.3 Gate 2 evidence and editable/rendered behavior board reviewable after checkout.
+!.codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/
+.codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/*
+!.codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/README.md
+!.codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/behavior-board.md
+!.codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/behavior-board.dot
+!.codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/behavior-board.svg
+!.codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/behavior-board.png

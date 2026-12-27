@@ -140,6 +140,7 @@ object ScenePackResourceValidator {
 
         val manifest = when (val decoded = ScenePackManifestDecoder.decode(ByteArrayInputStream(manifestBytes))) {
             is ScenePackManifestDecodeResult.Accepted -> decoded.manifest
+            is ScenePackManifestDecodeResult.AcceptedV3 -> reject(ScenePackResourceRejection.MANIFEST_REJECTED)
             is ScenePackManifestDecodeResult.Rejected -> when (decoded.reason) {
                 ScenePackManifestRejection.LIMIT_EXCEEDED -> reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
                 ScenePackManifestRejection.INPUT_READ_FAILURE -> reject(ScenePackResourceRejection.READ_FAILURE)

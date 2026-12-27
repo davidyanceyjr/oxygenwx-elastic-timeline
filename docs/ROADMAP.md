@@ -3124,7 +3124,9 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 40–55%. Read builder's targeted parsing/ZIP functions and contract only. Hand off actual artifact identity and exact command.
 
-### OX-PACK.3 — Decode versioned manifest declarations strictly — PLANNED
+### OX-PACK.3 — Decode versioned manifest declarations strictly — NEXT
+
+**Owner sequencing decision (2026-12-26):** The owner selected OX-PACK.3 as the next slice and requested Gate 1 planning. OX-PACK.1 and OX-26 are DONE. This selection authorizes plan preparation; implementation and automated tests require explicit approval in the bounded Gate 1 plan.
 
 **Objective/scope:** Add strict typed decoding for the approved version while retaining v2 semantics and bounded failures. Produce validated manifest structure, not resource validation or an active scene.
 

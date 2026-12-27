@@ -55,6 +55,34 @@ class ScenePackResourceValidatorTest {
     }
 
     @Test
+    fun rejectsV3ArchiveBeforeResourceReads() {
+        val manifest = File("..", V3_FIXTURE_MANIFEST).readBytes()
+        val placeholder = smallPng()
+        val fixtureEntries = listOf(FixtureEntry(ROOT_MANIFEST, manifest)) + V3_RESOURCE_PATHS.map { path ->
+            FixtureEntry(path, placeholder)
+        }
+
+        val syntheticReads = mutableListOf<String>()
+        val syntheticProbe = ScenePackResourceValidationProbe()
+        rejected(
+            validateAndRecordMembers(writeArchiveFile(writeArchive(fixtureEntries)), syntheticProbe, syntheticReads),
+            ScenePackResourceRejection.MANIFEST_REJECTED,
+        )
+        assertEquals(listOf(ROOT_MANIFEST), syntheticReads)
+        assertEquals(1, syntheticProbe.memberReads)
+
+        val artifactPath = System.getenv(V3_ARCHIVE_ENV)?.takeIf { it.isNotBlank() } ?: return
+        val artifactReads = mutableListOf<String>()
+        val artifactProbe = ScenePackResourceValidationProbe()
+        rejected(
+            validateAndRecordMembers(File(artifactPath), artifactProbe, artifactReads),
+            ScenePackResourceRejection.MANIFEST_REJECTED,
+        )
+        assertEquals(listOf(ROOT_MANIFEST), artifactReads)
+        assertEquals(1, artifactProbe.memberReads)
+    }
+
+    @Test
     fun rejectsUnsupportedDeclaredMediaThroughTheDecoderHandoff() {
         val bytes = smallPng()
         val path = "assets/image.png"
@@ -263,6 +291,15 @@ class ScenePackResourceValidatorTest {
         bytes: ByteArray,
         probe: ScenePackResourceValidationProbe? = null,
     ): ScenePackResourceValidationResult = ScenePackResourceValidator.validate(writeArchiveFile(bytes), probe)
+
+    private fun validateAndRecordMembers(
+        packFile: File,
+        probe: ScenePackResourceValidationProbe,
+        memberReads: MutableList<String>,
+    ): ScenePackResourceValidationResult = ScenePackResourceValidator.validate(packFile, probe) { zipFile, entry ->
+        memberReads += entry.name
+        zipFile.getInputStream(entry)
+    }
 
     private fun writeArchiveFile(bytes: ByteArray): File = temporaryFolder.newFile().also { file ->
         Files.write(file.toPath(), bytes)
@@ -494,6 +531,14 @@ class ScenePackResourceValidatorTest {
         private const val ARTIFACT_BASELINE_ENV = "OX91_PACK_BASELINE_ARTIFACT"
         private const val ARTIFACT_OLIVE_ENV = "OX91_PACK_OLIVE_ARTIFACT"
         private const val EVIDENCE_DIRECTORY = ".codex/test-artifacts/163-ox91-pack-resource-validation"
+        private const val V3_ARCHIVE_ENV = "OX_PACK3_ARCHIVE"
+        private const val V3_FIXTURE_MANIFEST = "docs/scene-pack-examples/multi-plane-fixture-v3/manifest.json"
+        private val V3_RESOURCE_PATHS = listOf(
+            "assets/world/background.png",
+            "assets/world/middleground.png",
+            "assets/world/foreground.png",
+            "assets/world/walkway-mask.png",
+        )
         private const val FLAG_UTF8 = 1 shl 11
         private const val VERSION_20 = 20
         private const val UNIX_CREATOR = 3

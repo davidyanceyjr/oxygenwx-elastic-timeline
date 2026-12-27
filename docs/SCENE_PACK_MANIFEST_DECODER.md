@@ -1,56 +1,84 @@
 # Scene-pack manifest decoder
 
-OX-26 decodes one supplied `manifest.json` stream into a typed manifest-v2
-value or a bounded rejection. The decoder treats the JSON as declarative data;
-it does not execute pack-supplied behavior, read package resources, or change
-app state.
+OX-PACK.3 decodes one bounded `manifest.json` stream into either the existing
+typed manifest-v2 value, a typed manifest-v3 declaration, or a bounded
+rejection. The decoder treats JSON as declarative data. It does not inspect ZIP
+resources, execute pack-supplied behavior, or change app state.
 
-## Accepted manifest
+## Version dispatch
 
-The decoder accepts the closed seven-field manifest-v2 envelope for the
-currently evidenced First City declaration: `manifestVersion: 2`,
+The decoder first reads at most 16 KiB and scans the JSON with a maximum depth
+of 4 and 256 tokens. A top-level exact integer `manifestVersion: 2` or
+`rendererPolicyVersion: 1` routes immediately to the existing v2 parser. That
+parser keeps its depth-4 and 128-token limits, schema, validation order, and
+Jackson byte-encoding behavior. It accepts only the `(2,1)` pair.
+
+Without a v2 signature, the complete input must be well-formed UTF-8. The exact
+`(3,2)` pair selects the v3 parser, which has depth 4 and 256-token limits.
+Other complete integer pairs reject as unsupported versions. Preflight does
+not accept a declaration: the selected parser still checks the complete input,
+including duplicate keys and trailing content.
+
+| Input after bounded preflight | Result |
+| --- | --- |
+| `manifestVersion: 2` or `rendererPolicyVersion: 1` | Existing v2 parser; only `(2,1)` can accept. Mixed pairs keep the v2 parser's shape and rejection order. |
+| Exact `(3,2)` pair, no v2 signature, valid UTF-8 | Closed v3 parser. A v2-shaped object with this pair is invalid. |
+| Complete unsupported integer pair, no v2 signature, valid UTF-8 | `UNSUPPORTED_VERSION`. |
+| Missing or wrongly typed version field, no v2 signature | `INVALID_MANIFEST` when the JSON is otherwise complete and valid UTF-8. |
+| Invalid JSON, duplicate key, trailing content, or non-UTF-8 input before a non-v2 result | `MALFORMED_JSON`, unless a byte, depth, or applicable token limit is reached first. |
+| Byte/depth limit, selected parser-token limit, or unclassified syntax after crossing 128 preflight tokens | `LIMIT_EXCEEDED`. |
+
+## Accepted declarations
+
+Manifest v2 retains the closed First City envelope: `manifestVersion: 2`,
 `worldDefinitionRef: first-city`, `engineCompatibility: 1`,
-`rendererPolicyVersion: 1`, and required capability
-`first-city.canopy.image-png`. It validates exact JSON types and object
-members, the OX-20 `packId` grammar, the one-item capability and asset arrays,
-and the asset-reference string fields. The declared asset path and SHA-256
-remain strings in the typed value for the later resource-validation handoff.
+`rendererPolicyVersion: 1`, the required capability
+`first-city.canopy.image-png`, and one PNG asset reference. Its existing path
+syntax and typed `ScenePackManifest` result remain unchanged.
 
-The decoder checks the canonical slash-separated relative path syntax defined
-by [Scene-pack asset references](SCENE_PACK_ASSET_REFERENCES.md). It rejects
-empty paths, absolute, drive-form or URI-form paths, backslashes, empty path
-segments, and `.` or `..` segments. It preserves an accepted path verbatim and
-does not normalize it. This check validates the manifest field value; it does
-not resolve the path against a package.
+Manifest v3 returns `AcceptedV3(ScenePackManifestV3)`. The typed value contains
+the exact identity fields, required and optional capability lists, four asset
+references, canvas, named Background/Middleground/Foreground bindings, the
+Foreground receiver and half-open bounds, and an optional fixed sky profile.
+Collections in the accepted value are unmodifiable copies.
 
-## Finite decode limits
+The v3 decoder checks the closed root and nested object shapes, exact JSON
+types and integer spellings, ASCII identifier and path rules, `image/png`,
+lowercase SHA-256 syntax, unique reference IDs and paths, exact capability
+sets, and the fixed `(3,2)` policy declaration. All three named planes and the
+receiver must resolve to distinct references, and every reference is used
+once. Canvas and receiver geometry must be within the contract bounds. The
+only optional behavior is `world.sky.fixed-tint` with the exact fixed ARGB
+pair; its profile is present exactly when that capability is declared.
 
-The decoder reads at most 16 KiB from the caller-supplied stream, then parses
-with a maximum JSON nesting depth of 4 and a maximum of 128 parser tokens.
-The baseline manifest is 487 bytes, with nesting depth 3 and 29 tokens; the
-limits leave bounded room above that existing declaration. The decoder does
-not close the supplied stream. A stream-read failure discards all partial
-bytes and returns `INPUT_READ_FAILURE`.
+For v3, a non-integer or missing `engineCompatibility` is
+`INVALID_MANIFEST`; an integer other than `1` is `UNSUPPORTED_VERSION`. A
+well-shaped unknown required or optional capability is
+`UNSUPPORTED_CAPABILITY`. Wrong array shapes, duplicate entries, invalid
+references, and geometry errors are `INVALID_MANIFEST`. Rejections return no
+partial declaration.
 
-## Rejection categories
+## Limits and rejection categories
 
 | Category | Conditions |
 | --- | --- |
-| `MALFORMED_JSON` | Invalid JSON syntax, duplicate member names, or trailing JSON content. |
-| `INVALID_MANIFEST` | Wrong root or field shape/type, missing/null/extra members, invalid identity or asset-reference values, or noncanonical path syntax. |
-| `UNSUPPORTED_VERSION` | Unsupported `manifestVersion`, `engineCompatibility`, or `rendererPolicyVersion`. |
-| `UNSUPPORTED_CAPABILITY` | Unknown or unsupported required capability ID in the valid one-item field shape. |
-| `LIMIT_EXCEEDED` | Manifest exceeds 16 KiB or Jackson reports a nesting-depth or token-count limit. |
-| `INPUT_READ_FAILURE` | Reading the caller-supplied stream fails before the bounded input is complete. |
+| `MALFORMED_JSON` | Invalid JSON syntax, duplicate member names, trailing JSON content, invalid UTF-8 on a non-v2 path, or valid non-UTF-8 encoding on a non-v2 path. |
+| `INVALID_MANIFEST` | Wrong root or field shape/type, missing/null/extra members, invalid identity/reference values, invalid geometry, or inconsistent sky declaration. |
+| `UNSUPPORTED_VERSION` | Unsupported version pair, or a v3 integer `engineCompatibility` other than `1`. |
+| `UNSUPPORTED_CAPABILITY` | Unknown or unsupported required/optional capability ID in its valid field shape. |
+| `LIMIT_EXCEEDED` | More than 16 KiB, depth over 4, the selected parser's token cap, or unclassified syntax after the 128-token preflight threshold. |
+| `INPUT_READ_FAILURE` | Reading the caller-supplied stream fails before bounded input is complete. |
 
-The decoder returns no partial manifest on rejection.
+The decoder does not close the supplied stream. A read failure discards partial
+bytes. The v2 parser has a 128-token cap; preflight and the v3 parser each have
+a 256-token cap.
 
-## OX-91 handoff
+## Resource and runtime handoffs
 
-OX-26 does not inspect ZIP member inventory or asset bytes. It does not resolve
-the accepted path, enforce pack-root confinement, check symlink entries or
-resource presence/media validity, compare per-file digests, or compute the
-OX-54 content identity. OX-91 owns those filesystem- and resource-dependent
-checks before any scene activation. The logical `packId`, per-file SHA-256,
-payload content identity, renderer capability, trusted origin, and entitlement
-remain separate values.
+The current `ScenePackResourceValidator` is a v2 consumer. It rejects an
+`AcceptedV3` result as `MANIFEST_REJECTED` immediately after reading
+`manifest.json`, before reading declared PNG members. PACK.4 owns v3 archive
+membership, path confinement, resource limits, PNG metadata, and exact-byte
+digest checks. A schema-valid v3 declaration still does not establish a
+trusted runtime mapping: RUN.3 owns pre-activation rejection and proof of the
+`registered-multi-plane` composition mapping.

@@ -1,0 +1,59 @@
+digraph OX_PACK_3 {
+  graph [
+    label="OX-PACK.3 | Strict versioned manifest declarations\nImplementation behavior and focused verification",
+    labelloc=t,
+    fontsize=22,
+    fontname="DejaVu Sans",
+    bgcolor="#f7f8fb",
+    pad=0.28,
+    nodesep=0.42,
+    ranksep=0.56,
+    splines=polyline
+  ];
+  node [shape=box, style="rounded,filled", color="#384960", penwidth=1.2,
+    fontname="DejaVu Sans", fontsize=11, margin="0.16,0.11", fillcolor="#ffffff"];
+  edge [color="#52647a", penwidth=1.15, arrowsize=0.75,
+    fontname="DejaVu Sans", fontsize=9];
+
+  input [fillcolor="#e5f0ff", label="Caller-owned manifest stream\n16 KiB byte ceiling"];
+  preflight [fillcolor="#fff4d6", label="Bounded preflight\nDepth 4 · 256 tokens\nStrict duplicate-key detection"];
+  input -> preflight;
+
+  subgraph cluster_v2 {
+    label="Preserved v2 contract";
+    color="#aab8c8";
+    style="rounded";
+    v2route [fillcolor="#ffffff", label="Top-level exact v2 signature\nmanifestVersion 2 OR policyVersion 1"];
+    v2parser [fillcolor="#e7f5ea", label="Existing v2 parser\nDepth 4 · 128 tokens\nExisting schema and rejection order"];
+    v2accepted [fillcolor="#d6efdc", label="Accepted(ScenePackManifest)\nOnly pair (2,1)"];
+    v2route -> v2parser -> v2accepted;
+  }
+
+  subgraph cluster_v3 {
+    label="Closed v3 declaration";
+    color="#aab8c8";
+    style="rounded";
+    utf8 [fillcolor="#ffffff", label="No v2 signature\nRequire well-formed UTF-8"];
+    pair [fillcolor="#fff4d6", label="Exact version pair (3,2)"];
+    schema [fillcolor="#ffffff", label="Check closed schema\nIDs, capabilities, four references\nCanvas, named planes, receiver, fixed sky"];
+    v3accepted [fillcolor="#d6efdc", label="AcceptedV3(ScenePackManifestV3)\nUnmodifiable collection copies"];
+    utf8 -> pair -> schema -> v3accepted;
+  }
+
+  preflight -> v2route [label="v2 signature"];
+  preflight -> utf8 [label="no v2 signature"];
+
+  rejection [fillcolor="#ffe5e1", label="Bounded rejection\nMalformed · invalid · unsupported\ncapability · limit · read failure"];
+  preflight -> rejection [label="syntax / limits", style=dashed];
+  utf8 -> rejection [label="invalid encoding", style=dashed];
+  pair -> rejection [label="other pair", style=dashed];
+  schema -> rejection [label="invalid declaration", style=dashed];
+
+  validator [fillcolor="#e5f0ff", label="Current resource validator\nRead manifest.json only"];
+  v3accepted -> validator [label="consumer handoff"];
+  validator_reject [fillcolor="#ffe5e1", label="MANIFEST_REJECTED\n0 declared PNG member reads"];
+  validator -> validator_reject;
+
+  evidence [shape=note, fillcolor="#eef1f6", label="Observed focused run: decoder 18 passed / 1 skipped; validator boundary 1 passed\nSynthetic and PACK.2 archive probes each read only manifest.json\nPACK.4 owns v3 resource bytes; RUN.3 owns trusted activation mapping"];
+  validator_reject -> evidence [style=dashed, label="test evidence"];
+}
