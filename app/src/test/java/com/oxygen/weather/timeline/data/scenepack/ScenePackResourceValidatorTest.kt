@@ -64,9 +64,12 @@ class ScenePackResourceValidatorTest {
         assertEquals(ScenePackCanvas(887, 1774), accepted.manifest.canvas)
         assertEquals(V3_RESOURCE_PATHS.toSet(), accepted.assetsByPath.keys)
         val archiveMembers = mutableSetOf<String>()
+        val expectedManifestBytes: ByteArray
         ZipFile(archiveFile).use { zipFile ->
             val entries = zipFile.entries()
             while (entries.hasMoreElements()) archiveMembers += entries.nextElement().name
+            expectedManifestBytes = zipFile.getInputStream(zipFile.getEntry(ROOT_MANIFEST)).use { it.readBytes() }
+            assertArrayEquals(expectedManifestBytes, accepted.manifestBytes)
             V3_RESOURCE_PATHS.forEach { path ->
                 val reference = accepted.manifest.assetReferences.single { it.path == path }
                 val archiveBytes = zipFile.getInputStream(zipFile.getEntry(path)).use { it.readBytes() }
@@ -78,6 +81,8 @@ class ScenePackResourceValidatorTest {
 
         val expectedIdentity = "sha256:afafd444b9393f118ee60ee9505fff8ef95ccc022dbb430b53fa521f4a68f50e"
         assertEquals(expectedIdentity, accepted.contentIdentity)
+        accepted.manifestBytes.fill(0)
+        assertArrayEquals(expectedManifestBytes, accepted.manifestBytes)
         val returnedMap = accepted.assetsByPath
         returnedMap.getValue(V3_RESOURCE_PATHS.first()).fill(0)
         @Suppress("UNCHECKED_CAST")

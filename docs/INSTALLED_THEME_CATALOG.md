@@ -49,13 +49,23 @@ not change the durable install record or add a user-facing disable control.
 The composer reads only its arguments. It performs no filesystem scan,
 persistence, import, package validation, rendering, forecast interpretation,
 scene selection, or state mutation. It does not discover unregistered files
-or seed the OX-55 debug Olive candidate as an installed entry.
+or seed the OX-55 debug Olive candidate as an installed entry. Before the
+composer receives app-owned registrations, OX-58 reads only the generation
+selected by each pack's current pointer. A schema 1 v2 record keeps its
+existing registration path. A schema 2 v3 record reaches the composer only
+when the bounded typed declaration, exact four-file membership, per-file
+digests, and OX-54 identity all pass. `queryCatalog` and `restoreCatalog` use
+this same completeness rule, so a missing or corrupt v3 member cannot leave a
+compatible catalog entry behind.
 
 ## Handoffs and exclusions
 
 OX-57 owns installation and durable population of app-owned registrations.
 OX-58 restores those registrations from the app-private per-pack committed
-generation pointers on MainActivity creation. OX-61 separately stores the
+generation pointers on MainActivity creation and keeps incomplete v3
+generations unavailable. Its typed v3 resolver returns the complete verified
+resource set for RUN.2; the legacy v2 resolver keeps its existing return
+shape. OX-61 separately stores the
 selected app-owned `packId` in app-private preferences after a compatible
 installed candidate commits. On cold launch it matches that key to the
 restored compatible registration and activates the current committed

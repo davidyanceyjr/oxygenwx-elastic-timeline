@@ -3208,7 +3208,11 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Workstream outcome:** Atomic generation, bounded candidate ownership, trusted construction, production local activation and recovery, and an independent release fixture.
 
-### OX-RUN.1 — Install validated multi-resource generations atomically — PLANNED
+### OX-RUN.1 — Install validated multi-resource generations atomically — DONE
+
+**Owner sequencing decision (2026-12-27):** The owner selected OX-RUN.1 as the sole next slice for Gate 1 planning. This selection does not approve implementation or automated tests.
+
+**Owner Gate 1 approval (2026-12-27):** The owner approved cycle `244-ox-run1-atomic-multiresource-install`; OX-RUN.1 is active, and its implementation and authorized focused verification are complete. The cycle is at DOCUMENT with Gate 2 approval pending.
 
 **Objective/scope:** Extend existing app-managed local installer/persistence to stage and commit a complete validated multi-resource generation without exposing a half-installed pack. Keep old v2 generation compatibility and failure recovery for its supported route. No renderer load, release selection UI or new import interface in this slice.
 

@@ -2,6 +2,7 @@ package com.oxygen.weather.timeline.data.scenepack
 
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
+import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -13,6 +14,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.Collections
 
 enum class ScenePackInstallOutcome {
     INSTALLED,
@@ -40,6 +42,25 @@ data class ScenePackCurrentGeneration(
     val assetBytes: ByteArray,
 )
 
+/** One complete persisted v3 generation, exposed as RUN.2's immutable loader input. */
+class ScenePackCurrentGenerationV3 internal constructor(
+    val registration: AppOwnedThemeRegistration,
+    val manifest: ScenePackManifestV3,
+    manifestBytes: ByteArray,
+    val contentIdentity: String,
+    resourcesByPath: Map<String, ByteArray>,
+) {
+    private val storedManifestBytes = manifestBytes.copyOf()
+    // The installer transfers ownership of this private read result; callers only receive copies below.
+    private val storedResourcesByPath = resourcesByPath
+
+    val manifestBytes: ByteArray
+        get() = storedManifestBytes.copyOf()
+
+    val resourcesByPath: Map<String, ByteArray>
+        get() = storedResourcesByPath.mapValues { (_, bytes) -> bytes.copyOf() }
+}
+
 /** OX-57's finite filesystem and working-data limits, independent of OX-91 and OX-55. */
 internal object ScenePackInstallLimits {
     const val MAX_GENERATION_NODES = 64L
@@ -51,6 +72,14 @@ internal object ScenePackInstallLimits {
     const val MAX_REPLACEMENT_PEAK_BYTES = 3_244_032L
     const val WRITE_BUFFER_BYTES = 16_384L
     const val MAX_PACKAGE_WORKING_BYTES = 1_622_016L
+
+    const val MAX_V3_GENERATION_NODES = 64L
+    const val MAX_V3_RECORD_BYTES = 32_768L
+    const val MAX_V3_RESOURCE_BYTES = ScenePackResourceValidator.MAX_V3_RESOURCE_BYTES_AGGREGATE
+    const val MAX_V3_GENERATION_BYTES = 8_421_376L
+    const val MAX_V3_CANDIDATE_AND_COMMIT_BYTES = 8_454_144L
+    const val MAX_V3_REPLACEMENT_PEAK_BYTES = 16_875_520L
+    const val MAX_V3_PACKAGE_WORKING_BYTES = 8_437_760L
 
     data class Estimate(
         val materializedNodes: Long,
@@ -81,6 +110,25 @@ internal object ScenePackInstallLimits {
         )
     }
 
+    fun estimateV3(
+        materializedNodes: Long,
+        resourceBytes: Long,
+        recordBytes: Long,
+        oldGenerationBytes: Long,
+    ): Estimate {
+        val generationBytes = saturatedAdd(resourceBytes, recordBytes)
+        val commitReserve = 2L * MAX_POINTER_BYTES
+        return Estimate(
+            materializedNodes = materializedNodes,
+            resourceBytes = resourceBytes,
+            recordBytes = recordBytes,
+            generationBytes = generationBytes,
+            candidateAndCommitBytes = saturatedAdd(generationBytes, commitReserve),
+            replacementPeakBytes = saturatedAdd(saturatedAdd(oldGenerationBytes, generationBytes), commitReserve),
+            workingBytes = saturatedAdd(saturatedAdd(resourceBytes, recordBytes), WRITE_BUFFER_BYTES),
+        )
+    }
+
     fun violations(estimate: Estimate): List<String> = buildList {
         if (estimate.materializedNodes > MAX_GENERATION_NODES) add("materialized filesystem nodes")
         if (estimate.resourceBytes > MAX_RESOURCE_BYTES) add("accepted resource bytes")
@@ -91,10 +139,38 @@ internal object ScenePackInstallLimits {
         if (estimate.workingBytes > MAX_PACKAGE_WORKING_BYTES) add("package working bytes")
     }
 
+    fun v3Violations(estimate: Estimate): List<String> = buildList {
+        if (estimate.materializedNodes > MAX_V3_GENERATION_NODES) add("materialized filesystem nodes")
+        if (estimate.resourceBytes > MAX_V3_RESOURCE_BYTES) add("accepted resource bytes")
+        if (estimate.recordBytes > MAX_V3_RECORD_BYTES) add("install record bytes")
+        if (estimate.generationBytes > MAX_V3_GENERATION_BYTES) add("expanded generation bytes")
+        if (estimate.candidateAndCommitBytes > MAX_V3_CANDIDATE_AND_COMMIT_BYTES) add("candidate plus commit bytes")
+        if (estimate.replacementPeakBytes > MAX_V3_REPLACEMENT_PEAK_BYTES) add("same-pack replacement peak bytes")
+        if (estimate.workingBytes > MAX_V3_PACKAGE_WORKING_BYTES) add("package working bytes")
+    }
+
+    fun replacementLimitBytes(oldSchemaVersion: Int?, candidateSchemaVersion: Int): Long =
+        if (oldSchemaVersion == 1 && candidateSchemaVersion == 1) MAX_REPLACEMENT_PEAK_BYTES
+        else MAX_V3_REPLACEMENT_PEAK_BYTES
+
+    fun replacementBytes(oldGenerationBytes: Long, candidateGenerationBytes: Long): Long =
+        saturatedAdd(saturatedAdd(oldGenerationBytes, candidateGenerationBytes), 2L * MAX_POINTER_BYTES)
+
     fun materializedNodeCount(assetPath: String): Long? {
-        val segments = canonicalPathSegments(assetPath) ?: return null
-        // Count the generation root, each required asset ancestor, the asset, and its install record.
-        return segments.size.toLong() + 2L
+        return materializedNodeCount(listOf(assetPath))
+    }
+
+    fun materializedNodeCount(assetPaths: Collection<String>): Long? {
+        if (assetPaths.isEmpty() || assetPaths.size != assetPaths.toSet().size) return null
+        val directories = linkedSetOf<String>()
+        val files = assetPaths.toSet()
+        assetPaths.forEach { path ->
+            val segments = canonicalPathSegments(path) ?: return null
+            for (index in 1 until segments.size) directories += segments.take(index).joinToString("/")
+        }
+        if (files.any { path -> files.any { other -> path != other && other.startsWith("$path/") } }) return null
+        // Count the generation root, all distinct resource ancestors, resource files, and record file.
+        return 1L + directories.size + files.size + 1L
     }
 
     private fun canonicalPathSegments(path: String): List<String>? {
@@ -128,21 +204,26 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         displayName: String,
         version: String,
         interruptAfterFirstResourceWrite: Boolean = false,
+        failBeforeCurrentPointerReplacement: Boolean = false,
     ): ScenePackInstallResult = synchronized(installLock) {
         when (val validated = ScenePackResourceValidator.validate(archiveFile)) {
             is ScenePackResourceValidationResult.Rejected -> ScenePackInstallResult(
                 outcome = ScenePackInstallOutcome.REJECTED,
                 reason = "OX91_${validated.reason.name}",
             )
-            is ScenePackResourceValidationResult.Accepted -> installAccepted(
+            is ScenePackResourceValidationResult.Accepted -> installAcceptedV2(
                 accepted = validated,
                 displayName = displayName,
                 version = version,
                 interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+                failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
             )
-            is ScenePackResourceValidationResult.AcceptedV3 -> ScenePackInstallResult(
-                outcome = ScenePackInstallOutcome.REJECTED,
-                reason = "OX91_MANIFEST_REJECTED",
+            is ScenePackResourceValidationResult.AcceptedV3 -> installAcceptedV3(
+                accepted = validated,
+                displayName = displayName,
+                version = version,
+                interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+                failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
             )
         }
     }
@@ -154,18 +235,16 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
             InstalledThemeCatalog.query(bundledFreeMetadata, registrations)
         }
 
-    /** Restore only registrations selected by committed per-pack pointers under app-private storage. */
+    /** Restore only complete registrations selected by committed per-pack pointers. */
     fun restoreCatalog(bundledFreeMetadata: BundledFreeThemeMetadata): List<InstalledThemeCatalogEntry> =
         synchronized(installLock) {
             knownPackIds.clear()
             val registrations = mutableListOf<AppOwnedThemeRegistration>()
             storageRoot.listFiles().orEmpty().forEach { packRoot ->
-                if (!packRoot.isDirectory ||
-                    !PACK_ID.matches(packRoot.name) ||
+                if (!packRoot.isDirectory || !PACK_ID.matches(packRoot.name) ||
                     Files.isSymbolicLink(packRoot.toPath()) ||
                     !ScenePackInstallPaths.isConfined(storageRoot, packRoot)
                 ) return@forEach
-
                 val registration = readCurrentRegistration(packRoot.name) ?: return@forEach
                 knownPackIds += packRoot.name
                 registrations += registration
@@ -173,51 +252,21 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
             InstalledThemeCatalog.query(bundledFreeMetadata, registrations)
         }
 
-    /**
-     * Resolve only a registration known to this installer instance. The current-generation
-     * pointer selects the record, and that record's manifest path selects the exact asset bytes.
-     */
+    /** Resolve the unchanged legacy v2 result shape. V3 has a distinct typed resolver below. */
     fun resolveCurrentGeneration(entry: InstalledThemeCatalogEntry): ScenePackCurrentGeneration? =
         synchronized(installLock) {
-            val packId = entry.id.value
-            if (entry.origin != InstalledThemeOrigin.APP_OWNED ||
-                entry.validity != InstalledThemeValidity.COMPATIBLE ||
-                !PACK_ID.matches(packId) || packId !in knownPackIds
-            ) return@synchronized null
-
+            val selected = selectedForEntry(entry) ?: return@synchronized null
+            val record = selected.record as? PersistedScenePackRecordV2 ?: return@synchronized null
             try {
-                val packRoot = File(storageRoot, packId)
-                val pointerFile = File(packRoot, CURRENT_POINTER_FILE)
-                if (!ScenePackInstallPaths.isConfined(storageRoot, packRoot) ||
-                    !ScenePackInstallPaths.isConfined(packRoot, pointerFile)
-                ) return@synchronized null
-                val pointer = readPointer(pointerFile) ?: return@synchronized null
-                val generationsRoot = File(packRoot, GENERATIONS_DIRECTORY)
-                val generationDirectory = File(generationsRoot, pointer.generationId)
-                if (!generationDirectory.isDirectory ||
-                    !ScenePackInstallPaths.isConfined(generationsRoot, generationDirectory)
-                ) return@synchronized null
-                val record = readRecord(generationDirectory, pointer.recordFileName)
+                val resource = resolveStoredResource(selected.generationDirectory, record.manifest.assetReference.path)
                     ?: return@synchronized null
-                val registration = record.registration
-                if (record.manifest.packId != packId || registration.packId != packId ||
-                    registration.displayName != entry.displayName || registration.version != entry.version ||
-                    registration.compatibility != AppOwnedThemeCompatibility.COMPATIBLE
-                ) return@synchronized null
-
-                val resource = ScenePackInstallPaths.resolveConfinedOutput(
-                    generationDirectory,
-                    record.manifest.assetReference.path,
-                ) ?: return@synchronized null
                 if (!resource.isFile || resource.length() > ScenePackInstallLimits.MAX_RESOURCE_BYTES) {
                     return@synchronized null
                 }
                 val bytes = readBounded(resource, ScenePackInstallLimits.MAX_RESOURCE_BYTES.toInt())
-                val digest = MessageDigest.getInstance("SHA-256").digest(bytes).toHex()
-                if (digest != record.manifest.assetReference.sha256) return@synchronized null
-
+                if (sha256(bytes) != record.manifest.assetReference.sha256) return@synchronized null
                 ScenePackCurrentGeneration(
-                    registration = registration,
+                    registration = record.registration,
                     manifest = record.manifest,
                     contentIdentity = record.contentIdentity,
                     assetBytes = bytes,
@@ -227,51 +276,109 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
             }
         }
 
-    private fun installAccepted(
+    /** Resolve a complete persisted v3 generation for RUN.2 with defensive resource copies. */
+    fun resolveCurrentGenerationV3(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationV3? =
+        synchronized(installLock) {
+            val selected = selectedForEntry(entry) ?: return@synchronized null
+            val record = selected.record as? PersistedScenePackRecordV3 ?: return@synchronized null
+            try {
+                val complete = verifyV3Generation(
+                    selected.generationDirectory,
+                    selected.pointer.recordFileName,
+                    record,
+                    materializeResources = true,
+                ) ?: return@synchronized null
+                ScenePackCurrentGenerationV3(
+                    registration = record.registration,
+                    manifest = record.manifest,
+                    manifestBytes = record.manifestBytes,
+                    contentIdentity = record.contentIdentity,
+                    resourcesByPath = complete.resourceBytes.orEmpty(),
+                )
+            } catch (_: IOException) {
+                null
+            }
+        }
+
+    private fun installAcceptedV2(
         accepted: ScenePackResourceValidationResult.Accepted,
         displayName: String,
         version: String,
         interruptAfterFirstResourceWrite: Boolean,
+        failBeforeCurrentPointerReplacement: Boolean,
     ): ScenePackInstallResult {
         val manifest = accepted.manifest
         val packId = manifest.packId
         if (!PACK_ID.matches(packId)) return rejected(packId, version, "invalid OX-20 packId")
-        if (displayName.isEmpty()) return rejected(packId, version, "app-managed display name is empty")
-        val installedVersion = try {
-            InstalledThemeVersion(version)
-        } catch (_: IllegalArgumentException) {
-            return rejected(packId, version, "app-managed version is empty")
+        val registration = createRegistration(packId, displayName, version)
+            ?: return rejected(packId, version, "app-managed display name or version is empty")
+        val resourcesByPath = accepted.assetsByPath
+        val references = listOf(manifest.assetReference)
+        if (resourcesByPath.keys != references.map { it.path }.toSet() || resourcesByPath.size != 1) {
+            return rejected(packId, version, "accepted resource map does not match the supported v2 profile")
         }
-
-        val assetPath = manifest.assetReference.path
-        val assetBytes = accepted.assetsByPath[assetPath]
-            ?: return rejected(packId, version, "accepted resource map is incomplete")
-        if (accepted.assetsByPath.size != 1) {
-            return rejected(packId, version, "accepted resource map does not match the current OX-30 profile")
-        }
-
-        val recordFileName = newRecordFileName(assetPath)
-            ?: return rejected(packId, version, "could not choose an install-record path")
-        val registration = AppOwnedThemeRegistration(
-            packId = packId,
-            version = installedVersion,
-            displayName = displayName,
-            compatibility = AppOwnedThemeCompatibility.COMPATIBLE,
+        return installCandidate(
+            record = PersistedScenePackRecordV2(manifest, accepted.contentIdentity, registration),
+            resourcesByPath = resourcesByPath,
+            interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+            failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
         )
-        val persistedRecord = PersistedScenePackRecord(
+    }
+
+    private fun installAcceptedV3(
+        accepted: ScenePackResourceValidationResult.AcceptedV3,
+        displayName: String,
+        version: String,
+        interruptAfterFirstResourceWrite: Boolean,
+        failBeforeCurrentPointerReplacement: Boolean,
+    ): ScenePackInstallResult {
+        val manifest = accepted.manifest
+        val packId = manifest.packId
+        if (!PACK_ID.matches(packId)) return rejected(packId, version, "invalid OX-20 packId")
+        val registration = createRegistration(packId, displayName, version)
+            ?: return rejected(packId, version, "app-managed display name or version is empty")
+        val resourcesByPath = accepted.assetsByPath // One defensive resource-map copy for this attempt.
+        val references = manifest.assetReferences
+        if (references.size != 4 || references.map { it.path }.toSet().size != 4 ||
+            resourcesByPath.keys != references.map { it.path }.toSet() || resourcesByPath.size != 4
+        ) return rejected(packId, version, "accepted resource map does not match the four declared v3 paths")
+        val record = PersistedScenePackRecordV3(
             manifest = manifest,
+            manifestBytes = accepted.manifestBytes,
             contentIdentity = accepted.contentIdentity,
             registration = registration,
+            resourceReferences = references,
         )
-        val recordBytes = ScenePackInstallRecordCodec.encodedSize(persistedRecord)
-            ?: return limitExceeded(packId, accepted, version, null, "install record bytes")
-        val nodeCount = ScenePackInstallLimits.materializedNodeCount(assetPath)
-            ?: return rejected(packId, version, "resource path is not canonical and relative")
-        val resourceBytes = assetBytes.size.toLong()
-        if (resourceBytes > ScenePackInstallLimits.MAX_RESOURCE_BYTES) {
-            return limitExceeded(packId, accepted, version, null, "accepted resource bytes")
-        }
+        return installCandidate(
+            record = record,
+            resourcesByPath = resourcesByPath,
+            interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+            failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
+        )
+    }
 
+    private fun installCandidate(
+        record: PersistedScenePackRecord,
+        resourcesByPath: Map<String, ByteArray>,
+        interruptAfterFirstResourceWrite: Boolean,
+        failBeforeCurrentPointerReplacement: Boolean,
+    ): ScenePackInstallResult {
+        val packId = record.packId
+        val version = record.registration.version.value
+        val recordFileName = newRecordFileName(record.resourceReferences.map { it.path })
+            ?: return rejected(packId, version, "could not choose an install-record path")
+        val recordBytes = ScenePackInstallRecordCodec.encodedSize(record)
+            ?: return limitExceeded(packId, record.contentIdentity, version, null, "install record bytes")
+        val nodeCount = ScenePackInstallLimits.materializedNodeCount(record.resourceReferences.map { it.path })
+            ?: return rejected(packId, version, "resource paths are not canonical and relative")
+        val resourceBytes = try {
+            resourcesByPath.values.fold(0L) { total, bytes -> Math.addExact(total, bytes.size.toLong()) }
+        } catch (_: ArithmeticException) {
+            return limitExceeded(packId, record.contentIdentity, version, null, "accepted resource bytes")
+        }
+        if (record.schemaVersion == 2 &&
+            resourcesByPath.values.any { it.size > ScenePackResourceValidator.MAX_V3_RESOURCE_BYTES }
+        ) return limitExceeded(packId, record.contentIdentity, version, null, "per-resource byte limit")
         val packRoot = File(storageRoot, packId)
         val pointerFile = File(packRoot, CURRENT_POINTER_FILE)
         val oldPointer: CurrentGenerationPointer?
@@ -279,154 +386,165 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         val oldGenerationDirectory: File?
         val oldGenerationBytes: Long
         try {
+            if (storageRoot.exists() &&
+                (!storageRoot.isDirectory || Files.isSymbolicLink(storageRoot.toPath()))
+            ) throw IOException("Installed scene-pack root is not a regular private directory")
+            if (packRoot.exists() && (!packRoot.isDirectory || Files.isSymbolicLink(packRoot.toPath()) ||
+                    !ScenePackInstallPaths.isConfined(storageRoot, packRoot))
+            ) throw IOException("Pack root is not a confined private directory")
             oldPointer = readPointer(pointerFile)
             if (oldPointer == null) {
                 oldRecord = null
                 oldGenerationDirectory = null
                 oldGenerationBytes = 0L
             } else {
-                oldGenerationDirectory = File(File(packRoot, GENERATIONS_DIRECTORY), oldPointer.generationId)
+                val generationsRoot = File(packRoot, GENERATIONS_DIRECTORY)
+                oldGenerationDirectory = File(generationsRoot, oldPointer.generationId)
+                if (!generationsRoot.isDirectory || Files.isSymbolicLink(generationsRoot.toPath()) ||
+                    Files.isSymbolicLink(oldGenerationDirectory.toPath()) ||
+                    !ScenePackInstallPaths.isConfined(generationsRoot, oldGenerationDirectory)
+                ) throw IOException("Current generation path is not confined")
                 oldRecord = readRecord(oldGenerationDirectory, oldPointer.recordFileName)
                     ?: throw IOException("Current generation record is missing or unreadable")
-                if (oldRecord.manifest.packId != packId) throw IOException("Current generation packId mismatch")
-                oldGenerationBytes = generationBytes(oldGenerationDirectory, oldPointer, oldRecord)
+                if (oldRecord.packId != packId || oldRecord.registration.packId != packId) {
+                    throw IOException("Current generation packId mismatch")
+                }
+                oldGenerationBytes = generationBytes(oldGenerationDirectory, oldPointer.recordFileName, oldRecord)
             }
         } catch (error: Exception) {
             return ScenePackInstallResult(
                 outcome = ScenePackInstallOutcome.WRITE_FAILURE,
                 packId = packId,
-                contentIdentity = accepted.contentIdentity,
+                contentIdentity = record.contentIdentity,
                 candidateVersion = version,
                 reason = error.message ?: "could not read current generation",
             )
         }
 
-        val estimate = ScenePackInstallLimits.estimate(
-            materializedNodes = nodeCount,
-            resourceBytes = resourceBytes,
-            recordBytes = recordBytes,
-            oldGenerationBytes = oldGenerationBytes,
-        )
-        val violations = ScenePackInstallLimits.violations(estimate)
+        val baseEstimate = if (record.schemaVersion == 1) {
+            ScenePackInstallLimits.estimate(nodeCount, resourceBytes, recordBytes, 0L)
+        } else {
+            ScenePackInstallLimits.estimateV3(nodeCount, resourceBytes, recordBytes, 0L)
+        }
+        val violations = if (record.schemaVersion == 1) {
+            ScenePackInstallLimits.violations(baseEstimate).filterNot { it == "same-pack replacement peak bytes" }
+        } else {
+            ScenePackInstallLimits.v3Violations(baseEstimate).filterNot { it == "same-pack replacement peak bytes" }
+        }.toMutableList()
+        val replacementBytes = ScenePackInstallLimits.replacementBytes(oldGenerationBytes, baseEstimate.generationBytes)
+        if (replacementBytes > ScenePackInstallLimits.replacementLimitBytes(oldRecord?.schemaVersion, record.schemaVersion)) {
+            violations += "same-pack replacement peak bytes"
+        }
         if (violations.isNotEmpty()) {
-            return limitExceeded(packId, accepted, version, oldRecord?.registration, violations.joinToString(","))
+            return limitExceeded(packId, record.contentIdentity, version, oldRecord?.registration, violations.joinToString(","))
         }
 
-        return installLockInternal(
-            accepted = accepted,
-            registration = registration,
-            persistedRecord = persistedRecord,
+        return commitCandidate(
+            record = record,
+            resourcesByPath = resourcesByPath,
             recordFileName = recordFileName,
-            assetBytes = assetBytes,
             nodeCount = nodeCount,
             oldPointer = oldPointer,
             oldRecord = oldRecord,
+            oldGenerationDirectory = oldGenerationDirectory,
             packRoot = packRoot,
             pointerFile = pointerFile,
             interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+            failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
         )
     }
 
-    private fun installLockInternal(
-        accepted: ScenePackResourceValidationResult.Accepted,
-        registration: AppOwnedThemeRegistration,
-        persistedRecord: PersistedScenePackRecord,
+    private fun commitCandidate(
+        record: PersistedScenePackRecord,
+        resourcesByPath: Map<String, ByteArray>,
         recordFileName: String,
-        assetBytes: ByteArray,
         nodeCount: Long,
         oldPointer: CurrentGenerationPointer?,
         oldRecord: PersistedScenePackRecord?,
+        oldGenerationDirectory: File?,
         packRoot: File,
         pointerFile: File,
         interruptAfterFirstResourceWrite: Boolean,
+        failBeforeCurrentPointerReplacement: Boolean,
     ): ScenePackInstallResult {
-        val packId = registration.packId
         val stagingRoot = File(packRoot, STAGING_DIRECTORY)
         val generationsRoot = File(packRoot, GENERATIONS_DIRECTORY)
         val pendingPointer = File(packRoot, PENDING_POINTER_FILE)
         var finalGeneration: File? = null
         var committed = false
-
         try {
             ensureStoreDirectory(storageRoot)
             ensureStoreDirectory(packRoot)
             ensureStoreDirectory(generationsRoot)
-            if (!cleanupAbandoned(packRoot, stagingRoot, generationsRoot, pendingPointer, oldPointer)) {
+            if (!cleanupAbandoned(stagingRoot, generationsRoot, pendingPointer, oldPointer)) {
                 throw IOException("Could not remove abandoned staging or commit files")
             }
-
-            val expectedNodes = nodeCount
-            val stagedAssetFile = ScenePackInstallPaths.resolveConfinedOutput(
-                stagingRoot,
-                accepted.manifest.assetReference.path,
-            ) ?: throw CandidateRejected("resource output escapes the private generation")
+            if (!stagingRoot.mkdirs() && !stagingRoot.isDirectory) throw IOException("Could not create staging generation")
+            ensureConfinedDirectory(storageRoot, stagingRoot)
+            record.resourceReferences.forEachIndexed { index, reference ->
+                val stagedResource = ScenePackInstallPaths.resolveConfinedOutput(stagingRoot, reference.path)
+                    ?: throw CandidateRejected("resource output escapes the private generation")
+                val bytes = resourcesByPath[reference.path]
+                    ?: throw CandidateRejected("accepted resource map is incomplete")
+                createParentDirectories(stagingRoot, stagedResource.parentFile ?: stagingRoot)
+                writeAsset(stagedResource, bytes)
+                if (index == 0 && interruptAfterFirstResourceWrite) throw InjectedInstallInterruption("after first resource write")
+            }
             val stagedRecordFile = File(stagingRoot, recordFileName)
             if (!ScenePackInstallPaths.isConfined(stagingRoot, stagedRecordFile)) {
                 throw CandidateRejected("install record escapes the private generation")
             }
-
-            if (!stagingRoot.mkdirs() && !stagingRoot.isDirectory) throw IOException("Could not create staging generation")
-            ensureConfinedDirectory(storageRoot, stagingRoot)
-            createParentDirectories(stagingRoot, stagedAssetFile.parentFile ?: stagingRoot)
-            writeAsset(stagedAssetFile, assetBytes)
-            if (interruptAfterFirstResourceWrite) throw InjectedInstallInterruption()
-            writeInstallRecord(stagedRecordFile, persistedRecord)
-
-            if (stagedAssetFile.length() != assetBytes.size.toLong()) {
-                throw IOException("Staged resource length does not match the accepted bytes")
-            }
-            if (!verifyResourceDigest(stagedAssetFile, accepted.manifest.assetReference.sha256)) {
-                throw IOException("Staged resource bytes do not match the accepted digest")
-            }
-            if (stagedRecordFile.length() != ScenePackInstallRecordCodec.encodedSize(persistedRecord)) {
+            writeInstallRecord(stagedRecordFile, record)
+            if (stagedRecordFile.length() != ScenePackInstallRecordCodec.encodedSize(record)) {
                 throw IOException("Staged install record length changed")
             }
             val stagedRoundTrip = readRecord(stagingRoot, recordFileName)
-            if (stagedRoundTrip != persistedRecord) throw IOException("Staged install record did not round-trip")
-            if (countGenerationNodes(stagingRoot) != expectedNodes) {
-                throw IOException("Materialized filesystem nodes differ from the preflight count")
+            if (stagedRoundTrip != record) throw IOException("Staged install record did not round-trip")
+            val verified = when (record) {
+                is PersistedScenePackRecordV2 -> verifyV2Generation(stagingRoot, recordFileName, record)
+                is PersistedScenePackRecordV3 -> verifyV3Generation(stagingRoot, recordFileName, record, false) != null
+            }
+            if (!verified || generationNodeCount(stagingRoot, record.resourceReferences, recordFileName) != nodeCount) {
+                throw IOException("Staged generation differs from its exact declarations or preflight inventory")
             }
 
-            val generationId = newGenerationId()
-            finalGeneration = File(generationsRoot, generationId)
-            moveAtomically(stagingRoot, finalGeneration)
-
-            val pointer = CurrentGenerationPointer(generationId, recordFileName)
+            val final = File(generationsRoot, newGenerationId())
+            finalGeneration = final
+            moveAtomically(stagingRoot, final)
+            val pointer = CurrentGenerationPointer(final.name, recordFileName)
             writePendingPointer(pendingPointer, pointer)
+            if (failBeforeCurrentPointerReplacement) {
+                throw InjectedInstallInterruption("immediately before current-pointer replacement")
+            }
             moveAtomically(pendingPointer, pointerFile, replace = true)
             committed = true
-            knownPackIds += packId
-
-            val supersededCleanupFailed = oldPointer?.let { previous ->
-                val oldDirectory = File(generationsRoot, previous.generationId)
-                oldDirectory != finalGeneration && !deleteTree(oldDirectory)
-            } ?: false
-
+            knownPackIds += record.packId
+            val cleanupFailed = oldGenerationDirectory?.let { it != final && !deleteTree(it) } ?: false
             return ScenePackInstallResult(
                 outcome = ScenePackInstallOutcome.INSTALLED,
-                packId = packId,
-                contentIdentity = accepted.contentIdentity,
-                candidateVersion = registration.version.value,
-                currentRegistration = registration,
-                supersededGenerationCleanupFailed = supersededCleanupFailed,
+                packId = record.packId,
+                contentIdentity = record.contentIdentity,
+                candidateVersion = record.registration.version.value,
+                currentRegistration = record.registration,
+                supersededGenerationCleanupFailed = cleanupFailed,
             )
         } catch (interrupted: InjectedInstallInterruption) {
             val cleaned = cleanupCandidate(stagingRoot, pendingPointer, finalGeneration, committed)
             return ScenePackInstallResult(
                 outcome = ScenePackInstallOutcome.INTERRUPTED,
-                packId = packId,
-                contentIdentity = accepted.contentIdentity,
-                candidateVersion = registration.version.value,
+                packId = record.packId,
+                contentIdentity = record.contentIdentity,
+                candidateVersion = record.registration.version.value,
                 currentRegistration = oldRecord?.registration,
-                reason = if (cleaned) "injected after first staged resource" else "injected interruption; candidate cleanup failed",
+                reason = if (cleaned) "injected ${interrupted.message}" else "injected interruption; candidate cleanup failed",
             )
         } catch (rejected: CandidateRejected) {
             val cleaned = cleanupCandidate(stagingRoot, pendingPointer, finalGeneration, committed)
             return ScenePackInstallResult(
                 outcome = ScenePackInstallOutcome.REJECTED,
-                packId = packId,
-                contentIdentity = accepted.contentIdentity,
-                candidateVersion = registration.version.value,
+                packId = record.packId,
+                contentIdentity = record.contentIdentity,
+                candidateVersion = record.registration.version.value,
                 currentRegistration = oldRecord?.registration,
                 reason = if (cleaned) rejected.message else "${rejected.message}; candidate cleanup failed",
             )
@@ -434,9 +552,9 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
             val cleaned = cleanupCandidate(stagingRoot, pendingPointer, finalGeneration, committed)
             return ScenePackInstallResult(
                 outcome = ScenePackInstallOutcome.WRITE_FAILURE,
-                packId = packId,
-                contentIdentity = accepted.contentIdentity,
-                candidateVersion = registration.version.value,
+                packId = record.packId,
+                contentIdentity = record.contentIdentity,
+                candidateVersion = record.registration.version.value,
                 currentRegistration = oldRecord?.registration,
                 reason = if (cleaned) error.message ?: "write failed" else "${error.message ?: "write failed"}; candidate cleanup failed",
             )
@@ -444,53 +562,194 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
     }
 
     private fun readCurrentRegistration(packId: String): AppOwnedThemeRegistration? {
+        val selected = readSelectedGeneration(packId) ?: return null
+        val record = selected.record
+        if (record.packId != packId || record.registration.packId != packId) return null
+        return when (record) {
+            is PersistedScenePackRecordV2 -> record.registration
+            is PersistedScenePackRecordV3 -> try {
+                if (verifyV3Generation(selected.generationDirectory, selected.pointer.recordFileName, record, false) == null) null
+                else record.registration
+            } catch (_: IOException) {
+                null
+            }
+        }
+    }
+
+    private fun selectedForEntry(entry: InstalledThemeCatalogEntry): SelectedGeneration? {
+        val packId = entry.id.value
+        if (entry.origin != InstalledThemeOrigin.APP_OWNED ||
+            entry.validity != InstalledThemeValidity.COMPATIBLE ||
+            !PACK_ID.matches(packId) || packId !in knownPackIds
+        ) return null
+        val selected = readSelectedGeneration(packId) ?: return null
+        val registration = selected.record.registration
+        if (registration.packId != packId || registration.displayName != entry.displayName ||
+            registration.version != entry.version || registration.compatibility != AppOwnedThemeCompatibility.COMPATIBLE
+        ) return null
+        return selected
+    }
+
+    private fun readSelectedGeneration(packId: String): SelectedGeneration? = try {
+        if (!storageRoot.isDirectory || Files.isSymbolicLink(storageRoot.toPath())) return null
         val packRoot = File(storageRoot, packId)
-        val pointer = readPointer(File(packRoot, CURRENT_POINTER_FILE)) ?: return null
-        val generationDirectory = File(File(packRoot, GENERATIONS_DIRECTORY), pointer.generationId)
+        val pointerFile = File(packRoot, CURRENT_POINTER_FILE)
+        if (!packRoot.isDirectory || Files.isSymbolicLink(packRoot.toPath()) ||
+            !ScenePackInstallPaths.isConfined(storageRoot, packRoot) ||
+            !ScenePackInstallPaths.isConfined(packRoot, pointerFile)
+        ) return null
+        val pointer = readPointer(pointerFile) ?: return null
+        val generationsRoot = File(packRoot, GENERATIONS_DIRECTORY)
+        val generationDirectory = File(generationsRoot, pointer.generationId)
+        if (!generationsRoot.isDirectory || Files.isSymbolicLink(generationsRoot.toPath()) ||
+            Files.isSymbolicLink(generationDirectory.toPath()) ||
+            !ScenePackInstallPaths.isConfined(generationsRoot, generationDirectory)
+        ) return null
         val record = readRecord(generationDirectory, pointer.recordFileName) ?: return null
-        if (record.manifest.packId != packId || record.registration.packId != packId) return null
-        return record.registration
+        if (record.packId != packId || record.registration.packId != packId) return null
+        SelectedGeneration(pointer, generationDirectory, record)
+    } catch (_: Exception) {
+        null
     }
 
     private fun readPointer(file: File): CurrentGenerationPointer? {
         if (!file.exists()) return null
-        if (!file.isFile || file.length() > ScenePackInstallLimits.MAX_POINTER_BYTES) {
-            throw IOException("Current-generation pointer is not a bounded file")
+        if (Files.isSymbolicLink(file.toPath()) || !file.isFile || file.length() > ScenePackInstallLimits.MAX_POINTER_BYTES) {
+            throw IOException("Current-generation pointer is not a bounded regular file")
         }
-        val bytes = readBounded(file, ScenePackInstallLimits.MAX_POINTER_BYTES.toInt())
-        return CurrentGenerationPointerCodec.decode(bytes)
+        return CurrentGenerationPointerCodec.decode(readBounded(file, ScenePackInstallLimits.MAX_POINTER_BYTES.toInt()))
     }
 
     private fun readRecord(generationDirectory: File, recordFileName: String): PersistedScenePackRecord? {
         if (!RECORD_FILE.matches(recordFileName)) return null
         val file = File(generationDirectory, recordFileName)
-        if (!ScenePackInstallPaths.isConfined(generationDirectory, file)) return null
-        if (!file.isFile || file.length() > ScenePackInstallLimits.MAX_RECORD_BYTES) return null
-        val bytes = readBounded(file, ScenePackInstallLimits.MAX_RECORD_BYTES.toInt())
-        return ScenePackInstallRecordCodec.decode(bytes)
+        if (Files.isSymbolicLink(file.toPath()) || !ScenePackInstallPaths.isConfined(generationDirectory, file) ||
+            !file.isFile || file.length() > ScenePackInstallLimits.MAX_RECORD_BYTES
+        ) return null
+        return ScenePackInstallRecordCodec.decode(readBounded(file, ScenePackInstallLimits.MAX_RECORD_BYTES.toInt()))
+    }
+
+    private fun verifyV2Generation(
+        directory: File,
+        recordFileName: String,
+        record: PersistedScenePackRecordV2,
+    ): Boolean {
+        if (record.resourceReferences.size != 1) return false
+        val resource = resolveStoredResource(directory, record.manifest.assetReference.path) ?: return false
+        if (!resource.isFile || Files.isSymbolicLink(resource.toPath()) ||
+            resource.length() > ScenePackInstallLimits.MAX_RESOURCE_BYTES ||
+            !verifyResourceDigest(resource, record.manifest.assetReference.sha256)
+        ) return false
+        val nodeCount = generationNodeCount(directory, record.resourceReferences, recordFileName) ?: return false
+        return nodeCount <= ScenePackInstallLimits.MAX_GENERATION_NODES
+    }
+
+    private fun verifyV3Generation(
+        directory: File,
+        recordFileName: String,
+        record: PersistedScenePackRecordV3,
+        materializeResources: Boolean,
+    ): VerifiedV3Generation? {
+        if (record.resourceReferences.size != 4 || record.resourceReferences != record.manifest.assetReferences ||
+            record.registration.packId != record.packId || record.registration.compatibility != AppOwnedThemeCompatibility.COMPATIBLE
+        ) return null
+        val nodeCount = generationNodeCount(directory, record.resourceReferences, recordFileName) ?: return null
+        if (nodeCount > ScenePackInstallLimits.MAX_V3_GENERATION_NODES) return null
+        val resourceFiles = LinkedHashMap<String, File>(record.resourceReferences.size)
+        val resourceBytes = if (materializeResources) LinkedHashMap<String, ByteArray>(record.resourceReferences.size) else null
+        var totalBytes = 0L
+        for (reference in record.resourceReferences) {
+            val file = resolveStoredResource(directory, reference.path) ?: return null
+            if (!file.isFile || Files.isSymbolicLink(file.toPath()) ||
+                file.length() > ScenePackResourceValidator.MAX_V3_RESOURCE_BYTES
+            ) {
+                return null
+            }
+            totalBytes = try {
+                Math.addExact(totalBytes, file.length())
+            } catch (_: ArithmeticException) {
+                return null
+            }
+            if (totalBytes > ScenePackInstallLimits.MAX_V3_RESOURCE_BYTES ||
+                !verifyResourceDigest(file, reference.sha256)
+            ) return null
+            resourceFiles[reference.path] = file
+            if (resourceBytes != null) {
+                resourceBytes[reference.path] = readBounded(file, ScenePackResourceValidator.MAX_V3_RESOURCE_BYTES)
+            }
+        }
+        val identity = ScenePackContentIdentity.calculateFromFiles(record.manifestBytes, resourceFiles)
+        if (identity != record.contentIdentity) return null
+        return VerifiedV3Generation(resourceFiles, resourceBytes)
     }
 
     private fun generationBytes(
         directory: File,
-        pointer: CurrentGenerationPointer,
+        recordFileName: String,
         record: PersistedScenePackRecord,
-    ): Long {
-        val resource = ScenePackInstallPaths.resolveConfinedOutput(directory, record.manifest.assetReference.path)
-            ?: throw IOException("Current resource escapes its generation")
-        val installRecord = File(directory, pointer.recordFileName)
-        if (!resource.isFile || !installRecord.isFile) throw IOException("Current generation is incomplete")
-        return ScenePackInstallLimits.saturatedAdd(resource.length(), installRecord.length())
+    ): Long = when (record) {
+        is PersistedScenePackRecordV2 -> {
+            if (!verifyV2Generation(directory, recordFileName, record)) throw IOException("Current v2 generation is incomplete")
+            val resource = resolveStoredResource(directory, record.manifest.assetReference.path)
+                ?: throw IOException("Current v2 resource escapes its generation")
+            ScenePackInstallLimits.saturatedAdd(resource.length(), File(directory, recordFileName).length())
+        }
+        is PersistedScenePackRecordV3 -> {
+            if (verifyV3Generation(directory, recordFileName, record, false) == null) {
+                throw IOException("Current v3 generation is incomplete or corrupt")
+            }
+            val totalResources = record.resourceReferences.fold(0L) { total, reference ->
+                val file = resolveStoredResource(directory, reference.path)
+                    ?: throw IOException("Current v3 resource escapes its generation")
+                ScenePackInstallLimits.saturatedAdd(total, file.length())
+            }
+            ScenePackInstallLimits.saturatedAdd(totalResources, File(directory, recordFileName).length())
+        }
+    }
+
+    private fun generationNodeCount(
+        root: File,
+        references: List<ScenePackAssetReference>,
+        recordFileName: String,
+    ): Long? {
+        if (!root.isDirectory || Files.isSymbolicLink(root.toPath())) return null
+        val expectedFiles = references.map { it.path }.toSet() + recordFileName
+        val expectedDirectories = linkedSetOf<String>()
+        references.forEach { reference ->
+            val segments = reference.path.split('/')
+            if (segments.any { it.isEmpty() || it == "." || it == ".." }) return null
+            for (index in 1 until segments.size) expectedDirectories += segments.take(index).joinToString("/")
+        }
+        val actualFiles = linkedSetOf<String>()
+        val actualDirectories = linkedSetOf<String>()
+        fun visit(directory: File, relative: String): Boolean {
+            val children = directory.listFiles() ?: return false
+            for (child in children) {
+                if (Files.isSymbolicLink(child.toPath()) || !ScenePackInstallPaths.isConfined(root, child)) return false
+                val path = if (relative.isEmpty()) child.name else "$relative/${child.name}"
+                when {
+                    child.isDirectory -> {
+                        actualDirectories += path
+                        if (!visit(child, path)) return false
+                    }
+                    child.isFile -> actualFiles += path
+                    else -> return false
+                }
+            }
+            return true
+        }
+        if (!visit(root, "") || actualFiles != expectedFiles || actualDirectories != expectedDirectories) return null
+        return 1L + actualFiles.size + actualDirectories.size
     }
 
     private fun cleanupAbandoned(
-        packRoot: File,
         stagingRoot: File,
         generationsRoot: File,
         pendingPointer: File,
         currentPointer: CurrentGenerationPointer?,
     ): Boolean {
         if (stagingRoot.exists() && !deleteTree(stagingRoot)) return false
-        if (pendingPointer.exists() && !pendingPointer.delete()) return false
+        if (pendingPointer.exists() && !deleteTree(pendingPointer)) return false
         if (!generationsRoot.exists()) return true
         val children = generationsRoot.listFiles() ?: return false
         children.forEach { child ->
@@ -499,16 +758,11 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         return true
     }
 
-    private fun cleanupCandidate(
-        stagingRoot: File,
-        pendingPointer: File,
-        finalGeneration: File?,
-        committed: Boolean,
-    ): Boolean {
+    private fun cleanupCandidate(stagingRoot: File, pendingPointer: File, finalGeneration: File?, committed: Boolean): Boolean {
         if (committed) return true
         var cleaned = true
         if (stagingRoot.exists() && !deleteTree(stagingRoot)) cleaned = false
-        if (pendingPointer.exists() && !pendingPointer.delete()) cleaned = false
+        if (pendingPointer.exists() && !deleteTree(pendingPointer)) cleaned = false
         if (finalGeneration?.exists() == true && !deleteTree(finalGeneration)) cleaned = false
         return cleaned
     }
@@ -546,12 +800,9 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         if (file.length() > ScenePackInstallLimits.MAX_POINTER_BYTES) throw IOException("Current pointer exceeds its cap")
     }
 
-    private fun writeAtomicMove(source: File, destination: File, replace: Boolean = false) {
-        val options = if (replace) {
-            arrayOf(StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } else {
-            arrayOf(StandardCopyOption.ATOMIC_MOVE)
-        }
+    private fun moveAtomically(source: File, destination: File, replace: Boolean = false) {
+        val options = if (replace) arrayOf(StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        else arrayOf(StandardCopyOption.ATOMIC_MOVE)
         try {
             Files.move(source.toPath(), destination.toPath(), *options)
         } catch (error: AtomicMoveNotSupportedException) {
@@ -559,16 +810,12 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         }
     }
 
-    private fun moveAtomically(source: File, destination: File, replace: Boolean = false) =
-        writeAtomicMove(source, destination, replace)
-
     private fun createParentDirectories(root: File, parent: File) {
         val rootPath = root.canonicalFile.toPath()
         val parentPath = parent.canonicalFile.toPath()
         if (!parentPath.startsWith(rootPath)) throw CandidateRejected("resource parent escapes its generation")
         var current = root
-        val relative = rootPath.relativize(parentPath)
-        for (part in relative) {
+        for (part in rootPath.relativize(parentPath)) {
             current = File(current, part.toString())
             if (!current.exists() && !current.mkdir()) throw IOException("Could not create resource directory")
             ensureConfinedDirectory(root, current)
@@ -579,36 +826,15 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         if (!directory.exists() && !directory.mkdirs() && !directory.isDirectory) {
             throw IOException("Could not create app-owned pack directory")
         }
-        if (!directory.isDirectory) throw IOException("App-owned pack path is not a directory")
+        if (!directory.isDirectory || Files.isSymbolicLink(directory.toPath())) {
+            throw IOException("App-owned pack path is not a regular directory")
+        }
     }
 
     private fun ensureConfinedDirectory(root: File, directory: File) {
-        val rootPath = root.canonicalFile.toPath()
-        val directoryPath = directory.canonicalFile.toPath()
-        if (!directoryPath.startsWith(rootPath)) throw CandidateRejected("directory escaped its private root")
-    }
-
-    private fun countGenerationNodes(root: File): Long {
-        var count = 1L // generation root
-        val children = root.listFiles() ?: return count
-        children.forEach { child ->
-            if (Files.isSymbolicLink(child.toPath())) throw CandidateRejected("staged symlink is not allowed")
-            if (child.isDirectory) count += countDirectory(child)
-            else if (child.isFile) count += 1L
-            else throw IOException("Staged generation contains an unsupported filesystem node")
+        if (Files.isSymbolicLink(directory.toPath()) || !ScenePackInstallPaths.isConfined(root, directory)) {
+            throw CandidateRejected("directory escaped its private root")
         }
-        return count
-    }
-
-    private fun countDirectory(directory: File): Long {
-        var count = 1L
-        val children = directory.listFiles() ?: throw IOException("Could not inspect staged directory")
-        children.forEach { child ->
-            if (Files.isSymbolicLink(child.toPath())) throw CandidateRejected("staged symlink is not allowed")
-            count += if (child.isDirectory) countDirectory(child) else if (child.isFile) 1L
-            else throw IOException("Staged generation contains an unsupported filesystem node")
-        }
-        return count
     }
 
     private fun verifyResourceDigest(file: File, expectedHex: String): Boolean {
@@ -625,20 +851,30 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         return digest.digest().toHex() == expectedHex
     }
 
-    private fun newRecordFileName(assetPath: String): String? {
+    private fun resolveStoredResource(root: File, path: String): File? =
+        ScenePackInstallPaths.resolveConfinedOutput(root, path)
+
+    private fun newRecordFileName(resourcePaths: Collection<String>): String? {
         repeat(16) {
             val name = "install-${UUID.randomUUID().toString().replace("-", "")}.bin"
-            if (!assetPathConflictsWithRecord(assetPath, name)) return name
+            if (resourcePaths.none { assetPathConflictsWithRecord(it, name) }) return name
         }
         return null
     }
 
-    private fun generationBytes(
-        directory: File,
-        pointer: CurrentGenerationPointer,
-    ): Long {
-        val record = readRecord(directory, pointer.recordFileName) ?: throw IOException("Current generation record is unreadable")
-        return generationBytes(directory, pointer, record)
+    private fun createRegistration(packId: String, displayName: String, version: String): AppOwnedThemeRegistration? {
+        if (displayName.isEmpty()) return null
+        val installedVersion = try {
+            InstalledThemeVersion(version)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+        return AppOwnedThemeRegistration(
+            packId = packId,
+            version = installedVersion,
+            displayName = displayName,
+            compatibility = AppOwnedThemeCompatibility.COMPATIBLE,
+        )
     }
 
     private fun rejected(packId: String, version: String, reason: String) = ScenePackInstallResult(
@@ -650,23 +886,18 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
 
     private fun limitExceeded(
         packId: String,
-        accepted: ScenePackResourceValidationResult.Accepted,
+        contentIdentity: String,
         version: String,
         current: AppOwnedThemeRegistration?,
         reason: String,
     ) = ScenePackInstallResult(
         outcome = ScenePackInstallOutcome.LIMIT_EXCEEDED,
         packId = packId,
-        contentIdentity = accepted.contentIdentity,
+        contentIdentity = contentIdentity,
         candidateVersion = version,
         currentRegistration = current,
         reason = reason,
     )
-
-    private fun assetPathConflictsWithRecord(assetPath: String, recordFileName: String): Boolean =
-        assetPath == recordFileName || assetPath.startsWith("$recordFileName/") || recordFileName.startsWith("$assetPath/")
-
-    private fun newGenerationId(): String = "g-${UUID.randomUUID().toString().replace("-", "")}"
 
     private fun deleteTree(file: File): Boolean {
         if (!file.exists()) return true
@@ -686,22 +917,39 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
 
     private fun readBounded(file: File, limit: Int): ByteArray {
         val length = file.length()
-        if (length < 0L || length > limit.toLong()) throw IOException("Stored metadata exceeds its byte cap")
+        if (length < 0L || length > limit.toLong()) throw IOException("Stored file exceeds its byte cap")
         val bytes = ByteArray(length.toInt())
         var offset = 0
         FileInputStream(file).use { input ->
             while (offset < bytes.size) {
                 val count = input.read(bytes, offset, bytes.size - offset)
-                if (count < 0) throw IOException("Stored metadata changed while being read")
+                if (count < 0) throw IOException("Stored file changed while being read")
                 offset += count
             }
-            if (input.read() != -1) throw IOException("Stored metadata exceeds its byte cap")
+            if (input.read() != -1) throw IOException("Stored file exceeds its byte cap")
         }
         return bytes
     }
 
-    private class InjectedInstallInterruption : IOException()
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHex()
 
+    private fun newGenerationId(): String = buildString {
+        append("g-")
+        append(UUID.randomUUID().toString().replace("-", ""))
+    }
+
+    private data class SelectedGeneration(
+        val pointer: CurrentGenerationPointer,
+        val generationDirectory: File,
+        val record: PersistedScenePackRecord,
+    )
+
+    private data class VerifiedV3Generation(
+        val resourceFiles: Map<String, File>,
+        val resourceBytes: Map<String, ByteArray>?,
+    )
+
+    private class InjectedInstallInterruption(message: String) : IOException(message)
     private class CandidateRejected(message: String) : IOException(message)
 
     companion object {
@@ -712,7 +960,6 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         private const val PENDING_POINTER_FILE = "current-generation.pending"
         private val PACK_ID = Regex("[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?")
         private val RECORD_FILE = Regex("install-[a-f0-9]{32}\\.bin")
-        private val GENERATION_ID = Regex("g-[a-f0-9]{32}")
     }
 }
 
@@ -732,11 +979,54 @@ internal object ScenePackInstallPaths {
     }
 }
 
-internal data class PersistedScenePackRecord(
+internal sealed interface PersistedScenePackRecord {
+    val packId: String
+    val contentIdentity: String
+    val registration: AppOwnedThemeRegistration
+    val resourceReferences: List<ScenePackAssetReference>
+    val schemaVersion: Int
+}
+
+internal data class PersistedScenePackRecordV2(
     val manifest: ScenePackManifest,
-    val contentIdentity: String,
-    val registration: AppOwnedThemeRegistration,
-)
+    override val contentIdentity: String,
+    override val registration: AppOwnedThemeRegistration,
+) : PersistedScenePackRecord {
+    override val packId: String get() = manifest.packId
+    override val resourceReferences: List<ScenePackAssetReference> get() = listOf(manifest.assetReference)
+    override val schemaVersion: Int get() = 1
+}
+
+internal class PersistedScenePackRecordV3(
+    val manifest: ScenePackManifestV3,
+    manifestBytes: ByteArray,
+    override val contentIdentity: String,
+    override val registration: AppOwnedThemeRegistration,
+    resourceReferences: List<ScenePackAssetReference>,
+) : PersistedScenePackRecord {
+    private val storedManifestBytes = manifestBytes.copyOf()
+    override val packId: String get() = manifest.packId
+    override val resourceReferences: List<ScenePackAssetReference> =
+        Collections.unmodifiableList(resourceReferences.toList())
+    override val schemaVersion: Int get() = 2
+
+    val manifestBytes: ByteArray
+        get() = storedManifestBytes.copyOf()
+
+    override fun equals(other: Any?): Boolean = other is PersistedScenePackRecordV3 &&
+        manifest == other.manifest && storedManifestBytes.contentEquals(other.storedManifestBytes) &&
+        contentIdentity == other.contentIdentity && registration == other.registration &&
+        resourceReferences == other.resourceReferences
+
+    override fun hashCode(): Int {
+        var result = manifest.hashCode()
+        result = 31 * result + storedManifestBytes.contentHashCode()
+        result = 31 * result + contentIdentity.hashCode()
+        result = 31 * result + registration.hashCode()
+        result = 31 * result + resourceReferences.hashCode()
+        return result
+    }
+}
 
 private data class CurrentGenerationPointer(
     val generationId: String,
@@ -745,10 +1035,16 @@ private data class CurrentGenerationPointer(
 
 internal object ScenePackInstallRecordCodec {
     private const val MAGIC = 0x4f583537 // OX57
-    private const val SCHEMA_VERSION = 1
+    private const val V2_SCHEMA_VERSION = 1
+    private const val V3_SCHEMA_VERSION = 2
     private const val COMPATIBLE = 1
 
-    fun encodedSize(record: PersistedScenePackRecord): Long? {
+    fun encodedSize(record: PersistedScenePackRecord): Long? = when (record) {
+        is PersistedScenePackRecordV2 -> encodedSizeV2(record)
+        is PersistedScenePackRecordV3 -> encodedSizeV3(record)
+    }
+
+    private fun encodedSizeV2(record: PersistedScenePackRecordV2): Long? {
         var size = 8L // magic and schema version
         size = addStringSize(size, record.manifest.packId) ?: return null
         size += 4L
@@ -766,9 +1062,36 @@ internal object ScenePackInstallRecordCodec {
         return size.takeIf { it <= ScenePackInstallLimits.MAX_RECORD_BYTES }
     }
 
+    private fun encodedSizeV3(record: PersistedScenePackRecordV3): Long? {
+        if (record.manifestBytes.size > ScenePackManifestDecoder.MAX_MANIFEST_BYTES ||
+            record.resourceReferences.size != 4 || record.resourceReferences != record.manifest.assetReferences ||
+            !CONTENT_IDENTITY.matches(record.contentIdentity) || record.registration.packId != record.packId ||
+            record.registration.displayName.isEmpty() ||
+            record.registration.compatibility != AppOwnedThemeCompatibility.COMPATIBLE
+        ) return null
+        var size = 8L + 4L + record.manifestBytes.size + 1L + 4L // header, manifest bytes, disposition, reference count
+        size = addStringSize(size, record.contentIdentity) ?: return null
+        size = addStringSize(size, record.registration.displayName) ?: return null
+        size = addStringSize(size, record.registration.version.value) ?: return null
+        record.resourceReferences.forEach { reference ->
+            size = addStringSize(size, reference.refId) ?: return null
+            size = addStringSize(size, reference.path) ?: return null
+            size = addStringSize(size, reference.mediaType) ?: return null
+            size = addStringSize(size, reference.sha256) ?: return null
+        }
+        return size.takeIf { it <= ScenePackInstallLimits.MAX_V3_RECORD_BYTES }
+    }
+
     fun write(output: DataOutputStream, record: PersistedScenePackRecord) {
+        when (record) {
+            is PersistedScenePackRecordV2 -> writeV2(output, record)
+            is PersistedScenePackRecordV3 -> writeV3(output, record)
+        }
+    }
+
+    private fun writeV2(output: DataOutputStream, record: PersistedScenePackRecordV2) {
         output.writeInt(MAGIC)
-        output.writeInt(SCHEMA_VERSION)
+        output.writeInt(V2_SCHEMA_VERSION)
         output.writeUTF(record.manifest.packId)
         output.writeInt(record.manifest.manifestVersion)
         output.writeUTF(record.manifest.worldDefinitionRef)
@@ -786,9 +1109,40 @@ internal object ScenePackInstallRecordCodec {
         output.writeByte(COMPATIBLE)
     }
 
+    private fun writeV3(output: DataOutputStream, record: PersistedScenePackRecordV3) {
+        if (encodedSizeV3(record) == null) throw IOException("V3 install record exceeds its format or byte limit")
+        output.writeInt(MAGIC)
+        output.writeInt(V3_SCHEMA_VERSION)
+        val exactManifestBytes = record.manifestBytes
+        output.writeInt(exactManifestBytes.size)
+        output.write(exactManifestBytes)
+        output.writeUTF(record.contentIdentity)
+        output.writeUTF(record.registration.displayName)
+        output.writeUTF(record.registration.version.value)
+        output.writeByte(COMPATIBLE)
+        output.writeInt(record.resourceReferences.size)
+        record.resourceReferences.forEach { reference ->
+            output.writeUTF(reference.refId)
+            output.writeUTF(reference.path)
+            output.writeUTF(reference.mediaType)
+            output.writeUTF(reference.sha256)
+        }
+    }
+
     fun decode(bytes: ByteArray): PersistedScenePackRecord? = try {
         DataInputStream(bytes.inputStream()).use { input ->
-            if (input.readInt() != MAGIC || input.readInt() != SCHEMA_VERSION) return null
+            if (input.readInt() != MAGIC) return null
+            when (input.readInt()) {
+                V2_SCHEMA_VERSION -> decodeV2(input)
+                V3_SCHEMA_VERSION -> decodeV3(input)
+                else -> null
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun decodeV2(input: DataInputStream): PersistedScenePackRecordV2? {
             val packId = input.readUTF()
             val manifestVersion = input.readInt()
             val worldDefinitionRef = input.readUTF()
@@ -817,7 +1171,7 @@ internal object ScenePackInstallRecordCodec {
                 requiredCapabilities = capabilities,
                 assetReference = reference,
             )
-            PersistedScenePackRecord(
+            return PersistedScenePackRecordV2(
                 manifest = manifest,
                 contentIdentity = contentIdentity,
                 registration = AppOwnedThemeRegistration(
@@ -827,9 +1181,48 @@ internal object ScenePackInstallRecordCodec {
                     compatibility = AppOwnedThemeCompatibility.COMPATIBLE,
                 ),
             )
+    }
+
+    private fun decodeV3(input: DataInputStream): PersistedScenePackRecordV3? {
+        val manifestBytesLength = input.readInt()
+        if (manifestBytesLength !in 1..ScenePackManifestDecoder.MAX_MANIFEST_BYTES) return null
+        val manifestBytes = ByteArray(manifestBytesLength)
+        input.readFully(manifestBytes)
+        val contentIdentity = input.readUTF()
+        val displayName = input.readUTF()
+        val version = input.readUTF()
+        if (displayName.isEmpty() || input.readUnsignedByte() != COMPATIBLE) return null
+        val referenceCount = input.readInt()
+        if (referenceCount != 4) return null
+        val references = List(referenceCount) {
+            ScenePackAssetReference(
+                refId = input.readUTF(),
+                path = input.readUTF(),
+                mediaType = input.readUTF(),
+                sha256 = input.readUTF(),
+            )
         }
-    } catch (_: Exception) {
-        null
+        if (input.read() != -1 || !CONTENT_IDENTITY.matches(contentIdentity)) return null
+        val manifest = when (val decoded = ScenePackManifestDecoder.decode(ByteArrayInputStream(manifestBytes))) {
+            is ScenePackManifestDecodeResult.AcceptedV3 -> decoded.manifest
+            else -> return null
+        }
+        if (manifest.assetReferences != references) return null
+        val registration = AppOwnedThemeRegistration(
+            packId = manifest.packId,
+            version = InstalledThemeVersion(version),
+            displayName = displayName,
+            compatibility = AppOwnedThemeCompatibility.COMPATIBLE,
+        )
+        val record = PersistedScenePackRecordV3(
+            manifest = manifest,
+            manifestBytes = manifestBytes,
+            contentIdentity = contentIdentity,
+            registration = registration,
+            resourceReferences = references,
+        )
+        if (encodedSizeV3(record) == null) return null
+        return record
     }
 
     private fun addStringSize(current: Long, value: String): Long? {
@@ -850,6 +1243,8 @@ internal object ScenePackInstallRecordCodec {
         }
         return size
     }
+
+    private val CONTENT_IDENTITY = Regex("sha256:[0-9a-f]{64}")
 }
 
 private object CurrentGenerationPointerCodec {

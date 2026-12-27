@@ -8,6 +8,7 @@ import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.zip.CRC32
 import java.util.zip.DeflaterOutputStream
+import java.util.zip.ZipFile
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -113,6 +114,185 @@ class ScenePackInstallerTest {
     }
 
     @Test
+    fun installsRealV3FixtureAsAnExactGenerationAndFreshInstallerResolvesIt() {
+        val archive = v3FixtureArchive()
+        val appFiles = temporaryFolder.newFolder("v3-app-files")
+        val installer = ScenePackInstaller(appFiles)
+
+        val installed = installer.install(archive, "Registered Park fixture", "run1-v3-test")
+
+        assertEquals("$installed", ScenePackInstallOutcome.INSTALLED, installed.outcome)
+        assertEquals("registered-park-fixture-v3", installed.packId)
+        assertEquals("sha256:afafd444b9393f118ee60ee9505fff8ef95ccc022dbb430b53fa521f4a68f50e", installed.contentIdentity)
+        val packRoot = File(appFiles, "installed-scene-packs/registered-park-fixture-v3")
+        val pointerBytes = Files.readAllBytes(File(packRoot, "current-generation").toPath())
+        val generation = File(packRoot, "generations").listFiles()!!.single()
+        val recordFile = generation.listFiles()!!.single { it.name.matches(Regex("install-[a-f0-9]{32}\\.bin")) }
+        val recordBytes = Files.readAllBytes(recordFile.toPath())
+        val persisted = ScenePackInstallRecordCodec.decode(recordBytes) as? PersistedScenePackRecordV3
+            ?: throw AssertionError("Expected a schema 2 v3 install record")
+        assertEquals(2, java.io.DataInputStream(recordBytes.inputStream()).use { it.readInt(); it.readInt() })
+        assertTrue(recordFile.length() <= ScenePackInstallLimits.MAX_V3_RECORD_BYTES)
+        assertEquals(3_916_742L, persisted.resourceReferences.sumOf { reference ->
+            File(generation, reference.path).length()
+        })
+        assertEquals(persisted.manifest.assetReferences, persisted.resourceReferences)
+        assertEquals(installed.contentIdentity, persisted.contentIdentity)
+
+        val expectedManifestBytes: ByteArray
+        val expectedResources = LinkedHashMap<String, ByteArray>()
+        ZipFile(archive).use { zip ->
+            expectedManifestBytes = zip.getInputStream(zip.getEntry("manifest.json")).use { it.readBytes() }
+            persisted.resourceReferences.forEach { reference ->
+                expectedResources[reference.path] = zip.getInputStream(zip.getEntry(reference.path)).use { it.readBytes() }
+            }
+        }
+        assertArrayEquals(expectedManifestBytes, persisted.manifestBytes)
+        val actualFiles = generation.walkTopDown().filter { it.isFile }.map { it.relativeTo(generation).invariantSeparatorsPath }.toSet()
+        assertEquals(persisted.resourceReferences.map { it.path }.toSet() + recordFile.name, actualFiles)
+        val actualNodes = generation.walkTopDown().count().toLong()
+        assertEquals(ScenePackInstallLimits.materializedNodeCount(persisted.resourceReferences.map { it.path }), actualNodes)
+
+        val freshInstaller = ScenePackInstaller(appFiles)
+        val catalog = freshInstaller.restoreCatalog(testBundledMetadata())
+        val entry = catalog.single { it.id == InstalledThemeId("registered-park-fixture-v3") }
+        assertEquals(InstalledThemeValidity.COMPATIBLE, entry.validity)
+        assertEquals("run1-v3-test", entry.version?.value)
+        val resolved = freshInstaller.resolveCurrentGenerationV3(entry)
+            ?: throw AssertionError("Fresh installer did not resolve the complete v3 generation")
+        assertEquals(installed.contentIdentity, resolved.contentIdentity)
+        assertEquals(persisted.manifest, resolved.manifest)
+        assertArrayEquals(expectedManifestBytes, resolved.manifestBytes)
+        assertEquals(expectedResources.keys, resolved.resourcesByPath.keys)
+        expectedResources.forEach { (path, bytes) -> assertArrayEquals(bytes, resolved.resourcesByPath[path]) }
+
+        val exposedManifest = resolved.manifestBytes
+        exposedManifest.fill(0)
+        val exposedResources = resolved.resourcesByPath
+        exposedResources.values.first().fill(0)
+        @Suppress("UNCHECKED_CAST")
+        (exposedResources as MutableMap<String, ByteArray>).clear()
+        assertArrayEquals(expectedManifestBytes, resolved.manifestBytes)
+        expectedResources.forEach { (path, bytes) -> assertArrayEquals(bytes, resolved.resourcesByPath[path]) }
+        assertArrayEquals(pointerBytes, Files.readAllBytes(File(packRoot, "current-generation").toPath()))
+
+        val installedResourceBytes = persisted.resourceReferences.sumOf { reference ->
+            File(generation, reference.path).length()
+        }
+        val resourceInventory = persisted.resourceReferences.joinToString("\n                ") { reference ->
+            val stored = Files.readAllBytes(File(generation, reference.path).toPath())
+            "- `${reference.path}`: ${stored.size} bytes; SHA-256 `${sha256(stored)}`"
+        }
+        val recordLength = recordFile.length()
+        val generationLength = installedResourceBytes + recordLength
+        val repositoryRoot = archive.absoluteFile.parentFile?.parentFile?.parentFile?.parentFile
+            ?: throw AssertionError("Could not locate the repository root from the fixture path")
+        val outputRoot = File(repositoryRoot, ".codex/test-artifacts/244-ox-run1-atomic-multiresource-install")
+        assertTrue(outputRoot.mkdirs() || outputRoot.isDirectory)
+        File(outputRoot, "install-verification.md").writeText(
+            """
+                # OX-RUN.1 installed v3 generation evidence
+
+                - Fixture: `${archive.name}`
+                - Pack ID: `${persisted.packId}`
+                - OX-54 identity: `${persisted.contentIdentity}`
+                - App-managed registration: `${persisted.registration.displayName}` / `${persisted.registration.version.value}` / `${persisted.registration.compatibility}`
+                - Pointer bytes: ${pointerBytes.size} (existing schema 1 format)
+                - Install record: `${recordFile.name}`, schema 2, ${recordLength} bytes
+                - Exact manifest bytes: ${persisted.manifestBytes.size}
+                - Resource total: ${installedResourceBytes} bytes
+                - Expanded generation: ${generationLength} bytes
+                - Candidate plus two pointer copies: ${generationLength + 2 * ScenePackInstallLimits.MAX_POINTER_BYTES} bytes
+                - Replacement peak for this fresh install (old generation 0): ${generationLength + 2 * ScenePackInstallLimits.MAX_POINTER_BYTES} bytes
+                - Installer-owned working data estimate: ${installedResourceBytes + recordLength + ScenePackInstallLimits.WRITE_BUFFER_BYTES} bytes
+                - Materialized nodes: ${actualNodes} (preflight ${ScenePackInstallLimits.materializedNodeCount(persisted.resourceReferences.map { it.path })})
+
+                ## Stored resources
+
+                $resourceInventory
+
+                ## Result
+
+                The selected JUnit test installed the four declared files and one record under one generation, resolved the same typed set with a fresh installer, and verified defensive copies. Resource and identity digests were checked from the installed files. This evidence comes from the test's temporary app-private filesystem; it is not device evidence and does not claim a decoded bitmap or scene activation.
+            """.trimIndent() + "\n",
+        )
+    }
+
+    @Test
+    fun missingOrCorruptV3ResourceMakesQueryRestoreAndTypedResolverUnavailable() {
+        val archive = v3FixtureArchive()
+        listOf("missing", "corrupt", "symlink").forEach { damage ->
+            val appFiles = temporaryFolder.newFolder("${damage}-v3")
+            val installer = ScenePackInstaller(appFiles)
+            val result = installer.install(archive, "Registered Park fixture", "run1-v3-test")
+            assertEquals(ScenePackInstallOutcome.INSTALLED, result.outcome)
+            val entry = installer.queryCatalog(testBundledMetadata())
+                .single { it.id == InstalledThemeId("registered-park-fixture-v3") }
+            val generation = File(appFiles, "installed-scene-packs/registered-park-fixture-v3/generations")
+                .listFiles()!!.single()
+            val recordFile = generation.listFiles()!!.single { it.name.startsWith("install-") }
+            val record = ScenePackInstallRecordCodec.decode(Files.readAllBytes(recordFile.toPath())) as PersistedScenePackRecordV3
+            val resource = File(generation, record.resourceReferences.first().path)
+            when (damage) {
+                "missing" -> assertTrue(resource.delete())
+                "corrupt" -> Files.write(resource.toPath(), byteArrayOf(0, 1, 2))
+                "symlink" -> {
+                    val target = File(appFiles, "outside-resource.png")
+                    Files.write(target.toPath(), byteArrayOf(0, 1, 2))
+                    assertTrue(resource.delete())
+                    Files.createSymbolicLink(resource.toPath(), target.toPath())
+                }
+            }
+
+            assertNull(installer.resolveCurrentGenerationV3(entry))
+            assertFalse(installer.queryCatalog(testBundledMetadata()).any { it.id == entry.id })
+            val freshInstaller = ScenePackInstaller(appFiles)
+            assertFalse(freshInstaller.restoreCatalog(testBundledMetadata()).any { it.id == entry.id })
+            assertNull(freshInstaller.resolveCurrentGenerationV3(entry))
+        }
+    }
+
+    @Test
+    fun bothStagingFailureSeamsKeepV2AndV3CurrentAcrossReplacementDirections() {
+        val packId = "registered-park-fixture-v3"
+        val v3Archive = v3FixtureArchive()
+        val v2Archive = writePack(packId, smallPng("legacy replacement"))
+
+        listOf(false, true).forEach { oldIsV3 ->
+            val appFiles = temporaryFolder.newFolder(if (oldIsV3) "old-v3" else "old-v2")
+            val installer = ScenePackInstaller(appFiles)
+            val oldVersion = if (oldIsV3) "old-v3-current" else "old-v2-current"
+            val oldArchive = if (oldIsV3) v3Archive else writePack(packId, smallPng("legacy current"))
+            val oldInstall = installer.install(oldArchive, "Current generation", oldVersion)
+            assertEquals(ScenePackInstallOutcome.INSTALLED, oldInstall.outcome)
+            val packRoot = File(appFiles, "installed-scene-packs/$packId")
+
+            listOf(false, true).forEach { failBeforePointer ->
+                val pointerBefore = Files.readAllBytes(File(packRoot, "current-generation").toPath())
+                val candidateArchive = if (oldIsV3) v2Archive else v3Archive
+                val candidateVersion = if (oldIsV3) "candidate-v2" else "candidate-v3"
+                val failed = installer.install(
+                    archiveFile = candidateArchive,
+                    displayName = "Candidate generation",
+                    version = candidateVersion,
+                    interruptAfterFirstResourceWrite = !failBeforePointer,
+                    failBeforeCurrentPointerReplacement = failBeforePointer,
+                )
+                assertEquals("$failed", ScenePackInstallOutcome.INTERRUPTED, failed.outcome)
+                assertEquals(oldVersion, failed.currentRegistration?.version?.value)
+                assertArrayEquals(pointerBefore, Files.readAllBytes(File(packRoot, "current-generation").toPath()))
+                val current = installer.queryCatalog(testBundledMetadata()).single { it.id == InstalledThemeId(packId) }
+                assertEquals(oldVersion, current.version?.value)
+                val freshInstaller = ScenePackInstaller(appFiles)
+                val restored = freshInstaller.restoreCatalog(testBundledMetadata()).single { it.id == InstalledThemeId(packId) }
+                assertEquals(oldVersion, restored.version?.value)
+                if (oldIsV3) assertNotNull(freshInstaller.resolveCurrentGenerationV3(restored))
+                else assertNotNull(freshInstaller.resolveCurrentGeneration(restored))
+            }
+        }
+    }
+
+    @Test
     fun rejectedEscapedAndOversizedArchivesDoNotAllocateAppOwnedStorage() {
         val appFiles = temporaryFolder.newFolder("app-files")
         val installer = ScenePackInstaller(appFiles)
@@ -193,6 +373,20 @@ class ScenePackInstallerTest {
             oldGenerationBytes = 0,
         )
         assertTrue(ScenePackInstallLimits.violations(workingOver).contains("package working bytes"))
+
+        val v3Inclusive = ScenePackInstallLimits.estimateV3(
+            materializedNodes = ScenePackInstallLimits.MAX_V3_GENERATION_NODES,
+            resourceBytes = ScenePackInstallLimits.MAX_V3_RESOURCE_BYTES,
+            recordBytes = ScenePackInstallLimits.MAX_V3_RECORD_BYTES,
+            oldGenerationBytes = 0,
+        )
+        assertEquals(ScenePackInstallLimits.MAX_V3_GENERATION_BYTES, v3Inclusive.generationBytes)
+        assertEquals(ScenePackInstallLimits.MAX_V3_CANDIDATE_AND_COMMIT_BYTES, v3Inclusive.candidateAndCommitBytes)
+        assertEquals(ScenePackInstallLimits.MAX_V3_PACKAGE_WORKING_BYTES, v3Inclusive.workingBytes)
+        assertTrue(ScenePackInstallLimits.v3Violations(v3Inclusive).isEmpty())
+        assertEquals(3_244_032L, ScenePackInstallLimits.replacementLimitBytes(1, 1))
+        assertEquals(16_875_520L, ScenePackInstallLimits.replacementLimitBytes(1, 2))
+        assertEquals(16_875_520L, ScenePackInstallLimits.replacementLimitBytes(2, 1))
     }
 
     @Test
@@ -206,7 +400,7 @@ class ScenePackInstallerTest {
             requiredCapabilities = listOf("first-city.canopy.image-png"),
             assetReference = ScenePackAssetReference("asset", "assets/scene.png", "image/png", "a".repeat(64)),
         )
-        val emptyNameRecord = PersistedScenePackRecord(
+        val emptyNameRecord = PersistedScenePackRecordV2(
             manifest = manifest,
             contentIdentity = "b".repeat(64),
             registration = AppOwnedThemeRegistration(
@@ -322,6 +516,17 @@ class ScenePackInstallerTest {
             assertFalse(stored.contains("ox57-debug-fixture-v1"))
         }
     }
+
+    private fun v3FixtureArchive(): File {
+        val path = System.getenv("OX_PACK3_ARCHIVE")?.takeIf { it.isNotBlank() }
+            ?: throw AssertionError("Required v3 fixture environment variable OX_PACK3_ARCHIVE is not set")
+        return File(path).also { assertTrue("Required v3 fixture archive is unavailable: $it", it.isFile) }
+    }
+
+    private fun testBundledMetadata() = BundledFreeThemeMetadata(
+        displayName = "Debug bundled-free fixture",
+        version = InstalledThemeVersion("ox57-debug-fixture-v1"),
+    )
 
     private fun smallPng(label: String? = null): ByteArray {
         val chunks = mutableListOf("IHDR" to ihdr())

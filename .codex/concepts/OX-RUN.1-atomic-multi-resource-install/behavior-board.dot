@@ -1,0 +1,75 @@
+digraph OX_RUN_1 {
+  graph [
+    label="OX-RUN.1 — install and resolve one complete generation",
+    labelloc=t,
+    fontsize=20,
+    fontname="DejaVu Sans",
+    rankdir=LR,
+    bgcolor="white",
+    pad=0.25,
+    nodesep=0.35,
+    ranksep=0.55
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, margin="0.14,0.10", color="#29465b", fillcolor="#f3f7fa"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#435e70", arrowsize=0.75];
+
+  subgraph cluster_install {
+    label="Install: validate → stage → verify → publish";
+    color="#9ab3c4";
+    style="rounded";
+
+    archive [label="Local archive\napp name + version", fillcolor="#e9f2f8"];
+    accepted_v2 [label="Accepted v2\none resource + OX-54 identity"];
+    accepted_v3 [label="AcceptedV3\ntyped declaration + exact manifest bytes\n+ complete four-resource map"];
+    rejected [label="Validator rejection\nno install writes", fillcolor="#fff0ed", color="#a74637"];
+    preflight [label="Preflight\ncanonical paths • distinct nodes\nversioned record/resource/replacement budgets"];
+    stage [label="Staging directory\nall declared resource paths\n+ one versioned record"];
+    verify [label="Verify staged generation\nexact membership • lengths • SHA-256\nrecord round trip • v3 OX-54 identity"];
+    promote [label="Atomic generation rename\nwrite + sync pending pointer"];
+    before_swap [label="Failure seam\nimmediately before pointer replacement\nold pointer stays selected", fillcolor="#fff6dd", color="#9d731e"];
+    swap [label="Atomic current-pointer replacement\nselects one complete generation", fillcolor="#e7f4e8", color="#397b45"];
+    old_current [label="Prior generation and registration\nremain current on any pre-swap failure", fillcolor="#fff6dd", color="#9d731e"];
+    cleanup [label="Remove superseded generation\nafter publication; report cleanup failure"];
+
+    archive -> accepted_v2 [label="v2 accepted"];
+    archive -> accepted_v3 [label="v3 accepted"];
+    archive -> rejected [label="rejected"];
+    accepted_v2 -> preflight;
+    accepted_v3 -> preflight;
+    preflight -> stage [label="within limits"];
+    preflight -> old_current [label="limit / path failure"];
+    stage -> verify [label="all files written"];
+    stage -> old_current [label="first-resource interruption"];
+    verify -> promote [label="all checks pass"];
+    verify -> old_current [label="write / digest / membership failure"];
+    promote -> before_swap [label="injected failure"];
+    before_swap -> old_current;
+    promote -> swap [label="normal commit"];
+    swap -> cleanup;
+  }
+
+  subgraph cluster_read {
+    label="Catalog and RUN.2 read boundary";
+    color="#9ab3c4";
+    style="rounded";
+
+    pointer [label="Read current pointer\nthen its selected record"];
+    v2read [label="Schema 1 v2\nlegacy registration + resolver shape"];
+    v3check [label="Schema 2 v3\ndecode exact manifest bytes\nrequire declared refs == record refs"];
+    complete [label="Complete v3 generation\nconfined pointer/record • exact four files\nresource SHA-256 • OX-54 identity"];
+    unavailable [label="Unavailable\nno compatible v3 registration\nno orphan fallback", fillcolor="#fff0ed", color="#a74637"];
+    catalog [label="Compatible registration\nexisting catalog composer"];
+    typed [label="Typed v3 resolver\nmanifest + exact bytes + defensive resources\nRUN.2 input; no decode or activation"];
+    bundled [label="Bundled roles\nremain supplied by composer"];
+
+    pointer -> v2read [label="schema 1"];
+    pointer -> v3check [label="schema 2"];
+    v2read -> catalog [label="existing v2 path"];
+    v3check -> complete [label="typed + matching"];
+    v3check -> unavailable [label="invalid / mismatch"];
+    complete -> catalog [label="queryCatalog / restoreCatalog"];
+    complete -> typed [label="resolveCurrentGenerationV3"];
+    complete -> unavailable [label="missing / extra / corrupt member"];
+    catalog -> bundled [label="composer also keeps bundled entries"];
+  }
+}

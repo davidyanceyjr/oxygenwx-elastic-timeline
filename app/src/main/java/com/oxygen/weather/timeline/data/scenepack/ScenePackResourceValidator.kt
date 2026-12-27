@@ -35,10 +35,15 @@ sealed interface ScenePackResourceValidationResult {
 
     class AcceptedV3 internal constructor(
         val manifest: ScenePackManifestV3,
+        manifestBytes: ByteArray,
         assetsByPath: Map<String, ByteArray>,
         val contentIdentity: String,
     ) : ScenePackResourceValidationResult {
+        private val storedManifestBytes = manifestBytes.copyOf()
         private val storedAssetsByPath = assetsByPath.mapValuesTo(LinkedHashMap()) { (_, bytes) -> bytes.copyOf() }
+
+        val manifestBytes: ByteArray
+            get() = storedManifestBytes.copyOf()
 
         val assetsByPath: Map<String, ByteArray>
             get() = storedAssetsByPath.mapValues { (_, bytes) -> bytes.copyOf() }
@@ -81,7 +86,6 @@ object ScenePackResourceValidator {
     private const val S_IFMT = 0xf000
     private const val S_IFREG = 0x8000
     private const val S_IFDIR = 0x4000
-    private val CONTENT_IDENTITY_DOMAIN = "oxygen-scene-pack-content-v1\u0000".toByteArray(StandardCharsets.UTF_8)
     private val PNG_SIGNATURE = byteArrayOf(
         0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
     )
@@ -235,7 +239,7 @@ object ScenePackResourceValidator {
             reject(ScenePackResourceRejection.DIGEST_MISMATCH)
         }
 
-        val contentIdentity = calculateContentIdentity(manifestBytes, mapOf(resourcePath to resourceBytes))
+        val contentIdentity = ScenePackContentIdentity.calculateFromBytes(manifestBytes, mapOf(resourcePath to resourceBytes))
         return ScenePackResourceValidationResult.Accepted(
             manifest = manifest,
             assetsByPath = mapOf(resourcePath to resourceBytes.copyOf()),
@@ -332,8 +336,9 @@ object ScenePackResourceValidator {
 
         return ScenePackResourceValidationResult.AcceptedV3(
             manifest = manifest,
+            manifestBytes = manifestBytes,
             assetsByPath = resourceBytesByPath,
-            contentIdentity = calculateContentIdentity(manifestBytes, resourceBytesByPath),
+            contentIdentity = ScenePackContentIdentity.calculateFromBytes(manifestBytes, resourceBytesByPath),
         )
     }
 
@@ -726,45 +731,6 @@ object ScenePackResourceValidator {
     private fun isPathAncestor(parent: String, child: String): Boolean =
         child.startsWith("$parent/")
 
-    private fun calculateContentIdentity(
-        manifestBytes: ByteArray,
-        resourceBytesByPath: Map<String, ByteArray>,
-    ): String {
-        val members = (listOf(IdentityMember(ROOT_MANIFEST_NAME, manifestBytes)) +
-            resourceBytesByPath.map { (path, bytes) -> IdentityMember(path, bytes) })
-            .sortedWith { left, right -> compareUtf8(left.path, right.path) }
-
-        val digest = MessageDigest.getInstance("SHA-256")
-        digest.update(CONTENT_IDENTITY_DOMAIN)
-        digest.update(unsignedIntBytes(members.size.toLong()))
-        members.forEach { member ->
-            val pathBytes = member.path.toByteArray(StandardCharsets.UTF_8)
-            digest.update(unsignedIntBytes(pathBytes.size.toLong()))
-            digest.update(pathBytes)
-            digest.update(unsignedLongBytes(member.bytes.size.toLong()))
-            digest.update(member.bytes)
-        }
-        return "sha256:${digest.digest().toLowerHex()}"
-    }
-
-    private fun compareUtf8(left: String, right: String): Int {
-        val leftBytes = left.toByteArray(StandardCharsets.UTF_8)
-        val rightBytes = right.toByteArray(StandardCharsets.UTF_8)
-        for (index in 0 until minOf(leftBytes.size, rightBytes.size)) {
-            val comparison = (leftBytes[index].toInt() and 0xff).compareTo(rightBytes[index].toInt() and 0xff)
-            if (comparison != 0) return comparison
-        }
-        return leftBytes.size.compareTo(rightBytes.size)
-    }
-
-    private fun unsignedIntBytes(value: Long): ByteArray = ByteArray(4) { index ->
-        (value ushr (24 - index * 8)).toByte()
-    }
-
-    private fun unsignedLongBytes(value: Long): ByteArray = ByteArray(8) { index ->
-        (value ushr (56 - index * 8)).toByte()
-    }
-
     private fun ByteArray.toLowerHex(): String = buildString(size * 2) {
         this@toLowerHex.forEach { byte ->
             val value = byte.toInt() and 0xff
@@ -839,8 +805,6 @@ object ScenePackResourceValidator {
         val centralCommentLength: Int,
         val localExtraLength: Int = 0,
     )
-
-    private data class IdentityMember(val path: String, val bytes: ByteArray)
 
     private data class PngDimensions(val width: Int, val height: Int)
 
