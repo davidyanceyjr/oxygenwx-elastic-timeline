@@ -1,6 +1,6 @@
 # Cycle plan — 241-ox-pack3-versioned-manifest-decoder
 
-State: ACTIVE · GATE 3 PUBLICATION REVIEW
+State: CLOSED
 Plan maturity: FINAL
 Cycle ID: `241-ox-pack3-versioned-manifest-decoder`
 Roadmap items: OX-PACK.3
@@ -20,7 +20,7 @@ Gate 3. It does not require board inputs to draft or approve a plan.
   "workflow_profile": "three_gate",
   "cycle_id": "241-ox-pack3-versioned-manifest-decoder",
   "plan_maturity": "FINAL",
-  "active_slice": "OX-PACK.3",
+  "active_slice": null,
   "slices": [
     {
       "id": "OX-PACK.3",
@@ -28,9 +28,9 @@ Gate 3. It does not require board inputs to draft or approve a plan.
         "OX-PACK.1",
         "OX-26"
       ],
-      "status": "ACTIVE",
+      "status": "DONE",
       "exit": "The approved v3 fixture decodes into exact immutable typed declarations, and representative malformed or unsupported declarations return bounded reasons without partial acceptance. A v2 sentinel retains its established accepted value, unsupported version/shape rejection, and parser limits. No resource, installation, activation, or timeline behavior changes.",
-      "outcome": null,
+      "outcome": "Published the strict v2/v3 manifest decoder and typed v3 declaration, retained bounded v2 behavior, and verified that the current resource validator rejects v3 before reading declared resources. Focused decoder and validator-boundary verification passed; the approved behavior board and evidence package are recorded.",
       "evidence": [
         ".codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/README.md",
         ".codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/behavior-board.md",
@@ -70,8 +70,36 @@ Gate 3. It does not require board inputs to draft or approve a plan.
       }
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "approved_by": "owner",
+      "approved_on": "2026-12-27",
+      "scope_sha256": "873728b89fd2bd1775aaaffcd09ad9034fb6422c830a9f942a3067c2d5d2b95b",
+      "base_commit": "6365d5187258b1dad83cb716538d257604bc9e87",
+      "remote": "origin",
+      "remote_url": "https://github.com/davidyanceyjr/oxygenwx-elastic-timeline.git",
+      "branch": "main",
+      "message": "feat(scene-pack): decode versioned manifest declarations",
+      "commit": "8af287ea4733cb413e688b187834381c10e0a68c",
+      "remote_tip": "8af287ea4733cb413e688b187834381c10e0a68c",
+      "remote_ref_verified": true,
+      "verified_on": "2026-12-27"
     }
+  },
+  "closeout": {
+    "closed_on": "2026-12-27",
+    "summary": "OX-PACK.3 published the strict versioned manifest decoder with a separate immutable v3 declaration while preserving the existing v2 parser path. The current validator rejects v3 immediately after manifest decoding and before reading declared resources. Focused decoder and validator-boundary verification passed; the owner-approved Gate 2 evidence and behavior board were published. Resource-byte validation remains PACK.4 work, and trusted runtime mapping remains RUN.3 work.",
+    "verification": [
+      "Focused Gradle decoder and validator-boundary selections — PASS; decoder 19 tests, zero failures, one pre-existing optional artifact test skipped; selected validator test passed.",
+      "Synthetic and PACK.2 archive read probes — PASS; each recorded only manifest.json before v3 rejection.",
+      "git diff --cached --check — PASS for the exact Gate 3 candidate.",
+      "Gate 3: feat(scene-pack): decode versioned manifest declarations; commit 8af287ea4733cb413e688b187834381c10e0a68c pushed to origin/main; git ls-remote verified the exact commit — PASS."
+    ],
+    "limitations": [
+      "V3 decoding validates declaration structure only; archive membership, path confinement, PNG metadata, and resource digests remain PACK.4 work.",
+      "A schema-valid v3 declaration remains unavailable for activation until RUN.3 proves the trusted runtime mapping.",
+      "No broad test suite, Android build, or device run was performed."
+    ],
+    "evidence_directory": ".codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/"
   }
 }
 ```
@@ -88,7 +116,7 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   "slice_ids": [
     "OX-PACK.3"
   ],
-  "stage": "GATE_3_PUBLICATION_REVIEW",
+  "stage": "CLOSEOUT",
   "prior_cycle_state": "ACTIVE",
   "accepted_boards": [
     ".codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/behavior-board.md",
@@ -98,11 +126,14 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   ],
   "completed_gates": [
     "GATE_1",
-    "GATE_2_DOCUMENTATION_APPROVED"
+    "GATE_2_DOCUMENTATION_APPROVED",
+    "GATE_3_PUBLICATION_APPROVED",
+    "GATE_3_PUBLICATION_VERIFIED"
   ],
   "decisions": [
     "Owner approved this plan before implementation and selected the recommended resolution for each audit finding: strict UTF-8 on non-v2 paths, explicit engineCompatibility reasons, and a portable validator boundary test that also exercises the PACK.2 archive.",
-    "Owner approved the complete Gate 2 documentation package on 2026-12-27 after reviewing the displayed behavior board; UI artwork does not apply."
+    "Owner approved the complete Gate 2 documentation package on 2026-12-27 after reviewing the displayed behavior board; UI artwork does not apply.",
+    "Owner approved the exact Gate 3 candidate on 2026-12-27. Commit 8af287ea4733cb413e688b187834381c10e0a68c was pushed to origin/main and the remote ref was verified at that commit."
   ],
   "open_questions": [],
   "completed_outputs": [
@@ -111,7 +142,7 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
     "Added focused v3 fixture, dispatch, encoding, capability, reference, geometry, immutability, and parser-limit cases; the authorized decoder and validator boundary selections passed.",
     "Updated the decoder guide and prepared the README, editable behavior board, and rendered behavior board for Gate 2 review.",
     "Owner approved the complete Gate 2 documentation package on 2026-12-27; board artifact fingerprints match the approved files.",
-    "Prepared the 14-file Gate 3 candidate from base 6365d5187258b1dad83cb716538d257604bc9e87 on main for origin/main. Proposed commit message: feat(scene-pack): decode versioned manifest declarations. No commit or push has occurred."
+    "Published and verified the 14-file Gate 3 candidate from base 6365d5187258b1dad83cb716538d257604bc9e87 as 8af287ea4733cb413e688b187834381c10e0a68c on origin/main."
   ],
   "evidence": [
     "Reviewed commits 6365d51, 2736b0a, 66d0ac2, 0ec8af9, 30d34ed, and 68b9c64 with their PACK/WORLD board sources during Gate 1 audit.",
@@ -121,21 +152,10 @@ Update this record at every stage boundary. Keep its next-stage read set exact.
   ],
   "next_stage_read_set": [
     ".codex/current.md",
-    ".codex/plans/241-ox-pack3-versioned-manifest-decoder.md",
-    ".gitignore",
-    "app/src/main/java/com/oxygen/weather/timeline/data/scenepack/ScenePackManifestDecoder.kt",
-    "app/src/main/java/com/oxygen/weather/timeline/data/scenepack/ScenePackResourceValidator.kt",
-    "app/src/test/java/com/oxygen/weather/timeline/data/scenepack/ScenePackManifestDecoderTest.kt",
-    "app/src/test/java/com/oxygen/weather/timeline/data/scenepack/ScenePackResourceValidatorTest.kt",
     "docs/ROADMAP.md",
-    "docs/SCENE_PACK_MANIFEST_DECODER.md",
-    ".codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/README.md",
-    ".codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/behavior-board.md",
-    ".codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/behavior-board.dot",
-    ".codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/behavior-board.svg",
-    ".codex/test-artifacts/241-ox-pack3-versioned-manifest-decoder/behavior-board.png"
+    ".codex/history/plans/241-ox-pack3-versioned-manifest-decoder.md"
   ],
-  "next_action": "Request separate Gate 3 owner approval bound to the staged 14-file candidate, proposed commit message, origin remote, and main branch. After approval, commit and push exactly that candidate, then verify the commit and remote ref."
+  "next_action": "Cycle closeout is recorded after the approved decoder publication was verified; later slices require separate owner selection and planning."
 }
 ```
 <!-- cycle-checkpoint:end -->
