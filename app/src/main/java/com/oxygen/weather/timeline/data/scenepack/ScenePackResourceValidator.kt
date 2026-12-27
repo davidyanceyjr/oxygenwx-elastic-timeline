@@ -33,6 +33,17 @@ sealed interface ScenePackResourceValidationResult {
         val contentIdentity: String,
     ) : ScenePackResourceValidationResult
 
+    class AcceptedV3 internal constructor(
+        val manifest: ScenePackManifestV3,
+        assetsByPath: Map<String, ByteArray>,
+        val contentIdentity: String,
+    ) : ScenePackResourceValidationResult {
+        private val storedAssetsByPath = assetsByPath.mapValuesTo(LinkedHashMap()) { (_, bytes) -> bytes.copyOf() }
+
+        val assetsByPath: Map<String, ByteArray>
+            get() = storedAssetsByPath.mapValues { (_, bytes) -> bytes.copyOf() }
+    }
+
     data class Rejected(val reason: ScenePackResourceRejection) : ScenePackResourceValidationResult
 }
 
@@ -50,6 +61,11 @@ object ScenePackResourceValidator {
     const val MAX_RESOURCE_BYTES_AGGREGATE = 1_572_864
     const val MAX_ARCHIVE_ENTRIES = 64
     const val MAX_CENTRAL_DIRECTORY_BYTES = 65_536
+    const val MAX_V3_RESOURCE_BYTES = 2_097_152
+    const val MAX_V3_RESOURCE_BYTES_AGGREGATE = 8_388_608L
+    const val MAX_V3_ARCHIVE_BYTES = 8_429_568L
+    const val MAX_V3_ARCHIVE_ENTRIES = 16
+    const val MAX_V3_CENTRAL_DIRECTORY_BYTES = 16_384L
 
     private const val MAX_MANIFEST_BYTES = 16 * 1024
     private const val MAX_ZIP_COMMENT_BYTES = 65_535
@@ -138,16 +154,42 @@ object ScenePackResourceValidator {
         )
         verifyZipCrc(rootManifestEntry, manifestBytes)
 
-        val manifest = when (val decoded = ScenePackManifestDecoder.decode(ByteArrayInputStream(manifestBytes))) {
-            is ScenePackManifestDecodeResult.Accepted -> decoded.manifest
-            is ScenePackManifestDecodeResult.AcceptedV3 -> reject(ScenePackResourceRejection.MANIFEST_REJECTED)
+        return when (val decoded = ScenePackManifestDecoder.decode(ByteArrayInputStream(manifestBytes))) {
+            is ScenePackManifestDecodeResult.Accepted -> validateV2Entries(
+                zipFile = zipFile,
+                archiveIndex = archiveIndex,
+                zipEntriesByName = zipEntriesByName,
+                manifestBytes = manifestBytes,
+                manifest = decoded.manifest,
+                probe = probe,
+                memberStreamReader = memberStreamReader,
+            )
+            is ScenePackManifestDecodeResult.AcceptedV3 -> validateV3Entries(
+                zipFile = zipFile,
+                archiveIndex = archiveIndex,
+                zipEntriesByName = zipEntriesByName,
+                manifestBytes = manifestBytes,
+                manifest = decoded.manifest,
+                probe = probe,
+                memberStreamReader = memberStreamReader,
+            )
             is ScenePackManifestDecodeResult.Rejected -> when (decoded.reason) {
                 ScenePackManifestRejection.LIMIT_EXCEEDED -> reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
                 ScenePackManifestRejection.INPUT_READ_FAILURE -> reject(ScenePackResourceRejection.READ_FAILURE)
                 else -> reject(ScenePackResourceRejection.MANIFEST_REJECTED)
             }
         }
+    }
 
+    private fun validateV2Entries(
+        zipFile: ZipFile,
+        archiveIndex: ArchiveIndex,
+        zipEntriesByName: Map<String, ZipEntry>,
+        manifestBytes: ByteArray,
+        manifest: ScenePackManifest,
+        probe: ScenePackResourceValidationProbe?,
+        memberStreamReader: ((ZipFile, ZipEntry) -> InputStream)?,
+    ): ScenePackResourceValidationResult {
         val resourcePath = manifest.assetReference.path
         if (resourcePath == ROOT_MANIFEST_NAME) reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
         val expectedFiles = setOf(ROOT_MANIFEST_NAME, resourcePath)
@@ -184,7 +226,7 @@ object ScenePackResourceValidator {
         ) {
             reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
         }
-        if (!isStructurallyValidPng(resourceBytes)) {
+        if (pngDimensionsIfStructurallyValid(resourceBytes) == null) {
             reject(ScenePackResourceRejection.UNSUPPORTED_RESOURCE)
         }
 
@@ -193,11 +235,105 @@ object ScenePackResourceValidator {
             reject(ScenePackResourceRejection.DIGEST_MISMATCH)
         }
 
-        val contentIdentity = calculateContentIdentity(manifestBytes, resourcePath, resourceBytes)
+        val contentIdentity = calculateContentIdentity(manifestBytes, mapOf(resourcePath to resourceBytes))
         return ScenePackResourceValidationResult.Accepted(
             manifest = manifest,
             assetsByPath = mapOf(resourcePath to resourceBytes.copyOf()),
             contentIdentity = contentIdentity,
+        )
+    }
+
+    private fun validateV3Entries(
+        zipFile: ZipFile,
+        archiveIndex: ArchiveIndex,
+        zipEntriesByName: Map<String, ZipEntry>,
+        manifestBytes: ByteArray,
+        manifest: ScenePackManifestV3,
+        probe: ScenePackResourceValidationProbe?,
+        memberStreamReader: ((ZipFile, ZipEntry) -> InputStream)?,
+    ): ScenePackResourceValidationResult {
+        if (archiveIndex.entryCount > MAX_V3_ARCHIVE_ENTRIES) {
+            reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
+        }
+        if (archiveIndex.centralDirectorySize > MAX_V3_CENTRAL_DIRECTORY_BYTES) {
+            reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
+        }
+        if (archiveIndex.archiveLength > MAX_V3_ARCHIVE_BYTES) {
+            reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
+        }
+
+        if (archiveIndex.archiveCommentLength != 0 || archiveIndex.entries.any { entry ->
+                entry.localExtraLength != 0 || entry.centralExtraLength != 0 || entry.centralCommentLength != 0
+            }
+        ) {
+            reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
+        }
+
+        val resourceReferencesByPath = manifest.assetReferences.associateBy { it.path }
+        val resourcePaths = resourceReferencesByPath.keys
+        val expectedFiles = resourcePaths + ROOT_MANIFEST_NAME
+        val expectedAncestors = resourcePaths.flatMapTo(LinkedHashSet(), ::canonicalDirectoryAncestors)
+        val allFilePaths = expectedFiles.toList()
+        for (leftIndex in allFilePaths.indices) {
+            for (rightIndex in allFilePaths.indices) {
+                if (leftIndex != rightIndex && isPathAncestor(allFilePaths[leftIndex], allFilePaths[rightIndex])) {
+                    reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
+                }
+            }
+        }
+
+        val fileEntries = archiveIndex.entries.filterNot { it.isDirectory }
+        val directoryEntries = archiveIndex.entries.filter { it.isDirectory }
+        if (fileEntries.map { it.name }.toSet() != expectedFiles ||
+            directoryEntries.any { it.name !in expectedAncestors } ||
+            directoryEntries.any { it.uncompressedSize != 0L || it.compressedSize != 0L }
+        ) {
+            reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
+        }
+
+        var aggregateBytes = 0L
+        val resourceBytesByPath = LinkedHashMap<String, ByteArray>(resourceReferencesByPath.size)
+        resourceReferencesByPath.forEach { (path, reference) ->
+            val resourceEntry = archiveIndex.entries.firstOrNull { it.name == path }
+                ?.let { zipEntriesByName[it.name] }
+                ?: reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
+            if (resourceEntry.isDirectory) reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
+
+            val resourceBytes = readMember(
+                zipFile = zipFile,
+                entry = resourceEntry,
+                maxBytes = MAX_V3_RESOURCE_BYTES,
+                probe = probe,
+                memberStreamReader = memberStreamReader,
+            )
+            verifyZipCrc(resourceEntry, resourceBytes)
+            if (resourceBytes.size > MAX_V3_RESOURCE_BYTES) {
+                reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
+            }
+            aggregateBytes = try {
+                Math.addExact(aggregateBytes, resourceBytes.size.toLong())
+            } catch (_: ArithmeticException) {
+                reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
+            }
+            if (aggregateBytes > MAX_V3_RESOURCE_BYTES_AGGREGATE) {
+                reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
+            }
+
+            val dimensions = pngDimensionsIfStructurallyValid(resourceBytes)
+                ?: reject(ScenePackResourceRejection.UNSUPPORTED_RESOURCE)
+            if (dimensions.width != manifest.canvas.width || dimensions.height != manifest.canvas.height) {
+                reject(ScenePackResourceRejection.UNSUPPORTED_RESOURCE)
+            }
+            if (sha256Hex(resourceBytes) != reference.sha256) {
+                reject(ScenePackResourceRejection.DIGEST_MISMATCH)
+            }
+            resourceBytesByPath[path] = resourceBytes
+        }
+
+        return ScenePackResourceValidationResult.AcceptedV3(
+            manifest = manifest,
+            assetsByPath = resourceBytesByPath,
+            contentIdentity = calculateContentIdentity(manifestBytes, resourceBytesByPath),
         )
     }
 
@@ -206,7 +342,10 @@ object ScenePackResourceValidator {
         probe: ScenePackResourceValidationProbe?,
     ): ArchiveIndex {
         val archiveLength = file.length()
-        val eocd = findEndRecord(file, archiveLength)
+        val endRecord = findEndRecord(file, archiveLength)
+        val eocd = endRecord.bytes
+        val eocdOffset = endRecord.offset
+        val archiveCommentLength = unsignedShort(eocd, 20)
 
         val diskNumber = unsignedShort(eocd, 4)
         val centralDirectoryDisk = unsignedShort(eocd, 6)
@@ -229,7 +368,6 @@ object ScenePackResourceValidator {
             reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
         }
 
-        val eocdOffset = findEndRecordOffset(file, archiveLength)
         val centralDirectoryEnd = centralDirectoryOffset + centralDirectorySize
         if (centralDirectoryOffset > archiveLength || centralDirectoryEnd > archiveLength ||
             centralDirectoryEnd != eocdOffset
@@ -299,6 +437,8 @@ object ScenePackResourceValidator {
                 compressedSize = compressedSize,
                 uncompressedSize = uncompressedSize,
                 localHeaderOffset = localHeaderOffset,
+                centralExtraLength = extraLength,
+                centralCommentLength = commentLength,
             )
             probe?.centralEntriesCreated = (probe?.centralEntriesCreated ?: 0) + 1
             entries += entry
@@ -306,11 +446,17 @@ object ScenePackResourceValidator {
         }
         if (cursor != centralDirectoryEnd) reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
 
-        validateLocalHeaders(file, entries, centralDirectoryOffset)
-        return ArchiveIndex(entries)
+        val inspectedEntries = validateLocalHeaders(file, entries, centralDirectoryOffset)
+        return ArchiveIndex(
+            entries = inspectedEntries,
+            entryCount = entryCount,
+            centralDirectorySize = centralDirectorySize,
+            archiveLength = archiveLength,
+            archiveCommentLength = archiveCommentLength,
+        )
     }
 
-    private fun findEndRecord(file: RandomAccessFile, archiveLength: Long): ByteArray {
+    private fun findEndRecord(file: RandomAccessFile, archiveLength: Long): EndRecord {
         if (archiveLength < EOCD_FIXED_BYTES) reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
         val tailSize = minOf(archiveLength, EOCD_FIXED_BYTES.toLong() + MAX_ZIP_COMMENT_BYTES).toInt()
         val tailStart = archiveLength - tailSize
@@ -320,21 +466,10 @@ object ScenePackResourceValidator {
             if (unsignedInt(tail, candidate) != ZIP_EOCD_SIGNATURE) continue
             val commentLength = unsignedShort(tail, candidate + 20)
             if (candidate + EOCD_FIXED_BYTES + commentLength == tail.size) {
-                return tail.copyOfRange(candidate, candidate + EOCD_FIXED_BYTES)
-            }
-        }
-        reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
-    }
-
-    private fun findEndRecordOffset(file: RandomAccessFile, archiveLength: Long): Long {
-        val tailSize = minOf(archiveLength, EOCD_FIXED_BYTES.toLong() + MAX_ZIP_COMMENT_BYTES).toInt()
-        val tailStart = archiveLength - tailSize
-        val tail = readAt(file, tailStart, tailSize)
-        for (candidate in tail.size - EOCD_FIXED_BYTES downTo 0) {
-            if (unsignedInt(tail, candidate) != ZIP_EOCD_SIGNATURE) continue
-            val commentLength = unsignedShort(tail, candidate + 20)
-            if (candidate + EOCD_FIXED_BYTES + commentLength == tail.size) {
-                return tailStart + candidate
+                return EndRecord(
+                    bytes = tail.copyOfRange(candidate, candidate + EOCD_FIXED_BYTES),
+                    offset = tailStart + candidate,
+                )
             }
         }
         reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
@@ -344,9 +479,9 @@ object ScenePackResourceValidator {
         file: RandomAccessFile,
         entries: List<CentralEntry>,
         centralDirectoryOffset: Long,
-    ) {
+    ): List<CentralEntry> {
         val localRanges = ArrayList<LongRange>(entries.size)
-        entries.forEach { entry ->
+        val inspectedEntries = entries.map { entry ->
             val offset = entry.localHeaderOffset
             ensureRange(offset, LOCAL_FIXED_BYTES.toLong(), centralDirectoryOffset)
             val header = readAt(file, offset, LOCAL_FIXED_BYTES)
@@ -381,6 +516,7 @@ object ScenePackResourceValidator {
                 reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
             }
             localRanges += offset until dataEnd
+            entry.copy(localExtraLength = extraLength)
         }
 
         val sortedRanges = localRanges.sortedBy { it.first }
@@ -389,6 +525,7 @@ object ScenePackResourceValidator {
                 reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
             }
         }
+        return inspectedEntries
     }
 
     private fun validateExtraFields(extra: ByteArray) {
@@ -459,11 +596,11 @@ object ScenePackResourceValidator {
         if (crc != entry.crc) reject(ScenePackResourceRejection.ARCHIVE_REJECTED)
     }
 
-    private fun isStructurallyValidPng(bytes: ByteArray): Boolean {
+    private fun pngDimensionsIfStructurallyValid(bytes: ByteArray): PngDimensions? {
         if (bytes.size < PNG_SIGNATURE.size ||
             !bytes.copyOfRange(0, PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE)
         ) {
-            return false
+            return null
         }
 
         var cursor = PNG_SIGNATURE.size
@@ -474,19 +611,21 @@ object ScenePackResourceValidator {
         var sawEnd = false
         var colorType = -1
         var bitDepth = -1
+        var width = 0L
+        var height = 0L
 
         while (cursor < bytes.size) {
-            if (bytes.size - cursor < PNG_CHUNK_OVERHEAD) return false
+            if (bytes.size - cursor < PNG_CHUNK_OVERHEAD) return null
             val length = unsignedPngInt(bytes, cursor)
-            if (length > PNG_MAX_CHUNK_BYTES) return false
+            if (length > PNG_MAX_CHUNK_BYTES) return null
             val chunkTypeOffset = cursor + 4
             val dataOffset = cursor + 8
             val dataEndLong = dataOffset.toLong() + length
             val chunkEndLong = dataEndLong + 4
-            if (chunkEndLong > bytes.size || dataEndLong > Int.MAX_VALUE) return false
+            if (chunkEndLong > bytes.size || dataEndLong > Int.MAX_VALUE) return null
 
             val type = bytes.copyOfRange(chunkTypeOffset, chunkTypeOffset + 4)
-            if (type.any { !it.isPngLetter() } || (type[2].toInt() and 0x20) != 0) return false
+            if (type.any { !it.isPngLetter() } || (type[2].toInt() and 0x20) != 0) return null
             val typeName = String(type, StandardCharsets.US_ASCII)
             val dataEnd = dataEndLong.toInt()
             val chunkEnd = chunkEndLong.toInt()
@@ -494,18 +633,18 @@ object ScenePackResourceValidator {
             val actualCrc = CRC32().apply {
                 update(bytes, chunkTypeOffset, (dataEnd - chunkTypeOffset))
             }.value
-            if (expectedCrc != actualCrc) return false
+            if (expectedCrc != actualCrc) return null
 
             val isKnownCritical = typeName in KNOWN_CRITICAL_PNG_CHUNKS
             val isCritical = type[0].toInt() and 0x20 == 0
-            if (isCritical && !isKnownCritical) return false
-            if (!sawHeader && typeName != PNG_IHDR) return false
+            if (isCritical && !isKnownCritical) return null
+            if (!sawHeader && typeName != PNG_IHDR) return null
 
             when (typeName) {
                 PNG_IHDR -> {
-                    if (sawHeader || cursor != PNG_SIGNATURE.size || length != PNG_IHDR_BYTES.toLong()) return false
-                    val width = unsignedPngInt(bytes, dataOffset)
-                    val height = unsignedPngInt(bytes, dataOffset + 4)
+                    if (sawHeader || cursor != PNG_SIGNATURE.size || length != PNG_IHDR_BYTES.toLong()) return null
+                    width = unsignedPngInt(bytes, dataOffset)
+                    height = unsignedPngInt(bytes, dataOffset + 4)
                     bitDepth = bytes[dataOffset + 8].toInt() and 0xff
                     colorType = bytes[dataOffset + 9].toInt() and 0xff
                     val compression = bytes[dataOffset + 10].toInt() and 0xff
@@ -514,7 +653,7 @@ object ScenePackResourceValidator {
                     if (width == 0L || height == 0L || width > PNG_MAX_DIMENSION || height > PNG_MAX_DIMENSION ||
                         !isValidBitDepth(colorType, bitDepth) || compression != 0 || filter != 0 || interlace !in 0..1
                     ) {
-                        return false
+                        return null
                     }
                     sawHeader = true
                 }
@@ -524,19 +663,19 @@ object ScenePackResourceValidator {
                         colorType == PNG_COLOR_GRAYSCALE || colorType == PNG_COLOR_GRAYSCALE_ALPHA ||
                         (colorType == PNG_COLOR_INDEXED && length / 3 > (1 shl bitDepth))
                     ) {
-                        return false
+                        return null
                     }
                     sawPalette = true
                 }
 
                 PNG_IDAT -> {
-                    if (!sawHeader || imageDataEnded) return false
-                    if (colorType == PNG_COLOR_INDEXED && !sawPalette) return false
+                    if (!sawHeader || imageDataEnded) return null
+                    if (colorType == PNG_COLOR_INDEXED && !sawPalette) return null
                     sawImageData = true
                 }
 
                 PNG_IEND -> {
-                    if (!sawImageData || length != 0L || sawEnd || chunkEnd != bytes.size) return false
+                    if (!sawImageData || length != 0L || sawEnd || chunkEnd != bytes.size) return null
                     sawEnd = true
                 }
 
@@ -550,7 +689,11 @@ object ScenePackResourceValidator {
             if (sawEnd) break
         }
 
-        return sawHeader && sawImageData && sawEnd && cursor == bytes.size
+        return if (sawHeader && sawImageData && sawEnd && cursor == bytes.size) {
+            PngDimensions(width.toInt(), height.toInt())
+        } else {
+            null
+        }
     }
 
     private fun Byte.isPngLetter(): Boolean {
@@ -580,11 +723,16 @@ object ScenePackResourceValidator {
         }
     }
 
-    private fun calculateContentIdentity(manifestBytes: ByteArray, resourcePath: String, resourceBytes: ByteArray): String {
-        val members = listOf(
-            IdentityMember(ROOT_MANIFEST_NAME, manifestBytes),
-            IdentityMember(resourcePath, resourceBytes),
-        ).sortedWith { left, right -> compareUtf8(left.path, right.path) }
+    private fun isPathAncestor(parent: String, child: String): Boolean =
+        child.startsWith("$parent/")
+
+    private fun calculateContentIdentity(
+        manifestBytes: ByteArray,
+        resourceBytesByPath: Map<String, ByteArray>,
+    ): String {
+        val members = (listOf(IdentityMember(ROOT_MANIFEST_NAME, manifestBytes)) +
+            resourceBytesByPath.map { (path, bytes) -> IdentityMember(path, bytes) })
+            .sortedWith { left, right -> compareUtf8(left.path, right.path) }
 
         val digest = MessageDigest.getInstance("SHA-256")
         digest.update(CONTENT_IDENTITY_DOMAIN)
@@ -665,7 +813,15 @@ object ScenePackResourceValidator {
 
     private class ValidationRejected(val reason: ScenePackResourceRejection) : Exception()
 
-    private data class ArchiveIndex(val entries: List<CentralEntry>)
+    private data class EndRecord(val bytes: ByteArray, val offset: Long)
+
+    private data class ArchiveIndex(
+        val entries: List<CentralEntry>,
+        val entryCount: Int,
+        val centralDirectorySize: Long,
+        val archiveLength: Long,
+        val archiveCommentLength: Int,
+    )
 
     private data class CentralEntry(
         val name: String,
@@ -679,9 +835,14 @@ object ScenePackResourceValidator {
         val compressedSize: Long,
         val uncompressedSize: Long,
         val localHeaderOffset: Long,
+        val centralExtraLength: Int,
+        val centralCommentLength: Int,
+        val localExtraLength: Int = 0,
     )
 
     private data class IdentityMember(val path: String, val bytes: ByteArray)
+
+    private data class PngDimensions(val width: Int, val height: Int)
 
     private const val ROOT_MANIFEST_NAME = "manifest.json"
     private const val UINT32_MAX = 0xffff_ffffL

@@ -3150,7 +3150,9 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 45–60%. Target decoder paths and approved schema, not runtime scene code.
 
-### OX-PACK.4 — Validate multi-resource archive identity and finite admission — PLANNED
+### OX-PACK.4 — Validate multi-resource archive identity and finite admission — ACTIVE
+
+**Owner sequencing decision (2026-12-27):** After OX-PACK.3 closed and its publication was verified, the owner selected OX-PACK.4 as the sole NEXT slice for Gate 1 planning. After review, the owner explicitly approved the final Gate 1 plan and its exact focused verification command and directed implementation to begin. OX-PACK.4 is now ACTIVE; later slices remain unstarted.
 
 **Objective/scope:** Extend existing archive/resource validation to admit all declared resources for a new version atomically or reject the candidate. Keep v2 acceptance/limits, content trust and validator/installer boundary intact.
 
@@ -3160,7 +3162,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 - Reuse `ScenePackResourceValidator` archive/member checks and versioned typed manifest result; require exact root manifest and declared canonical resource member set, enforce confinement, unique members, supported file/container modes, no undeclared payload, no path traversal/symlink/encrypted or unsupported archive variants per approved profile.
 - Apply version-specific per-member, aggregate, manifest, entry, path and size bounds before expensive allocation; enforce actual bytes read and checked safe arithmetic. Validate PNG container/media, nonzero bounded dimensions, supported format, actual digest plus manifest registration metadata agreement. Add bounded pixel/decoded-estimate admission inputs from contract; no actual renderer bitmap decode in validator.
 - Validate required role/mask/asset relationships as known from decoded metadata and actual PNG headers; declared malformed/missing asset is rejection, explicitly optional absent role is omitted only when applicable registered policy says so. No partially usable resources. Immutable validated complete resource set with version/identity and bounded rejection reason; retain old v2 content identity semantics.
-- Keep installer/runtime candidate load separate. Do not widen legacy v2 caps or loosen validation to make a fixture pass. No timeline, forecast, UI selection or new pack import code.
+- Keep installer/runtime candidate load separate. Add only the installer compatibility branch required for the new validator result type: reject v3 before writes with its prior external reason. Do not widen legacy v2 caps or loosen validation to make a fixture pass. No timeline, forecast, UI selection or new pack import code.
 
 **Repo anchors:** `app/.../data/scenepack/ScenePackResourceValidator.kt`, PACK.3 accepted typed declaration, PACK.2 fixture/build evidence, `docs/SCENE_PACK_RESOURCE_VALIDATION.md`, legacy OX-91 limits.
 
@@ -3172,7 +3174,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Slice board(s):** Behavior pending, `.codex/concepts/OX-PACK.4-multi-resource-validation/`; complete-set contract and refusal branches. No UI artwork.
 
-**Context target:** 55–65%. Read targeted central-directory/member/PNG validation and typed decoder handoff. If changing both archive/profile and storage ownership would exceed ceiling, stop; do not extend installer here.
+**Context target:** 55–65%. Read targeted central-directory/member/PNG validation and typed decoder handoff. Do not extend installer storage or candidate load here.
 
 ### OX-PACK.5 — Accept actual registered fixture and definition budgets — PLANNED
 

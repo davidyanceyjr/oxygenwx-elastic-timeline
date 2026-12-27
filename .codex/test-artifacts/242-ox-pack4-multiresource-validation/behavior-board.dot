@@ -1,0 +1,51 @@
+digraph OX_PACK_4 {
+  graph [
+    label="OX-PACK.4 | Multi-resource archive identity and finite admission",
+    labelloc=t,
+    fontsize=22,
+    fontname="Arial",
+    rankdir=TB,
+    bgcolor="white",
+    pad=0.28,
+    nodesep=0.34,
+    ranksep=0.48,
+    splines=polyline
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=11,
+        color="#425466", fillcolor="#F4F7FA", margin="0.14,0.10"];
+  edge [fontname="Arial", fontsize=10, color="#52677D", arrowsize=0.72];
+
+  preflight [label="Shared ZIP preflight\n≤64 entries · ≤65,536 central bytes\nmanifest read ≤16,384 bytes", fillcolor="#E8F1FB"];
+  dispatch [shape=diamond, label="Decoded manifest\nversion?", fillcolor="#FFF5D6"];
+  preflight -> dispatch;
+
+  subgraph cluster_v2 {
+    label="V2 path retained";
+    color="#B9CBDD";
+    style="rounded";
+    v2 [label="One declared asset\n1,572,864 bytes per resource\nand aggregate", fillcolor="#EFF5FA"];
+    v2accepted [label="Accepted\nExisting v2 manifest, bytes,\nidentity and result type", fillcolor="#E4F4E8"];
+    olive [label="Olive consumer\ncontinues to require v2 Accepted", fillcolor="#F4F7FA"];
+    v2 -> v2accepted -> olive;
+  }
+  dispatch -> v2 [label="v2"];
+
+  subgraph cluster_v3 {
+    label="V3 complete-set admission";
+    color="#8CBFA4";
+    style="rounded";
+    inventory [label="Post-decode limits, in order\n≤16 entries · ≤16,384 central bytes\n≤8,429,568 archive bytes\nover cap → LIMIT_EXCEEDED", fillcolor="#E8F5EC"];
+    profile [label="V3 ZIP profile\nstored · no extras or comments\nclassic, single-disk, unencrypted\nprofile violation → ARCHIVE_REJECTED", fillcolor="#F0F8F2"];
+    membership [label="Exact membership\nroot manifest + four declared files\nancestor directories only\nconflict/missing/extra → ARCHIVE_REJECTED", fillcolor="#F0F8F2"];
+    resources [label="Read all four resources\n≤2,097,152 each · ≤8,388,608 total\nCRC · PNG/IHDR canvas · SHA-256\nFailures return bounded reason", fillcolor="#F0F8F2"];
+    identity [label="OX-54 over manifest + four resources\nUTF-8 path order and exact bytes", fillcolor="#E8F5EC"];
+    v3accepted [label="AcceptedV3\nprivate bytes · defensive map/array copies", fillcolor="#DDF0E4"];
+    installer [label="Installer boundary\nREJECTED · OX91_MANIFEST_REJECTED\nbefore install writes", fillcolor="#FFF0E8"];
+    inventory -> profile -> membership -> resources -> identity -> v3accepted -> installer;
+  }
+  dispatch -> inventory [label="v3"];
+
+  note [shape=note, label="No failure returns partial resources.\nNo bitmap decode, IDAT inflate, v3 install,\nscene activation, or UI change in this slice.",
+        fillcolor="#F6F3FA", color="#7B6A91"];
+  installer -> note [style=dotted, arrowhead=none, color="#7B6A91"];
+}

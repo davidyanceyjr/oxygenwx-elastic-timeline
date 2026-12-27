@@ -55,31 +55,61 @@ class ScenePackResourceValidatorTest {
     }
 
     @Test
-    fun rejectsV3ArchiveBeforeResourceReads() {
-        val manifest = File("..", V3_FIXTURE_MANIFEST).readBytes()
-        val placeholder = smallPng()
-        val fixtureEntries = listOf(FixtureEntry(ROOT_MANIFEST, manifest)) + V3_RESOURCE_PATHS.map { path ->
-            FixtureEntry(path, placeholder)
+    fun acceptsTheRealV3FixtureAsAnImmutableCompleteResourceSet() {
+        val archiveFile = File(requireEnvironment(V3_ARCHIVE_ENV))
+        assertTrue("Required v3 fixture archive is unavailable: $archiveFile", archiveFile.isFile)
+        val accepted = acceptedV3(ScenePackResourceValidator.validate(archiveFile))
+
+        assertEquals("registered-park-fixture-v3", accepted.manifest.packId)
+        assertEquals(ScenePackCanvas(887, 1774), accepted.manifest.canvas)
+        assertEquals(V3_RESOURCE_PATHS.toSet(), accepted.assetsByPath.keys)
+        val archiveMembers = mutableSetOf<String>()
+        ZipFile(archiveFile).use { zipFile ->
+            val entries = zipFile.entries()
+            while (entries.hasMoreElements()) archiveMembers += entries.nextElement().name
+            V3_RESOURCE_PATHS.forEach { path ->
+                val reference = accepted.manifest.assetReferences.single { it.path == path }
+                val archiveBytes = zipFile.getInputStream(zipFile.getEntry(path)).use { it.readBytes() }
+                assertArrayEquals(archiveBytes, accepted.assetsByPath[path])
+                assertEquals(reference.sha256, sha256(archiveBytes))
+            }
+        }
+        assertEquals(setOf(ROOT_MANIFEST) + V3_RESOURCE_PATHS, archiveMembers)
+
+        val expectedIdentity = "sha256:afafd444b9393f118ee60ee9505fff8ef95ccc022dbb430b53fa521f4a68f50e"
+        assertEquals(expectedIdentity, accepted.contentIdentity)
+        val returnedMap = accepted.assetsByPath
+        returnedMap.getValue(V3_RESOURCE_PATHS.first()).fill(0)
+        @Suppress("UNCHECKED_CAST")
+        (returnedMap as MutableMap<String, ByteArray>).clear()
+        assertEquals(expectedIdentity, accepted.contentIdentity)
+        V3_RESOURCE_PATHS.forEach { path ->
+            val reference = accepted.manifest.assetReferences.single { it.path == path }
+            assertEquals(reference.sha256, sha256(accepted.assetsByPath.getValue(path)))
+        }
+    }
+
+    @Test
+    fun rejectsAV3CandidateWithoutPublishingPartialResourcesWhenALaterReadFails() {
+        val archiveFile = File(requireEnvironment(V3_ARCHIVE_ENV))
+        assertTrue("Required v3 fixture archive is unavailable: $archiveFile", archiveFile.isFile)
+        val memberReads = mutableListOf<String>()
+        val probe = ScenePackResourceValidationProbe()
+        val failedPath = V3_RESOURCE_PATHS.last()
+        val result = ScenePackResourceValidator.validate(archiveFile, probe) { zipFile, entry ->
+            memberReads += entry.name
+            if (entry.name == failedPath) {
+                object : InputStream() {
+                    override fun read(): Int = throw IOException("simulated later v3 resource read failure")
+                }
+            } else {
+                zipFile.getInputStream(entry)
+            }
         }
 
-        val syntheticReads = mutableListOf<String>()
-        val syntheticProbe = ScenePackResourceValidationProbe()
-        rejected(
-            validateAndRecordMembers(writeArchiveFile(writeArchive(fixtureEntries)), syntheticProbe, syntheticReads),
-            ScenePackResourceRejection.MANIFEST_REJECTED,
-        )
-        assertEquals(listOf(ROOT_MANIFEST), syntheticReads)
-        assertEquals(1, syntheticProbe.memberReads)
-
-        val artifactPath = System.getenv(V3_ARCHIVE_ENV)?.takeIf { it.isNotBlank() } ?: return
-        val artifactReads = mutableListOf<String>()
-        val artifactProbe = ScenePackResourceValidationProbe()
-        rejected(
-            validateAndRecordMembers(File(artifactPath), artifactProbe, artifactReads),
-            ScenePackResourceRejection.MANIFEST_REJECTED,
-        )
-        assertEquals(listOf(ROOT_MANIFEST), artifactReads)
-        assertEquals(1, artifactProbe.memberReads)
+        rejected(result, ScenePackResourceRejection.READ_FAILURE)
+        assertEquals(listOf(ROOT_MANIFEST) + V3_RESOURCE_PATHS, memberReads)
+        assertEquals(5, probe.memberReads)
     }
 
     @Test
@@ -146,6 +176,150 @@ class ScenePackResourceValidatorTest {
             validate(listOf(FixtureEntry(ROOT_MANIFEST, manifest), FixtureEntry(path, png))),
             ScenePackResourceRejection.DIGEST_MISMATCH,
         )
+    }
+
+    @Test
+    fun validatesV3ExactMembershipSafeDirectoriesAndFileAncestorConflicts() {
+        val resources = v3Resources()
+        val entries = v3Entries(resources)
+        val safeDirectories = entries + listOf(
+            FixtureEntry("assets/", byteArrayOf(), isDirectory = true),
+            FixtureEntry("assets/world/", byteArrayOf(), isDirectory = true),
+        )
+        assertEquals(V3_RESOURCE_PATHS.toSet(), acceptedV3(validate(safeDirectories)).assetsByPath.keys)
+
+        rejected(validate(entries.dropLast(1)), ScenePackResourceRejection.ARCHIVE_REJECTED)
+        rejected(
+            validate(entries + FixtureEntry("notes.txt", byteArrayOf(1, 2, 3))),
+            ScenePackResourceRejection.ARCHIVE_REJECTED,
+        )
+
+        val conflictingPaths = listOf(
+            "assets/a.png",
+            "assets/a.png/b.png",
+            "assets/c.png",
+            "assets/d.png",
+        )
+        rejected(
+            validate(v3Entries(v3Resources(conflictingPaths))),
+            ScenePackResourceRejection.ARCHIVE_REJECTED,
+        )
+
+        val manifestDescendantPaths = listOf(
+            "manifest.json/child.png",
+            V3_RESOURCE_PATHS[1],
+            V3_RESOURCE_PATHS[2],
+            V3_RESOURCE_PATHS[3],
+        )
+        rejected(
+            validate(v3Entries(v3Resources(manifestDescendantPaths))),
+            ScenePackResourceRejection.ARCHIVE_REJECTED,
+        )
+    }
+
+    @Test
+    fun rejectsV3OptionalZipMetadataAndReportsDigestAndCanvasFailuresPrecisely() {
+        val baseEntries = v3Entries(v3Resources())
+        val emptyExtra = extraField(byteArrayOf())
+        val invalidProfiles = listOf(
+            baseEntries.mapIndexed { index, entry ->
+                if (index == 1) entry.copy(localExtra = emptyExtra) else entry
+            },
+            baseEntries.mapIndexed { index, entry ->
+                if (index == 1) entry.copy(centralExtra = emptyExtra) else entry
+            },
+            baseEntries.mapIndexed { index, entry ->
+                if (index == 1) entry.copy(centralComment = byteArrayOf(0x41)) else entry
+            },
+        )
+        invalidProfiles.forEach { entries ->
+            rejected(validate(entries), ScenePackResourceRejection.ARCHIVE_REJECTED)
+        }
+        rejected(
+            validateBytes(writeArchive(baseEntries, archiveComment = byteArrayOf(0x41))),
+            ScenePackResourceRejection.ARCHIVE_REJECTED,
+        )
+
+        val digestMismatchManifest = v3ManifestBytes(
+            resources = v3Resources(),
+            digestOverrides = mapOf(V3_RESOURCE_PATHS.first() to "0".repeat(64)),
+        )
+        rejected(
+            validate(listOf(FixtureEntry(ROOT_MANIFEST, digestMismatchManifest)) + v3Resources().map { (path, bytes) ->
+                FixtureEntry(path, bytes)
+            }),
+            ScenePackResourceRejection.DIGEST_MISMATCH,
+        )
+
+        val malformedResources = v3Resources().toMutableMap().apply {
+            this[V3_RESOURCE_PATHS.first()] = smallPng().also { it[0] = 0 }
+        }
+        rejected(
+            validate(v3Entries(malformedResources)),
+            ScenePackResourceRejection.UNSUPPORTED_RESOURCE,
+        )
+
+        rejected(
+            validate(v3Entries(v3Resources(), canvasWidth = 2, canvasHeight = 1)),
+            ScenePackResourceRejection.UNSUPPORTED_RESOURCE,
+        )
+    }
+
+    @Test
+    fun enforcesV3ResourceAndAggregateByteBoundariesFromActualReads() {
+        val exactResource = pngOfSize(ScenePackResourceValidator.MAX_V3_RESOURCE_BYTES)
+        val exactResources = V3_RESOURCE_PATHS.associateWith { exactResource }
+        val exact = acceptedV3(validate(v3Entries(exactResources)))
+        assertEquals(
+            ScenePackResourceValidator.MAX_V3_RESOURCE_BYTES_AGGREGATE,
+            exact.assetsByPath.values.sumOf { it.size.toLong() },
+        )
+
+        val overResources = exactResources.toMutableMap().apply {
+            this[V3_RESOURCE_PATHS.first()] = pngOfSize(ScenePackResourceValidator.MAX_V3_RESOURCE_BYTES + 1)
+        }
+        rejected(
+            validate(v3Entries(overResources)),
+            ScenePackResourceRejection.LIMIT_EXCEEDED,
+        )
+    }
+
+    @Test
+    fun enforcesV3InventoryAndCentralDirectoryLimitsAfterOnlyReadingTheManifest() {
+        val entries = v3Entries(v3Resources())
+        val overEntryCount = entries + (0 until 12).map { index ->
+            FixtureEntry("padding-$index/", byteArrayOf(), isDirectory = true)
+        }
+        assertEquals(ScenePackResourceValidator.MAX_V3_ARCHIVE_ENTRIES + 1, overEntryCount.size)
+        assertV3LimitWinsAfterManifestRead(overEntryCount)
+
+        val baseDirectorySize = centralDirectorySize(entries)
+        val commentLength = ScenePackResourceValidator.MAX_V3_CENTRAL_DIRECTORY_BYTES.toInt() + 1 - baseDirectorySize
+        val overDirectorySize = entries.toMutableList().apply {
+            this[0] = this[0].copy(centralComment = ByteArray(commentLength))
+        }
+        assertEquals(
+            ScenePackResourceValidator.MAX_V3_CENTRAL_DIRECTORY_BYTES + 1,
+            centralDirectorySize(overDirectorySize).toLong(),
+        )
+        assertV3LimitWinsAfterManifestRead(overDirectorySize)
+    }
+
+    @Test
+    fun enforcesV3TotalArchiveBytesBeforeProfileChecksOrResourceReads() {
+        val entries = v3Entries(
+            V3_RESOURCE_PATHS.associateWith {
+                pngOfSize(ScenePackResourceValidator.MAX_V3_RESOURCE_BYTES)
+            },
+        )
+        val withoutComment = writeArchive(entries)
+        val commentLength = (ScenePackResourceValidator.MAX_V3_ARCHIVE_BYTES + 1 - withoutComment.size).toInt()
+        assertTrue("The total-byte probe must fit in a classic ZIP comment", commentLength in 1..MAX_ZIP_COMMENT_BYTES)
+        val overLimit = writeArchive(entries, archiveComment = ByteArray(commentLength))
+        assertEquals(ScenePackResourceValidator.MAX_V3_ARCHIVE_BYTES + 1, overLimit.size.toLong())
+        assertTrue(centralDirectorySize(entries).toLong() <= ScenePackResourceValidator.MAX_V3_CENTRAL_DIRECTORY_BYTES)
+        assertEquals(5, entries.size)
+        assertV3LimitWinsAfterManifestRead(entries, archiveComment = ByteArray(commentLength))
     }
 
     @Test
@@ -301,11 +475,33 @@ class ScenePackResourceValidatorTest {
         zipFile.getInputStream(entry)
     }
 
+    private fun assertV3LimitWinsAfterManifestRead(
+        entries: List<FixtureEntry>,
+        archiveComment: ByteArray = byteArrayOf(),
+    ) {
+        val memberReads = mutableListOf<String>()
+        val probe = ScenePackResourceValidationProbe()
+        rejected(
+            validateAndRecordMembers(
+                writeArchiveFile(writeArchive(entries, archiveComment)),
+                probe,
+                memberReads,
+            ),
+            ScenePackResourceRejection.LIMIT_EXCEEDED,
+        )
+        assertEquals(listOf(ROOT_MANIFEST), memberReads)
+        assertEquals(1, probe.memberReads)
+    }
+
     private fun writeArchiveFile(bytes: ByteArray): File = temporaryFolder.newFile().also { file ->
         Files.write(file.toPath(), bytes)
     }
 
-    private fun writeArchive(entries: List<FixtureEntry>): ByteArray {
+    private fun writeArchive(
+        entries: List<FixtureEntry>,
+        archiveComment: ByteArray = byteArrayOf(),
+    ): ByteArray {
+        require(archiveComment.size <= MAX_ZIP_COMMENT_BYTES)
         val local = ByteArrayOutputStream()
         val central = ByteArrayOutputStream()
         val layouts = entries.map { entry ->
@@ -369,7 +565,8 @@ class ScenePackResourceValidatorTest {
         output.writeLe16(entries.size)
         output.writeLe32(centralBytes.size.toLong())
         output.writeLe32(centralOffset)
-        output.writeLe16(0)
+        output.writeLe16(archiveComment.size)
+        output.write(archiveComment)
         return output.toByteArray()
     }
 
@@ -402,9 +599,48 @@ class ScenePackResourceValidatorTest {
         """.trimIndent().toByteArray(UTF8)
     }
 
+    private fun v3Resources(
+        paths: List<String> = V3_RESOURCE_PATHS,
+        resource: ByteArray = smallPng(),
+    ): Map<String, ByteArray> = paths.associateWith { resource }
+
+    private fun v3Entries(
+        resources: Map<String, ByteArray>,
+        canvasWidth: Int = 1,
+        canvasHeight: Int = 1,
+        digestOverrides: Map<String, String> = emptyMap(),
+    ): List<FixtureEntry> = listOf(
+        FixtureEntry(
+            ROOT_MANIFEST,
+            v3ManifestBytes(resources, canvasWidth, canvasHeight, digestOverrides),
+        ),
+    ) + resources.map { (path, bytes) -> FixtureEntry(path, bytes) }
+
+    private fun v3ManifestBytes(
+        resources: Map<String, ByteArray>,
+        canvasWidth: Int = 1,
+        canvasHeight: Int = 1,
+        digestOverrides: Map<String, String> = emptyMap(),
+    ): ByteArray {
+        val paths = resources.keys.toList()
+        require(paths.size == 4)
+        val referenceIds = listOf("plane-background", "plane-middleground", "plane-foreground", "receiver-mask")
+        val references = paths.mapIndexed { index, path ->
+            val digest = digestOverrides[path] ?: sha256(resources.getValue(path))
+            "{\"refId\":\"${referenceIds[index]}\",\"path\":\"$path\",\"mediaType\":\"image/png\",\"sha256\":\"$digest\"}"
+        }.joinToString(",")
+        return """
+            {"packId":"synthetic-multiresource","manifestVersion":3,"worldDefinitionRef":"registered-multi-plane","engineCompatibility":1,"rendererPolicyVersion":2,"requiredCapabilities":["world.planes.image-png","world.receiver.mask-png"],"optionalCapabilities":[],"assetReferences":[$references],"canvas":{"width":$canvasWidth,"height":$canvasHeight},"planes":[{"role":"Background","assetRef":"plane-background"},{"role":"Middleground","assetRef":"plane-middleground"},{"role":"Foreground","assetRef":"plane-foreground"}],"receiver":{"assetRef":"receiver-mask","planeRole":"Foreground","bounds":{"left":0,"top":0,"right":$canvasWidth,"bottom":$canvasHeight}}}
+        """.trimIndent().toByteArray(UTF8)
+    }
+
     private fun accepted(result: ScenePackResourceValidationResult): ScenePackResourceValidationResult.Accepted =
         result as? ScenePackResourceValidationResult.Accepted
             ?: throw AssertionError("Expected accepted result, got $result")
+
+    private fun acceptedV3(result: ScenePackResourceValidationResult): ScenePackResourceValidationResult.AcceptedV3 =
+        result as? ScenePackResourceValidationResult.AcceptedV3
+            ?: throw AssertionError("Expected accepted v3 result, got $result")
 
     private fun rejected(
         result: ScenePackResourceValidationResult,
@@ -435,25 +671,25 @@ class ScenePackResourceValidatorTest {
         write(data)
     }.toByteArray()
 
-    private fun smallPng(): ByteArray = pngWithChunks(
-        "IHDR" to ihdrData(),
+    private fun smallPng(width: Int = 1, height: Int = 1): ByteArray = pngWithChunks(
+        "IHDR" to ihdrData(width, height),
         "IDAT" to compressedOnePixelRgba(),
         "IEND" to byteArrayOf(),
     )
 
-    private fun pngOfSize(totalSize: Int): ByteArray {
+    private fun pngOfSize(totalSize: Int, width: Int = 1, height: Int = 1): ByteArray {
         val idatLength = totalSize - PNG_SIGNATURE.size - (12 + PNG_IHDR_SIZE) - 12 - 12
         require(idatLength >= 0)
         return pngWithChunks(
-            "IHDR" to ihdrData(),
+            "IHDR" to ihdrData(width, height),
             "IDAT" to ByteArray(idatLength),
             "IEND" to byteArrayOf(),
         )
     }
 
-    private fun ihdrData(): ByteArray = ByteArray(PNG_IHDR_SIZE).also { data ->
-        data.writeBe32(0, 1)
-        data.writeBe32(4, 1)
+    private fun ihdrData(width: Int = 1, height: Int = 1): ByteArray = ByteArray(PNG_IHDR_SIZE).also { data ->
+        data.writeBe32(0, width)
+        data.writeBe32(4, height)
         data[8] = 8
         data[9] = 6
         data[10] = 0
@@ -532,7 +768,7 @@ class ScenePackResourceValidatorTest {
         private const val ARTIFACT_OLIVE_ENV = "OX91_PACK_OLIVE_ARTIFACT"
         private const val EVIDENCE_DIRECTORY = ".codex/test-artifacts/163-ox91-pack-resource-validation"
         private const val V3_ARCHIVE_ENV = "OX_PACK3_ARCHIVE"
-        private const val V3_FIXTURE_MANIFEST = "docs/scene-pack-examples/multi-plane-fixture-v3/manifest.json"
+        private const val MAX_ZIP_COMMENT_BYTES = 65_535
         private val V3_RESOURCE_PATHS = listOf(
             "assets/world/background.png",
             "assets/world/middleground.png",

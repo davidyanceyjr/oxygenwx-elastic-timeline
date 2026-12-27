@@ -140,6 +140,10 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
                 version = version,
                 interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
             )
+            is ScenePackResourceValidationResult.AcceptedV3 -> ScenePackInstallResult(
+                outcome = ScenePackInstallOutcome.REJECTED,
+                reason = "OX91_MANIFEST_REJECTED",
+            )
         }
     }
 

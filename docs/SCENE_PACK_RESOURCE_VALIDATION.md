@@ -1,112 +1,108 @@
 # Scene-pack resource validation
 
-OX-91 validates the referenced resources of a current manifest-v2 scene-pack
-ZIP before a later renderer handoff. It is read-only: it does not extract
-members, write files, activate a scene, or change forecast or selected-time
-state.
+The OX-91 validator checks a scene-pack ZIP before a later renderer handoff.
+It is read-only: it does not extract members, write files, activate a scene,
+or change forecast or selected-time state. OX-PACK.4 adds admission for the
+complete manifest-v3 resource set while retaining the existing v2 path.
 
-## Accepted result and rejection behavior
+## Admission stages and archive limits
 
-The validator passes the raw root `manifest.json` bytes to the OX-26 decoder.
-On acceptance, it returns the typed manifest, the exact referenced resource
-bytes keyed by their canonical relative paths, and the recomputed OX-54 content
-identity. The identity uses the exact manifest and resource bytes; JSON is not
-parsed and reserialized for hashing.
+Archive checks that are version-neutral still run before manifest dispatch.
+The bounded EOCD search and central-directory inspection enforce the legacy
+ceilings of 64 entries and 65,536 central-directory bytes before allocating
+central records or opening `ZipFile`. The validator then cross-checks indexed
+records against JDK ZIP enumeration and reads at most 16,384 manifest bytes.
+The v3 limits below are applied after the bounded manifest has decoded as v3;
+they do not bound the initial metadata scan to the smaller v3 values.
 
-Any failed check rejects the whole candidate. A rejected result contains only
-a bounded reason: archive rejected, manifest rejected, unsupported resource,
-limit exceeded, digest mismatch, or read failure. It does not expose exception
-text or return a partial asset set.
+| Check | Manifest v2 | Manifest v3 |
+| --- | ---: | ---: |
+| Entries | 64 inclusive, before record scan | 16 inclusive, after decode |
+| Central-directory record bytes | 65,536 inclusive, before record scan | 16,384 inclusive, after decode |
+| Total archive bytes | No added archive-length cap | 8,429,568 inclusive, after decode |
+| Each resource, actual bytes read | 1,572,864 inclusive | 2,097,152 inclusive |
+| Resource aggregate, actual bytes read | 1,572,864 inclusive | 8,388,608 inclusive |
 
-## Archive and member rules
+For v3, entry count, central-directory bytes, and total archive bytes are
+checked in that order before v3 ZIP metadata, resource membership, or resource
+payload reads. The shared legacy metadata ceilings still apply first to both
+versions.
 
-The current OX-30 profile is classic, single-disk, non-ZIP64, unencrypted ZIP
-with Unix creator metadata and stored entries. Unsupported compression,
-encryption, ZIP64, multi-disk, malformed records, or unsupported member types
-are rejected. The validator inspects central-directory Unix modes because
-`ZipEntry` does not expose the file type, then cross-checks record names and
-metadata against the JDK ZIP enumeration before reading members.
+## V2 compatibility
 
-Before scanning central-directory records or opening `ZipFile`, OX-91 enforces
-an inclusive cap of 64 entries and 65,536 encoded central-directory record
-bytes. Both caps count directory entries. The byte count includes every
-record's fixed header, filename, extra fields, and entry comment. The EOCD
-record and archive comment are not included in that record-byte total.
+The v2 / renderer-policy-1 decoder result keeps its existing validator result,
+one declared asset, identity framing, acceptance behavior, and 1.5 MiB
+per-resource and aggregate caps. No v3 total archive-size limit is added to
+v2. Existing baseline and olive fixture artifacts remain accepted with their
+builder-recorded identities.
 
-The archive must contain one root `manifest.json` and exactly one file for the
-manifest's declared asset path. Duplicate names, missing resources, symlink
-members, undeclared file payloads, and entries outside the declared member
-set are rejected. Empty directory entries are permitted only when their
-canonical names are ancestors of the declared resource. OX-26 remains the
-authority for manifest shape, capability policy, and canonical relative-path
-syntax; OX-91 resolves the accepted path within the archive and rejects
-manifest paths that do not resolve to the required member set.
+## V3 ZIP profile and membership
 
-The manifest is read with a 16 KiB bound. A referenced resource is read with
-an inclusive cap of 1,572,864 bytes (1.5 MiB) per resource and 1,572,864 bytes
-aggregate, measured against bytes actually read. Manifest and ZIP metadata do
-not count toward these resource-byte limits. Manifest v2 currently declares
-one asset, while the aggregate check remains an independent limit. These
-limits are based on the current OX-53 examples: the baseline PNG is 1,259,884
-bytes and the olive PNG is 1,386,266 bytes. The resource limit leaves 186,598
-bytes above the larger sample. OX-57's later staged extraction limits and
-OX-55's renderer-load memory limits remain separate.
+V3 uses the existing classic, single-disk, stored, unencrypted ZIP profile
+with supported Unix member metadata. ZIP64, data descriptors, unsupported
+member types, malformed records, duplicate names, and encrypted or compressed
+members remain rejected. V3 additionally requires zero local and central
+extra-field lengths, zero central entry-comment lengths, and a zero-length
+EOCD archive comment.
 
-## Provisional v3 resource contract
+The archive must contain one root `manifest.json` and exactly the four
+declared resource files. Only canonical empty directories that are ancestors
+of those files are permitted. Missing or undeclared files, traversal,
+symlinks, non-ancestor directories, and file/ancestor conflicts reject the
+whole archive. The conflict check includes implicit directories: a declared
+`assets/a.png` conflicts with `assets/a.png/b.png`, even when the archive has
+no explicit directory entry. A resource below `manifest.json/` is rejected
+because the root manifest file occupies its ancestor path.
 
-The rules above remain the current manifest-v2 / renderer-policy-1 limits and
-are unchanged. The new v3 / policy-2 proposal has a separate, provisional
-resource budget in [manifest v3](SCENE_PACK_MANIFEST_V3.md#provisional-v3-resource-budget).
-Its four fixture PNGs total 3,916,742 encoded bytes (largest 1,726,943) and
-25,176,608 estimated RGBA8888 pixel bytes. The proposed 2 MiB per-resource,
-8 MiB aggregate, 8,429,568-byte total stored ZIP, four-reference, 16-entry
-archive, 16 KiB central-directory, 2,097,152-pixel canvas, and 48 MiB candidate
-planning ceilings are proposals, not live-process measurements. They do not
-alter OX-91's existing v2 1.5 MiB limits or OX-55's measured v2 candidate-load cap.
+## Resource checks and accepted values
 
-PACK.3 owns manifest structure/count bounds; PACK.4 owns archive/member and
-actual encoded-byte enforcement; PACK.5 records accepted fixture inventory;
-RUN.1 owns installed-generation storage; RUN.2 owns decoded-resource and
-candidate/old-new overlap admission and measurement. RUN.3 adds no byte
-budget.
+The validator reads resource streams under inclusive per-resource caps,
+counts actual returned bytes, and uses checked arithmetic for the aggregate.
+It checks each ZIP CRC, PNG signature and container framing, chunk order and
+CRCs, IHDR validity, and the declared lowercase SHA-256. For v3, each PNG IHDR
+canvas must equal the decoded manifest canvas. A malformed PNG container or
+canvas disagreement returns `UNSUPPORTED_RESOURCE`; a declared digest mismatch
+returns `DIGEST_MISMATCH`. The validator does not inflate IDAT or establish
+pixel-stream decodability.
 
-## PNG container validation
+The v2 `ScenePackResourceValidationResult.Accepted` shape is preserved. A
+successful v3 validation returns a separate `AcceptedV3` value containing the
+typed `ScenePackManifestV3`, all four resource byte arrays keyed by canonical
+path, and the OX-54 content identity. The v3 value privately stores copies;
+each access returns a fresh map and fresh byte-array copies. A rejected
+candidate exposes only a bounded rejection reason and no partial resource
+set.
 
-For the registered `image/png` type, the validator checks the actual resource
-bytes. It requires the PNG signature, checked chunk framing and four-letter
-chunk types, and a valid 13-byte IHDR as the first chunk. IHDR dimensions must
-be nonzero and within the PNG integer range; bit depth must be legal for the
-color type; compression and filter methods must be zero; and interlace must be
-zero or one.
+OX-54 covers the exact root manifest plus every declared resource. It sorts
+paths by their UTF-8 byte sequences and applies the existing domain prefix,
+member-count, and path/payload-length framing. ZIP headers and other archive
+metadata remain outside the content identity. The PACK.2 fixture identity is
+`sha256:afafd444b9393f118ee60ee9505fff8ef95ccc022dbb430b53fa521f4a68f50e`.
 
-At most one PLTE chunk may appear before IDAT. PLTE is required for indexed
-color and disallowed for grayscale and grayscale-alpha color. The stream must
-contain one or more consecutive IDAT chunks and end with one zero-length IEND
-chunk. Every chunk CRC is checked, unknown critical chunks reject, and no bytes
-may follow IEND. Ancillary chunks are accepted when their type, framing, and
-CRC are valid; their payloads and ancillary-specific ordering rules are not
-interpreted.
+## Later handoffs
 
-The validator does not inflate IDAT data or decode pixels. Therefore, this
-container check does not establish that an otherwise self-consistent IDAT
-payload is a valid compressed image stream. OX-55 owns renderer decoding and
-load-memory limits. The PNG structure checks follow the [W3C Portable Network
-Graphics Specification](https://www.w3.org/TR/png-3/).
+The v3 manifest canvas dimensions and four resource bindings are the decoded
+size handoff inputs. The following RGBA8888 values are arithmetic estimates,
+not measured Android allocations:
 
-## Integrity and identity
+| Input | Calculation | Four-resource estimate |
+| --- | --- | ---: |
+| PACK.2 fixture canvas, 887 × 1,774 | 887 × 1,774 × 4 bytes × 4 resources | 25,176,608 bytes |
+| Maximum v3 canvas, 2,097,152 pixels | 2,097,152 × 4 bytes × 4 resources | 33,554,432 bytes |
 
-After bounded reading and PNG validation, OX-91 compares the exact resource
-bytes with the manifest's lowercase SHA-256 asset digest defined by OX-51. It
-then recomputes OX-54 content identity over the exact root manifest and
-declared resource bytes using UTF-8 path-byte ordering and the specified
-length framing. Per-file digest, content identity, `packId`, ZIP-byte digest,
-trusted origin, and entitlement remain distinct signals.
+The installer handles `AcceptedV3` by returning `REJECTED` with its existing
+external reason `OX91_MANIFEST_REJECTED`, before any install write. The
+existing Olive candidate remains an explicit v2 `Accepted` consumer. PACK.5
+owns fixture inventory, RUN.1 owns installed-generation storage, and RUN.2
+owns decoded-resource and old/new candidate admission and measured overlap.
+This validator does not decode bitmaps, admit v3 installation, or activate a
+scene.
 
-## Ownership boundary
+## Evidence boundary
 
-OX-91 validates resource paths, archive membership, media bytes, size limits,
-asset digest, and content identity before handing off a complete validated
-value. OX-57 owns package extraction and atomic installation. OX-55 owns PNG
-decompression, pixel decoding, renderer instantiation, and scene activation.
-This contract defines no general ZIP transport-size limit and no trusted
-origin or entitlement policy.
+Focused validator evidence for the OX-PACK.4 fixture, v2 compatibility,
+rejection reasons, and finite limits is recorded in
+[`242-ox-pack4-multiresource-validation`](../.codex/test-artifacts/242-ox-pack4-multiresource-validation/README.md).
+The unit checks validate PNG container framing but do not inflate IDAT, measure
+live memory, measure candidate overlap, or prove a v3 renderer or installer
+path.
