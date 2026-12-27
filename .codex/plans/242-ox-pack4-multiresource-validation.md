@@ -1,6 +1,6 @@
 # Cycle plan — 242-ox-pack4-multiresource-validation
 
-State: ACTIVE
+State: CLOSED
 Plan maturity: FINAL
 Cycle ID: `242-ox-pack4-multiresource-validation`
 Roadmap items: OX-PACK.4
@@ -18,7 +18,7 @@ artwork documentation.
   "workflow_profile": "three_gate",
   "cycle_id": "242-ox-pack4-multiresource-validation",
   "plan_maturity": "FINAL",
-  "active_slice": "OX-PACK.4",
+  "active_slice": null,
   "slices": [
     {
       "id": "OX-PACK.4",
@@ -27,9 +27,9 @@ artwork documentation.
         "OX-PACK.3",
         "OX-91"
       ],
-      "status": "ACTIVE",
+      "status": "DONE",
       "exit": "The approved v3 fixture archive returns a v3 result containing its typed manifest, all four exact declared resources, and the recorded OX-54 identity; callers cannot mutate its stored bytes. Representative archive, digest, PNG dimension/type, missing-resource, and finite-limit violations reject with bounded reasons and no partial set. The v2 sentinel retains its prior acceptance, identity, and 1.5 MiB limits. The existing installer explicitly rejects v3 before writes with its prior external reason. No bitmap decode, scene activation, timeline, or UI behavior changes.",
-      "outcome": null,
+      "outcome": "Published complete v3 multi-resource archive validation with the existing v2 behavior preserved. The PACK.2 fixture is accepted as an immutable four-resource set with its recorded OX-54 identity; focused archive, digest, PNG/canvas, membership, finite-limit, and v2 compatibility evidence passed. The installer rejects v3 before writes. Commit 49cf513886820f3768251cea72f75387a03ef05c was pushed and verified on origin/main. OX-PACK.5 remains planned and unstarted.",
       "evidence": [
         ".codex/test-artifacts/242-ox-pack4-multiresource-validation/README.md",
         ".codex/test-artifacts/242-ox-pack4-multiresource-validation/validator-evidence.md",
@@ -92,8 +92,43 @@ artwork documentation.
       }
     },
     "publication": {
-      "status": "pending"
+      "status": "published",
+      "approved_by": "owner",
+      "approved_on": "2026-12-27",
+      "scope_sha256": "2b5a7b7ad464e15e2e131d607a362880a57f13f789e4395de035e442af15a394",
+      "tree": "5dbe3e94c7f5de6e8c0cf07aa83bbc5ebfb33bf0",
+      "base_commit": "219c73e7d296e905a02805d1ac212a97e686ac97",
+      "remote": "origin",
+      "remote_url": "https://github.com/davidyanceyjr/oxygenwx-elastic-timeline.git",
+      "branch": "main",
+      "message": "feat(scene-pack): validate v3 multi-resource archives",
+      "commit": "49cf513886820f3768251cea72f75387a03ef05c",
+      "remote_tip": "49cf513886820f3768251cea72f75387a03ef05c",
+      "remote_ref_verified": true,
+      "verified_on": "2026-12-27"
     }
+  },
+  "closeout": {
+    "closed_on": "2026-12-27",
+    "summary": "OX-PACK.4 implemented and published complete v3 multi-resource archive admission with the prior v2 result, identity and limits preserved. The actual PACK.2 archive validates as an immutable four-resource set with the recorded OX-54 identity. Representative membership, ZIP profile, digest, PNG/canvas and finite-limit violations return bounded rejections; the existing installer rejects AcceptedV3 before writes. Focused validation passed, the owner-approved documentation package was published, and commit 49cf513886820f3768251cea72f75387a03ef05c was verified on origin/main. OX-PACK.5 remains planned and unstarted.",
+    "verification": [
+      "PASS — exact owner-authorized focused ScenePackResourceValidatorTest command; BUILD SUCCESSFUL, 20 tests, 0 skipped, 0 failures and 0 errors.",
+      "PASS — actual PACK.2 archive, four declared resource bytes and SHA-256 values, canvas, exact member set, and OX-54 identity matched the recorded values.",
+      "PASS — source and focused tests cover v2 compatibility, v3 profile/membership, bounded actual reads, CRC, PNG container/IHDR, digest, and the ordered inventory/archive limits.",
+      "PASS — installer AcceptedV3 branch rejects with OX91_MANIFEST_REJECTED before writes; OlivePackCandidate remains a v2 Accepted consumer.",
+      "PASS — behavior board rendered to SVG/PNG and visually inspected; no installed UI evidence applies to this logic-only slice.",
+      "PASS — owner-approved exact Gate 3 candidate committed as 49cf513886820f3768251cea72f75387a03ef05c with the approved message and pushed to origin/main; git ls-remote verified the same commit.",
+      "NOTE — git diff --cached --check reported intentional Markdown hard-break spaces in README.md and validator-evidence.md, consistent with the existing PACK.2 evidence README convention.",
+      "NOT RUN — broad test suite, standalone Android build, device run, IDAT inflation, live-memory profiling, and candidate-overlap measurement were outside the authorized scope."
+    ],
+    "limitations": [
+      "AcceptedV3 is validator output only. The existing installer rejects it before writes; no v3 installation or scene activation was added.",
+      "PNG checks establish container framing and IHDR agreement but do not inflate IDAT or prove pixel-stream decodability.",
+      "The smaller v3 entry, central-directory and total-archive ceilings run after bounded manifest decoding; shared legacy metadata ceilings bound the initial scan.",
+      "With exactly four references and a 2,097,152-byte per-resource cap, an aggregate-only overrun is unreachable; the exact 8,388,608-byte aggregate boundary passed and checked accumulation is source-reviewed.",
+      "Decoded RGBA8888 figures are arithmetic estimates; no live process memory or old/new candidate overlap was measured."
+    ],
+    "evidence_directory": ".codex/test-artifacts/242-ox-pack4-multiresource-validation/"
   }
 }
 ```
@@ -108,7 +143,7 @@ artwork documentation.
   "slice_ids": [
     "OX-PACK.4"
   ],
-  "stage": "PUBLISH",
+  "stage": "CLOSEOUT",
   "prior_cycle_state": "ACTIVE",
   "accepted_boards": [
     "docs/SCENE_PACK_RESOURCE_VALIDATION.md",
@@ -121,7 +156,9 @@ artwork documentation.
   "completed_gates": [
     "gate1_plan_prepared",
     "gate1_plan_approved",
-    "gate2_documentation_approved"
+    "gate2_documentation_approved",
+    "gate3_publication_approved",
+    "gate3_publication_verified"
   ],
   "decisions": [
     "The owner selected OX-PACK.4 as the sole NEXT slice for Gate 1 planning on 2026-12-27; this does not authorize implementation.",
@@ -133,7 +170,8 @@ artwork documentation.
     "After the owner approved the initial Gate 2 package on 2026-12-27, review found its README still said “prepared for owner review.” The owner approved correcting that status; the refreshed Gate 2 package now awaits approval.",
     "On 2026-12-27 the owner approved the refreshed six-file OX-PACK.4 documentation package, including the corrected README status; exact SHA-256 fingerprints are recorded in the behavior approval.",
     "After the owner approved the second refreshed Gate 2 package on 2026-12-27, the owner selected stable README wording that points current gate status to this cycle plan. This third package revision supersedes the transient-status wording and awaits Gate 2 approval.",
-    "On 2026-12-27 the owner approved the refreshed six-file OX-PACK.4 documentation package with stable README wording; its exact SHA-256 fingerprints are recorded in the behavior approval."
+    "On 2026-12-27 the owner approved the refreshed six-file OX-PACK.4 documentation package with stable README wording; its exact SHA-256 fingerprints are recorded in the behavior approval.",
+    "On 2026-12-27 the owner approved the exact Gate 3 candidate, commit message, origin remote and main branch; the resulting commit was pushed and verified at origin/main."
   ],
   "open_questions": [],
   "completed_outputs": [
@@ -148,7 +186,8 @@ artwork documentation.
     "Corrected the README status at owner direction and refreshed the Gate 2 artifact fingerprint; no implementation or other documentation content changed.",
     "Recorded Gate 2 approval of the corrected documentation package and returned to exact Gate 3 candidate preparation.",
     "Changed the README status line to a stable cycle-plan pointer and refreshed its SHA-256 fingerprint; implementation and other documentation content are unchanged.",
-    "Recorded final Gate 2 approval and resumed exact Gate 3 candidate preparation."
+    "Recorded final Gate 2 approval and resumed exact Gate 3 candidate preparation.",
+    "Published and verified feat(scene-pack): validate v3 multi-resource archives as 49cf513886820f3768251cea72f75387a03ef05c on origin/main; recorded actual outcome, evidence and limitations. OX-PACK.5 remains unstarted."
   ],
   "evidence": [
     "docs/ROADMAP.md OX-PACK.4 and OX-PACK.5 entries",
@@ -191,7 +230,7 @@ artwork documentation.
     ".codex/test-artifacts/242-ox-pack4-multiresource-validation/behavior-board.svg",
     ".codex/test-artifacts/242-ox-pack4-multiresource-validation/behavior-board.png"
   ],
-  "next_action": "Await explicit owner Gate 3 approval bound to the exact staged change set, commit message, origin remote, and main branch presented in the current publication review. Do not commit or push before approval."
+  "next_action": "OX-PACK.4 is closed after its approved documentation and publication were verified. Do not activate OX-PACK.5 without separate owner slice selection and planning."
 }
 ```
 <!-- cycle-checkpoint:end -->

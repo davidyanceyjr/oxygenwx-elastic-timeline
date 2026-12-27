@@ -3150,9 +3150,9 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 45–60%. Target decoder paths and approved schema, not runtime scene code.
 
-### OX-PACK.4 — Validate multi-resource archive identity and finite admission — ACTIVE
+### OX-PACK.4 — Validate multi-resource archive identity and finite admission — DONE
 
-**Owner sequencing decision (2026-12-27):** After OX-PACK.3 closed and its publication was verified, the owner selected OX-PACK.4 as the sole NEXT slice for Gate 1 planning. After review, the owner explicitly approved the final Gate 1 plan and its exact focused verification command and directed implementation to begin. OX-PACK.4 is now ACTIVE; later slices remain unstarted.
+**Owner sequencing decision (2026-12-27):** After OX-PACK.3 closed and its publication was verified, the owner selected OX-PACK.4 as the sole NEXT slice for Gate 1 planning. After review, the owner explicitly approved the final Gate 1 plan and its exact focused verification command and directed implementation to begin. OX-PACK.4 completed and its approved publication was verified on `origin/main` as `49cf513886820f3768251cea72f75387a03ef05c`; OX-PACK.5 remains planned and unstarted.
 
 **Objective/scope:** Extend existing archive/resource validation to admit all declared resources for a new version atomically or reject the candidate. Keep v2 acceptance/limits, content trust and validator/installer boundary intact.
 
@@ -3172,7 +3172,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: valid archive identity/resource set, negative-case dispositions, byte/pixel/bounds table, legacy sentinel, README; `.codex/history/<cycle-id>.md` and archived plan.
 
-**Slice board(s):** Behavior pending, `.codex/concepts/OX-PACK.4-multi-resource-validation/`; complete-set contract and refusal branches. No UI artwork.
+**Slice board(s):** Gate 2 approved behavior evidence is recorded in `.codex/test-artifacts/242-ox-pack4-multiresource-validation/` with editable DOT and rendered SVG/PNG. No UI artwork applies.
 
 **Context target:** 55–65%. Read targeted central-directory/member/PNG validation and typed decoder handoff. Do not extend installer storage or candidate load here.
 
