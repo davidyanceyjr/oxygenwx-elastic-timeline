@@ -2,6 +2,7 @@ package com.oxygen.weather.timeline.data.catalog
 
 import java.time.Instant
 import java.time.ZoneId
+import java.security.MessageDigest
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -15,12 +16,84 @@ class CatalogDatasetStorageTest {
         return CatalogRecording(result.catalog, result.expectedSupport)
     }
 
+    private suspend fun liveRecording(asOf: Instant): CatalogRecording {
+        val loaded = SimulatedCatalogSource().load(request.copy(asOf = asOf)) as CatalogLoadResult.Success
+        val catalog = CanonicalCatalog(
+            loaded.catalog.location,
+            loaded.catalog.datasetId,
+            CatalogProvenance(CatalogOrigin.LIVE, CatalogProductKind.FORECAST,
+                "live-provider", "exact-cache-test", asOf),
+            asOf,
+            loaded.catalog.facts,
+            loaded.catalog.productSegments,
+            loaded.catalog.dailySummaries,
+        )
+        return CatalogRecording(catalog, loaded.expectedSupport, loaded.dailyExpectedSupport)
+    }
+
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes)
+        .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+
     @Test fun acceptsVersionSixPayload() = runBlocking {
         val dao = MemoryDao()
         val storage = CatalogDatasetStorage(dao)
         storage.save(CatalogStorageNamespace.SIMULATED, recording())
         assertEquals(6, dao.rows.values.single().payloadFormatVersion)
         assertTrue(storage.load(location, CatalogStorageNamespace.SIMULATED, request.datasetId) is StoredCatalogResult.Found)
+    }
+
+    @Test fun saveAttemptObserverCountsSuccessfulAndFailedAttempts() = runBlocking {
+        val dao = MemoryDao()
+        val storage = CatalogDatasetStorage(dao)
+        var attempts = 0
+        storage.onSaveAttempt = { attempts++ }
+
+        storage.save(CatalogStorageNamespace.SIMULATED, recording())
+        assertEquals(1, attempts)
+
+        dao.failNextReplace = true
+        try {
+            storage.save(CatalogStorageNamespace.SIMULATED, recording())
+            fail("save should fail")
+        } catch (_: IllegalStateException) { }
+        assertEquals(2, attempts)
+    }
+
+    @Test fun exactLiveLoadPinsAsOfAndStoredPayloadDigestAcrossNewerRows() = runBlocking {
+        val dao = MemoryDao()
+        val storage = CatalogDatasetStorage(dao)
+        val olderAsOf = Instant.parse("2026-03-08T11:00:00.123456789Z")
+        val newerAsOf = olderAsOf.plusSeconds(3600)
+        val older = liveRecording(olderAsOf)
+        val newer = liveRecording(newerAsOf)
+        storage.save(CatalogStorageNamespace.LIVE, older, olderAsOf.plusSeconds(10), liveSnapshotLimit = 2)
+        storage.save(CatalogStorageNamespace.LIVE, newer, newerAsOf.plusSeconds(10), liveSnapshotLimit = 2)
+        val olderRow = dao.rows.values.single { it.asOfEpochSecond == olderAsOf.epochSecond && it.asOfNano == olderAsOf.nano }
+        val expectedSha256 = sha256(olderRow.payload)
+
+        val exact = storage.loadExactLive(location, request.datasetId, olderAsOf, expectedSha256)
+            as StoredCatalogResult.Found
+        assertEquals(older.catalog, exact.recording.catalog)
+        assertEquals(olderAsOf, exact.recording.catalog.asOf)
+        assertEquals(expectedSha256, exact.payloadSha256)
+        assertArrayEquals(olderRow.payload, RecordedCatalogCodec.encode(exact.recording))
+
+        assertTrue(storage.loadExactLive(location, request.datasetId, olderAsOf.minusSeconds(1), expectedSha256)
+            is StoredCatalogResult.Missing)
+        assertTrue(storage.loadExactLive(location, request.datasetId, olderAsOf, "0".repeat(64))
+            is StoredCatalogResult.Invalid)
+        assertTrue(storage.loadExactLive(location, request.datasetId, olderAsOf, "not-a-digest")
+            is StoredCatalogResult.Invalid)
+
+        val rowKey = dao.rows.entries.single { it.value.asOfEpochSecond == olderAsOf.epochSecond }.key
+        dao.rows[rowKey] = olderRow.copy(asOf = olderAsOf.plusNanos(1).toString())
+        assertTrue(storage.loadExactLive(location, request.datasetId, olderAsOf, expectedSha256)
+            is StoredCatalogResult.Invalid)
+        dao.rows[rowKey] = olderRow.copy(payload = byteArrayOf(0, 1, 2))
+        val corruptSha256 = sha256(dao.rows.getValue(rowKey).payload)
+        assertTrue(storage.loadExactLive(location, request.datasetId, olderAsOf, corruptSha256)
+            is StoredCatalogResult.Invalid)
     }
 
     private class MemoryDao : CatalogDatasetDao {

@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
@@ -119,12 +120,14 @@ import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalog
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeOrigin
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeValidity
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGeneration
+import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationV3
 import com.oxygen.weather.timeline.BuildConfig
 import com.oxygen.weather.timeline.R
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import kotlinx.coroutines.Job
 import java.time.format.DateTimeFormatter
@@ -163,8 +166,11 @@ fun CatalogTimeLabScreen(
     worldControlBelowDebugBanner: Boolean = false,
     themeCatalogEntries: List<InstalledThemeCatalogEntry> = emptyList(),
     resolveInstalledScenePack: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGeneration?)? = null,
+    worldPackCandidateEntry: InstalledThemeCatalogEntry? = null,
+    resolveWorldPackCandidate: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGenerationV3?)? = null,
     selectedInstalledThemeId: String? = null,
     onInstalledThemeSelectionChanged: ((String?) -> Unit)? = null,
+    debugRun3WorldProofMode: String? = null,
     hourlyMode: Boolean? = null,
     onHourlyModeChange: ((Boolean) -> Unit)? = null,
 ) = CatalogTimeLabScreenContent(
@@ -178,10 +184,13 @@ fun CatalogTimeLabScreen(
     worldControlBelowDebugBanner,
     themeCatalogEntries,
     resolveInstalledScenePack,
+    worldPackCandidateEntry,
+    resolveWorldPackCandidate,
     selectedInstalledThemeId,
     onInstalledThemeSelectionChanged,
     hourlyMode,
     onHourlyModeChange,
+    debugRun3WorldProofMode,
 )
 
 @Composable
@@ -201,10 +210,13 @@ private fun CatalogTimeLabScreenContent(
     worldControlBelowDebugBanner: Boolean = false,
     themeCatalogEntries: List<InstalledThemeCatalogEntry> = emptyList(),
     resolveInstalledScenePack: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGeneration?)? = null,
+    worldPackCandidateEntry: InstalledThemeCatalogEntry? = null,
+    resolveWorldPackCandidate: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGenerationV3?)? = null,
     selectedInstalledThemeId: String? = null,
     onInstalledThemeSelectionChanged: ((String?) -> Unit)? = null,
     hourlyMode: Boolean? = null,
     onHourlyModeChange: ((Boolean) -> Unit)? = null,
+    debugRun3WorldProofMode: String? = null,
 ) {
     var localPrecision by remember { mutableStateOf(false) }
     val precision = hourlyMode ?: localPrecision
@@ -220,12 +232,32 @@ private fun CatalogTimeLabScreenContent(
     val committedWorld = worldChoice.committed
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val currentWorldObserver = rememberUpdatedState(onWorldObservation)
+    val worldPackHost = remember {
+        WorldPackHostOwnership<WorldPackRegisteredComposition> { event ->
+            currentWorldObserver.value?.invoke("run3-owner:$event")
+        }
+    }
+    var worldPackLoadJob by remember { mutableStateOf<Job?>(null) }
+    val latestWorldPackLoadJob = rememberUpdatedState(worldPackLoadJob)
+    DisposableEffect(worldPackHost) {
+        onDispose {
+            latestWorldPackLoadJob.value?.cancel()
+            worldPackHost.hostLeaving()
+        }
+    }
+    val needsWorld3Reference = worldChoice.selected == CatalogWorld.WORLD3_COMPOSITION_PROOF ||
+        worldChoice.selected == CatalogWorld.RUN3_INTERNAL_REFERENCE
     val world3FixtureDeclaration = if (
-        BuildConfig.DEBUG && worldChoice.selected == CatalogWorld.WORLD3_COMPOSITION_PROOF
+        BuildConfig.DEBUG && needsWorld3Reference
     ) rememberCatalogWorld3FixtureDeclaration() else null
     val resolvedWorld = if (
-        worldChoice.selected == CatalogWorld.WORLD3_COMPOSITION_PROOF && world3FixtureDeclaration == null
+        needsWorld3Reference && world3FixtureDeclaration == null
     ) CatalogWorld.FIRST_CITY else worldChoice.selected
+    val run3InternalReference = if (worldChoice.selected == CatalogWorld.RUN3_INTERNAL_REFERENCE) {
+        world3FixtureDeclaration?.let(WorldPackCompositionAdapter::internalReference)
+    } else null
+    val visibleWorldPack = worldPackHost.visible
     val selectedCanopyImage = when (committedWorld.world) {
         CatalogWorld.BASELINE_PROOF -> ImageBitmap.imageResource(R.drawable.sg2_city_canopy)
         CatalogWorld.OLIVE_PACK, CatalogWorld.INSTALLED_PACK -> committedWorld.candidate?.image
@@ -241,10 +273,81 @@ private fun CatalogTimeLabScreenContent(
         restoredInstalledThemeId = entry.id.value
         onInstalledThemeSelectionChanged?.invoke(entry.id.value)
     }
+    fun leaveWorldPackWorld(reason: String) {
+        worldPackLoadJob?.cancel()
+        worldPackLoadJob = null
+        worldPackHost.retireVisible(reason)
+    }
+    fun loadWorldPackCandidate(injectClosedOwner: Boolean) {
+        val entry = worldPackCandidateEntry
+        val resolver = resolveWorldPackCandidate
+        if (!BuildConfig.DEBUG || entry == null || resolver == null) {
+            onWorldObservation?.invoke("run3-candidate-source-unavailable")
+            settingsOpen = false
+            return
+        }
+        worldPackLoadJob?.cancel()
+        val requestId = worldPackHost.beginRequest() ?: return
+        settingsOpen = false
+        lateinit var requestJob: Job
+        requestJob = scope.launch {
+            try {
+                when (val loaded = WorldPackCandidateLoader.load(entry, resolver)) {
+                    is WorldPackLoadResult.Failure -> {
+                        worldPackHost.reject(requestId, null, loaded.reason.name)
+                    }
+                    is WorldPackLoadResult.Success -> {
+                        val candidate = loaded.candidate
+                        if (!worldPackHost.isCurrentRequest(requestId)) {
+                            worldPackHost.reject(requestId, candidate, "superseded-before-adapter")
+                            return@launch
+                        }
+                        if (injectClosedOwner) {
+                            candidate.close()
+                            onWorldObservation?.invoke(
+                                "run3-injected-owner-close-before-adapter:${candidate.contentIdentity}",
+                            )
+                        }
+                        when (val registered = WorldPackCompositionAdapter.register(candidate)) {
+                            is WorldPackCompositionRegistration.Rejected -> {
+                                worldPackHost.reject(requestId, candidate, registered.reason.name)
+                            }
+                            is WorldPackCompositionRegistration.Accepted -> {
+                                val published = worldPackHost.publish(
+                                    requestId = requestId,
+                                    candidate = candidate,
+                                    composition = registered.composition,
+                                    packId = entry.id.value,
+                                    contentIdentity = candidate.contentIdentity,
+                                )
+                                if (published) {
+                                    worldChoice.choose(CatalogWorld.RUN3_INSTALLED_CANDIDATE)
+                                    onWorldObservation?.invoke(
+                                        "run3-candidate-selected:${entry.id.value}:${candidate.contentVersion}:" +
+                                            candidate.contentIdentity,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                if (worldPackHost.isCurrentRequest(requestId)) {
+                    onWorldObservation?.invoke("run3-candidate-cancelled:$requestId")
+                }
+            } catch (failure: Exception) {
+                worldPackHost.reject(requestId, null, "loader-exception:${failure::class.java.simpleName}")
+            } finally {
+                if (worldPackLoadJob === requestJob) worldPackLoadJob = null
+            }
+        }
+        worldPackLoadJob = requestJob
+    }
     val selectCatalogTheme: (InstalledThemeCatalogEntry) -> Unit = { entry ->
         when (entry.origin) {
             InstalledThemeOrigin.BUNDLED_FREE -> {
                 if (entry.validity == InstalledThemeValidity.ALWAYS_AVAILABLE) {
+                    leaveWorldPackWorld("select-bundled-free")
                     worldChoice.choose(CatalogWorld.URBAN_PARK)
                     onInstalledThemeSelectionChanged?.invoke(null)
                     onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
@@ -255,6 +358,7 @@ private fun CatalogTimeLabScreenContent(
                 if (entry.id == InstalledThemeCatalog.BUNDLED_SELECTABLE_THEME_ID &&
                     entry.validity == InstalledThemeValidity.ALWAYS_AVAILABLE
                 ) {
+                    leaveWorldPackWorld("select-bundled-selectable")
                     worldChoice.choose(CatalogWorld.LIVING_URBAN_PARK)
                     onInstalledThemeSelectionChanged?.invoke(null)
                     onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
@@ -263,6 +367,7 @@ private fun CatalogTimeLabScreenContent(
             }
             InstalledThemeOrigin.APP_OWNED -> {
                 if (selectableInstalledThemes.any { it.id == entry.id }) {
+                    leaveWorldPackWorld("select-installed-theme")
                     scope.launch {
                         val committed = worldChoice.chooseInstalled(
                             entry,
@@ -283,26 +388,57 @@ private fun CatalogTimeLabScreenContent(
             }
         }
     }
-    val selectBuiltInWorld: (CatalogWorld) -> Unit = { world ->
-        if (world == CatalogWorld.OLIVE_PACK) {
-            scope.launch {
-                val committed = worldChoice.chooseLoaded(
-                    world,
-                    { FirstCityCanopyCandidateLoader.loadBundledOlive(context) },
-                    FirstCityCanopyCandidateLoader::withinBudget,
-                )
-                if (committed) {
-                    onInstalledThemeSelectionChanged?.invoke(null)
-                    onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
-                    settingsOpen = false
+    fun applyBuiltInWorldSelection(world: CatalogWorld, updateSavedInstalledTheme: Boolean) {
+        when (world) {
+            CatalogWorld.RUN3_INSTALLED_CANDIDATE -> loadWorldPackCandidate(injectClosedOwner = false)
+            CatalogWorld.RUN3_REJECTION_PROBE -> loadWorldPackCandidate(injectClosedOwner = true)
+            CatalogWorld.RUN3_INTERNAL_REFERENCE -> {
+                leaveWorldPackWorld("select-internal-reference")
+                worldChoice.choose(world)
+                if (updateSavedInstalledTheme) onInstalledThemeSelectionChanged?.invoke(null)
+                onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
+                settingsOpen = false
+            }
+            CatalogWorld.OLIVE_PACK -> {
+                leaveWorldPackWorld("select-olive-pack")
+                scope.launch {
+                    val committed = worldChoice.chooseLoaded(
+                        world,
+                        { FirstCityCanopyCandidateLoader.loadBundledOlive(context) },
+                        FirstCityCanopyCandidateLoader::withinBudget,
+                    )
+                    if (committed) {
+                        if (updateSavedInstalledTheme) onInstalledThemeSelectionChanged?.invoke(null)
+                        onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
+                        settingsOpen = false
+                    }
                 }
             }
-        } else {
-            worldChoice.choose(world)
-            onInstalledThemeSelectionChanged?.invoke(null)
-            onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
-            settingsOpen = false
+            else -> {
+                leaveWorldPackWorld("select-world-${world.name}")
+                worldChoice.choose(world)
+                if (updateSavedInstalledTheme) onInstalledThemeSelectionChanged?.invoke(null)
+                onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
+                settingsOpen = false
+            }
         }
+    }
+    val selectBuiltInWorld: (CatalogWorld) -> Unit = { world ->
+        applyBuiltInWorldSelection(world, updateSavedInstalledTheme = true)
+    }
+    LaunchedEffect(debugRun3WorldProofMode) {
+        if (!BuildConfig.DEBUG) return@LaunchedEffect
+        val proofWorld = when (debugRun3WorldProofMode) {
+            "internal_reference" -> CatalogWorld.RUN3_INTERNAL_REFERENCE
+            "installed_candidate" -> CatalogWorld.RUN3_INSTALLED_CANDIDATE
+            null -> return@LaunchedEffect
+            else -> {
+                onWorldObservation?.invoke("run3-proof-invalid-mode:$debugRun3WorldProofMode")
+                return@LaunchedEffect
+            }
+        }
+        onWorldObservation?.invoke("run3-proof-entry:$debugRun3WorldProofMode")
+        applyBuiltInWorldSelection(proofWorld, updateSavedInstalledTheme = false)
     }
     LaunchedEffect(selectedInstalledThemeId, selectableInstalledThemes) {
         val savedId = selectedInstalledThemeId ?: return@LaunchedEffect
@@ -432,6 +568,30 @@ private fun CatalogTimeLabScreenContent(
                         directionDegrees = view.windDirectionDegrees,
                     ),
                     onChooseLocation = onSearchForLocation ?: onChooseLocation,
+                )
+            } else if (sceneReading != null && resolvedWorld == CatalogWorld.RUN3_INTERNAL_REFERENCE &&
+                run3InternalReference != null
+            ) {
+                CatalogTrustedWorldCompositionScene(
+                    firstCity = composition ?: FirstCityTheme.compose(sceneReading, view.zone),
+                    registered = run3InternalReference,
+                    selectedLocationName = view.selectedLocationName,
+                    selectedLocationDisplayLabel = view.selectedLocationDisplayLabel,
+                    proofLabel = "OX-RUN.3 · internal reference",
+                    onWorldObservation = onWorldObservation,
+                )
+            } else if (sceneReading != null && resolvedWorld == CatalogWorld.RUN3_INSTALLED_CANDIDATE &&
+                visibleWorldPack != null
+            ) {
+                CatalogTrustedWorldCompositionScene(
+                    firstCity = composition ?: FirstCityTheme.compose(sceneReading, view.zone),
+                    registered = visibleWorldPack.composition,
+                    selectedLocationName = view.selectedLocationName,
+                    selectedLocationDisplayLabel = view.selectedLocationDisplayLabel,
+                    owner = worldPackHost,
+                    ownerId = visibleWorldPack.ownerId,
+                    proofLabel = "OX-RUN.3 · installed candidate",
+                    onWorldObservation = onWorldObservation,
                 )
             } else if (sceneReading != null && resolvedWorld == CatalogWorld.LIVING_URBAN_PARK) {
                 CatalogLivingUrbanParkScene(
@@ -687,6 +847,9 @@ private fun CatalogTimeLabScreenContent(
                         CatalogWorld.OLIVE_PACK,
                         CatalogWorld.BASELINE_PROOF,
                         CatalogWorld.WORLD3_COMPOSITION_PROOF,
+                        CatalogWorld.RUN3_INTERNAL_REFERENCE,
+                        CatalogWorld.RUN3_INSTALLED_CANDIDATE,
+                        CatalogWorld.RUN3_REJECTION_PROBE,
                     )
                 } else emptyList(),
                 onBack = { settingsOpen = false },
@@ -705,6 +868,9 @@ internal enum class CatalogWorld(val label: String, val chooserLabel: String) {
     OLIVE_PACK("First City · Olive pack", "First City · Olive pack"),
     BASELINE_PROOF("First City · Baseline proof", "First City · Baseline proof"),
     WORLD3_COMPOSITION_PROOF("World composition proof", "World composition proof"),
+    RUN3_INTERNAL_REFERENCE("World composition · internal reference", "RUN.3 internal reference"),
+    RUN3_INSTALLED_CANDIDATE("World composition · installed candidate", "RUN.3 installed candidate"),
+    RUN3_REJECTION_PROBE("Candidate rejection proof", "RUN.3 rejection probe"),
     INSTALLED_PACK("Installed pack", "Installed pack"),
 }
 

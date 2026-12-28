@@ -7,12 +7,15 @@ import com.oxygen.weather.timeline.data.debug.runCatalogRequestLifecycle
 import com.oxygen.weather.timeline.data.debug.activateCatalogForRequest
 import com.oxygen.weather.timeline.data.debug.CatalogIntentValues
 import com.oxygen.weather.timeline.data.debug.CatalogPickerDelegate
+import com.oxygen.weather.timeline.data.debug.DebugCatalogActivity
 import com.oxygen.weather.timeline.data.debug.processCatalogActivationRequest
 import com.oxygen.weather.timeline.data.debug.startCatalogColdLaunch
 import com.oxygen.weather.timeline.data.debug.startPendingDebugEntry
+import com.oxygen.weather.timeline.data.debug.validateCatalogRun3WorldProofMode
 import com.oxygen.weather.timeline.ui.LocationSelectorController
 import com.oxygen.weather.timeline.ui.LocationSelectorStore
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -521,6 +524,397 @@ class CatalogDebugLifecycleTest : CatalogCoordinatorTestSupport() {
         fallbackRead.complete(SavedLocationResult.Selected(null))
         withTimeout(3000) { capture.await() }
         Unit
+    }
+
+    @Test fun cacheOnlyLiveExactTimeColdStartReloadsAndAppliesRun3ReferenceWithoutProvider() = runBlocking {
+        val h = harness()
+        val selectedLocation = saved(a, 1)
+        val sourceResult = result(CatalogLoadRequest(a, dataset, time), CatalogOrigin.LIVE) as CatalogLoadResult.Success
+        val zone = a.timeZone
+        val day = time.atZone(zone).toLocalDate()
+        val sunriseSupport = AccumulationInterval(day.atStartOfDay(zone).toInstant(), day.plusDays(1).atStartOfDay(zone).toInstant())
+        val catalogWithSunrise = CanonicalCatalog(
+            a,
+            dataset,
+            sourceResult.catalog.provenance,
+            time,
+            sourceResult.catalog.facts,
+            sourceResult.catalog.productSegments,
+            listOf(ProviderDailySummary(day, sunriseSupport, sunriseInstant = time)),
+        )
+        val recording = CatalogRecording(
+            catalogWithSunrise,
+            sourceResult.expectedSupport,
+            sourceResult.dailyExpectedSupport + (day to setOf(DailyCatalogField.SUNRISE)),
+        )
+        val storedAt = time.minusSeconds(2 * 60 * 60L)
+        h.storage.save(CatalogStorageNamespace.LIVE, recording, storedAt)
+        val payloadSha256 = payloadSha256(RecordedCatalogCodec.encode(recording))
+        val writes = h.dao.writes
+        val sourceLoads = h.live.requests.size + h.simulated.requests.size + h.replay.requests.size
+        val selectedInstant = time.plus(Duration.ofMinutes(30))
+        var restoreCalls = 0
+        val coordinator = CatalogActivationCoordinator(
+            this,
+            StartupLocationRestorer { restoreCalls++; SavedLocationResult.Selected(null) },
+            h.storage,
+            h.liveRepository,
+            h.sources,
+            h.clock,
+        )
+        var picker = 0
+        var failures = 0
+        var appliedProofMode: String? = null
+        lateinit var requestJob: kotlinx.coroutines.Job
+        startCatalogColdLaunch(coordinator) { participant ->
+            requestJob = launch {
+                runCatalogRequestLifecycle(
+                    work = {
+                        processCatalogActivationRequest(
+                            coordinator = coordinator,
+                            participant = participant,
+                            readRequest = {
+                                CatalogIntentValues(
+                                    CatalogPickerDelegate.ACTION_SELECT_CATALOG_INSTANT,
+                                    CatalogPickerDelegate.CONTRACT_VERSION,
+                                    a.id.value,
+                                    CatalogOrigin.LIVE.name,
+                                    dataset.value,
+                                    null,
+                                    false,
+                                    selectedInstant.toString(),
+                                    cacheOnlyLive = true,
+                                    cacheAsOf = time.toString(),
+                                    cachePayloadSha256 = payloadSha256,
+                                    run3WorldProofMode = CatalogPickerDelegate.RUN3_WORLD_PROOF_INTERNAL_REFERENCE,
+                                )
+                            },
+                            findLocation = { id ->
+                                if (id == selectedLocation.location.id) SavedLocationResult.Selected(selectedLocation)
+                                else SavedLocationResult.MissingLocation
+                            },
+                            onRun3WorldProofModeApplied = { appliedProofMode = it },
+                        )
+                    },
+                    coordinator = coordinator,
+                    participant = participant,
+                    showPicker = { picker++ },
+                    reportFailure = { failures++ },
+                    showPickerAfterSuccess = { false },
+                    fallbackOnFailure = false,
+                )
+            }
+        }
+        withTimeout(3000) { requestJob.join() }
+        withTimeout(3000) { coordinator.captureSettledCheckpoint() }
+
+        val active = coordinator.state.value.active!!
+        assertEquals(CatalogActivationDelivery.CACHE, active.delivery)
+        assertEquals(storedAt, active.storedAt)
+        assertEquals(selectedInstant, active.selectedInstant)
+        assertEquals(payloadSha256, active.storedPayloadSha256)
+        assertEquals(selectedLocation.candidate.name, coordinator.state.value.selectedLocationName)
+        assertEquals(selectedLocation.candidate.sceneDisplayLabel, coordinator.state.value.selectedLocationDisplayLabel)
+        assertArrayEquals(RecordedCatalogCodec.encode(recording), RecordedCatalogCodec.encode(active.recording))
+        assertEquals(0, restoreCalls)
+        assertEquals(sourceLoads, h.live.requests.size + h.simulated.requests.size + h.replay.requests.size)
+        assertEquals(writes, h.dao.writes)
+        assertEquals(CatalogPickerDelegate.RUN3_WORLD_PROOF_INTERNAL_REFERENCE, appliedProofMode)
+        assertEquals(0, picker)
+        assertEquals(0, failures)
+    }
+
+    @Test fun run3ProofModeAcceptsOnlyPinnedExactTimeCacheOnlyLiveRequests() {
+        val modes = listOf(
+            CatalogPickerDelegate.RUN3_WORLD_PROOF_INTERNAL_REFERENCE,
+            CatalogPickerDelegate.RUN3_WORLD_PROOF_INSTALLED_CANDIDATE,
+        )
+        val base = CatalogIntentValues(
+            action = CatalogPickerDelegate.ACTION_SELECT_CATALOG_INSTANT,
+            version = CatalogPickerDelegate.CONTRACT_VERSION,
+            locationId = a.id.value,
+            origin = CatalogOrigin.LIVE.name,
+            datasetId = DebugCatalogActivity.LIVE_DATASET_ID,
+            replayId = null,
+            forceRefresh = false,
+            selectedInstant = time.toString(),
+            cacheOnlyLive = true,
+            cacheAsOf = time.toString(),
+            cachePayloadSha256 = "a".repeat(64),
+        )
+        modes.forEach { mode ->
+            val values = base.copy(run3WorldProofMode = mode)
+            assertEquals(
+                mode,
+                validateCatalogRun3WorldProofMode(
+                    values,
+                    CatalogOrigin.LIVE,
+                    DatasetId(DebugCatalogActivity.LIVE_DATASET_ID),
+                    null,
+                    time,
+                ),
+            )
+        }
+        val invalidValues = listOf(
+            base.copy(run3WorldProofMode = "unknown"),
+            base.copy(action = CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG, run3WorldProofMode = modes.first()),
+            base.copy(origin = CatalogOrigin.SIMULATED.name, run3WorldProofMode = modes.first()),
+            base.copy(datasetId = "other-dataset", run3WorldProofMode = modes.first()),
+            base.copy(replayId = "replay", run3WorldProofMode = modes.first()),
+            base.copy(forceRefresh = true, run3WorldProofMode = modes.first()),
+            base.copy(selectedInstant = null, run3WorldProofMode = modes.first()),
+            base.copy(cacheOnlyLive = false, run3WorldProofMode = modes.first()),
+            base.copy(cacheAsOf = null, run3WorldProofMode = modes.first()),
+            base.copy(cachePayloadSha256 = null, run3WorldProofMode = modes.first()),
+        )
+        invalidValues.forEach { values ->
+            val origin = values.origin?.let(CatalogOrigin::valueOf) ?: CatalogOrigin.LIVE
+            val selectedInstant = values.selectedInstant?.let(Instant::parse)
+            try {
+                validateCatalogRun3WorldProofMode(
+                    values,
+                    origin,
+                    DatasetId(values.datasetId ?: "missing"),
+                    values.replayId?.let(::DatasetId),
+                    selectedInstant,
+                )
+                fail("Invalid RUN.3 proof mode request should be rejected")
+            } catch (_: IllegalArgumentException) { }
+        }
+    }
+
+    @Test fun cacheOnlyExactTimeColdStartFailureFinishesWithoutStartupFallback() = runBlocking {
+        val h = harness()
+        val selectedLocation = saved(a, 1)
+        var restoreCalls = 0
+        val coordinator = CatalogActivationCoordinator(
+            this,
+            StartupLocationRestorer { restoreCalls++; SavedLocationResult.Selected(null) },
+            h.storage,
+            h.liveRepository,
+            h.sources,
+            h.clock,
+        )
+        val writes = h.dao.writes
+        val sourceLoads = h.live.requests.size + h.simulated.requests.size + h.replay.requests.size
+        val selectedInstant = time
+        var picker = 0
+        var failures = 0
+        lateinit var requestJob: kotlinx.coroutines.Job
+        startCatalogColdLaunch(coordinator) { participant ->
+            requestJob = launch {
+                runCatalogRequestLifecycle(
+                    work = {
+                        processCatalogActivationRequest(
+                            coordinator = coordinator,
+                            participant = participant,
+                            readRequest = {
+                                CatalogIntentValues(
+                                    CatalogPickerDelegate.ACTION_SELECT_CATALOG_INSTANT,
+                                    CatalogPickerDelegate.CONTRACT_VERSION,
+                                    a.id.value,
+                                    CatalogOrigin.LIVE.name,
+                                    dataset.value,
+                                    null,
+                                    false,
+                                    selectedInstant.toString(),
+                                    cacheOnlyLive = true,
+                                    cacheAsOf = time.toString(),
+                                    cachePayloadSha256 = "0".repeat(64),
+                                )
+                            },
+                            findLocation = { SavedLocationResult.Selected(selectedLocation) },
+                        )
+                    },
+                    coordinator = coordinator,
+                    participant = participant,
+                    showPicker = { picker++ },
+                    reportFailure = { failures++ },
+                    fallbackOnFailure = false,
+                )
+            }
+        }
+        withTimeout(3000) { requestJob.join() }
+        withTimeout(3000) { coordinator.captureSettledCheckpoint() }
+
+        assertNull(coordinator.state.value.active)
+        assertTrue(coordinator.state.value.lastError.orEmpty().contains("not found"))
+        assertEquals(0, restoreCalls)
+        assertEquals(sourceLoads, h.live.requests.size + h.simulated.requests.size + h.replay.requests.size)
+        assertEquals(writes, h.dao.writes)
+        assertEquals(1, picker)
+        assertEquals(1, failures)
+    }
+
+    @Test fun invalidCacheOnlyExactTimeColdStartFinishesWithoutProviderFallback() = runBlocking {
+        val h = harness()
+        val selectedLocation = saved(a, 1)
+        val invalidId = DatasetId("invalid-live")
+        val sourceResult = result(CatalogLoadRequest(a, invalidId, time), CatalogOrigin.LIVE) as CatalogLoadResult.Success
+        val invalidRecording = CatalogRecording(sourceResult.catalog, sourceResult.expectedSupport, sourceResult.dailyExpectedSupport)
+        h.storage.save(
+            CatalogStorageNamespace.LIVE,
+            invalidRecording,
+            time,
+        )
+        val invalidPayloadSha256 = payloadSha256(RecordedCatalogCodec.encode(invalidRecording))
+        h.dao.corrupt(a.id.value, CatalogStorageNamespace.LIVE.name, invalidId.value)
+        var restoreCalls = 0
+        val coordinator = CatalogActivationCoordinator(
+            this,
+            StartupLocationRestorer { restoreCalls++; SavedLocationResult.Selected(null) },
+            h.storage,
+            h.liveRepository,
+            h.sources,
+            h.clock,
+        )
+        val writes = h.dao.writes
+        val sourceLoads = h.live.requests.size + h.simulated.requests.size + h.replay.requests.size
+        var picker = 0
+        var failures = 0
+        lateinit var requestJob: kotlinx.coroutines.Job
+        startCatalogColdLaunch(coordinator) { participant ->
+            requestJob = launch {
+                runCatalogRequestLifecycle(
+                    work = {
+                        processCatalogActivationRequest(
+                            coordinator = coordinator,
+                            participant = participant,
+                            readRequest = {
+                                CatalogIntentValues(
+                                    CatalogPickerDelegate.ACTION_SELECT_CATALOG_INSTANT,
+                                    CatalogPickerDelegate.CONTRACT_VERSION,
+                                    a.id.value,
+                                    CatalogOrigin.LIVE.name,
+                                    invalidId.value,
+                                    null,
+                                    false,
+                                    time.toString(),
+                                    cacheOnlyLive = true,
+                                    cacheAsOf = time.toString(),
+                                    cachePayloadSha256 = invalidPayloadSha256,
+                                )
+                            },
+                            findLocation = { SavedLocationResult.Selected(selectedLocation) },
+                        )
+                    },
+                    coordinator = coordinator,
+                    participant = participant,
+                    showPicker = { picker++ },
+                    reportFailure = { failures++ },
+                    fallbackOnFailure = false,
+                )
+            }
+        }
+        withTimeout(3000) { requestJob.join() }
+        withTimeout(3000) { coordinator.captureSettledCheckpoint() }
+
+        assertNull(coordinator.state.value.active)
+        assertTrue(coordinator.state.value.lastError.orEmpty().contains("invalid"))
+        assertEquals(0, restoreCalls)
+        assertEquals(sourceLoads, h.live.requests.size + h.simulated.requests.size + h.replay.requests.size)
+        assertEquals(writes, h.dao.writes)
+        assertEquals(1, picker)
+        assertEquals(1, failures)
+    }
+
+    @Test fun cacheOnlyIntentRejectsNonLiveOriginAndRefreshBeforeLocationLookup() = runBlocking {
+        val h = harness()
+        val coordinator = h.coordinator(this)
+        var locationLookups = 0
+        val invalidValues = listOf(
+            CatalogIntentValues(
+                CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG,
+                CatalogPickerDelegate.CONTRACT_VERSION,
+                a.id.value,
+                CatalogOrigin.SIMULATED.name,
+                dataset.value,
+                null,
+                false,
+                null,
+                cacheOnlyLive = true,
+                cacheAsOf = time.toString(),
+                cachePayloadSha256 = "0".repeat(64),
+            ),
+            CatalogIntentValues(
+                CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG,
+                CatalogPickerDelegate.CONTRACT_VERSION,
+                a.id.value,
+                CatalogOrigin.LIVE.name,
+                dataset.value,
+                null,
+                true,
+                null,
+                cacheOnlyLive = true,
+                cacheAsOf = time.toString(),
+                cachePayloadSha256 = "0".repeat(64),
+            ),
+            CatalogIntentValues(
+                CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG,
+                CatalogPickerDelegate.CONTRACT_VERSION,
+                a.id.value,
+                CatalogOrigin.LIVE.name,
+                dataset.value,
+                null,
+                false,
+                null,
+                cacheOnlyLive = true,
+                cacheAsOf = null,
+                cachePayloadSha256 = "0".repeat(64),
+            ),
+            CatalogIntentValues(
+                CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG,
+                CatalogPickerDelegate.CONTRACT_VERSION,
+                a.id.value,
+                CatalogOrigin.LIVE.name,
+                dataset.value,
+                null,
+                false,
+                null,
+                cacheOnlyLive = true,
+                cacheAsOf = "not-an-instant",
+                cachePayloadSha256 = "0".repeat(64),
+            ),
+            CatalogIntentValues(
+                CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG,
+                CatalogPickerDelegate.CONTRACT_VERSION,
+                a.id.value,
+                CatalogOrigin.LIVE.name,
+                dataset.value,
+                null,
+                false,
+                null,
+                cacheOnlyLive = true,
+                cacheAsOf = time.toString(),
+                cachePayloadSha256 = "not-a-digest",
+            ),
+            CatalogIntentValues(
+                CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG,
+                CatalogPickerDelegate.CONTRACT_VERSION,
+                a.id.value,
+                CatalogOrigin.LIVE.name,
+                dataset.value,
+                null,
+                false,
+                null,
+                cacheAsOf = time.toString(),
+                cachePayloadSha256 = "0".repeat(64),
+            ),
+        )
+        invalidValues.forEach { values ->
+            try {
+                processCatalogActivationRequest(
+                    coordinator,
+                    participant = null,
+                    readRequest = { values },
+                    findLocation = { locationLookups++; SavedLocationResult.MissingLocation },
+                )
+                fail("Invalid cache-only request should be rejected")
+            } catch (_: IllegalArgumentException) { }
+        }
+        assertEquals(0, locationLookups)
+        assertTrue(h.live.requests.isEmpty())
+        assertTrue(h.simulated.requests.isEmpty())
     }
 
     private fun saved(location: CatalogLocation, featureId: Long) = SavedLocation(location, candidate(location, featureId))

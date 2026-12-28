@@ -50,23 +50,29 @@ entries to the public registry.
 
 Policy 2 is paired only with `manifestVersion: 3`. It binds the following
 public IDs to the closed v3 fields and meanings. The fixture source behavior
-is established by OX-WORLD.3; pack validation and runtime support remain
-future slice boundaries.
+is established by OX-WORLD.3. The pre-RUN.3 statement that trusted runtime
+support remained a future boundary is historical. OX-RUN.3 adds a debug-only
+installed proof for the internal reference and the installed OX-WORLD.3
+fixture candidate. It does not establish general or release pack activation.
+See [`SCENE_PACK_TRUSTED_COMPOSITION.md`](SCENE_PACK_TRUSTED_COMPOSITION.md)
+for the exact route, evidence, and limits.
 
 | Capability ID | Fields and exact disposition | Cardinality / role | Later owner and evidence boundary |
 | --- | --- | --- | --- |
-| `world.planes.image-png` | `planes` resolve through `assetReferences`; `canvas` is the shared grid. | Required; exactly one PNG each for Background, Middleground, Foreground, all full-grid and distinct. | PACK.3 decodes; PACK.4 validates membership, PNG metadata and digests; PACK.5 accepts fixture; RUN.2 loads bounded resources; RUN.3 maps roles to trusted composition. |
-| `world.receiver.mask-png` | `receiver.assetRef`, `receiver.planeRole`, `receiver.bounds`, and `canvas`. | Required; exactly one same-grid PNG mask, Foreground, top-left integer source pixels and half-open bounds; no independent anchor. | PACK.3 checks metadata relationships; PACK.4 validates PNG and dimensions; PACK.5 accepts fixture; RUN.2 loads/accounts mask; RUN.3 maps trusted receiver operation. |
-| `world.sky.fixed-tint` | Optional `skyProfile` contains only the exact packed-ARGB pair. | Zero or one. Present iff declared optional. Omission means no pack palette overlay and retains app-owned sky selection/base fallback. | PACK.3 checks agreement; PACK.4 validates declaration/archive; PACK.5 accepts fixture; RUN.3 proves composition against existing selected-time lighting frame. |
+| `world.planes.image-png` | `planes` resolve through `assetReferences`; `canvas` is the shared grid. | Required; exactly one PNG each for Background, Middleground, Foreground, all full-grid and distinct. | PACK.3 decodes; PACK.4 validates membership, PNG metadata and digests; PACK.5 accepts fixture; RUN.2 loads bounded resources; RUN.3 proves role mapping only in the debug-only installed-fixture and internal-reference routes. |
+| `world.receiver.mask-png` | `receiver.assetRef`, `receiver.planeRole`, `receiver.bounds`, and `canvas`. | Required; exactly one same-grid PNG mask, Foreground, top-left integer source pixels and half-open bounds; no independent anchor. | PACK.3 checks metadata relationships; PACK.4 validates PNG and dimensions; PACK.5 accepts fixture; RUN.2 loads/accounts mask; RUN.3 proves the trusted receiver mapping only in the same debug-only routes. |
+| `world.sky.fixed-tint` | Optional `skyProfile` contains only the exact packed-ARGB pair. | Zero or one. Present iff declared optional. Omission means no pack palette overlay and retains app-owned sky selection/base fallback. | PACK.3 checks agreement; PACK.4 validates declaration/archive; PACK.5 accepts fixture; RUN.3 proves this mapping in debug composition against the existing selected-time lighting frame. |
 
 The OX-WORLD.3 registration fixture uses the four Park source PNGs and proves
 registered composition/rejection inputs; it does not prove different-art pack
-loading. `registered-multi-plane` is schema-valid but unavailable for runtime
-activation until RUN.3 proves its trusted mapping. A consumer encountering it
-before that proof must reject before visible activation and retain the safe
-scene/fallback. Policy 2 is a closed snapshot; it does not expose internal
-role enum values as IDs or admit arbitrary roles, asset classes, palette
-values, or generic optional IDs.
+loading. The pre-RUN.3 status was that `registered-multi-plane` was unavailable
+for runtime activation and consumers rejected it before visible activation.
+OX-RUN.3 now proves the trusted mapping only through debug composition of the
+internal reference and installed fixture candidate. This does not enable
+general or release activation; a consumer outside those proof routes retains
+the safe scene/fallback. Policy 2 remains a closed snapshot; it does not expose
+internal role enum values as IDs or admit arbitrary roles, asset classes,
+palette values, or generic optional IDs.
 
 ## Capability disposition
 

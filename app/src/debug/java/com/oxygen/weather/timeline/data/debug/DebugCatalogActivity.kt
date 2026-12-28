@@ -36,6 +36,7 @@ import com.oxygen.weather.timeline.data.catalog.CatalogLoadRequest
 import com.oxygen.weather.timeline.data.catalog.CatalogLoadResult
 import com.oxygen.weather.timeline.data.catalog.CatalogOrigin
 import com.oxygen.weather.timeline.data.catalog.CatalogRecording
+import com.oxygen.weather.timeline.data.catalog.RecordedCatalogCodec
 import com.oxygen.weather.timeline.data.catalog.CatalogStorageDatabase
 import com.oxygen.weather.timeline.data.catalog.CatalogStorageNamespace
 import com.oxygen.weather.timeline.data.catalog.CatalogLocation
@@ -50,6 +51,7 @@ import com.oxygen.weather.timeline.data.catalog.StoredCatalogResult
 import java.time.Instant
 import java.time.Duration
 import java.time.format.DateTimeFormatter
+import java.security.MessageDigest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 
@@ -650,7 +652,17 @@ class DebugCatalogActivity : ComponentActivity() {
                     solarTargets.forEach { (label, instant) ->
                         OutlinedButton(
                             enabled = !relay.activation.loading,
-                            onClick = { routeExactSelection(LIVE_DATASET_ID, instant) },
+                            onClick = {
+                                val payloadSha256 = liveSolarCatalog.storedPayloadSha256
+                                    ?: sha256(RecordedCatalogCodec.encode(liveSolarCatalog.recording))
+                                routeExactSelection(
+                                    liveSolarCatalog.location,
+                                    LIVE_DATASET_ID,
+                                    instant,
+                                    liveSolarCatalog.recording.catalog.asOf,
+                                    payloadSha256,
+                                )
+                            },
                         ) { Text("Inspect $label · ${instant.atZone(zone).format(solarTimeFormat)}") }
                     }
                 }
@@ -699,15 +711,31 @@ class DebugCatalogActivity : ComponentActivity() {
         finish()
     }
 
-    private fun routeExactSelection(dataset: String, instant: Instant) {
+    private fun routeExactSelection(
+        location: CatalogLocation,
+        dataset: String,
+        instant: Instant,
+        cacheAsOf: Instant,
+        cachePayloadSha256: String,
+    ) {
         startActivity(Intent(this, MainActivity::class.java)
             .setAction(ACTION_SELECT_CATALOG_INSTANT)
             .putExtra(EXTRA_VERSION, CONTRACT_VERSION)
+            .putExtra(EXTRA_LOCATION_ID, location.id.value)
+            .putExtra(EXTRA_ORIGIN, CatalogOrigin.LIVE.name)
             .putExtra(EXTRA_DATASET_ID, dataset)
+            .putExtra(EXTRA_FORCE_REFRESH, false)
             .putExtra(EXTRA_SELECTED_INSTANT, instant.toString())
+            .putExtra(CatalogPickerDelegate.EXTRA_CACHE_ONLY_LIVE, true)
+            .putExtra(CatalogPickerDelegate.EXTRA_CACHE_AS_OF, cacheAsOf.toString())
+            .putExtra(CatalogPickerDelegate.EXTRA_CACHE_PAYLOAD_SHA256, cachePayloadSha256)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         finish()
     }
+
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes)
+        .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 
     private fun routeSavedPreview(location: CatalogLocation, origin: CatalogOrigin, dataset: String) {
         require(origin == CatalogOrigin.SIMULATED || origin == CatalogOrigin.REPLAY)

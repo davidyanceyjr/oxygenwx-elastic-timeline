@@ -1,0 +1,34 @@
+Catalog payload identity preflight
+
+Device: Pixel 3 XL 8AKY0M32X
+Source: app-private Room catalog_datasets payload BLOB, copied read-only from oxygen-time-lab-catalog.db
+
+Sun
+- locationId: geonames:5308655
+- coordinates: 33.44838, -112.07404
+- zone: America/Phoenix
+- namespace/origin: LIVE / LIVE
+- datasetId: forecast-28d
+- asOf: 2026-12-28T04:39:46.316656Z
+- storedAt: 2026-12-28T04:39:48.867685Z
+- payload bytes: 1201525
+- payload SHA-256: 88fbe8388d3d76ae7911d08fdf4ed8e3fc44a077c15cf486feeb17edfad82c1e
+- selected instant: 2026-12-18T14:35:00Z
+- typed Sunny event sample: 2026-12-18T14:00:00Z, source code 0, supplied
+- condition and displayed point-field sample: 2026-12-18T15:00:00Z, supplied
+- 15:00Z point facts: CLEAR, 6.6 C (44 F rendered), apparent 2.8 C (37 F rendered), humidity 51%, precipitation chance 0%, cloud cover 0%, wind 8.5 km/h (5 mph rendered) from 109 degrees (east rendered), visibility 38 km
+- installed preflight: positive sun elevation 0.663517 degrees; walkway response intensity 0.0023160607
+
+FOG
+- locationId: geonames:4887398
+- coordinates/time zone: Chicago, Illinois / America/Chicago (read from stored catalog payload)
+- namespace: REPLAY
+- recording datasetId: sg11-visibility-wind-typed-v2
+- captured origin: SIMULATED
+- asOf: 2026-10-28T12:00:00Z
+- payload bytes: 571873
+- payload SHA-256: adab57aaf3d14e6616e70d94471089272400171f098e461868d3b61d2c765308
+- selected instant and FOG fact sample: 2026-10-28T14:00:00Z (09:00 CDT), supplied FOG source code 45
+- point facts: 9.0 C (48 F rendered), apparent temperature unavailable, precipitation chance 25%, cloud cover 40%, wind 0 km/h (0 mph rendered), wind direction unavailable, visibility 0.3 km
+
+The FOG source record and UI facts identify Chicago, but the installed RUN.3 screen's painted inscription says “Welcome Phoenix, AZ”. This is the open acceptance mismatch; the preflight screenshot and hierarchy are fog-label-mismatch-preflight.png/.json/.xml. No final FOG pair was captured.

@@ -56,12 +56,14 @@ import androidx.room.Room
 import androidx.lifecycle.lifecycleScope
 import java.time.Clock
 import com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinator
+import com.oxygen.weather.timeline.data.catalog.ActiveCatalogSelection
 import com.oxygen.weather.timeline.data.catalog.CatalogOrigin
 import com.oxygen.weather.timeline.data.catalog.DatasetId
 import com.oxygen.weather.timeline.data.catalog.LocationId
 import com.oxygen.weather.timeline.data.catalog.SavedLocationListResult
 import com.oxygen.weather.timeline.data.catalog.CatalogActivationState
 import com.oxygen.weather.timeline.data.catalog.CatalogDatasetStorage
+import com.oxygen.weather.timeline.data.catalog.RecordedCatalogCodec
 import com.oxygen.weather.timeline.data.catalog.CatalogSourceRegistry
 import com.oxygen.weather.timeline.data.catalog.SimulatedCatalogSource
 import com.oxygen.weather.timeline.data.catalog.RecordedCatalogSource
@@ -74,6 +76,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.content.Intent
 import java.util.concurrent.atomic.AtomicLong
+import java.security.MessageDigest
 
 /** Successor OxygenWX activity; separate from the deprecated application's Home pager. */
 class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
@@ -84,6 +87,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
         private set
     override val activity get() = this
     override val activityScope get() = lifecycleScope
+    override val debugStorageWriteAttempts: Long? get() = debugStorageWriteCounter?.get()
     private var variantDelegate: ActivityVariantDelegate? = null
     private var sessionMenuVisible by mutableStateOf(false)
     private var closeLocationSelectorAction: (() -> Unit)? = null
@@ -94,8 +98,12 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
         InstalledThemeCatalog.query(InstalledThemeCatalog.BUNDLED_FREE_ROLE_METADATA, emptyList()),
     )
     private var selectedInstalledThemeId by mutableStateOf<String?>(null)
+    private var run3WorldProofMode by mutableStateOf<String?>(null)
     private var debugCoordinatorRequestCount: AtomicLong? = null
     private var debugSourceLoadCount: AtomicLong? = null
+    private var debugStorageWriteCounter: AtomicLong? = null
+    private var debugPayloadDigestGeneration: Long? = null
+    private var debugPayloadDigest: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,6 +114,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
         val isDebuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         debugCoordinatorRequestCount = if (isDebuggable) AtomicLong() else null
         debugSourceLoadCount = if (isDebuggable) AtomicLong() else null
+        debugStorageWriteCounter = if (isDebuggable) DEBUG_STORAGE_WRITE_ATTEMPTS else null
         variantDelegate = ActivityVariantDelegate.load(classLoader)
         catalogDatabase = Room.databaseBuilder(
             applicationContext,
@@ -118,7 +127,9 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
         ).build()
         savedLocations = SavedLocationRepository(catalogDatabase)
         val selectorStore = RepositoryLocationSelectorStore(savedLocations)
-        val catalogStorage = CatalogDatasetStorage(catalogDatabase.datasets())
+        val catalogStorage = CatalogDatasetStorage(catalogDatabase.datasets()).also { storage ->
+            if (isDebuggable) storage.onSaveAttempt = { debugStorageWriteCounter?.incrementAndGet() }
+        }
         val catalogSources = CatalogSourceRegistry(listOf(
             OpenMeteoCatalogSource(),
             SimulatedCatalogSource(),
@@ -128,6 +139,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
         }) else null)
         val clock = Clock.systemUTC()
         val liveCatalogRepository = LiveCatalogRepository(catalogSources, catalogStorage, clock)
+        var lastDebugProbeSignature: String? = null
         activationCoordinator = CatalogActivationCoordinator(
             scope = lifecycleScope,
             savedLocations = savedLocations,
@@ -139,10 +151,33 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                 debugCoordinatorRequestCount?.incrementAndGet()
             }) else null,
         )
-        lifecycleScope.launch {
-            activationCoordinator.state.collect { state ->
-                variantDelegate?.onCatalogActivationState(this@MainActivity, state)
-                val waitingFor = pendingForegroundUpdate
+            lifecycleScope.launch {
+                activationCoordinator.state.collect { state ->
+                    variantDelegate?.onCatalogActivationState(this@MainActivity, state)
+                    val activeForProbe = state.active
+                    val probeSignature = activeForProbe?.let {
+                        "${it.viewGeneration}:${it.selectedInstant}:${it.delivery}"
+                    }
+                    if (isDebuggable && activeForProbe != null && probeSignature != lastDebugProbeSignature) {
+                        lastDebugProbeSignature = probeSignature
+                        android.util.Log.i("OX19WorldProbe", org.json.JSONObject()
+                            .put("event", "catalogActivationState")
+                            .put("processId", android.os.Process.myPid())
+                            .put("locationId", activeForProbe.location.id.value)
+                            .put("origin", activeForProbe.origin.name)
+                            .put("datasetId", activeForProbe.datasetId.value)
+                            .put("delivery", activeForProbe.delivery.name)
+                            .put("storedAt", activeForProbe.storedAt?.toString())
+                            .put("selectedInstant", activeForProbe.selectedInstant.toString())
+                            .put("viewGeneration", activeForProbe.viewGeneration)
+                            .put("storedPayloadSha256", activeForProbe.storedPayloadSha256)
+                            .put("recordingPayloadSha256", debugCatalogPayloadSha256(activeForProbe))
+                            .put("coordinatorRequests", debugCoordinatorRequestCount?.get())
+                            .put("sourceLoadCalls", debugSourceLoadCount?.get())
+                            .put("storageWriteAttempts", debugStorageWriteCounter?.get())
+                            .toString())
+                    }
+                    val waitingFor = pendingForegroundUpdate
                 if (waitingFor != null && state.selectedLocation?.id == waitingFor) {
                     if (state.loading) pendingForegroundLoadingObserved = true
                     else if (pendingForegroundLoadingObserved) {
@@ -323,6 +358,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                             } ?: scenePresentation
                             CatalogTimeLabScreen(
                             presentation = treatmentPresentation,
+                            debugRun3WorldProofMode = if (isDebuggable) run3WorldProofMode else null,
                             hourlyMode = catalogHourlyMode,
                             onHourlyModeChange = { catalogHourlyMode = it },
                             onSelectInstant = activationCoordinator::selectInstant,
@@ -358,19 +394,37 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                             }) else null,
                             onWorldObservation = if (isDebuggable) ({ event ->
                                 val active = activationCoordinator.state.value.active
+                                val catalog = active?.recording?.catalog
+                                val selectedLocalDate = active?.let {
+                                    it.selectedInstant.atZone(it.location.timeZone).toLocalDate()
+                                }
+                                val selectedProduct = catalog?.productSegments?.firstOrNull { segment ->
+                                    selectedLocalDate != null && selectedLocalDate >= segment.startDateInclusive &&
+                                        selectedLocalDate < segment.endDateExclusive
+                                }
                                 android.util.Log.i("OX19WorldProbe", "event=$event location=${active?.location?.id} " +
-                                    "dataset=${active?.datasetId} replay=${active?.replayRecordingId} " +
-                                    "asOf=${active?.recording?.catalog?.asOf} " +
-                                    "provenance=${active?.recording?.catalog?.provenance} " +
-                                    "generation=${active?.viewGeneration} instant=${active?.selectedInstant} " +
+                                    "origin=${active?.origin} dataset=${active?.datasetId} replay=${active?.replayRecordingId} " +
+                                    "coordinates=${active?.location?.coordinates} zone=${active?.location?.timeZone} " +
+                                "asOf=${catalog?.asOf} provenance=${catalog?.provenance} " +
+                                "productSegment=$selectedProduct delivery=${active?.delivery} storedAt=${active?.storedAt} " +
+                                "storedPayloadSha256=${active?.storedPayloadSha256} " +
+                                "recordingPayloadSha256=${debugCatalogPayloadSha256(active)} " +
+                                    "generation=${active?.viewGeneration} selectedInstant=${active?.selectedInstant} " +
                                     "coordinatorRequests=${debugCoordinatorRequestCount?.get()} " +
-                                    "sourceLoadCalls=${debugSourceLoadCount?.get()}")
+                                    "sourceLoadCalls=${debugSourceLoadCount?.get()} " +
+                                    "storageWriteAttempts=${debugStorageWriteCounter?.get()}")
                             }) else null,
                             worldControlBelowDebugBanner = isDebuggable &&
                                 matchingActive.origin != CatalogOrigin.LIVE,
                             themeCatalogEntries = themeCatalogEntries,
                             resolveInstalledScenePack = if (isDebuggable) {
                                 { entry -> variantDelegate?.resolveInstalledScenePack(this@MainActivity, entry) }
+                            } else null,
+                            worldPackCandidateEntry = if (isDebuggable) {
+                                variantDelegate?.worldPackCandidateEntry(this@MainActivity)
+                            } else null,
+                            resolveWorldPackCandidate = if (isDebuggable) {
+                                { entry -> variantDelegate?.resolveWorldPackCandidate(this@MainActivity, entry) }
                             } else null,
                             selectedInstalledThemeId = if (isDebuggable && debugCanopyAsset == null) selectedInstalledThemeId else null,
                             onInstalledThemeSelectionChanged = if (isDebuggable && debugCanopyAsset == null) {
@@ -467,6 +521,28 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
 
     override fun restoreStartupCatalog() = activationCoordinator.restoreStartup()
 
+    private fun debugCatalogPayloadSha256(active: ActiveCatalogSelection?): String? {
+        if (active == null || active.origin != CatalogOrigin.LIVE) {
+            debugPayloadDigestGeneration = null
+            debugPayloadDigest = null
+            return null
+        }
+        active.storedPayloadSha256?.let { return it }
+        if (debugPayloadDigestGeneration != active.viewGeneration) {
+            val bytes = try {
+                RecordedCatalogCodec.encode(active.recording)
+            } catch (_: Exception) {
+                null
+            }
+            debugPayloadDigest = bytes?.let {
+                MessageDigest.getInstance("SHA-256").digest(it)
+                    .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+            }
+            debugPayloadDigestGeneration = active.viewGeneration
+        }
+        return debugPayloadDigest
+    }
+
     override fun publishThemeCatalog(entries: List<InstalledThemeCatalogEntry>) {
         themeCatalogEntries = entries
     }
@@ -495,6 +571,10 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
         sessionMenuVisible = visible
     }
 
+    override fun setDebugRun3WorldProofMode(mode: String?) {
+        run3WorldProofMode = mode
+    }
+
     override fun closeLocationSelector() {
         closeLocationSelectorAction?.invoke()
     }
@@ -504,6 +584,8 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
         super.onDestroy()
     }
 }
+
+private val DEBUG_STORAGE_WRITE_ATTEMPTS = AtomicLong()
 
 private const val EXTRA_PREVIEW_SNOW = "preview_snow"
 private const val EXTRA_PREVIEW_HOUR = "preview_hour"

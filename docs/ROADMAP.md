@@ -3264,7 +3264,9 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 55–65%. Read only generation/candidate and approved resource lifetimes; if target limits require a major resource architecture rework, stop for owner replan.
 
-### OX-RUN.3 — Compose a validated candidate through trusted world capabilities — PLANNED
+### OX-RUN.3 — Compose a validated candidate through trusted world capabilities — DONE
+
+**Implementation and installed proof (2026-12-28):** Gate 1 Revision 10 is approved. The authorized focused Debug unit suite and Debug APK build passed. On Pixel 3 XL `8AKY0M32X`, the installed post-proof-entry APK (SHA-256 `94beebd32b8fbb008deda0444d8aaaf51d32fa1cb2f92a4edf800a5bb008c992`) showed the internal reference and installed fixture candidate with matching plane/receiver mappings and measured Canvas geometry. The pinned cache-only LIVE Sun route retained the exact row and selected instant after Activity recreation with zero provider source loads and storage writes. The Chicago FOG replay pair retained its saved label and replay facts. Candidate B's typed `CLOSED_OWNER` rejection retained candidate A; the later trace records detach before close and zero loader slots/decoded bytes. Gate 2 documentation was approved by the owner on 2026-12-28; the proof is debug-only and does not claim general or release pack activation.
 
 **Objective/scope:** Convert complete validated new world candidate into one minimal trusted scene composition through the accepted WORLD/SKY/ATM/LS rendering operations. The same physical fixture should render from external pack declarations as from its approved internal reference, without a pack-authored callback, duplicate renderer or Park resources in shared code. Use a bounded proof route, not yet unrestricted release selection.
 
@@ -3284,7 +3286,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: version→trusted-role mapping, internal vs external actual captures/source metadata, failure path/retained consumers, resource observations, README; `.codex/history/<cycle-id>.md` and archived plan.
 
-**Slice board(s):** Behavior and UI artwork pending, `.codex/concepts/OX-RUN.3-trusted-world-composition/`.
+**Slice board(s):** Behavior and UI artwork boards under `.codex/concepts/OX-RUN.3-trusted-world-composition/` were approved by the owner on 2026-12-28.
 
 **Context target:** 55–65%. Do not turn this into a generic renderer. Reconcile material missing runtime capability with owner before execution.
 

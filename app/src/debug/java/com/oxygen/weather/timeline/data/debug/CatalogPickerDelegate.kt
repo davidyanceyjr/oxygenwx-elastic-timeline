@@ -48,6 +48,7 @@ import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolIcon
 import com.oxygen.weather.timeline.presentation.symbol.WeatherSymbolId
 import com.oxygen.weather.timeline.data.catalog.CatalogActivationCoordinator
 import com.oxygen.weather.timeline.data.catalog.CatalogActivationRequest
+import com.oxygen.weather.timeline.data.catalog.CacheOnlyLiveCatalogIdentity
 import com.oxygen.weather.timeline.data.catalog.CatalogActivationState
 import com.oxygen.weather.timeline.data.catalog.CatalogOrigin
 import com.oxygen.weather.timeline.data.catalog.DatasetId
@@ -67,9 +68,11 @@ import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeValidity
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeVersion
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGeneration
+import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationV3
 import com.oxygen.weather.timeline.data.scenepack.ScenePackInstallOutcome
 import com.oxygen.weather.timeline.data.scenepack.ScenePackInstaller
 import com.oxygen.weather.timeline.ui.FirstCityCanopyCandidateLoader
+import com.oxygen.weather.timeline.ui.WorldPackCompositionAdapter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -102,6 +105,8 @@ internal object DiagnosticPresetCodec {
 /** Debug-build request decoder. MainActivity remains the sole activation owner. */
 class CatalogPickerDelegate : ActivityVariantDelegate {
     private var scenePackInstaller: ScenePackInstaller? = null
+    private var worldPackProofInstaller: ScenePackInstaller? = null
+    private var installedWorldPackProofEntry: InstalledThemeCatalogEntry? = null
     private var requestError: String? = null
     private var previewFailureShownInLibrary = false
     private var entryJob: Job? = null
@@ -241,6 +246,81 @@ class CatalogPickerDelegate : ActivityVariantDelegate {
         ) return null
         val installer = synchronized(this) { scenePackInstaller } ?: return null
         return installer.resolveCurrentGeneration(entry)
+    }
+
+    override fun worldPackCandidateEntry(host: ActivityVariantDelegate.Host): InstalledThemeCatalogEntry? =
+        installedWorldPackProofEntry
+
+    override fun resolveWorldPackCandidate(
+        host: ActivityVariantDelegate.Host,
+        entry: InstalledThemeCatalogEntry,
+    ): ScenePackCurrentGenerationV3? {
+        if (entry.id.value != WorldPackCompositionAdapter.FIXTURE_PACK_ID ||
+            entry.origin != InstalledThemeOrigin.APP_OWNED ||
+            entry.validity != InstalledThemeValidity.COMPATIBLE
+        ) return null
+        val installer = synchronized(this) { worldPackProofInstaller } ?: return null
+        return installer.resolveCurrentGenerationV3(entry)
+    }
+
+    private fun worldPackProofInstallerFor(host: ActivityVariantDelegate.Host): ScenePackInstaller = synchronized(this) {
+        worldPackProofInstaller ?: ScenePackInstaller(
+            java.io.File(java.io.File(host.activity.filesDir, RUN3_PROOF_DIRECTORY), RUN3_INSTALL_DIRECTORY),
+        ).also { worldPackProofInstaller = it }
+    }
+
+    private fun restoreWorldPackProofEntry(host: ActivityVariantDelegate.Host): InstalledThemeCatalogEntry? {
+        val proofRoot = java.io.File(host.activity.filesDir, RUN3_PROOF_DIRECTORY)
+        val archive = java.io.File(proofRoot, RUN3_FIXTURE_NAME)
+        val installer = worldPackProofInstallerFor(host)
+        fun currentEntry(): InstalledThemeCatalogEntry? = installer.restoreCatalog(
+            InstalledThemeCatalog.BUNDLED_FREE_ROLE_METADATA,
+        ).singleOrNull { entry ->
+            entry.id.value == WorldPackCompositionAdapter.FIXTURE_PACK_ID &&
+                entry.origin == InstalledThemeOrigin.APP_OWNED &&
+                entry.validity == InstalledThemeValidity.COMPATIBLE
+        }
+
+        var entry = currentEntry()
+        val resolvedIdentity = entry?.let { installer.resolveCurrentGenerationV3(it)?.contentIdentity }
+        if (resolvedIdentity != WorldPackCompositionAdapter.FIXTURE_CONTENT_IDENTITY && archive.isFile &&
+            sha256(archive) == RUN3_FIXTURE_SHA256
+        ) {
+            val installed = installer.install(archive, RUN3_FIXTURE_DISPLAY_NAME, RUN3_FIXTURE_VERSION)
+            if (installed.outcome == ScenePackInstallOutcome.INSTALLED) entry = currentEntry()
+            Log.i(
+                OX_RUN3_TAG,
+                "event=fixture-install outcome=${installed.outcome} packId=${installed.packId} " +
+                    "contentIdentity=${installed.contentIdentity} archiveSha256=$RUN3_FIXTURE_SHA256",
+            )
+        }
+        val verifiedIdentity = entry?.let { installer.resolveCurrentGenerationV3(it)?.contentIdentity }
+        if (verifiedIdentity != WorldPackCompositionAdapter.FIXTURE_CONTENT_IDENTITY) {
+            Log.w(
+                OX_RUN3_TAG,
+                "event=fixture-unavailable path=files/$RUN3_PROOF_DIRECTORY/$RUN3_FIXTURE_NAME",
+            )
+            return null
+        }
+        Log.i(
+            OX_RUN3_TAG,
+            "event=fixture-ready packId=${entry.id.value} version=${entry.version?.value} " +
+                "contentIdentity=$verifiedIdentity archiveSha256=$RUN3_FIXTURE_SHA256",
+        )
+        return entry
+    }
+
+    private fun sha256(file: java.io.File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(32 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
     }
 
     override fun onCatalogActivationState(host: ActivityVariantDelegate.Host, state: CatalogActivationState) {
@@ -547,10 +627,17 @@ class CatalogPickerDelegate : ActivityVariantDelegate {
         intent.action == ACTION_ACTIVATE_CATALOG || intent.action == ACTION_SELECT_CATALOG_INSTANT ||
             intent.action == ACTION_ACTIVATE_OX05_DEPTH_REVIEW || intent.hasExtra(EXTRA_VERSION) ||
             intent.hasExtra(EXTRA_LOCATION_ID) || intent.hasExtra(EXTRA_ORIGIN) ||
-            intent.hasExtra(EXTRA_DATASET_ID) || intent.hasExtra(EXTRA_REPLAY_ID)
+            intent.hasExtra(EXTRA_DATASET_ID) || intent.hasExtra(EXTRA_REPLAY_ID) ||
+            intent.hasExtra(EXTRA_RUN3_WORLD_PROOF)
 
     private fun handleRequest(host: ActivityVariantDelegate.Host, request: Intent, participant: Long?) {
         val coldLaunch = participant != null
+        val cacheOnlyLive = request.getBooleanExtra(EXTRA_CACHE_ONLY_LIVE, false)
+        val hasRun3WorldProofMode = request.hasExtra(EXTRA_RUN3_WORLD_PROOF)
+        val requestedRun3WorldProofMode = runCatching {
+            request.getStringExtra(EXTRA_RUN3_WORLD_PROOF)
+        }.getOrNull()
+        val coldExactSelection = coldLaunch && request.action == ACTION_SELECT_CATALOG_INSTANT
         val requestSessionGeneration = sessionGeneration
         val requestBelongsToSession = sessionCheckpoint != null
         val isCurrentSessionRequest = {
@@ -558,10 +645,61 @@ class CatalogPickerDelegate : ActivityVariantDelegate {
         }
         requestError = null
         previewFailureShownInLibrary = false
+        Log.i("OX19WorldProbe", org.json.JSONObject()
+            .put("event", "debugCatalogActivationRequest")
+            .put("action", request.action)
+            .put("cacheOnlyLive", cacheOnlyLive)
+            .put("locationId", request.getStringExtra(EXTRA_LOCATION_ID))
+            .put("origin", request.getStringExtra(EXTRA_ORIGIN))
+            .put("datasetId", request.getStringExtra(EXTRA_DATASET_ID))
+            .put("selectedInstant", request.getStringExtra(EXTRA_SELECTED_INSTANT))
+            .put("cacheAsOf", request.getStringExtra(EXTRA_CACHE_AS_OF))
+            .put("cachePayloadSha256", request.getStringExtra(EXTRA_CACHE_PAYLOAD_SHA256))
+            .put("run3WorldProofMode", requestedRun3WorldProofMode)
+            .put("storageWriteAttempts", host.debugStorageWriteAttempts)
+            .toString())
+        if (hasRun3WorldProofMode) host.setDebugRun3WorldProofMode(null)
+        val readCatalogRequest: suspend () -> CatalogIntentValues = {
+            CatalogIntentValues(
+                request.action,
+                request.getIntExtra(EXTRA_VERSION, -1),
+                request.getStringExtra(EXTRA_LOCATION_ID),
+                request.getStringExtra(EXTRA_ORIGIN),
+                request.getStringExtra(EXTRA_DATASET_ID),
+                request.getStringExtra(EXTRA_REPLAY_ID),
+                request.getBooleanExtra(EXTRA_FORCE_REFRESH, false),
+                request.getStringExtra(EXTRA_SELECTED_INSTANT),
+                request.getBooleanExtra(EXTRA_SAVED_PREVIEW, false),
+                request.getBooleanExtra(EXTRA_CACHE_ONLY_LIVE, false),
+                request.getStringExtra(EXTRA_CACHE_AS_OF),
+                request.getStringExtra(EXTRA_CACHE_PAYLOAD_SHA256),
+                if (hasRun3WorldProofMode) {
+                    requestedRun3WorldProofMode
+                        ?: throw IllegalArgumentException("RUN.3 proof mode must be a string")
+                } else null,
+            )
+        }
         val requestJob = host.activityScope.launch(start = CoroutineStart.LAZY) {
             runCatalogRequestLifecycle(
                 work = work@{
+                    if (request.hasExtra(EXTRA_RUN3_WORLD_PROOF)) {
+                        require(request.action == ACTION_SELECT_CATALOG_INSTANT && cacheOnlyLive) {
+                            "RUN.3 proof mode requires exact-time cache-only LIVE activation"
+                        }
+                    }
                     if (request.action == ACTION_SELECT_CATALOG_INSTANT) {
+                        if (cacheOnlyLive) {
+                            return@work processCatalogActivationRequest(
+                                coordinator = host.activationCoordinator,
+                                participant = participant,
+                                readRequest = readCatalogRequest,
+                                findLocation = { host.savedLocations.find(it) },
+                                stillCurrent = isCurrentSessionRequest,
+                                onRun3WorldProofModeApplied = { mode ->
+                                    host.setDebugRun3WorldProofMode(mode)
+                                },
+                            )
+                        }
                         require(!coldLaunch) { "Exact-time selection requires an active debug session" }
                         require(sessionCheckpoint != null) { "Exact-time selection requires an active debug session" }
                         require(request.getIntExtra(EXTRA_VERSION, -1) == CONTRACT_VERSION) {
@@ -616,19 +754,7 @@ class CatalogPickerDelegate : ActivityVariantDelegate {
                     processCatalogActivationRequest(
                         coordinator = host.activationCoordinator,
                         participant = participant,
-                        readRequest = {
-                            CatalogIntentValues(
-                                request.action,
-                                request.getIntExtra(EXTRA_VERSION, -1),
-                                request.getStringExtra(EXTRA_LOCATION_ID),
-                                request.getStringExtra(EXTRA_ORIGIN),
-                                request.getStringExtra(EXTRA_DATASET_ID),
-                                request.getStringExtra(EXTRA_REPLAY_ID),
-                                request.getBooleanExtra(EXTRA_FORCE_REFRESH, false),
-                                request.getStringExtra(EXTRA_SELECTED_INSTANT),
-                                request.getBooleanExtra(EXTRA_SAVED_PREVIEW, false),
-                            )
-                        },
+                        readRequest = readCatalogRequest,
                         findLocation = { host.savedLocations.find(it) },
                         stillCurrent = isCurrentSessionRequest,
                         previewSaved = { activationRequest ->
@@ -665,9 +791,12 @@ class CatalogPickerDelegate : ActivityVariantDelegate {
                 },
                 showPickerAfterSuccess = {
                     !request.getBooleanExtra(EXTRA_SAVED_PREVIEW, false) &&
-                        request.action != ACTION_ACTIVATE_OX05_DEPTH_REVIEW
+                        request.action != ACTION_ACTIVATE_OX05_DEPTH_REVIEW &&
+                        !request.hasExtra(EXTRA_RUN3_WORLD_PROOF)
                 },
                 stillCurrent = isCurrentSessionRequest,
+                fallbackOnFailure = !cacheOnlyLive && !coldExactSelection &&
+                    !request.hasExtra(EXTRA_RUN3_WORLD_PROOF),
                 reportFailure = { error ->
                     requestError = error.message ?: "Debug activation request was rejected"
                     previewFailureShownInLibrary = request.getBooleanExtra(EXTRA_SAVED_PREVIEW, false)
@@ -691,6 +820,7 @@ class CatalogPickerDelegate : ActivityVariantDelegate {
         val fixtureCatalog = applyOx62AvailabilityFixture(host, intent, catalog)
         val catalogForChoices = fixtureCatalog?.entries ?: catalog
         host.publishThemeCatalog(catalogForChoices)
+        installedWorldPackProofEntry = restoreWorldPackProofEntry(host)
         val entries = org.json.JSONArray().apply {
             catalog.forEach { entry ->
                 put(org.json.JSONObject()
@@ -855,6 +985,14 @@ class CatalogPickerDelegate : ActivityVariantDelegate {
         private const val OX57_TAG = "OX57Install"
         private const val OX58_TAG = "OX58CatalogRestore"
         private const val OX62_TAG = "OX62Availability"
+        private const val OX_RUN3_TAG = "OXRun3Proof"
+        private const val RUN3_PROOF_DIRECTORY = "ox-run2-proof"
+        private const val RUN3_INSTALL_DIRECTORY = "installed"
+        private const val RUN3_FIXTURE_NAME = "fixture.zip"
+        private const val RUN3_FIXTURE_SHA256 =
+            "e2cf08717c82ee1b0522816b0b0adf21bae975a842273e5286c7cd5840576075"
+        private const val RUN3_FIXTURE_DISPLAY_NAME = "Registered Park Fixture v3"
+        private const val RUN3_FIXTURE_VERSION = "run2-device-proof-v1"
         private const val SCENE_PACK_REQUEST_VERSION = 1
         private val OX57_BUNDLED_FREE_METADATA_FIXTURE = BundledFreeThemeMetadata(
             displayName = "Debug bundled-free fixture",
@@ -879,6 +1017,12 @@ class CatalogPickerDelegate : ActivityVariantDelegate {
         const val EXTRA_FORCE_REFRESH = "debug_catalog_force_refresh"
         const val EXTRA_SELECTED_INSTANT = "debug_catalog_selected_instant"
         const val EXTRA_SAVED_PREVIEW = "debug_catalog_saved_preview"
+        const val EXTRA_CACHE_ONLY_LIVE = "debug_catalog_cache_only_live"
+        const val EXTRA_CACHE_AS_OF = "debug_catalog_cache_as_of"
+        const val EXTRA_CACHE_PAYLOAD_SHA256 = "debug_catalog_cache_payload_sha256"
+        const val EXTRA_RUN3_WORLD_PROOF = "debug_catalog_run3_world_proof"
+        const val RUN3_WORLD_PROOF_INTERNAL_REFERENCE = "internal_reference"
+        const val RUN3_WORLD_PROOF_INSTALLED_CANDIDATE = "installed_candidate"
     }
 }
 
@@ -979,6 +1123,7 @@ internal suspend fun runCatalogRequestLifecycle(
     reportFailure: (Exception) -> Unit,
     stillCurrent: () -> Boolean = { true },
     showPickerAfterSuccess: () -> Boolean = { true },
+    fallbackOnFailure: Boolean = true,
 ) {
     try {
         if (work() && stillCurrent() && (participant == null || coordinator.finishAlternateStartup(participant)) &&
@@ -986,7 +1131,13 @@ internal suspend fun runCatalogRequestLifecycle(
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (error: Exception) {
-        if (stillCurrent() && (participant == null || coordinator.fallbackStartup(participant))) {
+        if (!stillCurrent()) return
+        val startupCompleted = participant == null || if (fallbackOnFailure) {
+            coordinator.fallbackStartup(participant)
+        } else {
+            coordinator.finishAlternateStartup(participant)
+        }
+        if (startupCompleted) {
             reportFailure(error)
             showPicker()
         }
@@ -1001,16 +1152,40 @@ internal suspend fun activateCatalogForRequest(
     selectedInstant: Instant?,
     applySelection: suspend (Instant, Long) -> Unit = { instant, generation -> coordinator.selectInstant(instant, generation) },
     stillCurrent: () -> Boolean = { true },
+    locationName: String? = null,
+    locationDisplayLabel: String? = null,
+    cacheOnlyLive: Boolean = false,
+    cacheOnlyLiveIdentity: CacheOnlyLiveCatalogIdentity? = null,
+    onActivatedSelection: (com.oxygen.weather.timeline.data.catalog.ActiveCatalogSelection) -> Unit = {},
+    validateSelectedInstant: ((com.oxygen.weather.timeline.data.catalog.ActiveCatalogSelection, Instant) -> Unit)? = null,
 ): Boolean {
     currentCoroutineContext().ensureActive()
     if (!stillCurrent()) return false
-    val completion = if (participant != null)
-        coordinator.requestAlternateStartupCatalog(participant, request) ?: return false
-    else coordinator.requestDebugCatalog(request)
+    require(cacheOnlyLive == (cacheOnlyLiveIdentity != null)) {
+        "Cache-only LIVE activation requires exactly one pinned cache identity"
+    }
+    val completion = when {
+        cacheOnlyLive && participant != null -> coordinator.requestAlternateStartupCacheOnlyLiveCatalog(
+            participant, request, requireNotNull(cacheOnlyLiveIdentity), locationName, locationDisplayLabel,
+        ) ?: return false
+        cacheOnlyLive -> coordinator.requestCacheOnlyLiveCatalog(
+            request, requireNotNull(cacheOnlyLiveIdentity), locationName, locationDisplayLabel,
+        )
+        participant != null -> coordinator.requestAlternateStartupCatalog(
+            participant, request, locationName, locationDisplayLabel,
+        ) ?: return false
+        else -> coordinator.requestDebugCatalog(request, locationName, locationDisplayLabel)
+    }
     when (val result = completion.await()) {
-        is DebugActivationResult.Success -> if (selectedInstant != null) {
-            currentCoroutineContext().ensureActive()
-            if (stillCurrent()) applySelection(selectedInstant, result.selection.viewGeneration)
+        is DebugActivationResult.Success -> {
+            if (selectedInstant != null) {
+                currentCoroutineContext().ensureActive()
+                if (stillCurrent()) {
+                    validateSelectedInstant?.invoke(result.selection, selectedInstant)
+                    applySelection(selectedInstant, result.selection.viewGeneration)
+                    onActivatedSelection(result.selection)
+                }
+            } else if (stillCurrent()) onActivatedSelection(result.selection)
         }
         is DebugActivationResult.Failure -> error(result.message)
         DebugActivationResult.Superseded -> Unit
@@ -1034,6 +1209,10 @@ internal data class CatalogIntentValues(
     val forceRefresh: Boolean,
     val selectedInstant: String?,
     val savedPreview: Boolean = false,
+    val cacheOnlyLive: Boolean = false,
+    val cacheAsOf: String? = null,
+    val cachePayloadSha256: String? = null,
+    val run3WorldProofMode: String? = null,
 )
 
 /** Shared startup request path; Android Intent access stays at the calling boundary. */
@@ -1052,26 +1231,65 @@ internal suspend fun processCatalogActivationRequest(
             DebugActivationResult.Superseded -> false
         }
     },
+    onRun3WorldProofModeApplied: (String) -> Unit = {},
 ): Boolean {
     val values = readRequest()
     currentCoroutineContext().ensureActive()
     check(stillCurrent()) { "Debug session ended while decoding the catalog request" }
-    require(values.action == CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG) { "Unknown debug activation action" }
+    val exactTimeAction = values.action == CatalogPickerDelegate.ACTION_SELECT_CATALOG_INSTANT
+    require(values.action == CatalogPickerDelegate.ACTION_ACTIVATE_CATALOG ||
+        exactTimeAction && values.cacheOnlyLive) { "Unknown debug activation action" }
     require(values.version == CatalogPickerDelegate.CONTRACT_VERSION) { "Unsupported debug activation request version" }
     val locationId = LocationId(values.locationId?.takeIf(String::isNotBlank) ?: error("Missing saved location ID"))
-    val origin = CatalogOrigin.valueOf(values.origin?.takeIf(String::isNotBlank) ?: error("Missing catalog origin"))
+    val origin = values.origin?.takeIf(String::isNotBlank)?.let(CatalogOrigin::valueOf)
+        ?: if (exactTimeAction && values.cacheOnlyLive) CatalogOrigin.LIVE
+        else error("Missing catalog origin")
     val datasetId = DatasetId(values.datasetId?.takeIf(String::isNotBlank) ?: error("Missing dataset ID"))
     val replayId = values.replayId?.takeIf(String::isNotBlank)?.let(::DatasetId)
     require((origin == CatalogOrigin.REPLAY) == (replayId != null)) {
         "REPLAY requests require a recording ID; other origins must not carry one"
     }
     require(replayId == null || replayId == datasetId) { "Replay recording ID must match the dataset ID" }
-    require(values.forceRefresh == (origin == CatalogOrigin.LIVE)) { "Only LIVE requests may force a refresh" }
+    if (values.cacheOnlyLive) {
+        require(origin == CatalogOrigin.LIVE && !values.forceRefresh && replayId == null && !values.savedPreview) {
+            "Cache-only debug activation requires LIVE origin, no replay ID, no saved preview, and force refresh disabled"
+        }
+    } else {
+        require(values.cacheAsOf == null && values.cachePayloadSha256 == null) {
+            "Pinned cache identity is only valid for cache-only LIVE activation"
+        }
+    }
+    val cacheOnlyIdentity = if (values.cacheOnlyLive) {
+        val cacheAsOfText = values.cacheAsOf?.takeIf(String::isNotBlank)
+            ?: throw IllegalArgumentException("Cache-only LIVE activation is missing its pinned asOf")
+        val cacheAsOf = try {
+            Instant.parse(cacheAsOfText)
+        } catch (_: Exception) {
+            throw IllegalArgumentException("Cache-only LIVE activation has a malformed pinned asOf")
+        }
+        require(cacheAsOf.toString() == cacheAsOfText) {
+            "Cache-only LIVE activation pinned asOf must use canonical ISO-8601 form"
+        }
+        val payloadSha256 = values.cachePayloadSha256?.takeIf(String::isNotBlank)
+            ?: throw IllegalArgumentException("Cache-only LIVE activation is missing its payload SHA-256")
+        CacheOnlyLiveCatalogIdentity(cacheAsOf, payloadSha256)
+    } else {
+        require(values.forceRefresh == (origin == CatalogOrigin.LIVE)) { "Only LIVE requests may force a refresh" }
+        null
+    }
     val saved = findLocation(locationId)
     currentCoroutineContext().ensureActive()
     check(stillCurrent()) { "Debug session ended while looking up the saved location" }
     require(saved is SavedLocationResult.Selected && saved.location != null) { "Saved location is missing or malformed" }
     val selectedInstant = values.selectedInstant?.let(Instant::parse)
+    if (values.cacheOnlyLive) {
+        require(if (exactTimeAction) selectedInstant != null else selectedInstant == null) {
+            "Cache-only LIVE activation requires a selected instant only for exact-time selection"
+        }
+    }
+    val run3WorldProofMode = validateCatalogRun3WorldProofMode(
+        values, origin, datasetId, replayId, selectedInstant,
+    )
     val zone = saved.location.location.timeZone
     val simulatedWindowEndProbe = origin == CatalogOrigin.SIMULATED &&
         datasetId.value == DebugCatalogActivity.SIMULATED_DATASET_ID &&
@@ -1087,7 +1305,7 @@ internal suspend fun processCatalogActivationRequest(
             DebugCatalogActivity.OX01F_UNAVAILABLE_REPLAY_ID,
             DebugCatalogActivity.SG11_ADDITIONAL_EVENTS_REPLAY_ID,
         )
-    require(selectedInstant == null || simulatedWindowEndProbe || replayTimeInspection) {
+    require(values.cacheOnlyLive || selectedInstant == null || simulatedWindowEndProbe || replayTimeInspection) {
         "Exact-time selection is only available for approved debug replay and SIMULATED window-boundary scenarios"
     }
     val activationRequest = CatalogActivationRequest(saved.location.location, origin, datasetId, replayId, values.forceRefresh)
@@ -1096,5 +1314,49 @@ internal suspend fun processCatalogActivationRequest(
         require(selectedInstant == null) { "Saved preview cannot include a selected-time override" }
         return previewSaved(activationRequest)
     }
-    return activateCatalogForRequest(coordinator, participant, activationRequest, selectedInstant, applySelection, stillCurrent)
+    return activateCatalogForRequest(
+        coordinator = coordinator,
+        participant = participant,
+        request = activationRequest,
+        selectedInstant = selectedInstant,
+        applySelection = applySelection,
+        stillCurrent = stillCurrent,
+        locationName = saved.location.candidate.name,
+        locationDisplayLabel = saved.location.candidate.sceneDisplayLabel,
+        cacheOnlyLive = values.cacheOnlyLive,
+        cacheOnlyLiveIdentity = cacheOnlyIdentity,
+        onActivatedSelection = { if (run3WorldProofMode != null) onRun3WorldProofModeApplied(run3WorldProofMode) },
+        validateSelectedInstant = if (values.cacheOnlyLive && selectedInstant != null) { active, instant ->
+            val solarEvents = active.recording.catalog.dailySummaries.flatMap { summary ->
+                listOfNotNull(summary.sunriseInstant, summary.sunsetInstant)
+            }
+            require(active.origin == CatalogOrigin.LIVE && active.datasetId == datasetId &&
+                solarEvents.any { Duration.between(it, instant).abs() <= Duration.ofMinutes(45) }) {
+                "Selected instant is outside the saved LIVE catalog's solar inspection windows"
+            }
+        } else null,
+    )
+}
+
+internal fun validateCatalogRun3WorldProofMode(
+    values: CatalogIntentValues,
+    origin: CatalogOrigin,
+    datasetId: DatasetId,
+    replayId: DatasetId?,
+    selectedInstant: Instant?,
+): String? {
+    val mode = values.run3WorldProofMode ?: return null
+    require(mode == CatalogPickerDelegate.RUN3_WORLD_PROOF_INTERNAL_REFERENCE ||
+        mode == CatalogPickerDelegate.RUN3_WORLD_PROOF_INSTALLED_CANDIDATE) {
+        "Unknown RUN.3 proof mode"
+    }
+    require(values.action == CatalogPickerDelegate.ACTION_SELECT_CATALOG_INSTANT &&
+        values.origin == CatalogOrigin.LIVE.name && origin == CatalogOrigin.LIVE &&
+        datasetId.value == DebugCatalogActivity.LIVE_DATASET_ID && replayId == null &&
+        !values.forceRefresh && values.cacheOnlyLive && !values.savedPreview &&
+        selectedInstant != null && !values.cacheAsOf.isNullOrBlank() &&
+        !values.cachePayloadSha256.isNullOrBlank()) {
+        "RUN.3 proof mode requires pinned exact-time cache-only LIVE activation"
+    }
+    return mode
 }

@@ -1,0 +1,113 @@
+{
+  "image": ".codex/test-artifacts/246-ox-run3-trusted-world-composition/captures/sun-candidate-post-proof-entry-portrait.png",
+  "requested_state": "Sun installed-candidate portrait on post-proof-entry APK; Phoenix at 07:35 MST on 2026-12-18; chooser dismissed",
+  "state_verification": "Visually reviewed against the paired native screenshot; selected reading, label and role are corroborated by the hierarchy and OX19WorldProbe trace.",
+  "captured_at_utc": "2026-12-28T17:18:20+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p",
+  "pair_id": "sun-portrait",
+  "pair_member": "candidate",
+  "installed_apk_sha256": "94beebd32b8fbb008deda0444d8aaaf51d32fa1cb2f92a4edf800a5bb008c992",
+  "device_configuration": {
+    "serial": "8AKY0M32X",
+    "model": "Pixel 3 XL",
+    "physical_display_px": [
+      1440,
+      2960
+    ],
+    "physical_density_dpi": 560,
+    "font_scale": 1.0,
+    "display_size_override": null,
+    "orientation": "portrait",
+    "hierarchy_rotation": "0"
+  },
+  "scene_canvas_px": {
+    "width": 1440,
+    "height": 2733,
+    "source": "run3-canvas-bounds OX19WorldProbe event"
+  },
+  "catalog_identity": {
+    "location_id": "geonames:5308655",
+    "place": "Phoenix, AZ",
+    "coordinates": {
+      "latitude": 33.44838,
+      "longitude": -112.07404
+    },
+    "time_zone": "America/Phoenix",
+    "origin": "LIVE",
+    "dataset_id": "forecast-28d",
+    "as_of_utc": "2026-12-28T04:39:46.316656Z",
+    "stored_payload_sha256": "88fbe8388d3d76ae7911d08fdf4ed8e3fc44a077c15cf486feeb17edfad82c1e",
+    "selected_instant_utc": "2026-12-18T14:35:00Z",
+    "source_samples": {
+      "typed_condition_event_utc": "2026-12-18T14:00:00Z",
+      "condition_and_visibility_points_utc": "2026-12-18T15:00:00Z"
+    },
+    "visible_facts": {
+      "condition": "Sunny",
+      "temperature_f": 44,
+      "apparent_temperature_f": 37,
+      "wind_speed_mph": 5
+    }
+  },
+  "world_identity": {
+    "role": "installed_candidate",
+    "pack_id": "registered-park-fixture-v3",
+    "version": "run2-device-proof-v1",
+    "content_identity": "sha256:afafd444b9393f118ee60ee9505fff8ef95ccc022dbb430b53fa521f4a68f50e"
+  },
+  "hierarchy_file": ".codex/test-artifacts/246-ox-run3-trusted-world-composition/captures/sun-candidate-post-proof-entry-portrait.xml",
+  "trace_files": [
+    ".codex/test-artifacts/246-ox-run3-trusted-world-composition/sun-candidate-proof-entry-logcat.log"
+  ],
+  "sha256": {
+    "png": "b973acfabe96b1c4b154797962620709640bcc9f7894ea024e889e67303354d9",
+    "hierarchy_xml": "346498b28ab0f567ec969796f26a43bbefe079fc37870b6ed658fe6bfe163407",
+    "traces": {
+      "sun-candidate-proof-entry-logcat.log": "380f7be0727427c782f7149c3e5d18dfb19eab2211816f52377ab4e3cdf7293d"
+    }
+  },
+  "composition_geometry": {
+    "source_grid_px": [
+      887,
+      1774
+    ],
+    "center_crop_transform": {
+      "offset_px": [
+        0,
+        -73
+      ],
+      "size_px": [
+        1440,
+        2880
+      ]
+    },
+    "plane_roles": {
+      "Background": "plane-background",
+      "Middleground": "plane-middleground",
+      "Foreground": "plane-foreground"
+    },
+    "walkway_receiver": {
+      "binding": "FOREGROUND:receiver-walkway",
+      "bounds_px": [
+        298,
+        1208,
+        698,
+        1773
+      ],
+      "mask_grid_px": [
+        887,
+        1774
+      ]
+    },
+    "sky_disposition": "PRESENT",
+    "fixed_sky_palette_argb": {
+      "sky_tint": 1715299214,
+      "horizon_tint": 1724023656
+    }
+  }
+}

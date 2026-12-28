@@ -32,7 +32,7 @@ internal class WorldPackCandidate internal constructor(
     val reservedWorstCaseBytes: Long,
     val refinedPeakBytes: Long,
     val accountedPeakBytes: Long,
-) : AutoCloseable {
+) : WorldPackCandidateOwner {
     val packId: String get() = definition.registration.packId
     val displayName: String get() = definition.registration.displayName
     val contentVersion: String get() = definition.registration.version.value
@@ -50,7 +50,7 @@ internal class WorldPackCandidate internal constructor(
     val skyDisposition: WorldPackSkyDisposition get() = definition.skyDisposition
     val skyProfile: ScenePackSkyProfile? get() = definition.skyProfile
     val resources: List<WorldPackCandidateResource> = Collections.unmodifiableList(ArrayList(resources))
-    val isOpen: Boolean get() = resourceOwner.isOpen
+    override val isOpen: Boolean get() = resourceOwner.isOpen
 
     fun plane(role: ScenePackPlaneRole): Bitmap {
         val referenceId = definition.planesByRole[role]

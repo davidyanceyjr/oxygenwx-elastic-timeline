@@ -1,0 +1,27 @@
+Sun LIVE cache candidate preflight (read-only)
+
+Device: Pixel 3 XL 8AKY0M32X
+Record query: app-private oxygen-time-lab-catalog.db, location geonames:5308655,
+namespace LIVE, dataset forecast-28d. Database copied with adb exec-out run-as;
+the query read only asOf, storedAt, schema version, payload length and SHA-256.
+
+Newest valid candidate:
+- asOf: 2026-12-28T13:37:32.020507Z
+- storedAt: 2026-12-28T13:37:34.494003Z
+- payload bytes: 1201981
+- payload SHA-256: f531ce583ce83c3cf55797e044ff9e4e45e1f3479e20a3c850d15274d1a50a43
+
+Previously selected candidate, still retained:
+- asOf: 2026-12-28T04:39:46.316656Z
+- storedAt: 2026-12-28T04:39:48.867685Z
+- payload bytes: 1201525
+- payload SHA-256: 88fbe8388d3d76ae7911d08fdf4ed8e3fc44a077c15cf486feeb17edfad82c1e
+
+The final-build cache-only exact-time cold launch selected the newest candidate
+(matching digest f531ce583ce83c3cf55797e044ff9e4e45e1f3479e20a3c850d15274d1a50a43),
+restored 2026-12-18T14:35:00Z, and logged sourceLoadCalls=0. The captured request
+and activation log is sun-cache-exact-cold-logcat.log. CatalogDatasetStorage.load
+currently accepts the first valid row returned by DAO order, which is descending
+asOf. It has no exact-asOf or payload-digest selector. The selected proof record
+therefore differs from the planned retained candidate; pair recapture is paused
+pending an owner decision and revised Gate 1 plan.

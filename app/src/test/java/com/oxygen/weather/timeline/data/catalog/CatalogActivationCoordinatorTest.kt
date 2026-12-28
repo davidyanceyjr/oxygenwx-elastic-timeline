@@ -4,6 +4,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.security.MessageDigest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -20,6 +21,10 @@ open class CatalogCoordinatorTestSupport {
     protected val a = CatalogLocation(LocationId("a"), GeoCoordinates(41.0, -87.0), ZoneId.of("America/Chicago"))
     protected val b = CatalogLocation(LocationId("b"), GeoCoordinates(40.0, -74.0), ZoneId.of("America/New_York"))
     protected val dataset = DatasetId("forecast-28d")
+
+    protected fun payloadSha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes)
+        .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 
     protected class FixedClock(private val value: Instant) : Clock() {
         override fun getZone() = ZoneOffset.UTC
@@ -159,6 +164,45 @@ open class CatalogCoordinatorTestSupport {
 }
 
 class CatalogActivationCoordinatorTest : CatalogCoordinatorTestSupport() {
+    @Test fun debugActivationCarriesSavedPlaceLabelsAndKeepsDefaultCallSemantics() = runBlocking {
+        val normal = harness().coordinator(this)
+        val normalCompletion = normal.requestDebugCatalog(
+            CatalogActivationRequest(a, CatalogOrigin.SIMULATED, DatasetId("debug-label")),
+            locationName = "Chicago",
+            locationDisplayLabel = "Chicago, IL",
+        )
+        assertEquals("Chicago", normal.state.value.selectedLocationName)
+        assertEquals("Chicago, IL", normal.state.value.selectedLocationDisplayLabel)
+        assertTrue(normalCompletion.await() is DebugActivationResult.Success)
+        assertEquals("Chicago", normal.state.value.selectedLocationName)
+        assertEquals("Chicago, IL", normal.state.value.selectedLocationDisplayLabel)
+
+        val alternate = harness().coordinator(this)
+        val participant = alternate.beginAlternateStartup()
+        val alternateCompletion = alternate.requestAlternateStartupCatalog(
+            participant,
+            CatalogActivationRequest(a, CatalogOrigin.SIMULATED, DatasetId("alternate-debug-label")),
+            locationName = "Chicago",
+            locationDisplayLabel = "Chicago, IL",
+        )
+        assertNotNull(alternateCompletion)
+        assertEquals("Chicago", alternate.state.value.selectedLocationName)
+        assertEquals("Chicago, IL", alternate.state.value.selectedLocationDisplayLabel)
+        assertTrue(alternateCompletion!!.await() is DebugActivationResult.Success)
+        assertEquals("Chicago", alternate.state.value.selectedLocationName)
+        assertEquals("Chicago, IL", alternate.state.value.selectedLocationDisplayLabel)
+
+        val defaults = harness().coordinator(this)
+        defaults.committedLocationSelection(a, "Chicago", "Chicago, IL")
+        awaitState { defaults.state.value.active?.location == a && !defaults.state.value.loading }
+        val defaultCompletion = defaults.requestDebugCatalog(
+            CatalogActivationRequest(b, CatalogOrigin.SIMULATED, DatasetId("debug-default-label")),
+        )
+        assertEquals("Chicago", defaults.state.value.selectedLocationName)
+        assertEquals("Chicago, IL", defaults.state.value.selectedLocationDisplayLabel)
+        assertTrue(defaultCompletion.await() is DebugActivationResult.Success)
+    }
+
     @Test fun startupPublishesStaleCacheBeforeSlowRefreshAndReplacesItWhenRefreshCompletes() = runBlocking {
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<CatalogLoadResult>()
@@ -377,6 +421,113 @@ class CatalogActivationCoordinatorTest : CatalogCoordinatorTestSupport() {
         assertEquals(liveCallsBeforeInvalidPreview, h.live.requests.size)
         assertEquals(simulatedCallsBeforeInvalidPreview, h.simulated.requests.size)
         assertEquals(writesBeforeInvalidPreview, h.dao.writes)
+    }
+
+    @Test fun cacheOnlyLiveActivationReadsStaleRecordWithoutProviderOrStorageWrites() = runBlocking {
+        val h = harness()
+        val request = CatalogActivationRequest(b, CatalogOrigin.LIVE, dataset)
+        val olderAsOf = time.minusSeconds(60 * 60)
+        val olderLoaded = result(CatalogLoadRequest(b, dataset, olderAsOf), CatalogOrigin.LIVE) as CatalogLoadResult.Success
+        val olderRecording = CatalogRecording(olderLoaded.catalog, olderLoaded.expectedSupport, olderLoaded.dailyExpectedSupport)
+        val storedAt = olderAsOf.plusSeconds(10)
+        h.storage.save(CatalogStorageNamespace.LIVE, olderRecording, storedAt)
+        val newerLoaded = result(CatalogLoadRequest(b, dataset, time), CatalogOrigin.LIVE) as CatalogLoadResult.Success
+        val newerRecording = CatalogRecording(newerLoaded.catalog, newerLoaded.expectedSupport, newerLoaded.dailyExpectedSupport)
+        h.storage.save(CatalogStorageNamespace.LIVE, newerRecording, time.plusSeconds(10))
+        val expectedSha256 = payloadSha256(RecordedCatalogCodec.encode(olderRecording))
+        val stored = h.storage.loadExactLive(b, dataset, olderAsOf, expectedSha256) as StoredCatalogResult.Found
+        val writes = h.dao.writes
+        var storageWriteAttempts = 0
+        h.storage.onSaveAttempt = { storageWriteAttempts++ }
+        val sourceLoads = h.live.requests.size + h.simulated.requests.size + h.replay.requests.size
+
+        val coordinator = h.coordinator(this)
+        val activated = coordinator.requestCacheOnlyLiveCatalog(
+            request,
+            CacheOnlyLiveCatalogIdentity(olderAsOf, expectedSha256),
+            locationName = "Beta",
+            locationDisplayLabel = "Beta Display",
+        ).await() as DebugActivationResult.Success
+
+        assertEquals(CatalogActivationDelivery.CACHE, activated.selection.delivery)
+        assertEquals(storedAt, activated.selection.storedAt)
+        assertEquals(olderAsOf, activated.selection.recording.catalog.asOf)
+        assertEquals(expectedSha256, activated.selection.storedPayloadSha256)
+        assertArrayEquals(RecordedCatalogCodec.encode(stored.recording),
+            RecordedCatalogCodec.encode(activated.selection.recording))
+        assertEquals(0, storageWriteAttempts)
+        assertEquals("Beta", coordinator.state.value.selectedLocationName)
+        assertEquals("Beta Display", coordinator.state.value.selectedLocationDisplayLabel)
+        assertEquals(sourceLoads, h.live.requests.size + h.simulated.requests.size + h.replay.requests.size)
+        assertEquals(writes, h.dao.writes)
+    }
+
+    @Test fun cacheOnlyLiveMissAndInvalidRecordPreservePriorSelectionWithoutFallback() = runBlocking {
+        val h = harness()
+        val coordinator = h.coordinator(this)
+        coordinator.committedLocationSelection(a, "Alpha", "Alpha Display")
+        awaitState { coordinator.state.value.active != null }
+        val prior = coordinator.state.value
+        val sourceLoads = h.live.requests.size + h.simulated.requests.size + h.replay.requests.size
+        val writes = h.dao.writes
+
+        val missing = coordinator.requestCacheOnlyLiveCatalog(
+            CatalogActivationRequest(b, CatalogOrigin.LIVE, DatasetId("missing-live")),
+            CacheOnlyLiveCatalogIdentity(time, "0".repeat(64)),
+            locationName = "Beta",
+            locationDisplayLabel = "Beta Display",
+        ).await() as DebugActivationResult.Failure
+        assertTrue(missing.message.contains("not found"))
+        assertEquals(prior.selectedLocation, coordinator.state.value.selectedLocation)
+        assertEquals(prior.selectedLocationName, coordinator.state.value.selectedLocationName)
+        assertEquals(prior.selectedLocationDisplayLabel, coordinator.state.value.selectedLocationDisplayLabel)
+        assertEquals(prior.active, coordinator.state.value.active)
+        assertEquals(sourceLoads, h.live.requests.size + h.simulated.requests.size + h.replay.requests.size)
+        assertEquals(writes, h.dao.writes)
+
+        val invalidId = DatasetId("invalid-live")
+        val loaded = result(CatalogLoadRequest(b, invalidId, time), CatalogOrigin.LIVE) as CatalogLoadResult.Success
+        h.storage.save(CatalogStorageNamespace.LIVE,
+            CatalogRecording(loaded.catalog, loaded.expectedSupport, loaded.dailyExpectedSupport), time)
+        val invalidPayloadSha256 = payloadSha256(
+            RecordedCatalogCodec.encode(CatalogRecording(loaded.catalog, loaded.expectedSupport, loaded.dailyExpectedSupport)),
+        )
+        h.dao.corrupt(b.id.value, CatalogStorageNamespace.LIVE.name, invalidId.value)
+        val writesBeforeInvalid = h.dao.writes
+        val sourceLoadsBeforeInvalid = h.live.requests.size + h.simulated.requests.size + h.replay.requests.size
+        val invalid = coordinator.requestCacheOnlyLiveCatalog(
+            CatalogActivationRequest(b, CatalogOrigin.LIVE, invalidId),
+            CacheOnlyLiveCatalogIdentity(time, invalidPayloadSha256),
+            locationName = "Beta",
+            locationDisplayLabel = "Beta Display",
+        ).await() as DebugActivationResult.Failure
+        assertTrue(invalid.message.contains("invalid"))
+        assertEquals(prior.selectedLocation, coordinator.state.value.selectedLocation)
+        assertEquals(prior.active, coordinator.state.value.active)
+        assertEquals(sourceLoadsBeforeInvalid, h.live.requests.size + h.simulated.requests.size + h.replay.requests.size)
+        assertEquals(writesBeforeInvalid, h.dao.writes)
+    }
+
+    @Test fun cacheOnlyLiveRejectsRefreshAndNonLiveRequestsBeforeStarting() = runBlocking {
+        val h = harness()
+        val coordinator = h.coordinator(this)
+        val sourceLoads = h.live.requests.size + h.simulated.requests.size + h.replay.requests.size
+        val writes = h.dao.writes
+
+        assertThrows(IllegalArgumentException::class.java) {
+            coordinator.requestCacheOnlyLiveCatalog(
+                CatalogActivationRequest(a, CatalogOrigin.LIVE, dataset, forceLiveRefresh = true),
+                CacheOnlyLiveCatalogIdentity(time, "0".repeat(64)),
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            coordinator.requestCacheOnlyLiveCatalog(
+                CatalogActivationRequest(a, CatalogOrigin.SIMULATED, dataset),
+                CacheOnlyLiveCatalogIdentity(time, "0".repeat(64)),
+            )
+        }
+        assertEquals(sourceLoads, h.live.requests.size + h.simulated.requests.size + h.replay.requests.size)
+        assertEquals(writes, h.dao.writes)
     }
 
     @Test fun savedPreviewMetadataValidatorRunsAfterCoordinatorLoadAndFailsClosed() = runBlocking {

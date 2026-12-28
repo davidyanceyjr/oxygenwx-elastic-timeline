@@ -1,0 +1,48 @@
+digraph Run3TrustedWorldComposition {
+  graph [rankdir=TB, bgcolor="#f6f9fb", pad="0.32", nodesep="0.32", ranksep="0.48", splines=ortho, fontname="DejaVu Sans", fontsize=20, label="OX-RUN.3 · Trusted world composition", labelloc=t, labeljust=l];
+  node [shape=box, style="rounded,filled", color="#375469", penwidth=1.2, fillcolor="#ffffff", fontname="DejaVu Sans", fontsize=11, margin="0.16,0.12"];
+  edge [color="#4b7186", penwidth=1.35, arrowsize=0.75, fontname="DejaVu Sans", fontsize=9];
+
+  subgraph cluster_catalog {
+    label="DEBUG REQUEST AND HOST FACTS";
+    color="#8ba8b8";
+    style="rounded,dashed";
+    fontname="DejaVu Sans";
+    fontsize=11;
+    request [label="Exact-time cache-only LIVE request\nPinned asOf + stored-payload SHA-256\nSelected instant and saved location", fillcolor="#eaf4fb"];
+    validate [label="Validate exact row and identity\nNo provider source load\nNo storage write", fillcolor="#eaf4fb"];
+    hostfacts [label="Catalog activation coordinator\nSelected reading, place name, display label\nHost readout and timeline remain app-owned", fillcolor="#eaf4fb"];
+    request -> validate -> hostfacts;
+  }
+  replayfacts [label="Existing debug REPLAY route\nSaved Chicago name + display label\nTyped FOG record remains the source of facts", fillcolor="#eaf4fb"];
+
+  subgraph cluster_worlds {
+    label="TWO BOUNDED DEBUG WORLD INPUTS";
+    color="#8ba8b8";
+    style="rounded,dashed";
+    fontname="DejaVu Sans";
+    fontsize=11;
+    reference [label="Internal reference\nApp-owned OX-WORLD.3 fixture declaration", fillcolor="#eef8f3"];
+    candidate [label="Installed candidate\nRUN.2 loader owns four decoded resources", fillcolor="#eef8f3"];
+    admit [label="Check open owner, fixture identity,\nrole bindings, canvas and receiver grid", fillcolor="#fff5df"];
+    register [label="Existing trusted scene operations\nRegisteredWorldPlanes + RegisteredSceneReceiver", fillcolor="#eef8f3"];
+    reject [label="Typed rejection\nDo not publish partial candidate\nRetain existing visible world", fillcolor="#fff0ed", color="#a65d4c"];
+    candidate -> admit;
+    admit -> register [xlabel="accepted"];
+    admit -> reject [xlabel="rejected"];
+    reference -> register;
+  }
+
+  compose [label="Shared host composition\nBackground → weather sky → eligible atmosphere/celestial roles\n→ Middleground → Foreground → eligible walkway response", fillcolor="#e6f3f7", penwidth=1.6];
+  observe [label="Installed proof captures and traces\nSun portrait + recreated landscape\nFOG replay portrait + retained-owner rejection", fillcolor="#e6f3f7"];
+  teardown [label="Replacement or exit\nDetach keyed draw node → close owner\nThen loader slots and decoded bytes return to zero", fillcolor="#f1edf8"];
+  limits [label="Evidence boundary\nDebug-only; named installed fixture and reference\nNo general/release activation, origin, entitlement,\ndifferent-art or process-wide memory claim", fillcolor="#f5f1f4", color="#805e76"];
+
+  hostfacts -> reference;
+  hostfacts -> candidate;
+  replayfacts -> hostfacts;
+  register -> compose;
+  compose -> observe;
+  observe -> teardown;
+  compose -> limits [style=dashed, arrowhead=none, constraint=false];
+}

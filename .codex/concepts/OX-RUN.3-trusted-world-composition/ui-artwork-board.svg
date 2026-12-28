@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="2700" viewBox="0 0 1720 2700">
+  <defs>
+    <style>
+      .bg { fill: #f4f8fb; }
+      .card { fill: #ffffff; stroke: #b8cbd7; stroke-width: 2; }
+      .title { font: 700 38px 'DejaVu Sans', sans-serif; fill: #102b3d; }
+      .sub { font: 16px 'DejaVu Sans', sans-serif; fill: #385466; }
+      .heading { font: 700 22px 'DejaVu Sans', sans-serif; fill: #17384d; }
+      .label { font: 700 17px 'DejaVu Sans', sans-serif; fill: #254a60; }
+      .body { font: 15px 'DejaVu Sans', sans-serif; fill: #304e61; }
+      .small { font: 13px 'DejaVu Sans', sans-serif; fill: #4e6776; }
+      .tag { fill: #e9f3f8; stroke: #b8cbd7; stroke-width: 1; }
+      .image { stroke: #9eb6c5; stroke-width: 1.5; }
+      .divider { stroke: #d5e1e8; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect class="bg" width="1720" height="2700"/>
+  <text x="40" y="62" class="title">OX-RUN.3 · Installed world comparison</text>
+  <text x="40" y="96" class="sub">Direct Pixel 3 XL screenshots · final post-proof-entry Debug APK · 94beebd32b8fbb008deda0444d8aaaf51d32fa1cb2f92a4edf800a5bb008c992</text>
+  <text x="40" y="126" class="small">Captured reference and installed candidate use the same selected host facts in each pair. Images are shown without crops or repainting.</text>
+
+  <rect x="30" y="150" width="820" height="960" rx="18" class="card"/>
+  <text x="58" y="190" class="heading">Sun · portrait</text>
+  <text x="58" y="218" class="body">Phoenix LIVE · 07:35 MST · Sunny · 44°F · apparent 37°F · wind 5 mph</text>
+  <text x="147" y="250" class="label">Internal reference</text>
+  <text x="526" y="250" class="label">Installed candidate</text>
+  <image href="../../test-artifacts/246-ox-run3-trusted-world-composition/captures/sun-reference-post-proof-entry-portrait.png" x="62" y="270" width="335" height="689" preserveAspectRatio="xMidYMid meet" class="image"/>
+  <image href="../../test-artifacts/246-ox-run3-trusted-world-composition/captures/sun-candidate-post-proof-entry-portrait.png" x="452" y="270" width="335" height="689" preserveAspectRatio="xMidYMid meet" class="image"/>
+  <text x="58" y="990" class="small">Screenshot 1440 × 2960 · measured Canvas 1440 × 2733 · source grid 887 × 1774</text>
+  <text x="58" y="1018" class="small">Center-crop offset (0, −73) · size 1440 × 2880 · receiver bounds (298,1208,698,1773)</text>
+  <text x="58" y="1060" class="small">Pinned LIVE asOf 2026-12-28T04:39:46.316656Z · selected 2026-12-18T14:35:00Z</text>
+
+  <rect x="870" y="150" width="820" height="960" rx="18" class="card"/>
+  <text x="898" y="190" class="heading">FOG · portrait</text>
+  <text x="898" y="218" class="body">Chicago REPLAY · 09:00 CDT · FOG code 45 · 48°F · wind 0 mph</text>
+  <text x="987" y="250" class="label">Internal reference</text>
+  <text x="1366" y="250" class="label">Installed candidate</text>
+  <image href="../../test-artifacts/246-ox-run3-trusted-world-composition/captures/fog-reference-post-proof-entry-portrait.png" x="902" y="270" width="335" height="689" preserveAspectRatio="xMidYMid meet" class="image"/>
+  <image href="../../test-artifacts/246-ox-run3-trusted-world-composition/captures/fog-candidate-post-proof-entry-portrait.png" x="1292" y="270" width="335" height="689" preserveAspectRatio="xMidYMid meet" class="image"/>
+  <text x="898" y="990" class="small">Both views retain Chicago as the saved place label and use the same REPLAY facts.</text>
+  <text x="898" y="1018" class="small">Selected instant 2026-10-28T14:00:00Z · source record sg11-visibility-wind-typed-v2</text>
+  <text x="898" y="1060" class="small">This pair uses the existing debug REPLAY route, separate from the cache-only LIVE proof entry.</text>
+
+  <rect x="30" y="1130" width="1660" height="520" rx="18" class="card"/>
+  <text x="58" y="1170" class="heading">Sun · landscape after Activity recreation</text>
+  <text x="58" y="1198" class="body">Pinned LIVE row and selected instant retained · source-load calls 0 · storage-write attempts 0</text>
+  <text x="231" y="1232" class="label">Internal reference</text>
+  <text x="1041" y="1232" class="label">Installed candidate</text>
+  <image href="../../test-artifacts/246-ox-run3-trusted-world-composition/captures/sun-reference-final-apk-landscape.png" x="75" y="1250" width="760" height="370" preserveAspectRatio="xMidYMid meet" class="image"/>
+  <image href="../../test-artifacts/246-ox-run3-trusted-world-composition/captures/sun-candidate-final-apk-landscape.png" x="885" y="1250" width="760" height="370" preserveAspectRatio="xMidYMid meet" class="image"/>
+  <text x="58" y="1630" class="small">Screenshot 2960 × 1440 · measured Canvas 2789 × 1286 · center-crop offset (0, −2146), size 2789 × 5578</text>
+
+  <rect x="30" y="1680" width="820" height="960" rx="18" class="card"/>
+  <text x="58" y="1720" class="heading">Typed candidate rejection</text>
+  <text x="58" y="1748" class="body">Candidate B · CLOSED_OWNER · candidate A remains selected and visible</text>
+  <text x="147" y="1780" class="label">Before</text>
+  <text x="526" y="1780" class="label">After</text>
+  <image href="../../test-artifacts/246-ox-run3-trusted-world-composition/captures/sun-rejection-post-proof-entry-before.png" x="62" y="1800" width="335" height="689" preserveAspectRatio="xMidYMid meet" class="image"/>
+  <image href="../../test-artifacts/246-ox-run3-trusted-world-composition/captures/sun-rejection-post-proof-entry-after.png" x="452" y="1800" width="335" height="689" preserveAspectRatio="xMidYMid meet" class="image"/>
+  <text x="58" y="2520" class="small">Candidate B is not published. Candidate A retains Phoenix and the selected 07:35 MST reading.</text>
+  <text x="58" y="2548" class="small">The later lifecycle trace detaches A's draw node before closing its bitmap owner.</text>
+
+  <rect x="870" y="1680" width="820" height="960" rx="18" class="card"/>
+  <text x="898" y="1720" class="heading">Measured composition facts</text>
+  <rect x="898" y="1750" width="764" height="118" rx="12" class="tag"/>
+  <text x="922" y="1786" class="label">Shared source grid and receiver</text>
+  <text x="922" y="1815" class="body">887 × 1774 · Foreground bounds (298,1208,698,1773)</text>
+  <text x="922" y="1842" class="body">Sky palette present · sky 1715299214 · horizon 1724023656</text>
+  <text x="898" y="1910" class="label">Installed lifecycle</text>
+  <text x="898" y="1940" class="body">detach-requested → detached → closed:detached</text>
+  <text x="898" y="1968" class="body">Final loader slots 0 · retained decoded bytes 0</text>
+  <line x1="898" y1="2000" x2="1662" y2="2000" class="divider"/>
+  <text x="898" y="2040" class="label">Evidence boundary</text>
+  <text x="898" y="2072" class="body">Debug proof for the exact internal reference and installed fixture candidate.</text>
+  <text x="898" y="2102" class="body">No general or release activation, arbitrary pack, trusted-origin, entitlement,</text>
+  <text x="898" y="2132" class="body">different-art, or process-wide memory claim.</text>
+  <text x="898" y="2190" class="label">Sources</text>
+  <text x="898" y="2220" class="small">Matching JSON/XML sidecars and source traces accompany each capture.</text>
+  <text x="898" y="2248" class="small">Cycle evidence README and mapping matrix list the exact identities and hashes.</text>
+  <text x="898" y="2310" class="small">Final Debug APK SHA-256</text>
+  <text x="898" y="2335" class="small">94beebd32b8fbb008deda0444d8aaaf51d32fa1cb2f92a4edf800a5bb008c992</text>
+</svg>

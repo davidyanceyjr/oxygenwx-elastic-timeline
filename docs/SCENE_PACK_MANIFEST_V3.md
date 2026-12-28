@@ -1,11 +1,17 @@
 # Scene-pack manifest v3: registered multi-plane contract
 
 This contract defines one closed data-only envelope for the registered
-three-plane world and one Foreground receiver. PACK.3 now decodes it and PACK.4
-validates its complete archive and resource set. Installation, bitmap decode,
-trusted external-pack composition, and activation are still unimplemented. A
-manifest that is structurally valid can therefore remain unavailable for
-runtime activation.
+three-plane world and one Foreground receiver. PACK.3 decodes it and PACK.4
+validates its complete archive and resource set. The original statement that
+installation, bitmap decode, trusted composition, and activation were
+unimplemented is a pre-RUN.3 status snapshot. RUN.1 now owns installed
+generation storage and RUN.2 owns bitmap decode and candidate admission.
+
+OX-RUN.3 adds a debug-only proof of trusted composition for the installed
+OX-WORLD.3 fixture candidate and the internal reference. It does not establish
+general pack activation or release behavior. See
+[`SCENE_PACK_TRUSTED_COMPOSITION.md`](SCENE_PACK_TRUSTED_COMPOSITION.md) for
+the installed evidence and exact limits.
 
 ## Version dispatch and compatibility
 
@@ -18,11 +24,12 @@ activation. No v2 field, capability, cardinality, or resource limit is
 reinterpreted by v3.
 
 `worldDefinitionRef` is exactly `registered-multi-plane` in v3. It is a
-closed public definition identifier, not a generic registry. It is
-schema-valid now, but no runtime consumer may activate it until OX-RUN.3
-implements and proves its trusted composition mapping. Before that proof, a
-runtime consumer rejects the candidate before visible activation and retains
-the existing safe scene/fallback.
+closed public definition identifier, not a generic registry. The pre-RUN.3
+status was that no runtime consumer could activate this identifier; a
+consumer rejected it before visible activation and retained the existing safe
+scene/fallback. OX-RUN.3 now proves the mapping only through its debug-only
+installed-fixture and internal-reference routes. Other runtime paths continue
+to reject before activation and retain the safe scene/fallback.
 
 ## Closed root object
 
@@ -121,9 +128,11 @@ validator acceptance are recorded in
 [`SCENE_PACK_DEFINITION_ACCEPTANCE.md`](SCENE_PACK_DEFINITION_ACCEPTANCE.md).
 
 The valid fixture proves the typed registered operation with reused Park art.
-Different-art acceptance, third-party pack validation, and activation are not
-proved. In particular, `registered-multi-plane` remains unavailable until
-RUN.3 proves the trusted mapping.
+Different-art acceptance and third-party pack validation are not proved.
+Activation is demonstrated only through the OX-RUN.3 debug route for the
+installed fixture candidate and the internal reference; this does not make
+`registered-multi-plane` available for general or release activation. See
+[`SCENE_PACK_TRUSTED_COMPOSITION.md`](SCENE_PACK_TRUSTED_COMPOSITION.md).
 
 ## Enforced v3 definition limits and runtime estimates
 
@@ -160,7 +169,9 @@ The fixture decoded estimate is 25,176,608 bytes. The candidate planning
 figure is arithmetic headroom, not a measured Android allocation. PACK.5
 records accepted fixture inventory and checked estimates; RUN.1 owns installed
 generation storage; RUN.2 owns bitmap decoding and old/new candidate overlap
-admission. RUN.3 adds no byte budget and proves only the trusted mapping.
+admission. RUN.3 adds no byte budget. Its installed debug-only proof and
+limits are recorded in
+[`SCENE_PACK_TRUSTED_COMPOSITION.md`](SCENE_PACK_TRUSTED_COMPOSITION.md).
 
 ## Contract evolution
 
@@ -183,8 +194,10 @@ records, exact membership, path confinement, actual encoded resource limits,
 PNG metadata, and exact-byte digests. PACK.5 owns fixture acceptance and the
 checked inventory handoff. RUN.1 owns installed-generation storage. RUN.2
 owns decoding, decoded-resource estimates, candidate admission, and old/new
-overlap measurements. RUN.3 owns the trusted mapping and safe pre-activation
-rejection until proved; it adds no new byte budget. Each owner must supply its
-own slice evidence. No source in this contract is executable; scripts,
-bytecode, native libraries, shaders, URLs, callbacks, and pack-supplied rules
-are outside the accepted data model.
+overlap measurements. RUN.3 owns the trusted mapping and proves it only in the
+debug-only installed-fixture and internal-reference routes; general and
+release activation remain outside this evidence. Safe pre-activation rejection
+continues on other runtime paths. RUN.3 adds no new byte budget. Each owner
+must supply its own slice evidence. No source in this contract is executable;
+scripts, bytecode, native libraries, shaders, URLs, callbacks, and pack-supplied
+rules are outside the accepted data model.

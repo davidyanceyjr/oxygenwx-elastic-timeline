@@ -1,5 +1,6 @@
 package com.oxygen.weather.timeline.data.catalog
 
+import java.security.MessageDigest
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -8,7 +9,12 @@ import kotlinx.coroutines.withContext
 enum class CatalogStorageNamespace { LIVE, SIMULATED, REPLAY }
 
 sealed interface StoredCatalogResult {
-    data class Found(val recording: CatalogRecording, val storedAt: Instant?, val invalidCandidates: List<String> = emptyList()) : StoredCatalogResult
+    data class Found(
+        val recording: CatalogRecording,
+        val storedAt: Instant?,
+        val payloadSha256: String,
+        val invalidCandidates: List<String> = emptyList(),
+    ) : StoredCatalogResult
     data object Missing : StoredCatalogResult
     data class Invalid(val reasons: List<String>) : StoredCatalogResult
 }
@@ -17,7 +23,11 @@ enum class CatalogPersistResult { PERSISTED, SUPERSEDED }
 
 /** Validates the entire recording envelope and keeps retrieval metadata outside its payload. */
 class CatalogDatasetStorage(private val dao: CatalogDatasetDao) {
+    /** Optional debug instrumentation for save attempts; cache reads never invoke it. */
+    internal var onSaveAttempt: (() -> Unit)? = null
+
     suspend fun save(namespace: CatalogStorageNamespace, recording: CatalogRecording, storedAt: Instant? = null, liveSnapshotLimit: Int = 2): CatalogPersistResult {
+        onSaveAttempt?.invoke()
         val row = withContext(Dispatchers.Default) { encodeRow(namespace, recording, storedAt) }
         if (namespace == CatalogStorageNamespace.LIVE) {
             require(liveSnapshotLimit >= 1)
@@ -70,9 +80,56 @@ class CatalogDatasetStorage(private val dao: CatalogDatasetDao) {
                         invalid += "Invalid retrieval timestamp metadata"
                         continue
                     }
-                return@withContext StoredCatalogResult.Found(recording, storedAt, invalid.toList())
+                return@withContext StoredCatalogResult.Found(
+                    recording,
+                    storedAt,
+                    sha256(row.payload),
+                    invalid.toList(),
+                )
             }
             StoredCatalogResult.Invalid(invalid.ifEmpty { listOf("No compatible catalog candidate") })
+        }
+    }
+
+    /** Loads one exact LIVE snapshot and verifies its stored payload before decoding it. */
+    internal suspend fun loadExactLive(
+        location: CatalogLocation,
+        datasetId: DatasetId,
+        asOf: Instant,
+        expectedPayloadSha256: String,
+    ): StoredCatalogResult {
+        if (!PAYLOAD_SHA256_PATTERN.matches(expectedPayloadSha256)) {
+            return StoredCatalogResult.Invalid(listOf("Expected LIVE payload SHA-256 is malformed"))
+        }
+        val rows = dao.findCandidates(location.id.value, CatalogStorageNamespace.LIVE.name, datasetId.value)
+        val exactRows = rows.filter { it.asOfEpochSecond == asOf.epochSecond && it.asOfNano == asOf.nano }
+        if (exactRows.isEmpty()) return StoredCatalogResult.Missing
+        if (exactRows.size != 1) {
+            return StoredCatalogResult.Invalid(listOf("More than one LIVE row matches the requested asOf"))
+        }
+        return withContext(Dispatchers.Default) {
+            val row = exactRows.single()
+            if (row.asOf != asOf.toString()) {
+                return@withContext StoredCatalogResult.Invalid(
+                    listOf("Stored LIVE asOf text does not match the requested asOf"),
+                )
+            }
+            val actualPayloadSha256 = sha256(row.payload)
+            if (actualPayloadSha256 != expectedPayloadSha256) {
+                return@withContext StoredCatalogResult.Invalid(
+                    listOf("Stored LIVE payload SHA-256 does not match the requested identity"),
+                )
+            }
+            val invalid = mutableListOf<String>()
+            val recording = validateRow(row, location, CatalogStorageNamespace.LIVE, datasetId, invalid)
+                ?: return@withContext StoredCatalogResult.Invalid(invalid)
+            val storedAt = if (row.storedAtEpochSecond == null && row.storedAtNano == null) null
+                else if (row.storedAtEpochSecond != null && row.storedAtNano != null && row.storedAtNano in 0..999_999_999)
+                    Instant.ofEpochSecond(row.storedAtEpochSecond, row.storedAtNano.toLong())
+                else return@withContext StoredCatalogResult.Invalid(
+                    listOf("Invalid retrieval timestamp metadata"),
+                )
+            StoredCatalogResult.Found(recording, storedAt, actualPayloadSha256)
         }
     }
 
@@ -98,6 +155,14 @@ class CatalogDatasetStorage(private val dao: CatalogDatasetDao) {
             (namespace != CatalogStorageNamespace.REPLAY && namespace.name != row.capturedOrigin)
         ) return bad("Row metadata does not match requested location or recording")
         return recording
+    }
+
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes)
+        .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+
+    private companion object {
+        val PAYLOAD_SHA256_PATTERN = Regex("[0-9a-f]{64}")
     }
 
     suspend fun history(locationId: LocationId, namespace: CatalogStorageNamespace): List<StoredDatasetIdentity> =

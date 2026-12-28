@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
@@ -398,6 +400,255 @@ internal fun rememberCatalogWorld3FixtureDeclaration(): CatalogWorld3FixtureDecl
                 walkwayMask = walkwayMask,
             )
         }
+    }
+}
+
+/** Minimal RUN.3 comparison scene; all role decisions and operations remain app-owned. */
+@Composable
+internal fun CatalogTrustedWorldCompositionScene(
+    firstCity: FirstCityComposition,
+    registered: WorldPackRegisteredComposition,
+    selectedLocationName: String?,
+    selectedLocationDisplayLabel: String?,
+    owner: WorldPackHostOwnership<WorldPackRegisteredComposition>? = null,
+    ownerId: String? = null,
+    proofLabel: String,
+    onWorldObservation: ((String) -> Unit)? = null,
+) {
+    val lighting = firstCity.weatherDecision.environmentalLighting
+    val solarAnchors = firstCity.weatherDecision.reading.solarPathAnchors
+    val lightPhase = firstCity.weatherDecision.reading.lightPhase
+    val fogHaze = resolveUrbanParkFogHaze(firstCity.weatherDecision.reading)
+    val solarResponse = resolveUrbanParkSolarResponse(
+        lighting,
+        solarAnchors,
+        UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
+    )
+    val lunarResponse = resolveUrbanParkLunarResponse(
+        lighting,
+        lightPhase,
+        UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
+    )
+    val roleOrder = trustedWorldCompositionRoleOrder(
+        fogEligible = fogHaze != null,
+        sunVisible = firstCity.sunCue.visible,
+        moonVisible = firstCity.moonCue.visible,
+        walkwayResponseEligible = solarResponse != null || lunarResponse != null,
+    )
+    val paletteOverlay = trustedWorldSkyPaletteOverlay(
+        skyPresent = registered.skyDisposition == WorldPackSkyDisposition.PRESENT,
+        skyDataAvailable = firstCity.sky != null,
+        selectedTimeFrameAvailable = firstCity.selectedTimeLighting != null,
+        palette = registered.skyPalette,
+    )
+    val lunarImage = rememberLunarPhaseImage(
+        firstCity.lunarVisualState.takeIf { firstCity.moonCue.visible },
+        urbanParkMaster = true,
+    )
+    val lunarGlow = loadRequiredUrbanParkBitmap(R.drawable.moon_glow)
+    val moonlightStrength = urbanParkMoonlightStrength(firstCity)
+    val lastCanvasBounds = remember(ownerId) { mutableStateOf(IntSize.Zero) }
+    val currentWorldObserver = rememberUpdatedState(onWorldObservation)
+
+    LaunchedEffect(
+        ownerId,
+        selectedLocationName,
+        selectedLocationDisplayLabel,
+        registered.packId,
+        registered.version,
+        registered.contentIdentity,
+        registered.referenceIds,
+        registered.receiverReferenceId,
+        registered.skyDisposition,
+        registered.skyPalette,
+        lastCanvasBounds.value,
+        firstCity.weatherDecision.reading,
+        firstCity.selectedTimeLighting,
+        firstCity.sunCue,
+        firstCity.moonCue,
+        roleOrder,
+        paletteOverlay,
+        fogHaze,
+        solarResponse,
+        lunarResponse,
+    ) {
+        val observe = currentWorldObserver.value ?: return@LaunchedEffect
+        val bounds = lastCanvasBounds.value
+        if (bounds.width <= 0 || bounds.height <= 0) return@LaunchedEffect
+        val reading = firstCity.weatherDecision.reading
+        val receiver = registered.walkwayReceiver
+        val transform = registered.planes.stack.centerCropTransform(
+            Size(bounds.width.toFloat(), bounds.height.toFloat()),
+        )
+        val planeReferences = registered.referenceIds.entries.joinToString(",") { (role, referenceId) ->
+            "${role.name}=$referenceId"
+        }
+        val eventPoint = reading.weatherEvents
+        val visibilityPoint = reading.visibilityKm
+        observe(
+            "run3-resolved owner=${ownerId ?: "internal-reference"} " +
+                "placeName=$selectedLocationName placeDisplayLabel=$selectedLocationDisplayLabel " +
+                "pack=${registered.packId} version=${registered.version} identity=${registered.contentIdentity} " +
+                "canvas=${bounds.width}x${bounds.height} " +
+                "source=${registered.planes.stack.background.width}x${registered.planes.stack.background.height} " +
+                "transformOffset=${transform.destinationOffset.x},${transform.destinationOffset.y} " +
+                "transformSize=${transform.destinationSize.width}x${transform.destinationSize.height} " +
+                "refs=$planeReferences receiver=${receiver.plane}:${registered.receiverReferenceId} " +
+                "receiverBounds=${receiver.bounds.left},${receiver.bounds.top},${receiver.bounds.right},${receiver.bounds.bottom} " +
+                "receiverMask=${receiver.mask.width}x${receiver.mask.height} " +
+                "skyDisposition=${registered.skyDisposition} skyPalette=${registered.skyPalette} " +
+                "skyOverlay=$paletteOverlay skyData=${firstCity.sky} " +
+                "selectedInstant=${reading.selectedInstant} " +
+                "conditionSample=${reading.conditions?.sourceValidTime}/${reading.conditions?.evidence} " +
+                "eventSample=${eventPoint?.sourceValidTime}/${eventPoint?.evidence}/${eventPoint?.value} " +
+                "visibility=${visibilityPoint?.value}/${visibilityPoint?.evidence}/sample=${visibilityPoint?.sourceValidTime} " +
+                "selectedLighting=${firstCity.selectedTimeLighting} lightPhase=${reading.lightPhase} " +
+                "solarAnchors=${reading.solarPathAnchors} sunDirection=${firstCity.weatherDecision.environmentalLighting.sun} " +
+                "moonDirection=${firstCity.weatherDecision.environmentalLighting.moon} " +
+                "sunCue=${firstCity.sunCue} moonCue=${firstCity.moonCue} " +
+                "cloudAttenuation=${firstCity.weatherDecision.environmentalLighting.cloudAttenuation} " +
+                "roles=${roleOrder.joinToString(">")} fog=$fogHaze solarResponse=$solarResponse lunarResponse=$lunarResponse",
+        )
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        key(ownerId ?: "run3-internal-reference") {
+            if (owner != null && ownerId != null) {
+                DisposableEffect(owner, ownerId) {
+                    onDispose { owner.drawNodeDetached(ownerId) }
+                }
+            }
+            Canvas(
+                modifier = Modifier.fillMaxSize()
+                    .onSizeChanged { bounds ->
+                        if (bounds != lastCanvasBounds.value) {
+                            lastCanvasBounds.value = bounds
+                            onWorldObservation?.invoke("run3-canvas-bounds:${bounds.width}x${bounds.height}")
+                        }
+                    }
+                    .semantics { contentDescription = proofLabel }
+                    .testTag("run3TrustedWorldCanvas"),
+            ) {
+                ownerId?.let { owner?.recordDraw(it) }
+                val planeTransform = registered.planes.stack.centerCropTransform(size)
+                val sceneDescription = SceneDescription(
+                    entries = roleOrder.map { role ->
+                        SceneEntry {
+                            when (role) {
+                                TrustedWorldCompositionRole.BACKGROUND -> {
+                                    drawRegisteredPlanePass(
+                                        registered.planes,
+                                        ScenePlane.BACKGROUND,
+                                        planeTransform,
+                                        firstCity.selectedTimeLighting?.let {
+                                            urbanParkPlaneGrade(UrbanParkLayer.BACKGROUND, it)
+                                        },
+                                    )
+                                    firstCity.selectedTimeLighting?.let { drawSelectedTimeLighting(it.skyPalette) }
+                                }
+                                TrustedWorldCompositionRole.WEATHER_SKY -> {
+                                    val sky = firstCity.sky
+                                    if (sky == null) {
+                                        drawCityWorld(firstCity.treatment)
+                                    } else {
+                                        drawSkyPalette(
+                                            sky.condition,
+                                            sky.daylight,
+                                            firstCity.clouds.coverFraction,
+                                            firstCity.precipitation == CityPrecipitation.STORM,
+                                        )
+                                        paletteOverlay?.let(::drawSelectedTimeLighting)
+                                        if (firstCity.precipitation == CityPrecipitation.RAIN) {
+                                            drawRect(
+                                                Brush.verticalGradient(
+                                                    0f to Color(0xFF4B6072),
+                                                    .55f to Color(0xFF5F7385),
+                                                    1f to Color.Transparent,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                }
+                                TrustedWorldCompositionRole.FOG_HAZE -> fogHaze?.let { treatment ->
+                                    drawRect(
+                                        color = Color(0xFFDDE6E3).copy(alpha = treatment.ridgeBlend),
+                                        topLeft = Offset(0f, size.height * .45f),
+                                        size = Size(size.width, size.height * .11f),
+                                    )
+                                }
+                                TrustedWorldCompositionRole.STARS -> {
+                                    drawCityStars(firstCity.treatment, firstCity.selectedTimeLighting?.mode)
+                                    drawUrbanParkStarAmbient(firstCity.selectedTimeLighting)
+                                }
+                                TrustedWorldCompositionRole.SUN -> drawCityTimeCue(
+                                    firstCity.sunCue,
+                                    firstCity.treatment,
+                                )
+                                TrustedWorldCompositionRole.MOON -> {
+                                    drawUrbanParkLunarCue(
+                                        cue = firstCity.moonCue,
+                                        referenceScale = firstCity.sunCue.scale,
+                                        lunarImage = lunarImage,
+                                        glowImage = lunarGlow,
+                                        lightPhase = firstCity.weatherDecision.reading.lightPhase,
+                                        illumination = firstCity.lunarVisualState?.illuminatedFraction,
+                                    )
+                                    drawUrbanParkMoonlightAmbient(
+                                        moonPosition = firstCity.moonCue.position.takeIf { firstCity.moonCue.visible },
+                                        strength = moonlightStrength,
+                                    )
+                                }
+                                TrustedWorldCompositionRole.MIDDLEGROUND -> drawRegisteredPlanePass(
+                                    registered.planes,
+                                    ScenePlane.MIDDLEGROUND,
+                                    planeTransform,
+                                    firstCity.selectedTimeLighting?.let {
+                                        urbanParkPlaneGrade(UrbanParkLayer.MIDDLEGROUND, it)
+                                    },
+                                )
+                                TrustedWorldCompositionRole.FOREGROUND -> drawRegisteredPlanePass(
+                                    registered.planes,
+                                    ScenePlane.FOREGROUND,
+                                    planeTransform,
+                                    firstCity.selectedTimeLighting?.let {
+                                        urbanParkPlaneGrade(UrbanParkLayer.FOREGROUND, it)
+                                    },
+                                )
+                                TrustedWorldCompositionRole.WALKWAY_RESPONSE -> {
+                                    solarResponse?.let { response ->
+                                        drawRegisteredDirectionalReceiverPass(
+                                            receiver = registered.walkwayReceiver,
+                                            transform = planeTransform,
+                                            tint = response.tint,
+                                            intensity = response.intensity,
+                                            cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
+                                        )
+                                    }
+                                    lunarResponse?.let { response ->
+                                        drawRegisteredDirectionalReceiverPass(
+                                            receiver = registered.walkwayReceiver,
+                                            transform = planeTransform,
+                                            tint = response.tint,
+                                            intensity = response.intensity,
+                                            cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
+                )
+                drawScene(sceneDescription)
+            }
+        }
+        Text(
+            text = proofLabel,
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
+                .testTag("run3TrustedWorldLabel"),
+        )
     }
 }
 

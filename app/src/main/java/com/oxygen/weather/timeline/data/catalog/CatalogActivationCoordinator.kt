@@ -15,6 +15,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** One published, internally consistent view of a selected whole catalog. */
+internal data class CacheOnlyLiveCatalogIdentity(
+    val asOf: Instant,
+    val payloadSha256: String,
+) {
+    init {
+        require(CACHE_PAYLOAD_SHA256_PATTERN.matches(payloadSha256)) {
+            "Cache-only LIVE payload SHA-256 must be lowercase hexadecimal"
+        }
+    }
+
+    private companion object {
+        val CACHE_PAYLOAD_SHA256_PATTERN = Regex("[0-9a-f]{64}")
+    }
+}
+
 data class ActiveCatalogSelection(
     val location: CatalogLocation,
     val recording: CatalogRecording,
@@ -26,6 +41,8 @@ data class ActiveCatalogSelection(
     val storedAt: Instant?,
     val selectedInstant: Instant,
     val viewGeneration: Long,
+    /** Raw stored-row digest for a cache-only LIVE selection; absent on other activation paths. */
+    val storedPayloadSha256: String? = null,
 )
 
 enum class CatalogActivationDelivery { SOURCE, CACHE }
@@ -277,16 +294,39 @@ class CatalogActivationCoordinator(
         }
 
     /** Activate a validated debug choice for this process without persisting a location choice. */
-    fun requestDebugCatalog(request: CatalogActivationRequest): Deferred<DebugActivationResult> =
+    fun requestDebugCatalog(
+        request: CatalogActivationRequest,
+        locationName: String? = null,
+        locationDisplayLabel: String? = null,
+    ): Deferred<DebugActivationResult> =
         synchronized(this) {
             selectedLocation = request.location
             mutableState.value = mutableState.value.copy(
                 selectedLocation = request.location,
+                selectedLocationName = locationName ?: mutableState.value.selectedLocationName,
+                selectedLocationDisplayLabel = locationDisplayLabel ?: locationName
+                    ?: mutableState.value.selectedLocationDisplayLabel,
                 selectedLocationPopulation = if (mutableState.value.selectedLocation == request.location)
                     mutableState.value.selectedLocationPopulation else null,
             )
             beginRequest(request)
         }
+
+    internal fun requestCacheOnlyLiveCatalog(
+        request: CatalogActivationRequest,
+        identity: CacheOnlyLiveCatalogIdentity,
+        locationName: String? = null,
+        locationDisplayLabel: String? = null,
+    ): Deferred<DebugActivationResult> = synchronized(this) {
+        requireCacheOnlyLiveRequest(request)
+        beginRequest(
+            request,
+            cacheOnlyLive = true,
+            cacheOnlyLiveIdentity = identity,
+            requestLocationName = locationName,
+            requestLocationDisplayLabel = locationDisplayLabel,
+        )
+    }
 
     /** Preview a recording that must already exist in its SIMULATED or REPLAY namespace. */
     fun requestSavedCatalogPreview(
@@ -301,14 +341,43 @@ class CatalogActivationCoordinator(
             beginRequest(request, savedOnlyPreview = true, validateSavedMetadata = validateSavedMetadata)
         }
 
-    fun requestAlternateStartupCatalog(participant: Long, request: CatalogActivationRequest): Deferred<DebugActivationResult>? =
+    fun requestAlternateStartupCatalog(
+        participant: Long,
+        request: CatalogActivationRequest,
+        locationName: String? = null,
+        locationDisplayLabel: String? = null,
+    ): Deferred<DebugActivationResult>? =
         synchronized(this) {
             if (startupParticipant != participant) null else {
                 selectedLocation = request.location
-                mutableState.value = mutableState.value.copy(selectedLocation = request.location)
+                mutableState.value = mutableState.value.copy(
+                    selectedLocation = request.location,
+                    selectedLocationName = locationName ?: mutableState.value.selectedLocationName,
+                    selectedLocationDisplayLabel = locationDisplayLabel ?: locationName
+                        ?: mutableState.value.selectedLocationDisplayLabel,
+                )
                 beginRequest(request)
             }
         }
+
+    internal fun requestAlternateStartupCacheOnlyLiveCatalog(
+        participant: Long,
+        request: CatalogActivationRequest,
+        identity: CacheOnlyLiveCatalogIdentity,
+        locationName: String? = null,
+        locationDisplayLabel: String? = null,
+    ): Deferred<DebugActivationResult>? = synchronized(this) {
+        if (startupParticipant != participant) null else {
+            requireCacheOnlyLiveRequest(request)
+            beginRequest(
+                request,
+                cacheOnlyLive = true,
+                cacheOnlyLiveIdentity = identity,
+                requestLocationName = locationName,
+                requestLocationDisplayLabel = locationDisplayLabel,
+            )
+        }
+    }
 
     /** Internal data-path entry point for refreshes and deterministic origin-switch coverage. */
     fun requestCatalog(
@@ -351,12 +420,19 @@ class CatalogActivationCoordinator(
         request: CatalogActivationRequest,
         savedOnlyPreview: Boolean = false,
         validateSavedMetadata: ((CatalogRecording) -> Boolean)? = null,
+        cacheOnlyLive: Boolean = false,
+        cacheOnlyLiveIdentity: CacheOnlyLiveCatalogIdentity? = null,
+        requestLocationName: String? = null,
+        requestLocationDisplayLabel: String? = null,
         transient: Boolean = false,
         transientName: String? = null,
         transientDisplayLabel: String? = null,
         transientPopulation: Int? = null,
         publishStaleCache: Boolean = false,
     ): Deferred<DebugActivationResult> {
+        require(cacheOnlyLive == (cacheOnlyLiveIdentity != null)) {
+            "Cache-only LIVE requests require exactly one cache identity"
+        }
         onRequestStarted?.invoke()
         sequence++
         activationTerminal = false
@@ -366,11 +442,12 @@ class CatalogActivationCoordinator(
         currentCompletion = completion
         requestJob?.cancel()
         val stateBeforeRequest = mutableState.value
-        if (!savedOnlyPreview && !transient) {
+        if (!savedOnlyPreview && !transient && !cacheOnlyLive) {
             lastRequest = request
             transientRequest = false
         }
-        val retainsMatching = savedOnlyPreview || transient || stateBeforeRequest.active?.location == request.location
+        val retainsMatching = savedOnlyPreview || transient || cacheOnlyLive ||
+            stateBeforeRequest.active?.location == request.location
         mutableState.value = mutableState.value.copy(
             loading = true,
             lastError = null,
@@ -386,6 +463,8 @@ class CatalogActivationCoordinator(
                     completion,
                     savedOnlyPreview,
                     validateSavedMetadata,
+                    cacheOnlyLive,
+                    cacheOnlyLiveIdentity,
                     transient,
                 ) { recording, storedAt ->
                     if (publishStaleCache) publishCachedPreview(
@@ -393,7 +472,7 @@ class CatalogActivationCoordinator(
                     )
                 }
                 synchronized(this@CatalogActivationCoordinator) {
-                    if (isCurrent(request, requestSequence, completion, savedOnlyPreview, transient)) {
+                    if (isCurrent(request, requestSequence, completion, savedOnlyPreview, transient, cacheOnlyLive)) {
                         val previous = mutableState.value.active
                         val failedRefresh = staged.refreshStatus in setOf(
                             CatalogRefreshStatus.NO_DATA,
@@ -415,7 +494,7 @@ class CatalogActivationCoordinator(
                         val interval = selectionInterval(staged.recording)
                         val previousTargetSelection = previous?.takeIf { it.location == request.location }
                         val selectedInstant = chooseSelectedInstant(
-                            if (savedOnlyPreview) previousTargetSelection?.selectedInstant
+                            if (savedOnlyPreview || cacheOnlyLive) previousTargetSelection?.selectedInstant
                             else previous?.selectedInstant ?: pendingSelectionAnchor,
                             interval, staged.recording, request.origin,
                         )
@@ -427,13 +506,17 @@ class CatalogActivationCoordinator(
                         transientRequest = transient
                         mutableState.value = mutableState.value.copy(
                             selectedLocation = request.location,
-                            selectedLocationName = if (transient) transientName else if (savedOnlyPreview &&
+                            selectedLocationName = if (transient) transientName else if (cacheOnlyLive) requestLocationName
+                                else if (savedOnlyPreview &&
                                 mutableState.value.selectedLocation != request.location) null
                                 else mutableState.value.selectedLocationName,
-                            selectedLocationDisplayLabel = if (transient) transientDisplayLabel ?: transientName else if (savedOnlyPreview &&
+                            selectedLocationDisplayLabel = if (transient) transientDisplayLabel ?: transientName
+                                else if (cacheOnlyLive) requestLocationDisplayLabel ?: requestLocationName
+                                else if (savedOnlyPreview &&
                                 mutableState.value.selectedLocation != request.location) null
                                 else mutableState.value.selectedLocationDisplayLabel,
-                            selectedLocationPopulation = if (transient) transientPopulation else if (savedOnlyPreview &&
+                            selectedLocationPopulation = if (transient) transientPopulation else if (cacheOnlyLive) null
+                                else if (savedOnlyPreview &&
                                 mutableState.value.selectedLocation != request.location) null
                                 else mutableState.value.selectedLocationPopulation,
                             active = ActiveCatalogSelection(
@@ -447,6 +530,7 @@ class CatalogActivationCoordinator(
                                 storedAt = staged.storedAt,
                                 selectedInstant = selectedInstant,
                                 viewGeneration = nextGeneration,
+                                storedPayloadSha256 = staged.storedPayloadSha256,
                             ),
                             loading = false,
                             lastError = null,
@@ -461,10 +545,10 @@ class CatalogActivationCoordinator(
                 throw cancelled
             } catch (error: Exception) {
                 synchronized(this@CatalogActivationCoordinator) {
-                    if (isCurrent(request, requestSequence, completion, savedOnlyPreview, transient)) {
+                    if (isCurrent(request, requestSequence, completion, savedOnlyPreview, transient, cacheOnlyLive)) {
                         val status = (error as? LiveCatalogUnavailableException)?.status
                         val message = error.message ?: "Catalog activation failed (${error.javaClass.simpleName})"
-                        mutableState.value = if (savedOnlyPreview || transient) {
+                        mutableState.value = if (savedOnlyPreview || transient || cacheOnlyLive) {
                             stateBeforeRequest.copy(loading = false, lastError = message, refreshStatus = status)
                         } else {
                             mutableState.value.copy(
@@ -490,10 +574,16 @@ class CatalogActivationCoordinator(
         completion: CompletableDeferred<DebugActivationResult>,
         savedOnlyPreview: Boolean,
         validateSavedMetadata: ((CatalogRecording) -> Boolean)?,
+        cacheOnlyLive: Boolean,
+        cacheOnlyLiveIdentity: CacheOnlyLiveCatalogIdentity?,
         transient: Boolean,
         onStaleCache: suspend (CatalogRecording, Instant?) -> Unit,
     ): StagedCatalog {
-        val staged = if (savedOnlyPreview) {
+        val staged = if (cacheOnlyLive) {
+            loadCacheOnlyLive(request, requireNotNull(cacheOnlyLiveIdentity) {
+                "Cache-only LIVE activation is missing its exact row identity"
+            })
+        } else if (savedOnlyPreview) {
             loadSavedOnly(request, requireNotNull(validateSavedMetadata))
         } else if (transient) {
             require(request.origin == CatalogOrigin.LIVE)
@@ -524,13 +614,52 @@ class CatalogActivationCoordinator(
             }
             CatalogOrigin.SIMULATED, CatalogOrigin.REPLAY -> loadIsolated(request)
         }
-        currentCoroutineSequence(request, requestSequence, completion, savedOnlyPreview, transient)
+        currentCoroutineSequence(request, requestSequence, completion, savedOnlyPreview, transient, cacheOnlyLive)
         // The codec is the canonical whole-recording envelope validator. A source result that
         // cannot be recorded must not become active even if a provider boundary returned it.
         if (request.origin != CatalogOrigin.REPLAY && staged.delivery != CatalogActivationDelivery.CACHE) {
             RecordedCatalogCodec.encode(staged.recording)
         }
         return staged
+    }
+
+    private suspend fun loadCacheOnlyLive(
+        request: CatalogActivationRequest,
+        identity: CacheOnlyLiveCatalogIdentity,
+    ): StagedCatalog {
+        requireCacheOnlyLiveRequest(request)
+        return when (val saved = storage.loadExactLive(
+            request.location,
+            request.datasetId,
+            identity.asOf,
+            identity.payloadSha256,
+        )) {
+            is StoredCatalogResult.Found -> {
+                val catalog = saved.recording.catalog
+                require(catalog.location == request.location && catalog.datasetId == request.datasetId &&
+                    catalog.provenance.origin == CatalogOrigin.LIVE) {
+                    "Saved LIVE recording identity or provenance does not match the request"
+                }
+                StagedCatalog(
+                    saved.recording,
+                    CatalogActivationDelivery.CACHE,
+                    null,
+                    saved.storedAt,
+                    storedPayloadSha256 = saved.payloadSha256,
+                )
+            }
+            is StoredCatalogResult.Invalid -> error(
+                "Saved LIVE catalog is invalid: ${saved.reasons.joinToString("; ")}",
+            )
+            StoredCatalogResult.Missing -> error("Saved LIVE catalog was not found")
+        }
+    }
+
+    private fun requireCacheOnlyLiveRequest(request: CatalogActivationRequest) {
+        require(request.origin == CatalogOrigin.LIVE && !request.forceLiveRefresh &&
+            request.replayRecordingId == null) {
+            "Cache-only LIVE requests require LIVE origin, no replay ID, and force refresh disabled"
+        }
     }
 
     private suspend fun loadSavedOnly(
@@ -687,9 +816,10 @@ class CatalogActivationCoordinator(
         completion: CompletableDeferred<DebugActivationResult>,
         savedOnlyPreview: Boolean,
         transient: Boolean,
+        cacheOnlyLive: Boolean = false,
     ) {
         synchronized(this) {
-            if (!isCurrent(request, requestSequence, completion, savedOnlyPreview, transient)) {
+            if (!isCurrent(request, requestSequence, completion, savedOnlyPreview, transient, cacheOnlyLive)) {
                 throw CancellationException("Catalog request was superseded")
             }
         }
@@ -701,8 +831,9 @@ class CatalogActivationCoordinator(
         completion: CompletableDeferred<DebugActivationResult>,
         savedOnlyPreview: Boolean,
         transient: Boolean = false,
+        cacheOnlyLive: Boolean = false,
     ): Boolean = sequence == requestSequence && currentCompletion === completion &&
-        (savedOnlyPreview || transient || selectedLocation == request.location)
+        (savedOnlyPreview || transient || cacheOnlyLive || selectedLocation == request.location)
 
     private data class StagedCatalog(
         val recording: CatalogRecording,
@@ -710,6 +841,7 @@ class CatalogActivationCoordinator(
         val freshness: CatalogFreshness?,
         val storedAt: Instant?,
         val refreshStatus: CatalogRefreshStatus? = null,
+        val storedPayloadSha256: String? = null,
     )
 
     private class LiveCatalogUnavailableException(val status: CatalogRefreshStatus, message: String) : IllegalStateException(message)

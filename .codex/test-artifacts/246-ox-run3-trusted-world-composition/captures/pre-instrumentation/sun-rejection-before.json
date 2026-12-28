@@ -1,0 +1,12 @@
+{
+  "image": ".codex/test-artifacts/246-ox-run3-trusted-world-composition/captures/sun-rejection-before.png",
+  "requested_state": "OX-RUN.3 rejection probe before injection; valid installed candidate remains visible at Phoenix 2026-12-18T14:19:18Z.",
+  "state_verification": "not independently verified; image is the connected target's current screen",
+  "captured_at_utc": "2026-12-28T03:58:42+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p"
+}
