@@ -1,0 +1,54 @@
+digraph OX_RUN_2 {
+  graph [
+    label="OX-RUN.2 — bounded v3 candidate load and ownership",
+    labelloc=t,
+    fontsize=20,
+    fontname="DejaVu Sans",
+    rankdir=TB,
+    bgcolor="white",
+    pad=0.25,
+    nodesep=0.34,
+    ranksep=0.55
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, margin="0.14,0.10", color="#29465b", fillcolor="#f3f7fa"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#435e70", arrowsize=0.75];
+
+  entry [label="Catalog entry\napp-owned • compatible • enabled", fillcolor="#e9f2f8"];
+  reserve [label="Reserve before worker dispatch\n≤ 2 owner slots • ≤ 1 decode in flight\n96 MiB accounting ceiling", fillcolor="#fff6dd", color="#9d731e"];
+  reject_slot [label="Admission rejected\nno resolver or decode work", fillcolor="#fff0ed", color="#a74637"];
+  resolve [label="Resolve once on Dispatchers.IO\nRUN.1 typed current generation", fillcolor="#e9f2f8"];
+  shape [label="Check and snapshot definition\nv3 • policy 2 • engine 1\n3 roles + Foreground receiver\noptional sky/profile agreement"];
+  sizes [label="Check immutable size metadata\nexact 4 paths + encoded bounds\nrefine before defensive array copy"];
+  bytes [label="One resourcesByPath copy\nverify copied set and exact lengths\nPNG IHDR CRC + declared grid"];
+  decode [label="Sequential worker decode\nBackground → Middleground → Foreground → receiver\nARGB_8888 • immutable • no scaling"];
+  actual [label="Check decoded properties\nactual allocation + alpha policy\nrefine against 96 MiB ceiling"];
+  candidate [label="Complete candidate owner\nexact identity/version + role references\nsky present/absent + allocation ledger", fillcolor="#e7f4e8", color="#397b45"];
+  use [label="Guarded borrowed access\nplane(role) • receiverMask\nvalid while owner remains open"];
+  close [label="close()\nrecycle owned bitmaps • release slot\nidempotent; old owner remains independent", fillcolor="#e7f4e8", color="#397b45"];
+  cleanup [label="Failure or cancellation\nrecycle every acquired bitmap\nrelease reservation; no partial candidate", fillcolor="#fff0ed", color="#a74637"];
+  handoff [label="Caller cancellation wins handoff\nclose undelivered complete owner", fillcolor="#fff6dd", color="#9d731e"];
+  boundary [shape=note, label="Acquisition only\nNo world activation, render dispatch,\ncache, GPU upload, or release UI change", fillcolor="#f4eef8", color="#735b86"];
+
+  entry -> reserve;
+  reserve -> reject_slot [label="slot / job unavailable"];
+  reserve -> resolve [label="reserved"];
+  resolve -> shape [label="generation present"];
+  resolve -> cleanup [label="missing / resolution error"];
+  shape -> sizes [label="definition accepted"];
+  shape -> cleanup [label="registration / contract mismatch"];
+  sizes -> bytes [label="exact set and budget pass"];
+  sizes -> cleanup [label="missing / oversized / overflow"];
+  bytes -> decode [label="copied bytes match"];
+  bytes -> cleanup [label="PNG / set / size mismatch"];
+  decode -> actual [label="one bitmap acquired"];
+  decode -> cleanup [label="decode failure"];
+  actual -> decode [label="next registered resource"];
+  actual -> cleanup [label="property / allocation reject"];
+  actual -> candidate [label="all four pass"];
+  cleanup -> reserve [style=dashed, label="reservation released"];
+  candidate -> use;
+  candidate -> handoff [label="caller already cancelled"];
+  use -> close;
+  close -> reserve [style=dashed, label="slot and bytes released"];
+  candidate -> boundary [style=dotted, arrowhead=none];
+}

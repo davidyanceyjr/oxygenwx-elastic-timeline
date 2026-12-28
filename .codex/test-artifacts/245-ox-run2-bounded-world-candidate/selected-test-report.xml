@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.oxygen.weather.timeline.ui.WorldPackCandidateTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-27T21:16:02.709Z" hostname="marriot" time="0.154">
+  <properties/>
+  <testcase name="permitsOpaquePlanesButRequiresAnAlphaCapableReceiverAndBoundedAllocation" classname="com.oxygen.weather.timeline.ui.WorldPackCandidateTest" time="0.004"/>
+  <testcase name="snapshotsExactRegistrationAndOptionalSkyDisposition" classname="com.oxygen.weather.timeline.ui.WorldPackCandidateTest" time="0.063"/>
+  <testcase name="rejectsMismatchedAndOversizedEncodedOrDecodedResourceSets" classname="com.oxygen.weather.timeline.ui.WorldPackCandidateTest" time="0.002"/>
+  <testcase name="admissionAllowsTwoOwnersAndRejectsAThirdSlot" classname="com.oxygen.weather.timeline.ui.WorldPackCandidateTest" time="0.001"/>
+  <testcase name="resolverSizeMetadataIsReadOnlyAndDoesNotReplaceTheSingleByteCopy" classname="com.oxygen.weather.timeline.ui.WorldPackCandidateTest" time="0.002"/>
+  <testcase name="fixtureAndMaximumAccountingUseCheckedLongArithmetic" classname="com.oxygen.weather.timeline.ui.WorldPackCandidateTest" time="0.001"/>
+  <testcase name="cancellationAfterTwoAcquisitionsReleasesThemAndPreservesOldOwner" classname="com.oxygen.weather.timeline.ui.WorldPackCandidateTest" time="0.004"/>
+  <testcase name="partialFailureReleasesOnlyNewResourcesAndCloseIsIdempotent" classname="com.oxygen.weather.timeline.ui.WorldPackCandidateTest" time="0.001"/>
+  <testcase name="cancelledWorkerToCallerHandoffClosesUndeliveredOwner" classname="com.oxygen.weather.timeline.ui.WorldPackCandidateTest" time="0.071"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

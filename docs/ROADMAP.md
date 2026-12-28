@@ -3236,7 +3236,11 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 50–65%. Read targeted installer and record/pointer paths; do not modify chooser or resource decode. If recovery format migration is too large, owner replan.
 
-### OX-RUN.2 — Load bounded world candidates and manage resource ownership — PLANNED
+### OX-RUN.2 — Load bounded world candidates and manage resource ownership — DONE
+
+**Owner sequencing decision (2026-12-27):** The owner selected OX-RUN.2 as the next slice and requested Gate 1 preparation. Cycle 244 publication was verified at `1a3d6742cf8241ebb77f84c87c91aaa8104bf133` on `origin/main`. This authorizes planning only; implementation and proposed automated verification await explicit Gate 1 approval.
+
+**Cycle 245 implementation outcome (2026-12-27; Gate 2 approved):** The owner approved the bounded candidate plan at Gate 1, including the 96 MiB accounting ceiling and focused unit/build/device route. The v3 candidate loader, immutable resolver size metadata, explicit bitmap owner, and debug-only real-install proof are implemented. The focused candidate suite reports 9 passed tests; the debug build and Pixel 3 XL proof passed. The actual fixture accounted peaks were 40,352,820 B cold and 65,529,428 B with the prior candidate retained. The owner approved the complete 16-artifact runtime contract, behavior board, and evidence package at Gate 2. OX-RUN.2 is DONE; Gate 3 publication remains pending.
 
 **Objective/scope:** Load one validated installed multi-resource generation into an all-required-ready immutable runtime candidate, with checked resource budget and safe old/new resource ownership. Preserve actual existing v2 canopy path. Do not activate world or change release UI.
 

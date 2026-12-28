@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.oxygen.weather.timeline/.data.debug.DebugWorldCandidateProofActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.oxygen.weather.timeline/.data.debug.DebugWorldCandidateProofActivity
+TotalTime: 722
+WaitTime: 723
+Complete

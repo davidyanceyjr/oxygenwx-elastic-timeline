@@ -53,12 +53,19 @@ class ScenePackCurrentGenerationV3 internal constructor(
     private val storedManifestBytes = manifestBytes.copyOf()
     // The installer transfers ownership of this private read result; callers only receive copies below.
     private val storedResourcesByPath = resourcesByPath
+    private val storedResourceByteCountsByPath: Map<String, Long> = Collections.unmodifiableMap(
+        resourcesByPath.mapValuesTo(LinkedHashMap(resourcesByPath.size)) { (_, bytes) -> bytes.size.toLong() },
+    )
 
     val manifestBytes: ByteArray
         get() = storedManifestBytes.copyOf()
 
     val resourcesByPath: Map<String, ByteArray>
         get() = storedResourcesByPath.mapValues { (_, bytes) -> bytes.copyOf() }
+
+    /** Exact sizes for admission before [resourcesByPath] makes its defensive byte-array copies. */
+    internal val resourceByteCountsByPath: Map<String, Long>
+        get() = storedResourceByteCountsByPath
 }
 
 /** OX-57's finite filesystem and working-data limits, independent of OX-91 and OX-55. */

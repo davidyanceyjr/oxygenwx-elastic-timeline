@@ -27,5 +27,9 @@
                 <data android:scheme="oxygenwx" android:host="lunar-production-preview" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".data.debug.DebugWorldCandidateProofActivity"
+            android:exported="true"
+            android:label="OX-RUN.2 world candidate proof" />
     </application>
 </manifest>
