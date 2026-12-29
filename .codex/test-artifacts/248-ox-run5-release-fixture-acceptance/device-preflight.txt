@@ -1,0 +1,27 @@
+Host device discovery:
+List of devices attached
+8AKY0M32X              device usb:1-4 product:crosshatch model:Pixel_3_XL device:crosshatch transport_id:1
+
+
+Device model/release/sdk:
+Pixel 3 XL
+12
+31
+
+Current installed Debug package:
+package:/data/app/~~8j-YxvO6NMKq8Wzu4JV7vg==/com.oxygen.weather.timeline-nV2Wi0NWsERClfrigon5vw==/base.apk
+    versionCode=1 minSdk=26 targetSdk=37
+    versionName=0.1.0-prototype
+    flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    lastUpdateTime=2026-12-29 11:58:50
+    pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+
+Orientation setting and display rotation:
+0
+  overrideConfig={1.0 ?mcc?mnc [en_US] ldltr sw411dp w411dp h780dp 560dpi nrml long hdr widecg port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1440, 2960) mAppBounds=Rect(0, 171 - 1440, 2904) mMaxBounds=Rect(0, 0 - 1440, 2960) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.8 s.2015 fontWeightAdjustment=0}
+    mRotation=0 mDeferredRotationPauseCount=0
+
+UTC/local device clock:
+2026-12-29T18:00:58.329323054+0000
+2026-12-29T12:00:58.428559887-0600

@@ -1,0 +1,6 @@
+Removing only inventoried run-created paths
+post-cleanup path checks
+selected_installed_theme.xml: absent
+registered-park-fixture-v3: absent
+staged ZIP: absent
+orientation=0

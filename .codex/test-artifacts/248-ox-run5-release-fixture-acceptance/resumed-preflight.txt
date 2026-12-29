@@ -1,0 +1,13 @@
+utc=2026-12-29T18:32:56.252974688Z
+List of devices attached
+8AKY0M32X              device usb:1-4 product:crosshatch model:Pixel_3_XL device:crosshatch transport_id:1
+
+0
+package:/data/app/~~ufmyAGsuNybtXZPgOHHK6g==/com.oxygen.weather.timeline-RVHYm7_ApmGkVsb83hS58Q==/base.apk
+    codePath=/data/app/~~ufmyAGsuNybtXZPgOHHK6g==/com.oxygen.weather.timeline-RVHYm7_ApmGkVsb83hS58Q==
+    versionCode=1 minSdk=26 targetSdk=37
+    versionName=0.1.0-prototype
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+34b489063d10b31bb5ad0137afb2bed5ea2acb122db5d30f395ddc242c2396c7  .codex/test-artifacts/248-ox-run5-release-fixture-acceptance/release-resumed-before.apk
+34b489063d10b31bb5ad0137afb2bed5ea2acb122db5d30f395ddc242c2396c7  .codex/test-artifacts/248-ox-run5-release-fixture-acceptance/release-final-installed.apk
+e2cf08717c82ee1b0522816b0b0adf21bae975a842273e5286c7cd5840576075  .codex/test-artifacts/243-ox-pack5-definition-acceptance/registered-park-fixture-v3.zip

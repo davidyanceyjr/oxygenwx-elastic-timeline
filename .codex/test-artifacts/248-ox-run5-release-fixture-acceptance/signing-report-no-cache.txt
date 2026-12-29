@@ -1,0 +1,26 @@
+
+> Task :app:signingReport
+Variant: debug
+Config: debug
+Store: /home/opsman/.android/debug.keystore
+Alias: AndroidDebugKey
+MD5: E5:B9:32:FE:DD:F9:75:9D:51:BF:A2:E1:B7:F4:6B:AC
+SHA1: 55:FE:28:80:D3:7B:83:95:48:D9:12:D9:17:AB:C6:BC:4F:DD:5A:05
+SHA-256: BA:CF:D9:8B:53:32:DE:AE:E1:F3:B4:24:CD:7A:38:62:68:C9:20:45:AA:84:7B:51:6B:EE:F2:B6:89:91:12:AB
+Valid until: Tuesday, September 12, 2056
+----------
+Variant: release
+Config: none
+----------
+Variant: debugAndroidTest
+Config: debug
+Store: /home/opsman/.android/debug.keystore
+Alias: AndroidDebugKey
+MD5: E5:B9:32:FE:DD:F9:75:9D:51:BF:A2:E1:B7:F4:6B:AC
+SHA1: 55:FE:28:80:D3:7B:83:95:48:D9:12:D9:17:AB:C6:BC:4F:DD:5A:05
+SHA-256: BA:CF:D9:8B:53:32:DE:AE:E1:F3:B4:24:CD:7A:38:62:68:C9:20:45:AA:84:7B:51:6B:EE:F2:B6:89:91:12:AB
+Valid until: Tuesday, September 12, 2056
+----------
+
+BUILD SUCCESSFUL in 12s
+1 actionable task: 1 executed

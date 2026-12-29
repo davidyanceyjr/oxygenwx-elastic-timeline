@@ -3315,7 +3315,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 55–65%. Narrow release consumer and existing lifecycle only; if safe release local import or persistence cannot be handled without independent scope, ask owner for another bounded roadmap rather than exceed 70%.
 
-### OX-RUN.5 — Accept the independently installed runtime fixture on release — PLANNED
+### OX-RUN.5 — Accept the independently installed runtime fixture on release — DONE
 
 **Objective/scope:** Close pack runtime work with actual non-debuggable installed device proof of the actual minimum multi-plane world and its compatibility/recovery lifecycle. Verify the final candidate path, not just the trusted bundled comparison. Produce capability and budget handoff for later object/surface/info increments; no final original Atmosphere artwork.
 
@@ -3336,7 +3336,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Evidence:** Future `.codex/test-artifacts/<cycle-id>/`: complete fixture identity and non-debuggable installed release evidence, selected/source-valid states, switches/restore/fallback outcomes, actual admission/resource ledger and evidence limits, current capability ledger, README; `.codex/history/<cycle-id>.md` and archived plan.
 
-**Slice board(s):** Behavior and UI artwork pending, `.codex/concepts/OX-RUN.5-release-fixture-acceptance/`.
+**Slice board(s):** Owner approved the behavior and UI artwork packages on 2026-12-29: `.codex/concepts/OX-RUN.5-release-fixture-acceptance/behavior-board.md` and `ui-artwork-board.md`. Complete package paths and SHA-256 fingerprints are recorded in the archived plan `.codex/history/plans/248-ox-run5-release-fixture-acceptance.md`.
 
 **Context target:** 55–65%. Use accepted compact evidence and one focused sequence; if required compatibility correction is substantial, pause rather than overrun.
 

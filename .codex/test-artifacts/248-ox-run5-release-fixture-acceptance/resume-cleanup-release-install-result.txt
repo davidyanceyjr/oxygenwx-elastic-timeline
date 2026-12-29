@@ -1,0 +1,13 @@
+Initial command `adb install --no-incremental -r .codex/test-artifacts/248-ox-run5-release-fixture-acceptance/release-final-installed.apk` did not complete within 30 seconds; package remained DEBUGGABLE.
+Recovery command: adb install -r .codex/test-artifacts/248-ox-run5-release-fixture-acceptance/release-final-installed.apk
+Recovery result: Performing Streamed Install; Success.
+    codePath=/data/app/~~L8HE2nPlNkF1MARolZy-xQ==/com.oxygen.weather.timeline-ddDFAn2YauMIuXQkqyadGw==
+    versionCode=1 minSdk=26 targetSdk=37
+    versionName=0.1.0-prototype
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+package:/data/app/~~L8HE2nPlNkF1MARolZy-xQ==/com.oxygen.weather.timeline-ddDFAn2YauMIuXQkqyadGw==/base.apk
+34b489063d10b31bb5ad0137afb2bed5ea2acb122db5d30f395ddc242c2396c7  .codex/test-artifacts/248-ox-run5-release-fixture-acceptance/resume-cleanup-release-installed.apk
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: bacfd98b5332deaee1f3b424cd7a386268c92045aa847b516beef2b6899112ab
+Signer #1 certificate SHA-1 digest: 55fe2880d37b839548d912d917abc6bc4fdd5a05
+Signer #1 certificate MD5 digest: e5b932feddf9759d51bfa2e1b7f46bac

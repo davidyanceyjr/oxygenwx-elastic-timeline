@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1200" viewBox="0 0 1800 1200">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7fc8ff"/></marker>
+    <style>
+      .bg{fill:#101b2d}.panel{fill:#1b2c43;stroke:#3f5c7c;stroke-width:2}.title{font:700 38px sans-serif;fill:#f3f7fb}.sub{font:20px sans-serif;fill:#bad0e5}.h{font:700 24px sans-serif;fill:#fff}.txt{font:19px sans-serif;fill:#deebf8}.small{font:17px sans-serif;fill:#aec3d8}.tag{font:700 17px sans-serif;fill:#112033}.wire{stroke:#7fc8ff;stroke-width:4;fill:none;marker-end:url(#arrow)}.ok{fill:#87d9bd}.warn{fill:#f1ce7c}
+    </style>
+  </defs>
+  <rect class="bg" width="1800" height="1200"/>
+  <text x="58" y="66" class="title">OX-RUN.5 · Registered Park fixture in Release</text>
+  <text x="60" y="101" class="sub">Installed Pixel 3 XL · Android 12 · exact v3 fixture · non-debuggable package</text>
+
+  <rect x="50" y="140" width="1700" height="345" rx="22" class="panel"/>
+  <text x="82" y="184" class="h">Release path from archive to trusted scene</text>
+  <g>
+    <rect x="85" y="222" width="270" height="166" rx="16" fill="#253d59"/>
+    <text x="108" y="261" class="h">1 · System picker</text><text x="108" y="296" class="txt">Approved ZIP</text><text x="108" y="326" class="txt">SHA-256 verified</text><text x="108" y="358" class="small">3,919,130 bytes</text>
+    <rect x="435" y="222" width="285" height="166" rx="16" fill="#253d59"/>
+    <text x="458" y="261" class="h">2 · Release import</text><text x="458" y="296" class="txt">Complete generation</text><text x="458" y="326" class="txt">Exact identity accepted</text><text x="458" y="358" class="small">No partial publication</text>
+    <rect x="800" y="222" width="285" height="166" rx="16" fill="#253d59"/>
+    <text x="823" y="261" class="h">3 · Candidate loader</text><text x="823" y="296" class="txt">Four same-grid PNGs</text><text x="823" y="326" class="txt">One complete owner</text><text x="823" y="358" class="small">25,176,608 decoded B</text>
+    <rect x="1165" y="222" width="260" height="166" rx="16" fill="#253d59"/>
+    <text x="1188" y="261" class="h">4 · Trusted adapter</text><text x="1188" y="296" class="txt">3 ordered planes</text><text x="1188" y="326" class="txt">Foreground receiver</text><text x="1188" y="358" class="small">Mask + source alpha</text>
+    <rect x="1505" y="222" width="210" height="166" rx="16" fill="#16483f"/>
+    <text x="1527" y="261" class="h">5 · App scene</text><text x="1527" y="296" class="txt">Facts + lighting</text><text x="1527" y="326" class="txt">Release visible</text><text x="1527" y="358" class="small">DEBUGGABLE absent</text>
+    <path d="M355 305 H425 M720 305 H790 M1085 305 H1155 M1425 305 H1495" class="wire"/>
+  </g>
+  <rect x="1074" y="398" width="330" height="46" rx="12" fill="#efd17e"/>
+  <text x="1092" y="428" class="tag">Optional sky: 2 ARGB values</text>
+  <path d="M1238 398 V390" stroke="#efd17e" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <rect x="50" y="520" width="1080" height="360" rx="22" class="panel"/>
+  <text x="82" y="565" class="h">Existing selection context survives world actions</text>
+  <g>
+    <rect x="90" y="610" width="175" height="122" rx="14" fill="#2b4663"/><text x="110" y="648" class="h">Daily</text><text x="110" y="681" class="txt">double-tap</text><text x="110" y="710" class="small">Thu Dec 31</text>
+    <rect x="320" y="610" width="180" height="122" rx="14" fill="#2b4663"/><text x="340" y="648" class="h">Hourly</text><text x="340" y="681" class="txt">scrub same date</text><text x="340" y="710" class="small">2:44:23 PM CST</text>
+    <rect x="555" y="610" width="170" height="122" rx="14" fill="#2b4663"/><text x="575" y="648" class="h">Urban Park</text><text x="575" y="681" class="txt">switch</text><text x="575" y="710" class="small">instant retained</text>
+    <rect x="780" y="610" width="170" height="122" rx="14" fill="#2b4663"/><text x="800" y="648" class="h">Fixture</text><text x="800" y="681" class="txt">switch back</text><text x="800" y="710" class="small">identity retained</text>
+    <rect x="1000" y="610" width="105" height="122" rx="14" fill="#2b4663"/><text x="1020" y="648" class="h">Daily</text><text x="1020" y="681" class="txt">exit</text><text x="1015" y="710" class="small">exact time</text>
+    <path d="M265 671 H310 M500 671 H545 M725 671 H770 M950 671 H990" class="wire"/>
+  </g>
+  <text x="90" y="786" class="txt">Every theme-action before/after snapshot retained location and LIVE forecast catalog.</text>
+  <text x="90" y="820" class="txt">Theme actions: 0 source-load calls · 0 catalog-save attempts. NOW stayed inside its clock bracket.</text>
+
+  <rect x="1160" y="520" width="590" height="360" rx="22" class="panel"/>
+  <text x="1192" y="565" class="h">One-shot restore observer</text>
+  <text x="1192" y="613" class="txt">Effect can rerun when saved ID / entries change.</text>
+  <text x="1192" y="650" class="txt">chooseOnce has already been consumed.</text>
+  <text x="1192" y="687" class="txt">→ null branch emits observation only</text>
+  <text x="1192" y="724" class="txt">→ no requestId; no new selection</text>
+  <rect x="1190" y="755" width="520" height="82" rx="12" fill="#3d3544"/>
+  <text x="1210" y="788" class="small">Raw labels 13 / 20 / 31 include fallback wording.</text>
+  <text x="1210" y="818" class="small">Source-qualified result: no-op reevaluation.</text>
+
+  <rect x="50" y="915" width="1700" height="230" rx="22" class="panel"/>
+  <text x="82" y="960" class="h">Boundaries and measured evidence</text>
+  <text x="82" y="1004" class="txt">PACK.5: 4 PNGs · 2 MiB/resource · 8 MiB encoded total · canvas ≤ 2,048 axis / 2,097,152 pixels</text>
+  <text x="82" y="1042" class="txt">RUN.2: 2 live slots · 1 decode in flight · 96 MiB checked admission ceiling</text>
+  <text x="82" y="1080" class="txt">RUN.2 candidate-accounting peaks: 40,352,820 B cold / 65,529,428 B retained overlap</text>
+  <text x="82" y="1118" class="small">Release decoded-byte snapshots are not new accounting peaks or process-memory measurements. Future OBJ/SURF/INFO are separate reviewed increments.</text>
+</svg>

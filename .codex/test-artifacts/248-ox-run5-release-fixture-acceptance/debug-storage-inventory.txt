@@ -1,0 +1,11 @@
+Pre-import baseline inventory on Pixel 3 XL 8AKY0M32X, after same-signed Debug update and before launching Debug.
+
+Command: adb -s 8AKY0M32X shell run-as com.oxygen.weather.timeline ls -ld shared_prefs/selected_installed_theme.xml
+Exit: 1; expected absence confirmed.
+Output: ls: shared_prefs/selected_installed_theme.xml: No such file or directory
+
+Command: adb -s 8AKY0M32X shell run-as com.oxygen.weather.timeline ls -ld files/installed-scene-packs/registered-park-fixture-v3
+Exit: 1; expected absence confirmed.
+Output: ls: files/installed-scene-packs/registered-park-fixture-v3: No such file or directory
+
+A first combined shell-loop invocation failed at remote shell parsing and did not inspect either path. The two direct run-as commands above are the successful inventory.
