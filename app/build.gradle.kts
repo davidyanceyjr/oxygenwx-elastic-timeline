@@ -7,9 +7,18 @@ plugins {
 
 room { schemaDirectory("$projectDir/schemas") }
 
+val oxygenTestBuildType = providers.gradleProperty("oxygenTestBuildType")
+    .orElse("debug")
+    .get()
+    .lowercase()
+require(oxygenTestBuildType == "debug" || oxygenTestBuildType == "release") {
+    "oxygenTestBuildType must be 'debug' or 'release' (was '$oxygenTestBuildType')"
+}
+
 android {
     namespace = "com.oxygen.weather.timeline"
     compileSdk = 37
+    testBuildType = oxygenTestBuildType
 
     defaultConfig {
         // Separate application ID: install side-by-side with the real oxygenWX app.

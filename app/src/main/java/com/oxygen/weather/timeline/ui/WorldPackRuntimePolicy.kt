@@ -17,8 +17,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -498,20 +500,32 @@ internal class WorldPackResourceAcquisition<T>(
 internal suspend fun <T : AutoCloseable> dispatchOwnedResult(
     dispatcher: CoroutineDispatcher,
     block: suspend () -> T,
-): T = suspendCancellableCoroutine { continuation ->
-    val worker: Job = CoroutineScope(continuation.context).launch(dispatcher) {
-        try {
-            val result = block()
-            continuation.resume(result) { _, undelivered, _ ->
-                runCatching { undelivered.close() }
+): T {
+    var worker: Job? = null
+    return try {
+        suspendCancellableCoroutine { continuation ->
+            val launched = CoroutineScope(continuation.context).launch(dispatcher) {
+                try {
+                    val result = block()
+                    continuation.resume(result) { _, undelivered, _ ->
+                        runCatching { undelivered.close() }
+                    }
+                } catch (cancelled: CancellationException) {
+                    continuation.cancel(cancelled)
+                } catch (failure: Throwable) {
+                    continuation.resumeWithException(failure)
+                }
             }
-        } catch (cancelled: CancellationException) {
-            continuation.cancel(cancelled)
-        } catch (failure: Throwable) {
-            continuation.resumeWithException(failure)
+            worker = launched
+            continuation.invokeOnCancellation { launched.cancel() }
+        }
+    } finally {
+        // Cancellation must not release a gateway generation lease before bitmap and admission cleanup ends.
+        withContext(NonCancellable) {
+            worker?.cancel()
+            worker?.join()
         }
     }
-    continuation.invokeOnCancellation { worker.cancel() }
 }
 
 private fun <T> immutableList(source: Collection<T>): List<T> =

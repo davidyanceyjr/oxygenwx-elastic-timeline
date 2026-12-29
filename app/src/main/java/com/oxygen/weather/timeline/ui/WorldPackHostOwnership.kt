@@ -3,6 +3,7 @@ package com.oxygen.weather.timeline.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CompletableDeferred
 
 /** One candidate and its registered draw inputs, published as a single UI-owner value. */
 internal data class WorldPackOwnedComposition<S>(
@@ -15,6 +16,7 @@ internal data class WorldPackOwnedComposition<S>(
 /** UI-thread lifecycle ledger for candidate publication and draw-node detachment. */
 internal class WorldPackHostOwnership<S>(
     private val observe: (String) -> Unit = {},
+    private val onRetainedCandidateCountChanged: (Int) -> Unit = {},
 ) {
     var visible by mutableStateOf<WorldPackOwnedComposition<S>?>(null)
         private set
@@ -24,6 +26,7 @@ internal class WorldPackHostOwnership<S>(
     private var currentRequestId = 0L
     private var hostLeaving = false
     private val drawRecorded = mutableSetOf<String>()
+    private val drawDetachWaiters = mutableMapOf<String, CompletableDeferred<Unit>>()
 
     val retiringOwnerId: String? get() = retiring?.ownerId
     val retainedCandidateCount: Int get() = (if (visible != null) 1 else 0) + (if (retiring != null) 1 else 0)
@@ -74,10 +77,12 @@ internal class WorldPackHostOwnership<S>(
         emit("prepared:$ownerId")
         if (old != null) {
             retiring = old
+            drawDetachWaiters[old.ownerId] = CompletableDeferred()
             emit("retiring:${old.ownerId}")
         }
         visible = WorldPackOwnedComposition(ownerId, requestId, candidate, composition)
         emit("published:$ownerId")
+        onRetainedCandidateCountChanged(retainedCandidateCount)
         return true
     }
 
@@ -94,7 +99,9 @@ internal class WorldPackHostOwnership<S>(
         check(retiring == null) { "A world candidate is already waiting for draw detachment" }
         visible = null
         retiring = old
+        drawDetachWaiters[old.ownerId] = CompletableDeferred()
         emit("detach-requested:${old.ownerId}:$reason")
+        onRetainedCandidateCountChanged(retainedCandidateCount)
     }
 
     fun recordDraw(ownerId: String) {
@@ -115,7 +122,18 @@ internal class WorldPackHostOwnership<S>(
             else -> null
         } ?: return
         emit("detached:$ownerId")
-        closeUnpublished(owned.candidate, "detached:$ownerId")
+        try {
+            closeUnpublished(owned.candidate, "detached:$ownerId")
+        } finally {
+            drawDetachWaiters.remove(ownerId)?.complete(Unit)
+            onRetainedCandidateCountChanged(retainedCandidateCount)
+        }
+    }
+
+    /** Waits for an owner retired by the current request to leave its keyed draw subtree. */
+    suspend fun awaitRetiringOwnerDetached() {
+        val ownerId = retiring?.ownerId ?: return
+        drawDetachWaiters[ownerId]?.await()
     }
 
     /** The parent stops work; the child draw node still supplies the close acknowledgment. */

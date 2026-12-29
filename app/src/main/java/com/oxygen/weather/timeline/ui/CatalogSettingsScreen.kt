@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,9 @@ internal fun CatalogSettingsScreen(
     onBack: () -> Unit,
     onSelectTheme: (InstalledThemeCatalogEntry) -> Unit,
     onSelectWorld: (CatalogWorld) -> Unit,
+    onRequestApprovedWorldImport: (() -> Unit)? = null,
+    approvedWorldImportInProgress: Boolean = false,
+    approvedWorldImportStatus: String? = null,
 ) {
     Box(
         Modifier
@@ -113,6 +117,36 @@ internal fun CatalogSettingsScreen(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (onRequestApprovedWorldImport != null) {
+                    item(key = "approved-world-import") {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .background(Color.White, RoundedCornerShape(18.dp))
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        ) {
+                            TextButton(
+                                onClick = onRequestApprovedWorldImport,
+                                enabled = !approvedWorldImportInProgress,
+                                modifier = Modifier.testTag("approvedWorldImportAction"),
+                            ) {
+                                Text(
+                                    if (approvedWorldImportInProgress) "Importing approved world…"
+                                    else "Import approved world",
+                                    color = Color(0xFF173044),
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                            approvedWorldImportStatus?.let { status ->
+                                Text(
+                                    status,
+                                    modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
+                                    color = Color(0xFF55717D),
+                                    fontSize = 13.sp,
+                                )
+                            }
+                        }
+                    }
+                }
                 items(bundledEntries, key = { "theme-${it.id.value}" }) { entry ->
                     val active = when (entry.origin) {
                         InstalledThemeOrigin.BUNDLED_FREE -> bundledFreeThemeActive

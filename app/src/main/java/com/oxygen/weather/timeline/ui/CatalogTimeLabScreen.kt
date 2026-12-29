@@ -121,6 +121,8 @@ import com.oxygen.weather.timeline.data.scenepack.InstalledThemeOrigin
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeValidity
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGeneration
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationV3
+import com.oxygen.weather.timeline.data.scenepack.APPROVED_RELEASE_FIXTURE
+import com.oxygen.weather.timeline.data.scenepack.ApprovedWorldReleaseGateway
 import com.oxygen.weather.timeline.BuildConfig
 import com.oxygen.weather.timeline.R
 import androidx.compose.ui.graphics.ImageBitmap
@@ -128,6 +130,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.time.Instant
 import kotlinx.coroutines.Job
 import java.time.format.DateTimeFormatter
@@ -152,7 +159,7 @@ fun CatalogTimeLabScreen(
 )
 
 @Composable
-fun CatalogTimeLabScreen(
+internal fun CatalogTimeLabScreen(
     presentation: CatalogTimelineScenePresentation,
     onSelectInstant: (Instant, Long) -> Unit,
     onReturnToNow: () -> Unit,
@@ -173,6 +180,12 @@ fun CatalogTimeLabScreen(
     debugRun3WorldProofMode: String? = null,
     hourlyMode: Boolean? = null,
     onHourlyModeChange: ((Boolean) -> Unit)? = null,
+    releaseCatalogReady: Boolean = false,
+    releaseImportInProgress: Boolean = false,
+    releaseImportStatus: String? = null,
+    onRequestApprovedWorldImport: (() -> Unit)? = null,
+    onReleaseObservation: ((ReleaseWorldObservation) -> Unit)? = null,
+    approvedWorldReleaseGateway: ApprovedWorldReleaseGateway? = null,
 ) = CatalogTimeLabScreenContent(
     presentation.timeline,
     presentation.reading,
@@ -191,6 +204,12 @@ fun CatalogTimeLabScreen(
     hourlyMode,
     onHourlyModeChange,
     debugRun3WorldProofMode,
+    releaseCatalogReady,
+    releaseImportInProgress,
+    releaseImportStatus,
+    onRequestApprovedWorldImport,
+    onReleaseObservation,
+    approvedWorldReleaseGateway,
 )
 
 @Composable
@@ -217,6 +236,12 @@ private fun CatalogTimeLabScreenContent(
     hourlyMode: Boolean? = null,
     onHourlyModeChange: ((Boolean) -> Unit)? = null,
     debugRun3WorldProofMode: String? = null,
+    releaseCatalogReady: Boolean = false,
+    releaseImportInProgress: Boolean = false,
+    releaseImportStatus: String? = null,
+    onRequestApprovedWorldImport: (() -> Unit)? = null,
+    onReleaseObservation: ((ReleaseWorldObservation) -> Unit)? = null,
+    approvedWorldReleaseGateway: ApprovedWorldReleaseGateway? = null,
 ) {
     var localPrecision by remember { mutableStateOf(false) }
     val precision = hourlyMode ?: localPrecision
@@ -233,10 +258,38 @@ private fun CatalogTimeLabScreenContent(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val currentWorldObserver = rememberUpdatedState(onWorldObservation)
-    val worldPackHost = remember {
-        WorldPackHostOwnership<WorldPackRegisteredComposition> { event ->
-            currentWorldObserver.value?.invoke("run3-owner:$event")
-        }
+    val releaseObserver = rememberUpdatedState(onReleaseObservation)
+    val releaseRequests = remember { ReleaseWorldSelectionRequests() }
+    val releaseHostLease = remember {
+        if (BuildConfig.DEBUG) null else ReleaseWorldSelectionProcess.hostRegistry.registerHost()
+    }
+    val worldPackHost = remember(releaseHostLease) {
+        WorldPackHostOwnership<WorldPackRegisteredComposition>(
+            observe = { event ->
+            if (BuildConfig.DEBUG) {
+                currentWorldObserver.value?.invoke("run3-owner:$event")
+            } else {
+                val request = releaseRequests.latest.value
+                val installed = request?.action as? ReleaseWorldSelectionAction.Installed
+                val ownerMatch = Regex("(?:^|:)([0-9]+):([^:]+):(sha256:[0-9a-f]{64})(?:$|:)")
+                    .find(event)
+                val eventPackId = ownerMatch?.groupValues?.getOrNull(2)
+                val eventIdentity = ownerMatch?.groupValues?.getOrNull(3)
+                releaseObserver.value?.invoke(
+                    ReleaseWorldObservation(
+                        event = "owner:$event",
+                        requestId = request?.requestId,
+                        requestedPackId = installed?.entry?.id?.value ?: eventPackId,
+                        pendingPackId = installed?.entry?.id?.value,
+                        packId = eventPackId,
+                        contentIdentity = eventIdentity,
+                        committedPackId = worldChoice.committed.installedTheme?.id?.value,
+                    ),
+                )
+            }
+            },
+            onRetainedCandidateCountChanged = { count -> releaseHostLease?.setRetainedDrawOwnerCount(count) },
+        )
     }
     var worldPackLoadJob by remember { mutableStateOf<Job?>(null) }
     val latestWorldPackLoadJob = rememberUpdatedState(worldPackLoadJob)
@@ -244,6 +297,10 @@ private fun CatalogTimeLabScreenContent(
         onDispose {
             latestWorldPackLoadJob.value?.cancel()
             worldPackHost.hostLeaving()
+            if (!BuildConfig.DEBUG) {
+                releaseRequests.invalidate()
+                releaseHostLease?.markLeaving()
+            }
         }
     }
     val needsWorld3Reference = worldChoice.selected == CatalogWorld.WORLD3_COMPOSITION_PROOF ||
@@ -263,11 +320,20 @@ private fun CatalogTimeLabScreenContent(
         CatalogWorld.OLIVE_PACK, CatalogWorld.INSTALLED_PACK -> committedWorld.candidate?.image
         else -> null
     }
-    val selectableInstalledThemes = if (BuildConfig.DEBUG) themeCatalogEntries.filter { entry ->
-        entry.id.value == FirstCityCanopyCandidateLoader.INSTALLED_BASELINE_PACK_ID &&
-            entry.origin == InstalledThemeOrigin.APP_OWNED &&
-            entry.validity == InstalledThemeValidity.COMPATIBLE
-    } else emptyList()
+    val selectableInstalledThemes = if (BuildConfig.DEBUG) {
+        themeCatalogEntries.filter { entry ->
+            entry.id.value == FirstCityCanopyCandidateLoader.INSTALLED_BASELINE_PACK_ID &&
+                entry.origin == InstalledThemeOrigin.APP_OWNED &&
+                entry.validity == InstalledThemeValidity.COMPATIBLE
+        }
+    } else {
+        themeCatalogEntries.filter { entry ->
+            entry.id.value == APPROVED_RELEASE_FIXTURE.packId &&
+                entry.origin == InstalledThemeOrigin.APP_OWNED &&
+                entry.validity == InstalledThemeValidity.COMPATIBLE &&
+                entry.version?.value == APPROVED_RELEASE_FIXTURE.version
+        }
+    }
     var restoredInstalledThemeId by remember { mutableStateOf<String?>(null) }
     val onInstalledThemeCommitted: (InstalledThemeCatalogEntry) -> Unit = { entry ->
         restoredInstalledThemeId = entry.id.value
@@ -343,52 +409,279 @@ private fun CatalogTimeLabScreenContent(
         }
         worldPackLoadJob = requestJob
     }
+    fun submitReleaseSelection(action: ReleaseWorldSelectionAction) {
+        val request = releaseRequests.submit(action)
+        val installed = action as? ReleaseWorldSelectionAction.Installed
+        val packId = installed?.entry?.id?.value
+        val committedPackId = worldChoice.committed.installedTheme?.id?.value
+        releaseObserver.value?.invoke(
+            ReleaseWorldObservation(
+                event = "selection-request:${action.source.name.lowercase(Locale.ROOT)}",
+                requestId = request.requestId,
+                requestedPackId = packId,
+                pendingPackId = packId,
+                packId = packId,
+                committedPackId = committedPackId,
+            ),
+        )
+        releaseObserver.value?.invoke(
+            ReleaseWorldObservation(
+                event = "theme-action-before",
+                requestId = request.requestId,
+                requestedPackId = packId,
+                pendingPackId = packId,
+                packId = packId,
+                committedPackId = committedPackId,
+            ),
+        )
+    }
+
+    suspend fun processReleaseSelection(request: ReleaseWorldSelectionRequest) {
+        val hostLease = releaseHostLease ?: return
+        val work = hostLease.beginWork()
+        try {
+            ReleaseWorldSelectionProcess.selectionGate.withExclusiveRequest {
+                hostLease.let { ReleaseWorldSelectionProcess.hostRegistry.awaitOtherHosts(it) }
+                if (!releaseRequests.isCurrent(request.requestId)) return@withExclusiveRequest
+                val installedAction = request.action as? ReleaseWorldSelectionAction.Installed
+                val requestedPackId = installedAction?.entry?.id?.value
+                var completedEvent = "selection-rejected"
+                var contentIdentity: String? = null
+                try {
+                    when (val action = request.action) {
+                        is ReleaseWorldSelectionAction.Installed -> {
+                            var hostRequestId: Long? = worldPackHost.beginRequest()
+                            while (hostRequestId == null && releaseRequests.isCurrent(request.requestId) &&
+                                worldPackHost.retiringOwnerId != null
+                            ) {
+                                worldPackHost.awaitRetiringOwnerDetached()
+                                hostRequestId = worldPackHost.beginRequest()
+                            }
+                            if (!releaseRequests.isCurrent(request.requestId)) return@withExclusiveRequest
+                            val ownerRequestId = hostRequestId ?: return@withExclusiveRequest
+                            var ownedCandidate: WorldPackCandidate? = null
+                            val generationGate = requireNotNull(approvedWorldReleaseGateway) {
+                                "Release world selection requires the approved release gateway"
+                            }
+                            generationGate.withEligibleV3Transaction(action.entry) { generation ->
+                                currentCoroutineContext().ensureActive()
+                                if (!releaseRequests.isCurrent(request.requestId)) {
+                                    worldPackHost.reject(ownerRequestId, null, "superseded-before-resolve")
+                                    return@withEligibleV3Transaction
+                                }
+                                if (generation == null) {
+                                    worldPackHost.reject(ownerRequestId, null, "approved-generation-unavailable")
+                                    completedEvent = "selection-rejected:approved-generation-unavailable"
+                                    return@withEligibleV3Transaction
+                                }
+                                contentIdentity = generation.contentIdentity
+                                try {
+                                    when (val loaded = WorldPackCandidateLoader.load(
+                                        entry = action.entry,
+                                        resolve = { selected -> generation.takeIf { selected.id == action.entry.id } },
+                                    )) {
+                                        is WorldPackLoadResult.Failure -> {
+                                            worldPackHost.reject(ownerRequestId, null, loaded.reason.name)
+                                            completedEvent = "selection-rejected:${loaded.reason.name}"
+                                        }
+                                        is WorldPackLoadResult.Success -> {
+                                            val candidate = loaded.candidate
+                                            ownedCandidate = candidate
+                                            contentIdentity = candidate.contentIdentity
+                                            currentCoroutineContext().ensureActive()
+                                            if (!releaseRequests.isCurrent(request.requestId)) {
+                                                worldPackHost.reject(ownerRequestId, candidate, "superseded-before-registration")
+                                                completedEvent = "selection-rejected:superseded-before-registration"
+                                                return@withEligibleV3Transaction
+                                            }
+                                            when (val registered = WorldPackCompositionAdapter.register(candidate)) {
+                                                is WorldPackCompositionRegistration.Rejected -> {
+                                                    worldPackHost.reject(ownerRequestId, candidate, registered.reason.name)
+                                                    completedEvent = "selection-rejected:${registered.reason.name}"
+                                                }
+                                                is WorldPackCompositionRegistration.Accepted -> {
+                                                    currentCoroutineContext().ensureActive()
+                                                    if (!releaseRequests.isCurrent(request.requestId)) {
+                                                        worldPackHost.reject(ownerRequestId, candidate, "superseded-before-publication")
+                                                        completedEvent = "selection-rejected:superseded-before-publication"
+                                                    } else {
+                                                        val published = commitReleaseInstalledSelection(
+                                                            entry = action.entry,
+                                                            worldChoice = worldChoice,
+                                                            publish = {
+                                                                worldPackHost.publish(
+                                                                    requestId = ownerRequestId,
+                                                                    candidate = candidate,
+                                                                    composition = registered.composition,
+                                                                    packId = action.entry.id.value,
+                                                                    contentIdentity = candidate.contentIdentity,
+                                                                )
+                                                            },
+                                                            persist = onInstalledThemeCommitted,
+                                                        )
+                                                        if (published) {
+                                                            // Publication, committed world state, then preference write share one Main handoff.
+                                                            ownedCandidate = null
+                                                            settingsOpen = false
+                                                            completedEvent = "selection-published"
+                                                        } else {
+                                                            completedEvent = "selection-rejected:stale-owner-request"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                } finally {
+                                    ownedCandidate?.takeIf { it.isOpen }?.close()
+                                    ownedCandidate = null
+                                }
+                            }
+                        }
+                        is ReleaseWorldSelectionAction.Bundled -> {
+                            if (!releaseRequests.isCurrent(request.requestId)) return@withExclusiveRequest
+                            commitReleaseBundledSelection(
+                                world = action.world,
+                                worldChoice = worldChoice,
+                                clearSavedPackId = { onInstalledThemeSelectionChanged?.invoke(null) },
+                                retireVisibleOwner = {
+                                    if (worldPackHost.visible != null) {
+                                        worldPackHost.retireVisible(
+                                            "release-select-bundled-${action.world.name.lowercase(Locale.ROOT)}",
+                                        )
+                                    }
+                                },
+                            )
+                            settingsOpen = false
+                            completedEvent = "selection-published"
+                        }
+                    }
+                } catch (cancelled: CancellationException) {
+                    completedEvent = "selection-cancelled"
+                    throw cancelled
+                } catch (failure: Exception) {
+                    completedEvent = "selection-rejected:${failure::class.java.simpleName}"
+                } finally {
+                    withContext(NonCancellable) { worldPackHost.awaitRetiringOwnerDetached() }
+                    releaseObserver.value?.invoke(
+                        ReleaseWorldObservation(
+                            event = completedEvent,
+                            requestId = request.requestId,
+                            requestedPackId = requestedPackId,
+                            pendingPackId = null,
+                            packId = requestedPackId,
+                            contentIdentity = contentIdentity,
+                            committedPackId = worldChoice.committed.installedTheme?.id?.value,
+                        ),
+                    )
+                    releaseObserver.value?.invoke(
+                        ReleaseWorldObservation(
+                            event = "theme-action-after",
+                            requestId = request.requestId,
+                            requestedPackId = requestedPackId,
+                            pendingPackId = null,
+                            packId = requestedPackId,
+                            contentIdentity = contentIdentity,
+                            committedPackId = worldChoice.committed.installedTheme?.id?.value,
+                        ),
+                    )
+                }
+            }
+        } finally {
+            work.close()
+        }
+    }
+
+    LaunchedEffect(releaseRequests) {
+        if (BuildConfig.DEBUG) return@LaunchedEffect
+        releaseRequests.latest.collectLatest { request ->
+            if (request != null) processReleaseSelection(request)
+        }
+    }
+
+    val releaseRestoreGate = remember { ReleaseStartupRestoreGate() }
+    LaunchedEffect(releaseCatalogReady, selectedInstalledThemeId, selectableInstalledThemes) {
+        if (BuildConfig.DEBUG || !releaseCatalogReady) return@LaunchedEffect
+        val savedId = selectedInstalledThemeId
+        val entry = releaseRestoreGate.chooseOnce(savedId, selectableInstalledThemes)
+        if (entry == null) {
+            releaseObserver.value?.invoke(
+                ReleaseWorldObservation(
+                    event = if (savedId == null) "startup-restore:no-saved-world" else "startup-restore:unavailable-id-fallback",
+                    requestedPackId = savedId,
+                    pendingPackId = null,
+                    packId = savedId,
+                    committedPackId = null,
+                ),
+            )
+        } else {
+            submitReleaseSelection(
+                ReleaseWorldSelectionAction.Installed(entry, ReleaseSelectionSource.RESTORE),
+            )
+        }
+    }
     val selectCatalogTheme: (InstalledThemeCatalogEntry) -> Unit = { entry ->
         when (entry.origin) {
             InstalledThemeOrigin.BUNDLED_FREE -> {
                 if (entry.validity == InstalledThemeValidity.ALWAYS_AVAILABLE) {
-                    leaveWorldPackWorld("select-bundled-free")
-                    worldChoice.choose(CatalogWorld.URBAN_PARK)
-                    onInstalledThemeSelectionChanged?.invoke(null)
-                    onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
-                    settingsOpen = false
+                    if (BuildConfig.DEBUG) {
+                        leaveWorldPackWorld("select-bundled-free")
+                        worldChoice.choose(CatalogWorld.URBAN_PARK)
+                        onInstalledThemeSelectionChanged?.invoke(null)
+                        onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
+                        settingsOpen = false
+                    } else submitReleaseSelection(ReleaseWorldSelectionAction.Bundled(CatalogWorld.URBAN_PARK))
                 }
             }
             InstalledThemeOrigin.BUNDLED_SELECTABLE -> {
                 if (entry.id == InstalledThemeCatalog.BUNDLED_SELECTABLE_THEME_ID &&
                     entry.validity == InstalledThemeValidity.ALWAYS_AVAILABLE
                 ) {
-                    leaveWorldPackWorld("select-bundled-selectable")
-                    worldChoice.choose(CatalogWorld.LIVING_URBAN_PARK)
-                    onInstalledThemeSelectionChanged?.invoke(null)
-                    onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
-                    settingsOpen = false
+                    if (BuildConfig.DEBUG) {
+                        leaveWorldPackWorld("select-bundled-selectable")
+                        worldChoice.choose(CatalogWorld.LIVING_URBAN_PARK)
+                        onInstalledThemeSelectionChanged?.invoke(null)
+                        onWorldObservation?.invoke("selected:${worldChoice.committed.observationId}")
+                        settingsOpen = false
+                    } else submitReleaseSelection(ReleaseWorldSelectionAction.Bundled(CatalogWorld.LIVING_URBAN_PARK))
                 }
             }
             InstalledThemeOrigin.APP_OWNED -> {
                 if (selectableInstalledThemes.any { it.id == entry.id }) {
-                    leaveWorldPackWorld("select-installed-theme")
-                    scope.launch {
-                        val committed = worldChoice.chooseInstalled(
-                            entry,
-                            { selected ->
-                                FirstCityCanopyCandidateLoader.loadInstalledBaseline(selected) { candidateEntry ->
-                                    resolveInstalledScenePack?.invoke(candidateEntry)
-                                }
-                            },
-                            FirstCityCanopyCandidateLoader::withinBudget,
-                            onCommitted = onInstalledThemeCommitted,
+                    if (BuildConfig.DEBUG) {
+                        leaveWorldPackWorld("select-installed-theme")
+                        scope.launch {
+                            val committed = worldChoice.chooseInstalled(
+                                entry,
+                                { selected ->
+                                    FirstCityCanopyCandidateLoader.loadInstalledBaseline(selected) { candidateEntry ->
+                                        resolveInstalledScenePack?.invoke(candidateEntry)
+                                    }
+                                },
+                                FirstCityCanopyCandidateLoader::withinBudget,
+                                onCommitted = onInstalledThemeCommitted,
+                            )
+                            if (committed) onWorldObservation?.invoke(
+                                "selected:${worldChoice.committed.observationId}:${worldChoice.committed.candidate?.contentIdentity}",
+                            )
+                            if (committed) settingsOpen = false
+                        }
+                    } else {
+                        submitReleaseSelection(
+                            ReleaseWorldSelectionAction.Installed(entry, ReleaseSelectionSource.SETTINGS),
                         )
-                        if (committed) onWorldObservation?.invoke(
-                            "selected:${worldChoice.committed.observationId}:${worldChoice.committed.candidate?.contentIdentity}",
-                        )
-                        if (committed) settingsOpen = false
                     }
                 }
             }
         }
     }
     fun applyBuiltInWorldSelection(world: CatalogWorld, updateSavedInstalledTheme: Boolean) {
+        if (!BuildConfig.DEBUG) {
+            if (world == CatalogWorld.FIRST_CITY || world == CatalogWorld.OPEN_LANDSCAPE) {
+                submitReleaseSelection(ReleaseWorldSelectionAction.Bundled(world))
+            }
+            return
+        }
         when (world) {
             CatalogWorld.RUN3_INSTALLED_CANDIDATE -> loadWorldPackCandidate(injectClosedOwner = false)
             CatalogWorld.RUN3_REJECTION_PROBE -> loadWorldPackCandidate(injectClosedOwner = true)
@@ -591,6 +884,19 @@ private fun CatalogTimeLabScreenContent(
                     owner = worldPackHost,
                     ownerId = visibleWorldPack.ownerId,
                     proofLabel = "OX-RUN.3 · installed candidate",
+                    onWorldObservation = onWorldObservation,
+                )
+            } else if (sceneReading != null && resolvedWorld == CatalogWorld.INSTALLED_PACK &&
+                visibleWorldPack != null
+            ) {
+                CatalogTrustedWorldCompositionScene(
+                    firstCity = composition ?: FirstCityTheme.compose(sceneReading, view.zone),
+                    registered = visibleWorldPack.composition,
+                    selectedLocationName = view.selectedLocationName,
+                    selectedLocationDisplayLabel = view.selectedLocationDisplayLabel,
+                    owner = worldPackHost,
+                    ownerId = visibleWorldPack.ownerId,
+                    proofLabel = committedWorld.label,
                     onWorldObservation = onWorldObservation,
                 )
             } else if (sceneReading != null && resolvedWorld == CatalogWorld.LIVING_URBAN_PARK) {
@@ -855,6 +1161,9 @@ private fun CatalogTimeLabScreenContent(
                 onBack = { settingsOpen = false },
                 onSelectTheme = selectCatalogTheme,
                 onSelectWorld = selectBuiltInWorld,
+                onRequestApprovedWorldImport = onRequestApprovedWorldImport,
+                approvedWorldImportInProgress = releaseImportInProgress,
+                approvedWorldImportStatus = releaseImportStatus,
             )
         }
     }
@@ -901,6 +1210,11 @@ internal class CatalogWorldChoice<T>(initialWorld: CatalogWorld = CatalogWorld.U
         require(world != CatalogWorld.INSTALLED_PACK) { "Installed packs require a loaded candidate" }
         request += 1
         committed = CatalogWorldCommittedSelection(world)
+    }
+
+    fun commitInstalledEntry(entry: InstalledThemeCatalogEntry) {
+        request += 1
+        committed = CatalogWorldCommittedSelection(CatalogWorld.INSTALLED_PACK, installedTheme = entry)
     }
 
     suspend fun chooseLoaded(

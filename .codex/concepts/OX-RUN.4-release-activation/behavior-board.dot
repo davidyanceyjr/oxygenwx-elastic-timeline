@@ -1,0 +1,30 @@
+digraph Run4ReleaseActivation {
+  graph [rankdir=TB, bgcolor="#f6f9fb", pad="0.35", nodesep="0.35", ranksep="0.58", splines=ortho, fontname="DejaVu Sans", fontsize=20, label="OX-RUN.4 · Approved local world in non-debuggable Release", labelloc=t, labeljust=l];
+  node [shape=box, style="rounded,filled", color="#375469", penwidth=1.2, fillcolor="#ffffff", fontname="DejaVu Sans", fontsize=10, margin="0.16,0.12"];
+  edge [color="#4b7186", penwidth=1.3, arrowsize=0.7, fontname="DejaVu Sans", fontsize=9];
+
+  picker [label="Settings action → system document picker\nOpenable content URI; no caller path", fillcolor="#eaf4fb"];
+  stream [label="Process gateway copies to private temporary file\n8,429,568-byte cap + archive SHA-256", fillcolor="#eaf4fb"];
+  reject [label="Wrong hash / unavailable stream → reject\nClose and remove temporary file\nKeep current world", fillcolor="#fff0ed", color="#a65d4c"];
+  installer [label="Synchronous ScenePackInstaller\nValidate v3 manifest and assets\nCommit one current-generation pointer", fillcolor="#eef8f3"];
+  catalog [label="Release-eligible app-owned catalog row\nExact ID, name/version, content identity,\nmanifest/policy/engine and current generation", fillcolor="#eef8f3"];
+  select [label="Settings explicit selection or cold restore\nLatest request waits for prior cleanup\nGateway transaction protects generation", fillcolor="#fff5df"];
+  load [label="RUN.2 bounded loader + trusted role registration\nKeep old visible owner during preparation", fillcolor="#fff5df"];
+  publish [label="Publish complete composition + committed row\nThen persist selected pack ID\nOld draw node detaches before close", fillcolor="#e6f3f7"];
+  fallback [label="Unavailable saved ID → Urban Park\nRetain saved key for later explicit recovery", fillcolor="#f1edf8"];
+  observation [label="Process-scoped Release ledger\nPID, event/request IDs, selected instant,\nsaved/committed IDs, identity and two counters", fillcolor="#e6f3f7"];
+
+  picker -> stream;
+  stream -> reject [xlabel="not allowlisted"];
+  stream -> installer [xlabel="exact archive"];
+  installer -> catalog;
+  catalog -> select;
+  select -> load;
+  load -> publish [xlabel="complete"];
+  load -> reject [xlabel="failed / stale"];
+  select -> fallback [xlabel="saved ID unavailable"];
+  fallback -> select [xlabel="import + choose row", style=dashed];
+  publish -> observation [style=dashed];
+  reject -> observation [style=dashed];
+  fallback -> observation [style=dashed];
+}

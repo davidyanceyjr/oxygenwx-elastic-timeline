@@ -3290,7 +3290,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 55–65%. Do not turn this into a generic renderer. Reconcile material missing runtime capability with owner before execution.
 
-### OX-RUN.4 — Enable production local pack activation, persistence and fallback — PLANNED
+### OX-RUN.4 — Enable production local pack activation, persistence and fallback — DONE
 
 **Objective/scope:** Admit an independently installed approved new-version pack into the existing release theme lifecycle: trusted local import/resolve, compatible selection, atomic activation, persistence and safe fallback. Remove only the obstacle to this specific approved route while preserving debug-only behavior and current available bundled choices. No store/remote service/new UX.
 

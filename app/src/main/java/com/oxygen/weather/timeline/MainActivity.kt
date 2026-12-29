@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.content.pm.ApplicationInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,12 +73,19 @@ import com.oxygen.weather.timeline.data.catalog.LiveCatalogRepository
 import com.oxygen.weather.timeline.data.openmeteo.OpenMeteoCatalogSource
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalog
+import com.oxygen.weather.timeline.data.scenepack.ApprovedWorldReleaseGateway
+import com.oxygen.weather.timeline.data.scenepack.ApprovedWorldReleaseState
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.collect
 import android.content.Intent
 import java.util.concurrent.atomic.AtomicLong
 import java.security.MessageDigest
+import org.json.JSONObject
+import com.oxygen.weather.timeline.ui.ReleaseWorldObservation
+import com.oxygen.weather.timeline.ui.ReleaseWorldObservationLedger
+import com.oxygen.weather.timeline.ui.WorldPackCandidateLoader
 
 /** Successor OxygenWX activity; separate from the deprecated application's Home pager. */
 class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
@@ -104,6 +113,9 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
     private var debugStorageWriteCounter: AtomicLong? = null
     private var debugPayloadDigestGeneration: Long? = null
     private var debugPayloadDigest: String? = null
+    private var approvedWorldReleaseGateway: ApprovedWorldReleaseGateway? = null
+    private var approvedWorldReleaseState by mutableStateOf(ApprovedWorldReleaseState())
+    private var approvedWorldDocumentPicker: ActivityResultLauncher<Array<String>>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -112,6 +124,42 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
             android.content.Context.MODE_PRIVATE,
         ).getString(SELECTED_THEME_PACK_ID, null)
         val isDebuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (!isDebuggable) {
+            val gateway = ApprovedWorldReleaseGateway.process(applicationContext)
+            approvedWorldReleaseGateway = gateway
+            approvedWorldReleaseState = gateway.state.value
+            var lastImportSequence = gateway.state.value.importSequence
+            gateway.restoreEligibleCatalog()
+            lifecycleScope.launch {
+                gateway.state.collect { releaseState ->
+                    approvedWorldReleaseState = releaseState
+                    themeCatalogEntries = releaseState.catalogEntries
+                    if (releaseState.importSequence > lastImportSequence) {
+                        lastImportSequence = releaseState.importSequence
+                        recordReleaseWorldObservation(
+                            ReleaseWorldObservation(
+                                event = if (releaseState.importResult?.accepted == true) "import-complete:accepted"
+                                    else "import-complete:rejected",
+                                packId = releaseState.importResult?.packId,
+                                contentIdentity = releaseState.importResult?.contentIdentity,
+                                committedPackId = selectedInstalledThemeId,
+                            ),
+                        )
+                    }
+                }
+            }
+            approvedWorldDocumentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri == null) {
+                    recordReleaseWorldObservation(ReleaseWorldObservation(event = "import-picker-cancelled"))
+                } else if (gateway.importApproved(uri)) {
+                    recordReleaseWorldObservation(ReleaseWorldObservation(event = "import-requested"))
+                } else {
+                    recordReleaseWorldObservation(
+                        ReleaseWorldObservation(event = "import-rejected:operation-already-active"),
+                    )
+                }
+            }
+        }
         debugCoordinatorRequestCount = if (isDebuggable) AtomicLong() else null
         debugSourceLoadCount = if (isDebuggable) AtomicLong() else null
         debugStorageWriteCounter = if (isDebuggable) DEBUG_STORAGE_WRITE_ATTEMPTS else null
@@ -128,15 +176,19 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
         savedLocations = SavedLocationRepository(catalogDatabase)
         val selectorStore = RepositoryLocationSelectorStore(savedLocations)
         val catalogStorage = CatalogDatasetStorage(catalogDatabase.datasets()).also { storage ->
-            if (isDebuggable) storage.onSaveAttempt = { debugStorageWriteCounter?.incrementAndGet() }
+            storage.onSaveAttempt = {
+                if (isDebuggable) debugStorageWriteCounter?.incrementAndGet()
+                else ReleaseWorldObservationLedger.recordCatalogStorageSaveAttempt()
+            }
         }
         val catalogSources = CatalogSourceRegistry(listOf(
             OpenMeteoCatalogSource(),
             SimulatedCatalogSource(),
             RecordedCatalogSource(null),
-        ), onSourceLoad = if (isDebuggable) ({ _ ->
-            debugSourceLoadCount?.incrementAndGet()
-        }) else null)
+        ), onSourceLoad = { _ ->
+            if (isDebuggable) debugSourceLoadCount?.incrementAndGet()
+            else ReleaseWorldObservationLedger.recordSourceLoadAttempt()
+        })
         val clock = Clock.systemUTC()
         val liveCatalogRepository = LiveCatalogRepository(catalogSources, catalogStorage, clock)
         var lastDebugProbeSignature: String? = null
@@ -416,7 +468,8 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                             }) else null,
                             worldControlBelowDebugBanner = isDebuggable &&
                                 matchingActive.origin != CatalogOrigin.LIVE,
-                            themeCatalogEntries = themeCatalogEntries,
+                            themeCatalogEntries = if (isDebuggable) themeCatalogEntries
+                                else approvedWorldReleaseState.catalogEntries,
                             resolveInstalledScenePack = if (isDebuggable) {
                                 { entry -> variantDelegate?.resolveInstalledScenePack(this@MainActivity, entry) }
                             } else null,
@@ -426,10 +479,22 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                             resolveWorldPackCandidate = if (isDebuggable) {
                                 { entry -> variantDelegate?.resolveWorldPackCandidate(this@MainActivity, entry) }
                             } else null,
-                            selectedInstalledThemeId = if (isDebuggable && debugCanopyAsset == null) selectedInstalledThemeId else null,
-                            onInstalledThemeSelectionChanged = if (isDebuggable && debugCanopyAsset == null) {
+                            selectedInstalledThemeId = if (!isDebuggable || debugCanopyAsset == null) {
+                                selectedInstalledThemeId
+                            } else null,
+                            onInstalledThemeSelectionChanged = if (!isDebuggable || debugCanopyAsset == null) {
                                 { packId -> persistInstalledThemeSelection(packId) }
                             } else null,
+                            releaseCatalogReady = !isDebuggable && approvedWorldReleaseState.initialized,
+                            releaseImportInProgress = !isDebuggable && approvedWorldReleaseState.importInProgress,
+                            releaseImportStatus = if (isDebuggable) null else approvedWorldReleaseState.importMessage,
+                            onRequestApprovedWorldImport = if (isDebuggable) null else ({
+                                approvedWorldDocumentPicker?.launch(
+                                    arrayOf("application/zip", "application/octet-stream"),
+                                )
+                            }),
+                            onReleaseObservation = if (isDebuggable) null else ::recordReleaseWorldObservation,
+                            approvedWorldReleaseGateway = if (isDebuggable) null else approvedWorldReleaseGateway,
                         ) }
                         matchingActive != null -> CatalogStartupSummary(
                             active = matchingActive,
@@ -541,6 +606,40 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
             debugPayloadDigestGeneration = active.viewGeneration
         }
         return debugPayloadDigest
+    }
+
+    private fun recordReleaseWorldObservation(observation: ReleaseWorldObservation) {
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) return
+        val active = if (::activationCoordinator.isInitialized) activationCoordinator.state.value.active else null
+        val savedPackId = getSharedPreferences(
+            SELECTED_THEME_PREFERENCES,
+            android.content.Context.MODE_PRIVATE,
+        ).getString(SELECTED_THEME_PACK_ID, null)
+        val admission = WorldPackCandidateLoader.admissionSnapshot()
+        val json = JSONObject()
+            .put("processId", android.os.Process.myPid())
+            .put("eventSequence", ReleaseWorldObservationLedger.nextEventId())
+            .put("requestSequence", ReleaseWorldObservationLedger.currentRequestSequence())
+            .put("requestId", observation.requestId ?: JSONObject.NULL)
+            .put("event", observation.event)
+            .put("requestedPackId", observation.requestedPackId ?: JSONObject.NULL)
+            .put("pendingPackId", observation.pendingPackId ?: JSONObject.NULL)
+            .put("packId", observation.packId ?: JSONObject.NULL)
+            .put("contentIdentity", observation.contentIdentity ?: JSONObject.NULL)
+            .put("savedPackId", savedPackId ?: JSONObject.NULL)
+            .put("committedPackId", observation.committedPackId ?: JSONObject.NULL)
+            .put("selectedInstant", active?.selectedInstant?.toString() ?: JSONObject.NULL)
+            .put("locationId", active?.location?.id?.value ?: JSONObject.NULL)
+            .put("catalogOrigin", active?.origin?.name ?: JSONObject.NULL)
+            .put("datasetId", active?.datasetId?.value ?: JSONObject.NULL)
+            .put("catalogRevisionId", active?.replayRecordingId ?: active?.storedPayloadSha256 ?: JSONObject.NULL)
+            .put("storedPayloadSha256", active?.storedPayloadSha256 ?: JSONObject.NULL)
+            .put("liveCandidateSlots", admission.liveCandidateSlots)
+            .put("retainedDecodedBytes", admission.retainedDecodedBytes)
+            .put("decodeInFlight", admission.decodeInFlight)
+            .put("sourceLoadCalls", ReleaseWorldObservationLedger.sourceLoadCalls())
+            .put("catalogStorageSaveAttempts", ReleaseWorldObservationLedger.catalogStorageSaveAttempts())
+        android.util.Log.i("OXReleaseWorld", json.toString())
     }
 
     override fun publishThemeCatalog(entries: List<InstalledThemeCatalogEntry>) {
