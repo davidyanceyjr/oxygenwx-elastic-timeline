@@ -1,5 +1,7 @@
 # UI development workflow (derived from oxygenWX)
 
+For one bounded design or implementation slice, use the sequence below as a useful route through the work, not as a mandatory order for skill calls. Each skill has its own input/output contract and can be selected, repeated, or combined as the evidence requires. At each handoff, record the inputs, outputs, verification, open items, and next action in the existing checkpoint (or the active conversation if no cycle is open). This lets the next operation correct or narrow the work without creating another owner gate.
+
 For one bounded design or implementation slice:
 
 ```
@@ -19,14 +21,22 @@ Design-slice checks compare supplied forecast values and categories with their i
 cycle pointer, roster, checkpoint, dependencies, and roadmap status. Legacy
 schema-version-1 cycles retain their board-first checks. A cycle explicitly
 using the three-gate profile validates Gate 1 plan approval before activation,
-Gate 2 documentation fingerprints before publication, and Gate 3 publication
-approval against its complete Git change set, exact message, and target. Use
+Gate 2 approval of the implementation audit and documentation package before
+publication, and Gate 3 approval against the complete Git change set, exact
+human-readable commit message, and destination. The commit message should let
+a maintainer understand what changed and how it affects the project. Use
 `python scripts/dev.py workflow --publication-check --cycle <cycle-id>` before
 a three-gate commit/push; a failed push remains publication-pending.
 Record owner rejection feedback with the cycle tracker's `reject-plan`,
 `reject-board`, and `reject-publication` commands; use
 `reject-board --implementation-defect` when review requires implementation
 and verification again within the approved plan.
+
+The three gates preserve owner control at the consequential boundaries: agree
+on the plan before implementation, audit actual work against that plan and
+review its documentation package, then review the exact package and publication
+details. Skill execution and correction between these gates do not require
+separate owner approvals. A material scope or design change returns to Gate 1.
 `python scripts/dev.py contract` validates isolation and architecture guards.
 `python scripts/dev.py test/build/lint/run/screenshot` are Gradle/adb entry points. Run only commands authorized by the bounded slice and task. `build` and `run` accept a debug/release variant; `run` also accepts a device serial and activity. An unsigned release APK cannot be installed by `run`. `screenshot` captures the actual current device display; it requires a requested state description and output path, and can write JSON capture metadata. It does not navigate the UI to that state.
 
