@@ -287,10 +287,10 @@ def _set_plan_state(text: str, state: str) -> str:
     return updated
 
 
-def _write_current(root: pathlib.Path, state: str, cycle_id: str | None = None,
-                   slice_ids: list[str] | None = None, active_slice: str | None = None,
-                   stage: str | None = None, plan: str | None = None,
-                   resume_state: str | None = None) -> None:
+def _render_current(state: str, cycle_id: str | None = None,
+                    slice_ids: list[str] | None = None, active_slice: str | None = None,
+                    stage: str | None = None, plan: str | None = None,
+                    resume_state: str | None = None, updated_on: str | None = None) -> str:
     lines = ["# Current Development Cycle", "", f"State: {state}"]
     if resume_state:
         lines.append(f"Resume state: {resume_state}")
@@ -310,8 +310,17 @@ def _write_current(root: pathlib.Path, state: str, cycle_id: str | None = None,
         lines.append(f"Stage: {stage}")
     if plan:
         lines.append(f"Plan: {plan}")
-    lines += [f"Last updated: {_today()}", ""]
-    (root / ".codex/current.md").write_text("\n".join(lines), encoding="utf-8")
+    lines += [f"Last updated: {updated_on or _today()}", ""]
+    return "\n".join(lines)
+
+
+def _write_current(root: pathlib.Path, state: str, cycle_id: str | None = None,
+                   slice_ids: list[str] | None = None, active_slice: str | None = None,
+                   stage: str | None = None, plan: str | None = None,
+                   resume_state: str | None = None) -> None:
+    (root / ".codex/current.md").write_text(
+        _render_current(state, cycle_id, slice_ids, active_slice, stage, plan, resume_state),
+        encoding="utf-8")
 
 
 def _normalize_slice_ids(fields: dict[str, str]) -> list[str]:
@@ -347,13 +356,18 @@ def _roadmap_items(root: pathlib.Path) -> dict[str, dict[str, Any]]:
 
 def _set_roadmap_status(root: pathlib.Path, slice_id: str, status: str) -> None:
     path = root / "docs/ROADMAP.md"
-    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text(_roadmap_status_text(path.read_text(encoding="utf-8"), slice_id, status),
+                    encoding="utf-8")
+
+
+def _roadmap_status_text(text: str, slice_id: str, status: str) -> str:
+    lines = text.splitlines()
     pattern = re.compile(rf"^(###\s+{re.escape(slice_id)}\s+—\s+.+?\s+—\s+)(NEXT|ACTIVE|PLANNED|DONE|CANCELLED|SUPERSEDED|BLOCKED|DEFERRED)(\s*)$")
     matches = [i for i, line in enumerate(lines) if pattern.match(line)]
     if len(matches) != 1:
         raise WorkflowError(f"Expected one roadmap heading for {slice_id}, found {len(matches)}")
     lines[matches[0]] = pattern.sub(rf"\g<1>{status}\g<3>", lines[matches[0]])
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return "\n".join(lines) + "\n"
 
 
 def _latest_cycle_number(root: pathlib.Path) -> int:
@@ -740,6 +754,34 @@ def _publication_record_path(root: pathlib.Path, cycle_id: str) -> pathlib.Path:
     return root / ".codex/approvals" / f"{cycle_id}-publication.json"
 
 
+def _publication_preview_path(root: pathlib.Path, cycle_id: str) -> pathlib.Path:
+    return root / ".codex/approvals" / f"{cycle_id}-publication-preview.json"
+
+
+def _load_publication_preview(root: pathlib.Path, cycle_id: str) -> dict[str, Any]:
+    path = _publication_preview_path(root, cycle_id)
+    if not path.is_file():
+        raise WorkflowError(f"Gate 3 requires a prepared closeout preview: {path.relative_to(root)}")
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise WorkflowError(f"Invalid publication closeout preview: {exc}") from exc
+    if value.get("cycle_id") != cycle_id or not isinstance(value.get("overrides"), dict):
+        raise WorkflowError("Publication closeout preview is malformed or belongs to another cycle")
+    return value
+
+
+def _save_publication_preview(root: pathlib.Path, cycle_id: str, value: dict[str, Any]) -> pathlib.Path:
+    path = _publication_preview_path(root, cycle_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return path
+
+
+def _clear_publication_preview(root: pathlib.Path, cycle_id: str) -> None:
+    _publication_preview_path(root, cycle_id).unlink(missing_ok=True)
+
+
 def _load_publication_record(root: pathlib.Path, cycle_id: str) -> dict[str, Any]:
     path = _publication_record_path(root, cycle_id)
     if not path.is_file():
@@ -783,13 +825,17 @@ def _git_pathspec(path: str) -> str:
     return ":(literal)" + path
 
 
-def _git_candidate(root: pathlib.Path, paths: list[str], base: str | None = None) -> dict[str, Any]:
+def _git_candidate(root: pathlib.Path, paths: list[str], base: str | None = None,
+                   overrides: dict[str, str | None] | None = None) -> dict[str, Any]:
     """Build an exact candidate tree in a temporary index without touching the user's index."""
     if not paths or len(set(paths)) != len(paths):
         raise WorkflowError("Publication candidate requires unique repository-relative paths")
     pathspecs = [_git_pathspec(path) for path in paths]
     base = base or _git(root, "rev-parse", "HEAD").stdout.strip()
     base_tree = _git(root, "rev-parse", f"{base}^{{tree}}").stdout.strip()
+    overrides = overrides or {}
+    if set(overrides) - set(paths):
+        raise WorkflowError("Publication preview overrides must be included in the approved input paths")
     with tempfile.TemporaryDirectory(prefix="codex-publication-index-") as temporary:
         index = pathlib.Path(temporary) / "index"
         env = os.environ.copy()
@@ -799,7 +845,26 @@ def _git_candidate(root: pathlib.Path, paths: list[str], base: str | None = None
         # evidence roots (for example .codex/test-artifacts/) are intentionally
         # ignored for ordinary development, but must still be publishable when
         # named in a Gate 3 candidate.
-        _git(root, "add", "--all", "--force", "--", *pathspecs, env=env)
+        existing_specs = []
+        for relative, pathspec in zip(paths, pathspecs):
+            worktree_path = _inside_repo(root, relative)
+            in_base = _git(root, "cat-file", "-e", f"{base}:{relative}", check=False).returncode == 0
+            if worktree_path.exists() or in_base:
+                existing_specs.append(pathspec)
+        if existing_specs:
+            _git(root, "add", "--all", "--force", "--", *existing_specs, env=env)
+        for relative, content in overrides.items():
+            if content is None:
+                _git(root, "update-index", "--force-remove", "--", relative, env=env, check=False)
+                continue
+            blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=root,
+                                  input=content.encode("utf-8"), stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, check=False)
+            if blob.returncode:
+                raise WorkflowError(blob.stderr.decode("utf-8", errors="replace").strip()
+                                    or f"Could not write preview blob for {relative}")
+            object_id = blob.stdout.decode("ascii").strip()
+            _git(root, "update-index", "--add", "--cacheinfo", f"100644,{object_id},{relative}", env=env)
         candidate_tree = _git(root, "write-tree", env=env).stdout.strip()
         diff = _git(root, "diff", "--cached", "--binary", "--full-index", "--find-renames",
                     base, env=env).stdout
@@ -859,7 +924,14 @@ def _validate_approval_message(message: str, cycle_id: str, remote: str, branch:
 
 def _validate_candidate_record(root: pathlib.Path, approval: dict[str, Any]) -> None:
     candidate = {key: approval.get(key) for key in ("base", "base_tree", "tree", "changes", "diff_sha256")}
-    for key, value in _git_candidate(root, approval.get("input_paths", []), approval.get("base", "")).items():
+    try:
+        _validate_preview_source_snapshot(root, approval.get("source_snapshot", {}))
+    except WorkflowError:
+        if not _preview_state_matches_source_or_candidate(root, approval.get("source_snapshot", {}),
+                                                          approval.get("overrides", {})):
+            raise
+    for key, value in _git_candidate(root, approval.get("input_paths", []), approval.get("base", ""),
+                                     approval.get("overrides", {})).items():
         if value != candidate.get(key):
             raise WorkflowError("Gate 3 Git change set no longer matches its approval")
     if _scope_digest(approval["message"], approval["remote"], approval["branch"], candidate) != approval.get("scope_sha256"):
@@ -868,6 +940,8 @@ def _validate_candidate_record(root: pathlib.Path, approval: dict[str, Any]) -> 
 
 def _prepare_publication_index(root: pathlib.Path, approval: dict[str, Any]) -> tuple[pathlib.Path, pathlib.Path]:
     """Prepare an isolated Git index and exact message file for the approved commit."""
+    if approval.get("overrides"):
+        _validate_candidate_record(root, approval)
     git_dir = pathlib.Path(_git(root, "rev-parse", "--git-path", "codex-publication-index").stdout.strip())
     if not git_dir.is_absolute():
         git_dir = (root / git_dir).resolve()
@@ -876,7 +950,26 @@ def _prepare_publication_index(root: pathlib.Path, approval: dict[str, Any]) -> 
     index_env = os.environ.copy()
     index_env["GIT_INDEX_FILE"] = str(git_dir)
     _git(root, "read-tree", approval["base"], env=index_env)
-    _git(root, "add", "--all", "--force", "--", *[_git_pathspec(path) for path in approval["input_paths"]], env=index_env)
+    pathspecs = []
+    for relative in approval["input_paths"]:
+        worktree_path = _inside_repo(root, relative)
+        in_base = _git(root, "cat-file", "-e", f"{approval['base']}:{relative}", check=False).returncode == 0
+        if worktree_path.exists() or in_base:
+            pathspecs.append(_git_pathspec(relative))
+    if pathspecs:
+        _git(root, "add", "--all", "--force", "--", *pathspecs, env=index_env)
+    for relative, content in approval.get("overrides", {}).items():
+        if content is None:
+            _git(root, "update-index", "--force-remove", "--", relative, env=index_env, check=False)
+            continue
+        blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=root,
+                              input=content.encode("utf-8"), stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, check=False)
+        if blob.returncode:
+            raise WorkflowError(blob.stderr.decode("utf-8", errors="replace").strip()
+                                or f"Could not write approved preview blob for {relative}")
+        object_id = blob.stdout.decode("ascii").strip()
+        _git(root, "update-index", "--add", "--cacheinfo", f"100644,{object_id},{relative}", env=index_env)
     tree = _git(root, "write-tree", env=index_env).stdout.strip()
     if tree != approval["tree"]:
         raise WorkflowError("Prepared Git index no longer matches the approved publication tree")
@@ -888,6 +981,75 @@ def _refresh_approved_index_paths(root: pathlib.Path, approval: dict[str, Any]) 
     """Sync only published paths in the user's index; leave every other staged path alone."""
     _git(root, "reset", "--quiet", "HEAD", "--",
          *[_git_pathspec(path) for path in approval["input_paths"]])
+
+
+def _validate_preview_source_snapshot(root: pathlib.Path, snapshot: dict[str, Any]) -> None:
+    if not snapshot:
+        return
+    for relative, expected in snapshot.items():
+        path = _inside_repo(root, relative)
+        actual = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+        if actual != expected:
+            raise WorkflowError(f"Gate 3 closeout preview source changed after preparation: {relative}")
+
+
+def _preview_overrides_match_worktree(root: pathlib.Path, overrides: dict[str, str | None]) -> bool:
+    if not overrides:
+        return False
+    for relative, expected in overrides.items():
+        path = _inside_repo(root, relative)
+        if expected is None:
+            if path.exists():
+                return False
+        elif not path.is_file() or path.read_text(encoding="utf-8") != expected:
+            return False
+    return True
+
+
+def _preview_state_matches_source_or_candidate(root: pathlib.Path, snapshot: dict[str, str | None],
+                                               overrides: dict[str, str | None]) -> bool:
+    """Accept only the untouched preview sources or their exact approved final contents."""
+    if not snapshot or set(snapshot) != set(overrides):
+        return False
+    for relative, source_hash in snapshot.items():
+        path = _inside_repo(root, relative)
+        if path.is_file():
+            actual_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+        elif path.exists():
+            actual_hash = "<non-file>"
+        else:
+            actual_hash = None
+        final = overrides[relative]
+        final_hash = hashlib.sha256(final.encode("utf-8")).hexdigest() if final is not None else None
+        if actual_hash not in {source_hash, final_hash}:
+            return False
+    return True
+
+
+def _promote_published_candidate(root: pathlib.Path, approval: dict[str, Any], commit: str) -> None:
+    """Apply the approved final closeout only after the remote branch contains its commit."""
+    overrides = approval.get("overrides", {})
+    if _preview_overrides_match_worktree(root, overrides):
+        _clear_publication_preview(root, approval["cycle_id"])
+        return
+    snapshot = approval.get("source_snapshot", {})
+    if not _preview_state_matches_source_or_candidate(root, snapshot, overrides):
+        raise WorkflowError("Gate 3 closeout preview paths changed outside the approved source or final state")
+    head = _git(root, "rev-parse", "HEAD").stdout.strip()
+    published_commit = _git(root, "rev-parse", f"{commit}^{{commit}}").stdout.strip()
+    if head != published_commit:
+        raise WorkflowError("The verified published commit must be HEAD before its closeout can be materialized")
+    materialized = [path for path, content in overrides.items() if content is not None]
+    if materialized:
+        _git(root, "checkout", "--force", published_commit, "--", *[_git_pathspec(path) for path in materialized])
+    for relative, content in overrides.items():
+        if content is None:
+            path = _inside_repo(root, relative)
+            if path.exists():
+                path.unlink()
+    if not _preview_overrides_match_worktree(root, overrides):
+        raise WorkflowError("Published closeout did not fully materialize; retry after inspecting the worktree")
+    _clear_publication_preview(root, approval["cycle_id"])
 
 
 def _commit_details(root: pathlib.Path, commit: str) -> tuple[str, str, str]:
@@ -1006,16 +1168,21 @@ def _validate_published_commit(root: pathlib.Path, approval: dict[str, Any], com
 
 def _new_publication_approval(root: pathlib.Path, cycle_id: str, message: str, remote: str, branch: str,
                               paths: list[str], approved_by: str, approved_on: str,
-                              rejections: list[dict[str, str]]) -> dict[str, Any]:
+                              rejections: list[dict[str, str]],
+                              overrides: dict[str, str | None] | None = None,
+                              source_snapshot: dict[str, str | None] | None = None) -> dict[str, Any]:
     message, remote, branch = message.strip(), remote.strip(), branch.strip()
     approved_by, approved_on = approved_by.strip(), approved_on.strip()
     if not message or not remote or not branch or not paths or not approved_by or not approved_on:
         raise WorkflowError("Gate 3 approval requires exact message, remote, branch, paths, approver, and date")
     _validate_approval_message(message, cycle_id, remote, branch, approved_by, approved_on)
-    candidate = _git_candidate(root, paths)
+    overrides = overrides or {}
+    source_snapshot = source_snapshot or {}
+    candidate = _git_candidate(root, paths, overrides=overrides)
     return {
         "status": "approved", "schema": "git-candidate-v1", "cycle_id": cycle_id, "message": message,
         "remote": remote, "branch": branch, "input_paths": paths,
+        "overrides": overrides, "source_snapshot": source_snapshot,
         **candidate,
         "scope_sha256": _scope_digest(message, remote, branch, candidate),
         "approved_by": approved_by, "approved_on": approved_on,
@@ -1031,6 +1198,8 @@ def _validate_publication_record(root: pathlib.Path, approval: dict[str, Any]) -
         raise WorkflowError("Gate 3 publication scope fingerprint is inconsistent")
     _validate_approval_message(approval["message"], approval["cycle_id"], approval["remote"], approval["branch"],
                                approval["approved_by"], approval["approved_on"])
+    if approval.get("overrides") and approval.get("status") != "published":
+        _validate_candidate_record(root, approval)
     commit = approval.get("commit")
     head = _git(root, "rev-parse", "HEAD").stdout.strip()
     if approval.get("status") == "published":
@@ -1264,6 +1433,7 @@ def reject_board(root: pathlib.Path, cycle_id: str, slice_id: str | None, kind: 
         _save_publication_record(root, manifest["cycle_id"], {
             "status": "pending", "rejections": publication.get("rejections", [])})
     save_plan_records(plan, text, manifest, checkpoint)
+    _clear_publication_preview(root, manifest["cycle_id"])
     if fields.get("Stage") == "PUBLISH":
         _write_current(root, "ACTIVE", fields["Cycle ID"], [entry["id"]], manifest.get("active_slice"),
                        "DOCUMENT", fields["Plan"])
@@ -1326,14 +1496,16 @@ def reject_plan(root: pathlib.Path, feedback: str, rejected_by: str, rejected_on
     validate_workflow(root)
 
 
-def _restore_prepared_cycle(root: pathlib.Path, cycle_id: str, stage: str) -> tuple[pathlib.Path, str, dict[str, Any], dict[str, Any], dict[str, str]]:
+def _restore_prepared_cycle(root: pathlib.Path, cycle_id: str, stage: str,
+                            allow_pending: bool = False,
+                            reason: str | None = None) -> tuple[pathlib.Path, str, dict[str, Any], dict[str, Any], dict[str, str]]:
     fields = _read_fields(root / ".codex/current.md")
     if fields.get("State") != "IDLE":
         raise WorkflowError("An archived publication can be reopened only when no other cycle is active")
     publication = _load_publication_record(root, cycle_id)
     if publication.get("status") == "published":
         raise WorkflowError("A published cycle cannot be reopened retroactively")
-    if publication.get("status") != "rejected":
+    if publication.get("status") != "rejected" and not (allow_pending and publication.get("status") == "pending"):
         raise WorkflowError("Record Gate 3 owner rejection before recovering this prepared cycle")
     if publication.get("status") == "rejected" and not publication.get("rejections"):
         raise WorkflowError("Publication recovery requires the retained owner feedback")
@@ -1345,25 +1517,71 @@ def _restore_prepared_cycle(root: pathlib.Path, cycle_id: str, stage: str) -> tu
     plan = root / ".codex/plans" / archive.name
     if plan.exists():
         raise WorkflowError(f"Cannot restore prepared cycle because its working plan already exists: {plan}")
+    history = root / ".codex/history" / f"{cycle_id}.md"
+    if history.is_file() and not history.read_text(encoding="utf-8").startswith(f"# Prepared closeout {cycle_id}\n"):
+        raise WorkflowError(f"Refusing to remove a non-prepared history record during recovery: {history}")
     plan.parent.mkdir(parents=True, exist_ok=True)
     entry = manifest["slices"][0]
     entry["status"] = "PLANNED" if stage == "REVIEW" else "ACTIVE"
     manifest["active_slice"] = None if stage == "REVIEW" else entry["id"]
     manifest.pop("closeout", None)
+    if stage == "EXECUTE":
+        entry["outcome"] = None
+        entry["evidence"] = []
     checkpoint["stage"] = stage
     checkpoint["prior_cycle_state"] = "PLANNED" if stage == "REVIEW" else "ACTIVE"
+    restore_note = reason.strip() if reason and reason.strip() else f"owner-directed revision to {stage}"
     checkpoint["decisions"] = _append_unique(checkpoint["decisions"], [
-        f"Restored unpublished prepared cycle {cycle_id} to {stage} for owner-directed revision."])
+        f"Restored unpublished prepared cycle {cycle_id} to {stage}: {restore_note}."])
+    checkpoint["completed_outputs"] = [item for item in checkpoint["completed_outputs"]
+                                        if not item.startswith("Closed slice ")
+                                        and item != "Cycle closeout summary and verification archived."]
+    checkpoint["completed_outputs"] = _append_unique(checkpoint["completed_outputs"], [
+        f"Restored {cycle_id} to active publication preparation; final completion waits for Gate 3."])
+    checkpoint["next_stage_read_set"] = [str(plan.relative_to(root)), ".codex/current.md", "docs/ROADMAP.md"]
+    checkpoint["next_action"] = "Prepare and review the exact Gate 3 candidate while the slice remains ACTIVE."
     text = _set_plan_state(text, "PLANNED" if stage == "REVIEW" else "ACTIVE")
     save_plan_records(plan, text, manifest, checkpoint)
     archive.unlink()
+    if history.is_file():
+        history.unlink()
     _set_roadmap_status(root, entry["id"], "PLANNED" if stage == "REVIEW" else "ACTIVE")
     _write_current(root, "PLANNED" if stage == "REVIEW" else "ACTIVE", cycle_id,
                    [entry["id"]], manifest.get("active_slice"), stage,
                    str(plan.relative_to(root)))
     _save_publication_record(root, cycle_id, {
         "status": "pending", "rejections": publication.get("rejections", [])})
+    _clear_publication_preview(root, cycle_id)
     return plan, text, manifest, checkpoint, _read_fields(root / ".codex/current.md")
+
+
+def restore_pending_publication(root: pathlib.Path, cycle_id: str, reason: str) -> None:
+    if not reason.strip():
+        raise WorkflowError("Restoring a pending prepared closeout requires a recorded correction reason")
+    plan, text, manifest, checkpoint, fields = _restore_prepared_cycle(
+        root, cycle_id, "DOCUMENT", allow_pending=True, reason=reason)
+    boards = manifest["approvals"]["boards"]
+    for kind in ("behavior", "ui_artwork"):
+        if kind == "ui_artwork" and not boards["ui_artwork_required"]:
+            continue
+        rejections = boards[kind].get("rejections", [])
+        boards[kind] = {"path": None, "approved": False, "status": "pending",
+                        "artifacts": [], "rejections": rejections}
+    checkpoint["accepted_boards"] = []
+    checkpoint["completed_gates"] = [gate for gate in checkpoint["completed_gates"]
+                                     if not gate.startswith("gate2_")]
+    checkpoint["decisions"] = _append_unique(checkpoint["decisions"], [
+        "Gate 2 package returned for owner re-review after the authorized workflow correction changed the publication handoff."])
+    checkpoint["next_stage_read_set"] = [str(plan.relative_to(root)), ".codex/current.md",
+                                         ".codex/test-artifacts/" + cycle_id + "/README.md",
+                                         ".codex/concepts/OX-RUN.4-release-activation/behavior-board.md",
+                                         ".codex/concepts/OX-RUN.4-release-activation/ui-artwork-board.md",
+                                         "docs/ROADMAP.md"]
+    checkpoint["next_action"] = "Review the corrected cycle and evidence package, then reapprove the required Gate 2 boards."
+    save_plan_records(plan, text, manifest, checkpoint)
+    _write_current(root, "ACTIVE", fields["Cycle ID"], [entry["id"] for entry in manifest["slices"]],
+                   manifest.get("active_slice"), "DOCUMENT", fields["Plan"])
+    validate_workflow(root)
 
 
 def reopen_plan(root: pathlib.Path, reason: str, cycle_id: str | None = None) -> None:
@@ -1427,6 +1645,8 @@ def reopen_execution(root: pathlib.Path, reason: str, cycle_id: str | None = Non
     entry = manifest["slices"][0]
     if entry["status"] != "ACTIVE":
         raise WorkflowError("Only the active slice can return to implementation")
+    entry["outcome"] = None
+    entry["evidence"] = []
     for kind in ("behavior", "ui_artwork"):
         rejections = manifest["approvals"]["boards"][kind].get("rejections", [])
         manifest["approvals"]["boards"][kind] = {
@@ -1441,6 +1661,7 @@ def reopen_execution(root: pathlib.Path, reason: str, cycle_id: str | None = Non
     checkpoint["next_stage_read_set"] = [fields["Plan"], "docs/ROADMAP_SPECIFICATION.md"]
     checkpoint["next_action"] = "Correct the approved implementation within Gate 1 scope, verify it, and regenerate affected boards."
     save_plan_records(plan, text, manifest, checkpoint)
+    _clear_publication_preview(root, manifest["cycle_id"])
     _write_current(root, "ACTIVE", fields["Cycle ID"], [entry["id"]], entry["id"], "EXECUTE", fields["Plan"])
     validate_workflow(root)
 
@@ -1471,12 +1692,32 @@ def approve_publication(root: pathlib.Path, cycle_id: str, message: str, remote:
         _save_publication_record(root, "bootstrap", approval)
         validate_bootstrap_checkpoint(root)
         return
-    plan = _archived_plan_path(root, cycle_id)
-    text, manifest, checkpoint = load_plan_records(plan)
-    if manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH" or _record_state(text) != "CLOSED":
-        raise WorkflowError("Gate 3 approval requires a prepared three_gate closeout")
-    if manifest.get("cycle_id") != cycle_id:
-        raise WorkflowError("Archived plan cycle ID does not match the requested publication")
+    fields = _read_fields(root / ".codex/current.md")
+    overrides: dict[str, str | None] = {}
+    source_snapshot: dict[str, str | None] = {}
+    if fields.get("State") == "ACTIVE" and fields.get("Cycle ID") == cycle_id:
+        plan = _plan_path(root, fields)
+        text, manifest, checkpoint = load_plan_records(plan)
+        if (manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH"
+                or _record_state(text) != "ACTIVE"):
+            raise WorkflowError("Gate 3 approval requires an ACTIVE three_gate cycle at PUBLISH")
+        preview = _load_publication_preview(root, cycle_id)
+        overrides = preview["overrides"]
+        source_snapshot = preview.get("source_snapshot", {})
+        _validate_preview_source_snapshot(root, source_snapshot)
+        for required_path in overrides:
+            covered = any(required_path == item or required_path.startswith(item.rstrip("/") + "/")
+                          for item in files)
+            if not covered:
+                raise WorkflowError(f"Gate 3 candidate must include the prepared closeout path: {required_path}")
+    else:
+        plan = _archived_plan_path(root, cycle_id)
+        text, manifest, checkpoint = load_plan_records(plan)
+        if (manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH"
+                or _record_state(text) != "CLOSED"):
+            raise WorkflowError("Gate 3 approval requires an active PUBLISH cycle or legacy prepared closeout")
+        if manifest.get("cycle_id") != cycle_id:
+            raise WorkflowError("Archived plan cycle ID does not match the requested publication")
     boards = manifest["approvals"]["boards"]
     for kind in ("behavior", "ui_artwork"):
         if kind == "ui_artwork" and not boards["ui_artwork_required"]:
@@ -1491,7 +1732,7 @@ def approve_publication(root: pathlib.Path, cycle_id: str, message: str, remote:
     previous = _load_publication_record(root, manifest["cycle_id"])
     approval = _new_publication_approval(root, cycle_id, message, remote, branch, files,
                                          approved_by, approved_on,
-                                         previous.get("rejections", []))
+                                         previous.get("rejections", []), overrides, source_snapshot)
     _save_publication_record(root, manifest["cycle_id"], {
         "status": "pending", "rejections": previous.get("rejections", [])})
     _validate_three_gate_manifest(root, manifest, text, "PUBLISH")
@@ -1516,10 +1757,18 @@ def reject_publication(root: pathlib.Path, cycle_id: str, feedback: str,
         validate_bootstrap_checkpoint(root)
         return
 
-    plan = _archived_plan_path(root, cycle_id)
-    text, manifest, checkpoint = load_plan_records(plan)
-    if manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH" or _record_state(text) != "CLOSED":
-        raise WorkflowError("Gate 3 rejection requires a prepared three_gate publication")
+    fields = _read_fields(root / ".codex/current.md")
+    if fields.get("State") == "ACTIVE" and fields.get("Cycle ID") == cycle_id:
+        plan = _plan_path(root, fields)
+        text, manifest, checkpoint = load_plan_records(plan)
+        plan_state = "ACTIVE"
+    else:
+        plan = _archived_plan_path(root, cycle_id)
+        text, manifest, checkpoint = load_plan_records(plan)
+        plan_state = "CLOSED"
+    if (manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH"
+            or _record_state(text) != plan_state):
+        raise WorkflowError("Gate 3 rejection requires an active PUBLISH cycle or legacy prepared closeout")
     publication = _load_publication_record(root, cycle_id)
     if publication.get("status") == "published":
         raise WorkflowError("A published cycle cannot be rejected retroactively")
@@ -1557,10 +1806,14 @@ def record_publication(root: pathlib.Path, cycle_id: str, result: str, commit: s
             raise WorkflowError("Publication result must be published or pending")
         _save_publication_record(root, "bootstrap", approval)
         return
-    plan = _archived_plan_path(root, cycle_id)
+    fields = _read_fields(root / ".codex/current.md")
+    active_cycle = fields.get("State") == "ACTIVE" and fields.get("Cycle ID") == cycle_id
+    plan = _plan_path(root, fields) if active_cycle else _archived_plan_path(root, cycle_id)
     text, manifest, checkpoint = load_plan_records(plan)
-    if manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH" or manifest.get("cycle_id") != cycle_id:
-        raise WorkflowError("Publication result requires a prepared three_gate closeout")
+    expected_state = "ACTIVE" if active_cycle else "CLOSED"
+    if (manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH"
+            or manifest.get("cycle_id") != cycle_id or _record_state(text) != expected_state):
+        raise WorkflowError("Publication result requires an active PUBLISH cycle or legacy prepared closeout")
     _validate_three_gate_manifest(root, manifest, text, "PUBLISH")
     approval = _load_publication_record(root, cycle_id)
     if approval.get("status") not in {"approved", "publication_pending"}:
@@ -1570,7 +1823,10 @@ def record_publication(root: pathlib.Path, cycle_id: str, result: str, commit: s
         if not commit.strip() or not push_result.strip():
             raise WorkflowError("Successful publication requires a commit identity and publication result")
         _validate_published_commit(root, approval, commit.strip(), verify_remote=True)
-        _refresh_approved_index_paths(root, approval)
+        if active_cycle and approval.get("overrides"):
+            _promote_published_candidate(root, approval, commit.strip())
+        else:
+            _refresh_approved_index_paths(root, approval)
         approval.update({"status": "published", "commit": commit.strip(), "push_result": push_result.strip()})
     elif result == "pending":
         if commit.strip():
@@ -1580,6 +1836,8 @@ def record_publication(root: pathlib.Path, cycle_id: str, result: str, commit: s
     else:
         raise WorkflowError("Publication result must be published or pending")
     _save_publication_record(root, cycle_id, approval)
+    if result == "published" and active_cycle and approval.get("overrides"):
+        validate_workflow(root)
 
 
 def start_cycle(root: pathlib.Path, cycle_id: str, slice_ids: list[str], objective: str,
@@ -1792,7 +2050,7 @@ def advance_stage(root: pathlib.Path, next_reads: list[str], next_action: str,
                 _validate_three_gate_manifest(root, manifest, text, "PUBLISH")
                 next_stage = "PUBLISH"
             elif stage == "PUBLISH":
-                raise WorkflowError("Prepare and archive closeout at PUBLISH before requesting Gate 3")
+                raise WorkflowError("PUBLISH is the Gate 3 stage; prepare a final closeout preview without archiving the active cycle")
             else:
                 raise WorkflowError(f"Cannot advance three_gate cycle from {stage}")
             checkpoint["stage"] = next_stage
@@ -1927,13 +2185,30 @@ def finish_slice(root: pathlib.Path, slice_id: str, status: str, outcome: str,
     text, manifest, checkpoint = load_plan_records(plan)
     three_gate = manifest.get("workflow_profile") == THREE_GATE_PROFILE
     if three_gate and checkpoint.get("stage") != "PUBLISH":
-        raise WorkflowError("Three-gate slice outcome is prepared at PUBLISH before Gate 3")
-    if three_gate and status == "DONE" and _load_publication_record(root, manifest["cycle_id"]).get("status") == "published":
-        raise WorkflowError("A published three-gate cycle is already closed")
+        raise WorkflowError("Three-gate slice outcomes are prepared at PUBLISH")
     entry = next((item for item in manifest["slices"] if item["id"] == slice_id), None)
     if entry is None:
         raise WorkflowError(f"{slice_id} is not in the current cycle roster")
     was_active = manifest.get("active_slice") == slice_id
+    if three_gate:
+        publication_status = _load_publication_record(root, manifest["cycle_id"]).get("status")
+        if publication_status not in {"pending", "rejected"}:
+            raise WorkflowError("Record the verified slice outcome before Gate 3; final completion waits for publication")
+        if status != "DONE":
+            raise WorkflowError("A three-gate slice can be marked terminal only after its approved candidate is published")
+        if not was_active or entry["status"] != "ACTIVE":
+            raise WorkflowError("A three-gate slice remains ACTIVE until Gate 3 publication is verified")
+        entry["outcome"] = outcome.strip()
+        entry["evidence"] = evidence
+        checkpoint["completed_outputs"] = _append_unique(checkpoint["completed_outputs"], [
+            f"Recorded the verified outcome for {slice_id}; final completion remains pending Gate 3 publication."])
+        checkpoint["evidence"] = _append_unique(checkpoint["evidence"], evidence)
+        checkpoint["next_stage_read_set"] = [fields["Plan"], "docs/ROADMAP.md",
+                                              ".codex/test-artifacts/" + manifest["cycle_id"] + "/README.md"]
+        checkpoint["next_action"] = "Prepare the final closeout preview, then obtain Gate 3 approval for the exact candidate."
+        save_plan_records(plan, text, manifest, checkpoint)
+        validate_workflow(root)
+        return
     if not was_active and (status == "DONE" or entry["status"] != "PLANNED"):
         raise WorkflowError("Only the ACTIVE slice can be marked DONE; an incomplete outcome may be recorded for a PLANNED slice")
     entry["status"] = status
@@ -1964,6 +2239,89 @@ def finish_slice(root: pathlib.Path, slice_id: str, status: str, outcome: str,
     validate_workflow(root)
 
 
+def _prepare_publication_closeout(root: pathlib.Path, plan: pathlib.Path, text: str,
+                                  manifest: dict[str, Any], checkpoint: dict[str, Any],
+                                  summary: str, verification: list[str]) -> tuple[pathlib.Path, pathlib.Path]:
+    cycle_id = manifest["cycle_id"]
+    entry = manifest["slices"][0]
+    if checkpoint.get("stage") != "PUBLISH" or entry["status"] != "ACTIVE" or manifest.get("active_slice") != entry["id"]:
+        raise WorkflowError("A three-gate closeout preview requires the active slice at PUBLISH")
+    if not entry.get("outcome") or not entry.get("evidence"):
+        raise WorkflowError("Record the verified slice outcome and evidence before preparing closeout")
+    publication = _load_publication_record(root, cycle_id)
+    if publication.get("status") not in {"pending", "rejected"}:
+        raise WorkflowError("Closeout preview cannot change after Gate 3 approval or a pending push")
+    if checkpoint.get("open_questions"):
+        raise WorkflowError("Closeout preview is blocked while owner questions remain open")
+    if not summary.strip() or not verification or any(not item.strip() for item in verification):
+        raise WorkflowError("Closeout preview requires a summary and exact verification results")
+
+    today = _today()
+    preview_manifest = json.loads(json.dumps(manifest))
+    preview_checkpoint = json.loads(json.dumps(checkpoint))
+    preview_entry = preview_manifest["slices"][0]
+    preview_entry["status"] = "DONE"
+    preview_manifest["active_slice"] = None
+    preview_manifest["closeout"] = {
+        "closed_on": today,
+        "summary": summary.strip(),
+        "verification": verification,
+        "evidence_directory": f".codex/test-artifacts/{cycle_id}/",
+    }
+    preview_checkpoint["completed_outputs"] = _append_unique(
+        preview_checkpoint["completed_outputs"], ["Cycle closeout summary and verification are included in the Gate 3 candidate."])
+    preview_checkpoint["evidence"] = _append_unique(
+        preview_checkpoint["evidence"], [f".codex/test-artifacts/{cycle_id}/README.md",
+                                         f".codex/history/{cycle_id}.md"])
+    preview_checkpoint["next_stage_read_set"] = [".codex/approvals/" + f"{cycle_id}-publication.json"]
+    preview_checkpoint["next_action"] = "Verify the approved commit on its approved remote branch before finalizing the published cycle."
+
+    preview_plan = _write_json_block(text, MANIFEST_START, MANIFEST_END, preview_manifest)
+    preview_plan = _write_json_block(preview_plan, CHECKPOINT_START, CHECKPOINT_END, preview_checkpoint)
+    preview_plan = _set_plan_state(preview_plan, "CLOSED")
+    history = root / ".codex/history" / f"{cycle_id}.md"
+    archive = root / ".codex/history/plans" / plan.name
+    if history.exists() or archive.exists():
+        raise WorkflowError("Closeout preview destinations already exist; refusing to overwrite them")
+
+    outcomes = (f"- **{preview_entry['id']} — DONE:** {preview_entry['outcome']} "
+                f"Evidence: {', '.join(preview_entry['evidence'])}.")
+    history_text = (
+        f"# Cycle {cycle_id}\n\nDate: {today}\nRoadmap items: {preview_entry['id']}\n\n"
+        f"## Outcome\n\n{summary.strip()}\n\n## Slice outcomes\n\n{outcomes}\n\n"
+        "## Publication state\n\nThe final closeout and slice status are part of the exact Gate 3 candidate. "
+        "This working cycle remains active until the approved commit is verified on the approved remote branch. "
+        "The commit message binds the cycle, owner, date, remote, and branch.\n\n"
+        "## Verification actually performed\n\n" + "\n".join(f"- {item}" for item in verification) +
+        f"\n\n## Evidence and limits\n\nCycle evidence: `.codex/test-artifacts/{cycle_id}/`. "
+        f"Archived plan: `.codex/history/plans/{plan.name}`. See the plan for stage checkpoints and exact boundaries.\n"
+    )
+    current_text = _render_current("IDLE", updated_on=today)
+    roadmap_text = _roadmap_status_text((root / "docs/ROADMAP.md").read_text(encoding="utf-8"),
+                                        preview_entry["id"], "DONE")
+    overrides: dict[str, str | None] = {
+        ".codex/current.md": current_text,
+        str(plan.relative_to(root)): None,
+        str(history.relative_to(root)): history_text,
+        str(archive.relative_to(root)): preview_plan,
+        "docs/ROADMAP.md": roadmap_text,
+    }
+    snapshot_paths = [".codex/current.md", str(plan.relative_to(root)), "docs/ROADMAP.md",
+                      str(history.relative_to(root)), str(archive.relative_to(root))]
+    source_snapshot = {
+        relative: hashlib.sha256(_inside_repo(root, relative).read_bytes()).hexdigest()
+        if _inside_repo(root, relative).is_file() else None
+        for relative in snapshot_paths
+    }
+    preview_path = _save_publication_preview(root, cycle_id, {
+        "cycle_id": cycle_id,
+        "prepared_on": today,
+        "overrides": overrides,
+        "source_snapshot": source_snapshot,
+    })
+    return preview_path, archive
+
+
 def close_cycle(root: pathlib.Path, summary: str, verification: list[str]) -> tuple[pathlib.Path, pathlib.Path]:
     fields = _read_fields(root / ".codex/current.md")
     if fields.get("State") != "ACTIVE":
@@ -1974,10 +2332,7 @@ def close_cycle(root: pathlib.Path, summary: str, verification: list[str]) -> tu
     three_gate = manifest.get("workflow_profile") == THREE_GATE_PROFILE
     if three_gate:
         _validate_three_gate_manifest(root, manifest, text, "PUBLISH")
-        if _load_publication_record(root, manifest["cycle_id"]).get("status") != "pending":
-            raise WorkflowError("Prepare closeout before publication; failed/published outcomes use the publication checkpoint")
-        if manifest.get("active_slice"):
-            raise WorkflowError("Three-gate closeout preparation requires the slice outcome to be recorded")
+        return _prepare_publication_closeout(root, plan, text, manifest, checkpoint, summary, verification)
     elif checkpoint.get("stage") != "CLOSEOUT":
         raise WorkflowError("Cycle close requires the CLOSEOUT checkpoint")
     if checkpoint.get("open_questions"):
@@ -2074,6 +2429,13 @@ def _cmd_advance(args: argparse.Namespace) -> None:
 def _cmd_finish_slice(args: argparse.Namespace) -> None:
     try:
         finish_slice(ROOT, args.slice, args.status, args.outcome, args.evidence)
+        fields = _read_fields(ROOT / ".codex/current.md")
+        if fields.get("State") == "ACTIVE":
+            _, manifest, _ = load_plan_records(_plan_path(ROOT, fields))
+            entry = next(item for item in manifest["slices"] if item["id"] == args.slice)
+            if manifest.get("workflow_profile") == THREE_GATE_PROFILE and entry["status"] == "ACTIVE":
+                print(f"Recorded the verified outcome for {args.slice}; it remains ACTIVE until Gate 3 publication")
+                return
         print(f"Recorded {args.slice} as {args.status}")
     except WorkflowError as exc:
         raise SystemExit(str(exc)) from exc
@@ -2107,6 +2469,14 @@ def _cmd_reopen_execution(args: argparse.Namespace) -> None:
     try:
         reopen_execution(ROOT, args.reason, args.cycle)
         print("Returned to implementation and verification")
+    except WorkflowError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
+def _cmd_restore_pending_publication(args: argparse.Namespace) -> None:
+    try:
+        restore_pending_publication(ROOT, args.cycle, args.reason)
+        print("Restored the unpublished cycle to ACTIVE DOCUMENT; Gate 2 approvals are pending re-review")
     except WorkflowError as exc:
         raise SystemExit(str(exc)) from exc
 
@@ -2170,11 +2540,16 @@ def _cmd_publication_check(args: argparse.Namespace) -> None:
                 print(f"Prepared isolated Git index: {index}")
                 print(f"Commit command: GIT_INDEX_FILE='{index}' git commit --file '{message_file}'")
             return
-        plan = _archived_plan_path(ROOT, args.cycle)
+        fields = _read_fields(ROOT / ".codex/current.md")
+        active_cycle = fields.get("State") == "ACTIVE" and fields.get("Cycle ID") == args.cycle
+        plan = _plan_path(ROOT, fields) if active_cycle else _archived_plan_path(ROOT, args.cycle)
+        plan_text = plan.read_text(encoding="utf-8")
         _, manifest, checkpoint = load_plan_records(plan)
-        if manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH" or _record_state(plan.read_text(encoding="utf-8")) != "CLOSED":
-            raise WorkflowError("No three_gate publication is ready for the Gate 3 check")
-        _validate_three_gate_manifest(ROOT, manifest, plan.read_text(encoding="utf-8"), "PUBLISH")
+        expected_state = "ACTIVE" if active_cycle else "CLOSED"
+        if (manifest.get("workflow_profile") != THREE_GATE_PROFILE or checkpoint.get("stage") != "PUBLISH"
+                or _record_state(plan_text) != expected_state):
+            raise WorkflowError("No active PUBLISH cycle or legacy prepared closeout is ready for the Gate 3 check")
+        _validate_three_gate_manifest(ROOT, manifest, plan_text, "PUBLISH")
         publication = _load_publication_record(ROOT, args.cycle)
         if publication.get("status") not in {"approved", "publication_pending"}:
             raise WorkflowError("Commit/push is blocked until Gate 3 approval")
@@ -2192,8 +2567,11 @@ def _cmd_publication_check(args: argparse.Namespace) -> None:
 
 def _cmd_close(args: argparse.Namespace) -> None:
     try:
-        history, archive = close_cycle(ROOT, args.summary, args.verification)
-        print(f"Closed cycle: {history.relative_to(ROOT)}; plan: {archive.relative_to(ROOT)}")
+        result, archive = close_cycle(ROOT, args.summary, args.verification)
+        if _read_fields(ROOT / ".codex/current.md").get("State") == "ACTIVE":
+            print(f"Prepared Gate 3 closeout preview: {result.relative_to(ROOT)}; cycle remains ACTIVE")
+        else:
+            print(f"Closed cycle: {result.relative_to(ROOT)}; plan: {archive.relative_to(ROOT)}")
     except WorkflowError as exc:
         raise SystemExit(str(exc)) from exc
 
@@ -2291,6 +2669,11 @@ def main() -> None:
     reopen_execution_parser.add_argument("--cycle", help="Prepared unpublished cycle to restore when current state is IDLE")
     reopen_execution_parser.set_defaults(func=_cmd_reopen_execution)
 
+    restore_pending_parser = sub.add_parser("restore-pending-publication", help="Restore an unpublished prepared cycle to active DOCUMENT and return Gate 2 for re-review")
+    restore_pending_parser.add_argument("--cycle", required=True)
+    restore_pending_parser.add_argument("--reason", required=True)
+    restore_pending_parser.set_defaults(func=_cmd_restore_pending_publication)
+
     reject_board_parser = sub.add_parser("reject-board", help="Record Gate 2 feedback and return documentation or implementation for revision")
     reject_board_parser.add_argument("--cycle", required=True, help="Current cycle ID, or bootstrap")
     reject_board_parser.add_argument("--slice", help="Slice ID for a three_gate cycle")
@@ -2334,7 +2717,7 @@ def main() -> None:
     pub_check.add_argument("--cycle", required=True)
     pub_check.set_defaults(func=_cmd_publication_check)
 
-    close = sub.add_parser("close", help="Archive a fully recorded cycle")
+    close = sub.add_parser("close", help="Prepare a three-gate closeout preview or close a legacy cycle")
     close.add_argument("--summary", required=True)
     close.add_argument("--verification", action="append", required=True)
     close.set_defaults(func=_cmd_close)
