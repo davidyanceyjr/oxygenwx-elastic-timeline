@@ -11,6 +11,7 @@ import com.oxygen.weather.timeline.data.catalog.PlaceSearcher
 import com.oxygen.weather.timeline.data.catalog.SavedLocationRepository
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGeneration
+import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationMultiPlane
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationV3
 import com.oxygen.weather.timeline.presentation.CatalogDiagnosticPresentation
 import com.oxygen.weather.timeline.presentation.CatalogTimelineScenePresentation
@@ -40,6 +41,18 @@ interface ActivityVariantDelegate {
         host: Host,
         entry: InstalledThemeCatalogEntry,
     ): ScenePackCurrentGenerationV3? = null
+    fun resolveWorldPackCandidateMultiPlane(
+        host: Host,
+        entry: InstalledThemeCatalogEntry,
+    ): ScenePackCurrentGenerationMultiPlane? = resolveWorldPackCandidate(host, entry)?.let { generation ->
+        ScenePackCurrentGenerationMultiPlane(
+            registration = generation.registration,
+            manifest = generation.manifest,
+            manifestBytes = generation.manifestBytes,
+            contentIdentity = generation.contentIdentity,
+            resourcesByPath = generation.resourcesByPath,
+        )
+    }
     @Composable fun DebugSessionMenu(host: Host) = Unit
     @Composable fun MainScreenOverlay(host: Host, diagnostics: CatalogDiagnosticPresentation) = Unit
 

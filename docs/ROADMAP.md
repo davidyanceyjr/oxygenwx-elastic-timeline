@@ -3344,33 +3344,31 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Workstream outcome:** One optional public object capability at a time: declaration, vegetation, water, and banner.
 
-### OX-OBJ.1 — Declare registered optional environmental objects — PLANNED
+### OX-OBJ.1 — Declare the Park wall-sconce emitter anchor — DONE
 
-**Objective/scope:** Extend the accepted role/geometry/asset declaration only as needed for one existing Park object. Separate identity, anchor, depth/order, neutral art, optional motion/receiver eligibility and optional information anchor from the callback that draws it.
+**Objective/scope:** Add one bounded v4 scene-pack declaration for the existing Park wall-sconce light anchor. Keep the fixture baked into the current Foreground art and keep the light, masks, and selected-time behavior app-owned. The pack records fixture identity and source-canvas anchor; it provides no duplicate image or emitter behavior.
 
 **Implementation boundary:**
 
-- Review OX-06/23/34/35/36, OX-43, OX-WORLD.1–3, accepted OX-LS light/shadow receiver/caster limits and existing Park composition. Start from an existing tree/bench/banner or equivalent actual owner, not a new object engine.
-- Reuse shared viewport geometry, validated resource references and scene-local entries. Define finite object bounds/anchor and stable IDs; optional unsupported objects omit safely only according to compatibility policy; required unsupported declarations reject.
-- Keep neutral art, eligible masks, draw owner, semantic inputs and motion policy separate. Existing declarative data is non-executable; no arbitrary expressions, global object registry or per-object weather provider.
-- Record current static fallback, layering, cache lifetime, any existing information anchor. Do not recompose art, animate objects, expand shadow caster coverage or change UI.
+- Reuse the existing `wall-sconce-west` `WALL_SCONCE` emitter, its source anchor, glass and receiver masks, eligibility policy, and draw pass. Preserve the three existing plane PNGs and the v3 four-resource contract.
+- Use one optional `world.fixture.emitter-anchor` capability with a finite source-pixel anchor and stable scene-local ID. The app maps only known IDs to app-owned emitter types; unknown bindings reject at trusted registration.
+- Keep fixture artwork, emitter masks, renderer, lighting, weather inputs, and motion policy separate. The v4 pack declares placement only; it adds no object PNG, callback, arbitrary emitter type, color, strength, motion, or provider read.
+- Preserve strict schema dispatch and current v2/v3 decoder, validator, install, selection, and Release behavior. The v4 fixture gets a distinct exact Release record and remains explicitly user selected.
+- Keep the current artwork unchanged. No pixel extraction, plane amendment, wall repair, broader art migration, global object registry, or UI changes.
 
-- Choose one existing static scene-local object, e.g. canopy; expose only its actual bounded role in the approved public registry. Reuse validated resource/geometry descriptors and RUN installation route. No collection of speculative roles.
-- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
-
-**Repo anchors:** LivingUrbanParkComposition; UrbanParkComposition.kt; ScenePlaneStack.kt; RUN.3 trusted descriptor mapping; PACK.1/.3 capability policy and registry. Locate exact owning files/ranges at Gate 1.
+**Repo anchors:** `UrbanParkArtificialEmitter.kt`; `WorldPackCompositionAdapter.kt`; `ScenePackManifestDecoder.kt`; `ScenePackResourceValidator.kt`; `ScenePackInstaller.kt`; `ApprovedWorldReleaseGateway.kt`; `WorldPackCandidate.kt`; PACK.1/.3 capability policy and registry.
 
 **Depends on:** OX-RUN.5, OX-43.
 
-**Exit:** One current object is represented/rendered through a reusable validated declaration with stable identity and transform; no visible change at the same inputs. Omitted optional and invalid required resources have explicit safe outcomes. Existing pack and scene selection behavior preserved, anchor/occlusion remain registered. Subsequent leaves consume the same pattern without a parallel hierarchy.
+**Exit:** The approved v4 fixture declares `wall-sconce-west` at its source-canvas anchor and the trusted renderer uses that point for the existing app-owned emitter. The exact same artwork remains visible once, v2/v3 and the accepted v3 fixture remain unchanged, and optional omission/invalid anchor cases have safe explicit outcomes. Subsequent leaves can consume the validated fixture-anchor seam without creating a second hierarchy.
 
 **Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
 
-**Verification:** One actual independently installed release role with registration and unchanged Park comparison as needed; source-check optional absence and required rejection, reference prior validator/lifecycle proof. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+**Verification:** One actual independently installed Release fixture with registration and matched Park comparison; source-check anchor omission, invalid coordinates and unknown binding rejection, and reference prior validator/lifecycle proof. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
 
-**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. exact declaration and ownership mapping; installed baseline comparison and approved source/negative-case evidence; plan, raw artifacts and closeout per shared contract.
+**Evidence:** `.codex/test-artifacts/ox-obj1-object-declaration/README.md` and neighboring raw device captures, metadata, accessibility hierarchies, and Release logs. The cycle ID was not assigned, so no cycle history entry or archived-plan path was created.
 
-**Slice board(s):** pending `.codex/concepts/OX-OBJ.1-object-declaration-behavior-board/` plus `OX-OBJ.1-object-declaration-ui-board`.
+**Slice board(s):** `.codex/concepts/OX-OBJ.1-object-declaration/` contains editable `behavior-board.dot` with SVG/PNG renders, editable `ui-artwork-board.svg` with PNG render, source map, and capture fingerprints.
 
 **Context target:** 40–55%.
 

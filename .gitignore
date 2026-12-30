@@ -76,6 +76,11 @@ local.properties
 /docs/scene-pack-examples/**/*.psd
 /docs/scene-pack-examples/**/*.mp4
 /docs/scene-pack-examples/**/*.webm
+# Keep the OX-OBJ.1 v4 fixture's exact payload sources reviewable and rebuildable.
+!/docs/scene-pack-examples/multi-plane-fixture-v4/assets/world/background.png
+!/docs/scene-pack-examples/multi-plane-fixture-v4/assets/world/middleground.png
+!/docs/scene-pack-examples/multi-plane-fixture-v4/assets/world/foreground.png
+!/docs/scene-pack-examples/multi-plane-fixture-v4/assets/world/walkway-mask.png
 # Keep the OX-PACK.2 reusable v3 fixture's exact payload sources reviewable.
 !/docs/scene-pack-examples/multi-plane-fixture-v3/assets/world/background.png
 !/docs/scene-pack-examples/multi-plane-fixture-v3/assets/world/middleground.png

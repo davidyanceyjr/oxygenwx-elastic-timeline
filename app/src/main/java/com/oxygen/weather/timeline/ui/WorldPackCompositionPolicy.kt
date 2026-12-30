@@ -11,6 +11,9 @@ internal enum class TrustedWorldCompositionRole {
     MOON,
     MIDDLEGROUND,
     FOREGROUND,
+    EMITTER_AIR_GLOW,
+    EMITTER_BULBS,
+    EMITTER_POOLS,
     WALKWAY_RESPONSE,
 }
 
@@ -20,6 +23,7 @@ internal fun trustedWorldCompositionRoleOrder(
     sunVisible: Boolean,
     moonVisible: Boolean,
     walkwayResponseEligible: Boolean,
+    fixtureEmitterEligible: Boolean = false,
 ): List<TrustedWorldCompositionRole> = buildList {
     add(TrustedWorldCompositionRole.BACKGROUND)
     add(TrustedWorldCompositionRole.WEATHER_SKY)
@@ -29,6 +33,11 @@ internal fun trustedWorldCompositionRoleOrder(
     if (moonVisible) add(TrustedWorldCompositionRole.MOON)
     add(TrustedWorldCompositionRole.MIDDLEGROUND)
     add(TrustedWorldCompositionRole.FOREGROUND)
+    if (fixtureEmitterEligible) {
+        add(TrustedWorldCompositionRole.EMITTER_AIR_GLOW)
+        add(TrustedWorldCompositionRole.EMITTER_BULBS)
+        add(TrustedWorldCompositionRole.EMITTER_POOLS)
+    }
     if (walkwayResponseEligible) add(TrustedWorldCompositionRole.WALKWAY_RESPONSE)
 }
 

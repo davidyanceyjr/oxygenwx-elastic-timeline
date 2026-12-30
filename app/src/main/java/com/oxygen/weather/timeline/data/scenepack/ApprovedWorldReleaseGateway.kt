@@ -59,11 +59,19 @@ internal class ApprovedWorldReleaseGateway private constructor(context: Context)
     suspend fun resolveEligibleV3(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationV3? =
         service.resolveEligibleV3(entry)
 
+    suspend fun resolveEligibleMultiPlane(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationMultiPlane? =
+        service.resolveEligibleMultiPlane(entry)
+
     /** Keeps storage exclusion until [publishOrReject] has completed its UI handoff. */
     suspend fun <T> withEligibleV3Transaction(
         entry: InstalledThemeCatalogEntry,
         publishOrReject: suspend (ScenePackCurrentGenerationV3?) -> T,
     ): T = service.withEligibleV3Transaction(entry, publishOrReject)
+
+    suspend fun <T> withEligibleMultiPlaneTransaction(
+        entry: InstalledThemeCatalogEntry,
+        publishOrReject: suspend (ScenePackCurrentGenerationMultiPlane?) -> T,
+    ): T = service.withEligibleMultiPlaneTransaction(entry, publishOrReject)
 
     fun importApproved(contentUri: Uri): Boolean = service.importApproved(contentUri)
 
@@ -219,7 +227,8 @@ internal class ApprovedWorldReleaseService(
                 }
             }
             val archiveIdentity = digest.digest().toLowerHex()
-            if (copied == 0L || archiveIdentity != APPROVED_RELEASE_FIXTURE.archiveSha256) {
+            val fixture = APPROVED_RELEASE_FIXTURES.firstOrNull { it.archiveSha256 == archiveIdentity }
+            if (copied == 0L || fixture == null) {
                 return ApprovedWorldImportResult(false, reason = "Archive SHA-256 does not match the approved fixture")
             }
 
@@ -228,13 +237,13 @@ internal class ApprovedWorldReleaseService(
             val installed = withContext(NonCancellable + Dispatchers.IO) {
                 installer.install(
                     archiveFile = temporaryFile,
-                    displayName = APPROVED_RELEASE_FIXTURE.displayName,
-                    version = APPROVED_RELEASE_FIXTURE.version,
+                    displayName = fixture.displayName,
+                    version = fixture.version,
                 )
             }
             if (installed.outcome != ScenePackInstallOutcome.INSTALLED ||
-                installed.packId != APPROVED_RELEASE_FIXTURE.packId ||
-                installed.contentIdentity != APPROVED_RELEASE_FIXTURE.contentIdentity
+                installed.packId != fixture.packId ||
+                installed.contentIdentity != fixture.contentIdentity
             ) return ApprovedWorldImportResult(
                 accepted = false,
                 packId = installed.packId,
@@ -265,33 +274,65 @@ internal class ApprovedWorldReleaseService(
     private fun eligibleEntries(entries: List<InstalledThemeCatalogEntry>): List<InstalledThemeCatalogEntry> =
         entries.filter { entry ->
             entry.origin == InstalledThemeOrigin.APP_OWNED &&
-                entry.id.value == APPROVED_RELEASE_FIXTURE.packId &&
-                entry.displayName == APPROVED_RELEASE_FIXTURE.displayName &&
-                entry.version?.value == APPROVED_RELEASE_FIXTURE.version &&
+                approvedFixtureFor(entry) != null &&
                 entry.validity == InstalledThemeValidity.COMPATIBLE &&
-                resolveEligibleV3Unlocked(entry) != null
+                resolveEligibleMultiPlaneUnlocked(entry) != null
         } + entries.filter { it.origin != InstalledThemeOrigin.APP_OWNED }
 
+    private fun approvedFixtureFor(entry: InstalledThemeCatalogEntry): ApprovedReleaseFixture? =
+        APPROVED_RELEASE_FIXTURES.firstOrNull { fixture ->
+            entry.id.value == fixture.packId && entry.displayName == fixture.displayName &&
+                entry.version?.value == fixture.version
+        }
+
     private fun resolveEligibleV3Unlocked(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationV3? {
-        if (entry.origin != InstalledThemeOrigin.APP_OWNED ||
-            entry.id.value != APPROVED_RELEASE_FIXTURE.packId ||
-            entry.displayName != APPROVED_RELEASE_FIXTURE.displayName ||
-            entry.version?.value != APPROVED_RELEASE_FIXTURE.version ||
-            entry.validity != InstalledThemeValidity.COMPATIBLE
-        ) return null
-        val generation = installer.resolveCurrentGenerationV3(entry) ?: return null
+        val generation = resolveEligibleMultiPlaneUnlocked(entry) ?: return null
+        val manifest = generation.manifest as? ScenePackManifestV3 ?: return null
+        return ScenePackCurrentGenerationV3(
+            registration = generation.registration,
+            manifest = manifest,
+            manifestBytes = generation.manifestBytes,
+            contentIdentity = generation.contentIdentity,
+            resourcesByPath = generation.resourcesByPath,
+        )
+    }
+
+    suspend fun resolveEligibleMultiPlane(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationMultiPlane? {
+        initialized.await()
+        return storageMutex.withLock {
+            withContext(Dispatchers.IO) { resolveEligibleMultiPlaneUnlocked(entry) }
+        }
+    }
+
+    suspend fun <T> withEligibleMultiPlaneTransaction(
+        entry: InstalledThemeCatalogEntry,
+        publishOrReject: suspend (ScenePackCurrentGenerationMultiPlane?) -> T,
+    ): T {
+        initialized.await()
+        return storageMutex.withLock {
+            val generation = withContext(Dispatchers.IO) { resolveEligibleMultiPlaneUnlocked(entry) }
+            publishOrReject(generation)
+        }
+    }
+
+    private fun resolveEligibleMultiPlaneUnlocked(
+        entry: InstalledThemeCatalogEntry,
+    ): ScenePackCurrentGenerationMultiPlane? {
+        val fixture = approvedFixtureFor(entry) ?: return null
+        if (entry.origin != InstalledThemeOrigin.APP_OWNED || entry.validity != InstalledThemeValidity.COMPATIBLE) return null
+        val generation = installer.resolveCurrentGenerationMultiPlane(entry) ?: return null
         val registration = generation.registration
         val manifest = generation.manifest
-        if (registration.packId != APPROVED_RELEASE_FIXTURE.packId ||
-            registration.displayName != APPROVED_RELEASE_FIXTURE.displayName ||
-            registration.version.value != APPROVED_RELEASE_FIXTURE.version ||
+        if (registration.packId != fixture.packId ||
+            registration.displayName != fixture.displayName ||
+            registration.version.value != fixture.version ||
             registration.compatibility != AppOwnedThemeCompatibility.COMPATIBLE ||
             registration.availability != AppOwnedThemeAvailability.ENABLED ||
-            generation.contentIdentity != APPROVED_RELEASE_FIXTURE.contentIdentity ||
-            manifest.packId != APPROVED_RELEASE_FIXTURE.packId ||
-            manifest.manifestVersion != APPROVED_RELEASE_FIXTURE.manifestVersion ||
-            manifest.rendererPolicyVersion != APPROVED_RELEASE_FIXTURE.rendererPolicyVersion ||
-            manifest.engineCompatibility != APPROVED_RELEASE_FIXTURE.engineCompatibility
+            generation.contentIdentity != fixture.contentIdentity ||
+            manifest.packId != fixture.packId ||
+            manifest.manifestVersion != fixture.manifestVersion ||
+            manifest.rendererPolicyVersion != fixture.rendererPolicyVersion ||
+            manifest.engineCompatibility != fixture.engineCompatibility
         ) return null
         return generation
     }
@@ -312,6 +353,16 @@ internal interface ApprovedWorldReleaseInstaller {
     fun queryCatalog(bundledFreeMetadata: BundledFreeThemeMetadata): List<InstalledThemeCatalogEntry>
     fun restoreCatalog(bundledFreeMetadata: BundledFreeThemeMetadata): List<InstalledThemeCatalogEntry>
     fun resolveCurrentGenerationV3(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationV3?
+    fun resolveCurrentGenerationMultiPlane(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationMultiPlane? =
+        resolveCurrentGenerationV3(entry)?.let { generation ->
+            ScenePackCurrentGenerationMultiPlane(
+                registration = generation.registration,
+                manifest = generation.manifest,
+                manifestBytes = generation.manifestBytes,
+                contentIdentity = generation.contentIdentity,
+                resourcesByPath = generation.resourcesByPath,
+            )
+        }
 }
 
 private class ScenePackReleaseInstaller(
@@ -328,6 +379,9 @@ private class ScenePackReleaseInstaller(
 
     override fun resolveCurrentGenerationV3(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationV3? =
         installer.resolveCurrentGenerationV3(entry)
+
+    override fun resolveCurrentGenerationMultiPlane(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationMultiPlane? =
+        installer.resolveCurrentGenerationMultiPlane(entry)
 }
 
 internal data class ApprovedReleaseFixture(
@@ -350,6 +404,20 @@ internal val APPROVED_RELEASE_FIXTURE = ApprovedReleaseFixture(
     manifestVersion = 3,
     rendererPolicyVersion = 2,
     engineCompatibility = 1,
+)
+
+internal val APPROVED_RELEASE_FIXTURES = listOf(
+    APPROVED_RELEASE_FIXTURE,
+    ApprovedReleaseFixture(
+        packId = "registered-park-sconce-anchor-v4",
+        archiveSha256 = "23236887a84cdafae1962949858af67c9085ff24db05cc4b534f555624cd106e",
+        contentIdentity = "sha256:b307a66597a3551ce13f1ded37b153f7ed11dfd195f9fb4ce34ca4bd76e48e2e",
+        displayName = "Registered Park Sconce Anchor v4",
+        version = "pack1-anchor-v1",
+        manifestVersion = 4,
+        rendererPolicyVersion = 3,
+        engineCompatibility = 1,
+    ),
 )
 
 private fun ByteArray.toLowerHex(): String = joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }

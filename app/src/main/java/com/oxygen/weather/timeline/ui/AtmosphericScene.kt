@@ -429,11 +429,22 @@ internal fun CatalogTrustedWorldCompositionScene(
         lightPhase,
         UrbanParkSolarReceiver.WALKWAY_TOP_FACING,
     )
+    val sconceAnchor = registered.emitterAnchors.singleOrNull { it.id == "wall-sconce-west" }
+    val emitterStates = resolveUrbanParkEmitters(
+        firstCity.weatherDecision.environmentalLighting.selectedTimeMode,
+        anchorOverrides = sconceAnchor?.let { anchor ->
+            mapOf(anchor.id to (anchor.anchor.x.toFloat() to anchor.anchor.y.toFloat()))
+        }.orEmpty(),
+    )
+    val sconceState = emitterStates.singleOrNull { it.instance.id == "wall-sconce-west" }
+    val sconceReceiverMask = sconceState?.let { loadRequiredUrbanParkBitmap(it.instance.receiverMaskRes) }
+    val sconceGlassMask = sconceState?.let { loadRequiredUrbanParkBitmap(it.instance.type.glassMaskRes) }
     val roleOrder = trustedWorldCompositionRoleOrder(
         fogEligible = fogHaze != null,
         sunVisible = firstCity.sunCue.visible,
         moonVisible = firstCity.moonCue.visible,
         walkwayResponseEligible = solarResponse != null || lunarResponse != null,
+        fixtureEmitterEligible = sconceAnchor != null,
     )
     val paletteOverlay = trustedWorldSkyPaletteOverlay(
         skyPresent = registered.skyDisposition == WorldPackSkyDisposition.PRESENT,
@@ -471,6 +482,8 @@ internal fun CatalogTrustedWorldCompositionScene(
         fogHaze,
         solarResponse,
         lunarResponse,
+        sconceAnchor,
+        sconceState,
     ) {
         val observe = currentWorldObserver.value ?: return@LaunchedEffect
         val bounds = lastCanvasBounds.value
@@ -507,7 +520,8 @@ internal fun CatalogTrustedWorldCompositionScene(
                 "moonDirection=${firstCity.weatherDecision.environmentalLighting.moon} " +
                 "sunCue=${firstCity.sunCue} moonCue=${firstCity.moonCue} " +
                 "cloudAttenuation=${firstCity.weatherDecision.environmentalLighting.cloudAttenuation} " +
-                "roles=${roleOrder.joinToString(">")} fog=$fogHaze solarResponse=$solarResponse lunarResponse=$lunarResponse",
+                "roles=${roleOrder.joinToString(">")} fog=$fogHaze solarResponse=$solarResponse " +
+                "lunarResponse=$lunarResponse emitterAnchor=$sconceAnchor",
         )
     }
 
@@ -614,6 +628,47 @@ internal fun CatalogTrustedWorldCompositionScene(
                                         urbanParkPlaneGrade(UrbanParkLayer.FOREGROUND, it)
                                     },
                                 )
+                                TrustedWorldCompositionRole.EMITTER_AIR_GLOW,
+                                TrustedWorldCompositionRole.EMITTER_BULBS,
+                                TrustedWorldCompositionRole.EMITTER_POOLS -> {
+                                    val state = sconceState
+                                    val receiverMask = sconceReceiverMask
+                                    val glassMask = sconceGlassMask
+                                    if (state != null && receiverMask != null && glassMask != null) {
+                                        val type = state.instance.type
+                                        drawScenePlaneLocalEmitter(
+                                            image = registered.planes.image(ScenePlane.FOREGROUND),
+                                            receiverMask = receiverMask,
+                                            glassMask = glassMask,
+                                            receiverBounds = type.receiverBounds,
+                                            glassBounds = type.glassBounds,
+                                            transform = planeTransform,
+                                            anchorX = state.instance.anchorX + type.bulbOffset.first,
+                                            anchorY = state.instance.anchorY + type.bulbOffset.second,
+                                            tint = type.tint,
+                                            bulbIntensity = state.bulb,
+                                            glowIntensity = state.glow,
+                                            poolIntensity = state.pool,
+                                            filamentLength = type.filamentLength,
+                                            filamentWidth = type.filamentWidth,
+                                            filamentAngleDegrees = type.filamentAngleDegrees,
+                                            bulbGlowRadiusX = type.bulbGlowRadiusX,
+                                            bulbGlowRadiusY = type.bulbGlowRadiusY,
+                                            airGlowRadiusX = type.airGlowRadiusX,
+                                            airGlowRadiusY = type.airGlowRadiusY,
+                                            poolCenterX = type.poolCenterX,
+                                            poolCenterY = type.poolCenterY,
+                                            poolRadiusX = type.poolRadiusX,
+                                            poolRadiusY = type.poolRadiusY,
+                                            poolRotationDegrees = type.poolRotationDegrees,
+                                            poolFalloffHeightFraction = type.poolFalloffHeightFraction,
+                                            poolPeakAlpha = type.poolPeakAlpha,
+                                            drawAirGlow = role == TrustedWorldCompositionRole.EMITTER_AIR_GLOW,
+                                            drawBulb = role == TrustedWorldCompositionRole.EMITTER_BULBS,
+                                            drawReceiverPool = role == TrustedWorldCompositionRole.EMITTER_POOLS,
+                                        )
+                                    }
+                                }
                                 TrustedWorldCompositionRole.WALKWAY_RESPONSE -> {
                                     solarResponse?.let { response ->
                                         drawRegisteredDirectionalReceiverPass(

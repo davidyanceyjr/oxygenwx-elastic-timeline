@@ -30,6 +30,7 @@ SUPPORTED_CAPABILITY = "first-city.canopy.image-png"
 CONTENT_IDENTITY_DOMAIN = b"oxygen-scene-pack-content-v1\0"
 V2_VERSION_PAIR = (2, 1)
 V3_VERSION_PAIR = (3, 2)
+V4_VERSION_PAIR = (4, 3)
 V3_ROOT_MEMBERS = {
     "packId", "manifestVersion", "worldDefinitionRef", "engineCompatibility",
     "rendererPolicyVersion", "requiredCapabilities", "optionalCapabilities",
@@ -42,6 +43,7 @@ V3_BOUNDS_MEMBERS = {"left", "top", "right", "bottom"}
 V3_SKY_MEMBERS = {"skyTintArgb", "horizonTintArgb"}
 V3_REQUIRED_CAPABILITIES = {"world.planes.image-png", "world.receiver.mask-png"}
 V3_SKY_CAPABILITY = "world.sky.fixed-tint"
+V4_EMITTER_ANCHOR_CAPABILITY = "world.fixture.emitter-anchor"
 V3_PLANE_ROLES = {"Background", "Middleground", "Foreground"}
 V3_MAX_MANIFEST_BYTES = 16_384
 V3_MAX_JSON_DEPTH = 4
@@ -396,18 +398,25 @@ def _require_v3_integer(value: object, description: str, minimum: int, maximum: 
 
 def _parse_v3_manifest_shape(raw: bytes) -> tuple[dict[str, object], list[dict[str, str]], tuple[int, int]]:
     manifest = _parse_v3_manifest(raw)
-    if type(manifest.get("manifestVersion")) is not int or manifest.get("manifestVersion") != 3:
-        raise BuildError("manifest.json: manifestVersion must be JSON integer 3")
-    if type(manifest.get("rendererPolicyVersion")) is not int or manifest.get("rendererPolicyVersion") != 2:
-        raise BuildError("manifest.json: rendererPolicyVersion must be JSON integer 2")
+    version_pair = (manifest.get("manifestVersion"), manifest.get("rendererPolicyVersion"))
+    if version_pair not in {V3_VERSION_PAIR, V4_VERSION_PAIR}:
+        raise BuildError("manifest.json: unsupported multi-plane manifest/policy version tuple")
+    supports_emitter_anchor = version_pair == V4_VERSION_PAIR
 
     optional_value = manifest.get("optionalCapabilities")
-    if not isinstance(optional_value, list) or len(optional_value) > 1 or any(not isinstance(item, str) for item in optional_value):
-        raise BuildError("manifest.json: optionalCapabilities must be an array of zero or one strings")
-    if len(set(optional_value)) != len(optional_value) or any(item != V3_SKY_CAPABILITY for item in optional_value):
+    max_optional = 2 if supports_emitter_anchor else 1
+    if not isinstance(optional_value, list) or len(optional_value) > max_optional or any(not isinstance(item, str) for item in optional_value):
+        raise BuildError(f"manifest.json: optionalCapabilities must be an array of zero to {max_optional} strings")
+    supported_optional = {V3_SKY_CAPABILITY}
+    if supports_emitter_anchor:
+        supported_optional.add(V4_EMITTER_ANCHOR_CAPABILITY)
+    if len(set(optional_value)) != len(optional_value) or any(item not in supported_optional for item in optional_value):
         raise BuildError("manifest.json: unsupported or duplicate optional capability declaration")
     has_sky = V3_SKY_CAPABILITY in optional_value
+    has_emitter_anchor = V4_EMITTER_ANCHOR_CAPABILITY in optional_value
     expected_root = V3_ROOT_MEMBERS | ({"skyProfile"} if has_sky else set())
+    if has_emitter_anchor:
+        expected_root.add("emitterAnchors")
     manifest = _require_exact_members(manifest, expected_root, "root object")
 
     _require_ascii_string(manifest["packId"], "packId", 1, 64,
@@ -428,6 +437,17 @@ def _parse_v3_manifest_shape(raw: bytes) -> tuple[dict[str, object], list[dict[s
     height = _require_v3_integer(canvas["height"], "canvas.height", 1, V3_CANVAS_MAX_AXIS)
     if width * height > V3_CANVAS_MAX_PIXELS:
         raise BuildError(f"manifest.json: canvas area exceeds {V3_CANVAS_MAX_PIXELS} pixels")
+
+    if has_emitter_anchor:
+        anchor_entries = manifest["emitterAnchors"]
+        if not isinstance(anchor_entries, list) or len(anchor_entries) != 1:
+            raise BuildError("manifest.json: emitterAnchors must contain exactly one registered anchor")
+        anchor_entry = _require_exact_members(anchor_entries[0], {"id", "anchor"}, "emitterAnchors[0]")
+        _require_ascii_string(anchor_entry["id"], "emitterAnchors[0].id", 1, 64,
+                              r"[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?")
+        point = _require_exact_members(anchor_entry["anchor"], {"x", "y"}, "emitterAnchors[0].anchor")
+        _require_v3_integer(point["x"], "emitterAnchors[0].anchor.x", 0, width - 1)
+        _require_v3_integer(point["y"], "emitterAnchors[0].anchor.y", 0, height - 1)
 
     references_value = manifest["assetReferences"]
     if not isinstance(references_value, list) or len(references_value) != 4:
@@ -932,6 +952,8 @@ def _dispatch_source(source: Path) -> tuple[Path, tuple[int | None, int | None],
         return source_root, pair, None
     if pair is not None and (pair[0] == V3_VERSION_PAIR[0] or pair[1] == V3_VERSION_PAIR[1]):
         raise BuildError(f"manifest.json: exceeds the {V3_MAX_MANIFEST_BYTES}-byte v3 limit")
+    if pair is not None and (pair[0] == V4_VERSION_PAIR[0] or pair[1] == V4_VERSION_PAIR[1]):
+        raise BuildError(f"manifest.json: exceeds the {V3_MAX_MANIFEST_BYTES}-byte v4 limit")
     raise BuildError("manifest.json: unsupported or invalid manifest/policy version tuple")
 
 
@@ -1066,7 +1088,7 @@ def build_pack(source: Path, output: Path) -> tuple[Path, int, str]:
         _build_v2_archive(payload_members, output_path)
         return output_path, manifest_version, content_identity
 
-    if version_pair != V3_VERSION_PAIR or dispatched_manifest is None:
+    if version_pair not in {V3_VERSION_PAIR, V4_VERSION_PAIR} or dispatched_manifest is None:
         raise BuildError("manifest.json: unsupported or invalid manifest/policy version tuple")
     validated_root, manifest_bytes, payload_members, manifest_version = _validate_v3_source(source_root, dispatched_manifest)
     content_identity = _canonical_content_identity(payload_members)
@@ -1075,7 +1097,7 @@ def build_pack(source: Path, output: Path) -> tuple[Path, int, str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build a local data-only ZIP scene pack from a supported v2 or v3 source.")
+    parser = argparse.ArgumentParser(description="Build a local data-only ZIP scene pack from a supported v2, v3, or v4 source.")
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE, help="source pack root (default: committed First City baseline example)")
     parser.add_argument("--output", type=Path, required=True, help="ZIP artifact path outside the source root")
     args = parser.parse_args(argv)

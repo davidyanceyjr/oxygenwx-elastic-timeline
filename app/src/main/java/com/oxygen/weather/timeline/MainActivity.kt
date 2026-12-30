@@ -476,8 +476,8 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
                             worldPackCandidateEntry = if (isDebuggable) {
                                 variantDelegate?.worldPackCandidateEntry(this@MainActivity)
                             } else null,
-                            resolveWorldPackCandidate = if (isDebuggable) {
-                                { entry -> variantDelegate?.resolveWorldPackCandidate(this@MainActivity, entry) }
+                            resolveWorldPackCandidateMultiPlane = if (isDebuggable) {
+                                { entry -> variantDelegate?.resolveWorldPackCandidateMultiPlane(this@MainActivity, entry) }
                             } else null,
                             selectedInstalledThemeId = if (!isDebuggable || debugCanopyAsset == null) {
                                 selectedInstalledThemeId

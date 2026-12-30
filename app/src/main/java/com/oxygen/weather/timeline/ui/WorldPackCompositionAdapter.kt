@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntRect
 import com.oxygen.weather.scenecore.ScenePlane
 import com.oxygen.weather.timeline.data.scenepack.ScenePackBounds
+import com.oxygen.weather.timeline.data.scenepack.ScenePackAnchorPoint
+import com.oxygen.weather.timeline.data.scenepack.ScenePackEmitterAnchor
 import com.oxygen.weather.timeline.data.scenepack.ScenePackPlaneRole
 import com.oxygen.weather.timeline.data.scenepack.ScenePackSkyProfile
 import com.oxygen.weather.timeline.presentation.scene.RegisteredSceneReceiver
@@ -27,6 +29,7 @@ internal data class WorldPackRegisteredComposition(
     val receiverReferenceId: String,
     val skyDisposition: WorldPackSkyDisposition,
     val skyPalette: SelectedTimeSkyPalette?,
+    val emitterAnchors: List<ScenePackEmitterAnchor> = emptyList(),
 )
 
 internal enum class WorldPackCompositionRejection {
@@ -47,6 +50,13 @@ internal object WorldPackCompositionAdapter {
     const val FIXTURE_PACK_ID = "registered-park-fixture-v3"
     const val FIXTURE_CONTENT_IDENTITY =
         "sha256:afafd444b9393f118ee60ee9505fff8ef95ccc022dbb430b53fa521f4a68f50e"
+    const val FIXTURE_V4_PACK_ID = "registered-park-sconce-anchor-v4"
+    const val FIXTURE_V4_CONTENT_IDENTITY =
+        "sha256:b307a66597a3551ce13f1ded37b153f7ed11dfd195f9fb4ce34ca4bd76e48e2e"
+    private val expectedSconceAnchor = ScenePackEmitterAnchor(
+        id = "wall-sconce-west",
+        anchor = ScenePackAnchorPoint(211, 870),
+    )
 
     private val planeReferences = linkedMapOf(
         ScenePackPlaneRole.Background to "plane-background",
@@ -71,6 +81,7 @@ internal object WorldPackCompositionAdapter {
             receiverReferenceId = "drawable:urban_park_walkway_solar_mask",
             skyDisposition = WorldPackSkyDisposition.PRESENT,
             skyPalette = declaration.skyPalette,
+            emitterAnchors = emptyList(),
         )
 
     fun register(candidate: WorldPackCandidate): WorldPackCompositionRegistration {
@@ -128,6 +139,7 @@ internal object WorldPackCompositionAdapter {
                     receiverReferenceId = candidate.receiverReferenceId,
                     skyDisposition = candidate.skyDisposition,
                     skyPalette = palette,
+                    emitterAnchors = candidate.emitterAnchors,
                 ),
             )
         } catch (_: IllegalStateException) {
@@ -145,7 +157,12 @@ internal object WorldPackCompositionAdapter {
         val resources = candidate.resources
         val byReference = resources.associateBy { it.referenceId }
         val expectedIds = planeReferences.values.toSet() + WALKWAY_REFERENCE
-        if (candidate.packId != FIXTURE_PACK_ID || candidate.contentIdentity != FIXTURE_CONTENT_IDENTITY ||
+        val expectedIdentity = when (candidate.packId) {
+            FIXTURE_PACK_ID -> FIXTURE_CONTENT_IDENTITY.takeIf { candidate.emitterAnchors.isEmpty() }
+            FIXTURE_V4_PACK_ID -> FIXTURE_V4_CONTENT_IDENTITY.takeIf { candidate.emitterAnchors == listOf(expectedSconceAnchor) }
+            else -> null
+        }
+        if (expectedIdentity == null || candidate.contentIdentity != expectedIdentity ||
             candidate.planeReferenceIds != planeReferences ||
             candidate.planeRoles != planeReferences.keys ||
             candidate.receiverReferenceId != WALKWAY_REFERENCE ||

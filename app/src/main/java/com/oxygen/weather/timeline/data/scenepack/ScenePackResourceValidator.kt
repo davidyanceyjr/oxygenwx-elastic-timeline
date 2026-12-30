@@ -49,6 +49,22 @@ sealed interface ScenePackResourceValidationResult {
             get() = storedAssetsByPath.mapValues { (_, bytes) -> bytes.copyOf() }
     }
 
+    class AcceptedV4 internal constructor(
+        val manifest: ScenePackManifestV4,
+        manifestBytes: ByteArray,
+        assetsByPath: Map<String, ByteArray>,
+        val contentIdentity: String,
+    ) : ScenePackResourceValidationResult {
+        private val storedManifestBytes = manifestBytes.copyOf()
+        private val storedAssetsByPath = assetsByPath.mapValuesTo(LinkedHashMap()) { (_, bytes) -> bytes.copyOf() }
+
+        val manifestBytes: ByteArray
+            get() = storedManifestBytes.copyOf()
+
+        val assetsByPath: Map<String, ByteArray>
+            get() = storedAssetsByPath.mapValues { (_, bytes) -> bytes.copyOf() }
+    }
+
     data class Rejected(val reason: ScenePackResourceRejection) : ScenePackResourceValidationResult
 }
 
@@ -177,6 +193,15 @@ object ScenePackResourceValidator {
                 probe = probe,
                 memberStreamReader = memberStreamReader,
             )
+            is ScenePackManifestDecodeResult.AcceptedV4 -> validateV3Entries(
+                zipFile = zipFile,
+                archiveIndex = archiveIndex,
+                zipEntriesByName = zipEntriesByName,
+                manifestBytes = manifestBytes,
+                manifest = decoded.manifest,
+                probe = probe,
+                memberStreamReader = memberStreamReader,
+            )
             is ScenePackManifestDecodeResult.Rejected -> when (decoded.reason) {
                 ScenePackManifestRejection.LIMIT_EXCEEDED -> reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
                 ScenePackManifestRejection.INPUT_READ_FAILURE -> reject(ScenePackResourceRejection.READ_FAILURE)
@@ -252,7 +277,7 @@ object ScenePackResourceValidator {
         archiveIndex: ArchiveIndex,
         zipEntriesByName: Map<String, ZipEntry>,
         manifestBytes: ByteArray,
-        manifest: ScenePackManifestV3,
+        manifest: ScenePackMultiPlaneManifest,
         probe: ScenePackResourceValidationProbe?,
         memberStreamReader: ((ZipFile, ZipEntry) -> InputStream)?,
     ): ScenePackResourceValidationResult {
@@ -334,12 +359,22 @@ object ScenePackResourceValidator {
             resourceBytesByPath[path] = resourceBytes
         }
 
-        return ScenePackResourceValidationResult.AcceptedV3(
-            manifest = manifest,
-            manifestBytes = manifestBytes,
-            assetsByPath = resourceBytesByPath,
-            contentIdentity = ScenePackContentIdentity.calculateFromBytes(manifestBytes, resourceBytesByPath),
-        )
+        val contentIdentity = ScenePackContentIdentity.calculateFromBytes(manifestBytes, resourceBytesByPath)
+        return when (manifest) {
+            is ScenePackManifestV3 -> ScenePackResourceValidationResult.AcceptedV3(
+                manifest = manifest,
+                manifestBytes = manifestBytes,
+                assetsByPath = resourceBytesByPath,
+                contentIdentity = contentIdentity,
+            )
+            is ScenePackManifestV4 -> ScenePackResourceValidationResult.AcceptedV4(
+                manifest = manifest,
+                manifestBytes = manifestBytes,
+                assetsByPath = resourceBytesByPath,
+                contentIdentity = contentIdentity,
+            )
+            else -> rejected(ScenePackResourceRejection.MANIFEST_REJECTED)
+        }
     }
 
     private fun inspectArchive(

@@ -3,7 +3,9 @@ package com.oxygen.weather.timeline.ui
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry
+import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationMultiPlane
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationV3
+import com.oxygen.weather.timeline.data.scenepack.ScenePackEmitterAnchor
 import com.oxygen.weather.timeline.data.scenepack.ScenePackPlaneRole
 import com.oxygen.weather.timeline.data.scenepack.ScenePackSkyProfile
 import java.util.Collections
@@ -49,6 +51,7 @@ internal class WorldPackCandidate internal constructor(
     val receiverBounds get() = definition.receiverBounds
     val skyDisposition: WorldPackSkyDisposition get() = definition.skyDisposition
     val skyProfile: ScenePackSkyProfile? get() = definition.skyProfile
+    val emitterAnchors: List<ScenePackEmitterAnchor> get() = definition.emitterAnchors
     val resources: List<WorldPackCandidateResource> = Collections.unmodifiableList(ArrayList(resources))
     override val isOpen: Boolean get() = resourceOwner.isOpen
 
@@ -110,6 +113,26 @@ internal object WorldPackCandidateLoader {
         entry: InstalledThemeCatalogEntry,
         resolve: (InstalledThemeCatalogEntry) -> ScenePackCurrentGenerationV3?,
         onResourceDecoded: ((WorldPackDecodeProgress) -> Unit)? = null,
+    ): WorldPackLoadResult = loadMultiPlane(
+        entry = entry,
+        resolve = { selected ->
+            resolve(selected)?.let { generation ->
+                ScenePackCurrentGenerationMultiPlane(
+                    registration = generation.registration,
+                    manifest = generation.manifest,
+                    manifestBytes = generation.manifestBytes,
+                    contentIdentity = generation.contentIdentity,
+                    resourcesByPath = generation.resourcesByPath,
+                )
+            }
+        },
+        onResourceDecoded = onResourceDecoded,
+    )
+
+    suspend fun loadMultiPlane(
+        entry: InstalledThemeCatalogEntry,
+        resolve: (InstalledThemeCatalogEntry) -> ScenePackCurrentGenerationMultiPlane?,
+        onResourceDecoded: ((WorldPackDecodeProgress) -> Unit)? = null,
     ): WorldPackLoadResult {
         if (!WorldPackDefinitionAdmission.eligibleCatalogEntry(entry)) {
             return WorldPackLoadResult.Failure(WorldPackLoadFailureReason.INELIGIBLE_CATALOG_ENTRY)
@@ -132,7 +155,7 @@ internal object WorldPackCandidateLoader {
 
     private suspend fun loadOnWorker(
         entry: InstalledThemeCatalogEntry,
-        resolve: (InstalledThemeCatalogEntry) -> ScenePackCurrentGenerationV3?,
+        resolve: (InstalledThemeCatalogEntry) -> ScenePackCurrentGenerationMultiPlane?,
         onResourceDecoded: ((WorldPackDecodeProgress) -> Unit)?,
         reservation: WorldPackAdmissionReservation,
     ): WorldPackLoadResult {

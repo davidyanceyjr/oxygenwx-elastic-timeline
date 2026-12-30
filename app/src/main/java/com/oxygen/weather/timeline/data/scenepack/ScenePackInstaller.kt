@@ -68,6 +68,26 @@ class ScenePackCurrentGenerationV3 internal constructor(
         get() = storedResourceByteCountsByPath
 }
 
+/** One complete persisted v3/v4 multi-plane generation for the shared bounded candidate loader. */
+class ScenePackCurrentGenerationMultiPlane internal constructor(
+    val registration: AppOwnedThemeRegistration,
+    val manifest: ScenePackMultiPlaneManifest,
+    manifestBytes: ByteArray,
+    val contentIdentity: String,
+    resourcesByPath: Map<String, ByteArray>,
+) {
+    private val storedManifestBytes = manifestBytes.copyOf()
+    private val storedResourcesByPath = resourcesByPath.mapValuesTo(LinkedHashMap()) { (_, bytes) -> bytes.copyOf() }
+    private val storedResourceByteCountsByPath: Map<String, Long> = Collections.unmodifiableMap(
+        storedResourcesByPath.mapValuesTo(LinkedHashMap(storedResourcesByPath.size)) { (_, bytes) -> bytes.size.toLong() },
+    )
+
+    val manifestBytes: ByteArray get() = storedManifestBytes.copyOf()
+    val resourcesByPath: Map<String, ByteArray>
+        get() = storedResourcesByPath.mapValues { (_, bytes) -> bytes.copyOf() }
+    internal val resourceByteCountsByPath: Map<String, Long> get() = storedResourceByteCountsByPath
+}
+
 /** OX-57's finite filesystem and working-data limits, independent of OX-91 and OX-55. */
 internal object ScenePackInstallLimits {
     const val MAX_GENERATION_NODES = 64L
@@ -232,6 +252,13 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
                 interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
                 failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
             )
+            is ScenePackResourceValidationResult.AcceptedV4 -> installAcceptedV4(
+                accepted = validated,
+                displayName = displayName,
+                version = version,
+                interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+                failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
+            )
         }
     }
 
@@ -283,8 +310,21 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
             }
         }
 
-    /** Resolve a complete persisted v3 generation for RUN.2 with defensive resource copies. */
+    /** Resolve an exact v3 generation for callers that keep the v3-specific API. */
     fun resolveCurrentGenerationV3(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationV3? =
+        resolveCurrentGenerationMultiPlane(entry)?.let { generation ->
+            val manifest = generation.manifest as? ScenePackManifestV3 ?: return@let null
+            ScenePackCurrentGenerationV3(
+                registration = generation.registration,
+                manifest = manifest,
+                manifestBytes = generation.manifestBytes,
+                contentIdentity = generation.contentIdentity,
+                resourcesByPath = generation.resourcesByPath,
+            )
+        }
+
+    /** Resolve a complete persisted v3 or v4 generation for the shared RUN.2 loader. */
+    fun resolveCurrentGenerationMultiPlane(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationMultiPlane? =
         synchronized(installLock) {
             val selected = selectedForEntry(entry) ?: return@synchronized null
             val record = selected.record as? PersistedScenePackRecordV3 ?: return@synchronized null
@@ -295,7 +335,7 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
                     record,
                     materializeResources = true,
                 ) ?: return@synchronized null
-                ScenePackCurrentGenerationV3(
+                ScenePackCurrentGenerationMultiPlane(
                     registration = record.registration,
                     manifest = record.manifest,
                     manifestBytes = record.manifestBytes,
@@ -339,26 +379,64 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         interruptAfterFirstResourceWrite: Boolean,
         failBeforeCurrentPointerReplacement: Boolean,
     ): ScenePackInstallResult {
-        val manifest = accepted.manifest
+        return installAcceptedMultiPlane(
+            manifest = accepted.manifest,
+            manifestBytes = accepted.manifestBytes,
+            contentIdentity = accepted.contentIdentity,
+            resourcesByPath = accepted.assetsByPath,
+            displayName = displayName,
+            version = version,
+            interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+            failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
+        )
+    }
+
+    private fun installAcceptedV4(
+        accepted: ScenePackResourceValidationResult.AcceptedV4,
+        displayName: String,
+        version: String,
+        interruptAfterFirstResourceWrite: Boolean,
+        failBeforeCurrentPointerReplacement: Boolean,
+    ): ScenePackInstallResult = installAcceptedMultiPlane(
+        manifest = accepted.manifest,
+        manifestBytes = accepted.manifestBytes,
+        contentIdentity = accepted.contentIdentity,
+        resourcesByPath = accepted.assetsByPath,
+        displayName = displayName,
+        version = version,
+        interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+        failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
+    )
+
+    private fun installAcceptedMultiPlane(
+        manifest: ScenePackMultiPlaneManifest,
+        manifestBytes: ByteArray,
+        contentIdentity: String,
+        resourcesByPath: Map<String, ByteArray>,
+        displayName: String,
+        version: String,
+        interruptAfterFirstResourceWrite: Boolean,
+        failBeforeCurrentPointerReplacement: Boolean,
+    ): ScenePackInstallResult {
         val packId = manifest.packId
         if (!PACK_ID.matches(packId)) return rejected(packId, version, "invalid OX-20 packId")
         val registration = createRegistration(packId, displayName, version)
             ?: return rejected(packId, version, "app-managed display name or version is empty")
-        val resourcesByPath = accepted.assetsByPath // One defensive resource-map copy for this attempt.
+        val ownedResourcesByPath = resourcesByPath // One defensive resource-map copy for this attempt.
         val references = manifest.assetReferences
         if (references.size != 4 || references.map { it.path }.toSet().size != 4 ||
-            resourcesByPath.keys != references.map { it.path }.toSet() || resourcesByPath.size != 4
+            ownedResourcesByPath.keys != references.map { it.path }.toSet() || ownedResourcesByPath.size != 4
         ) return rejected(packId, version, "accepted resource map does not match the four declared v3 paths")
         val record = PersistedScenePackRecordV3(
             manifest = manifest,
-            manifestBytes = accepted.manifestBytes,
-            contentIdentity = accepted.contentIdentity,
+            manifestBytes = manifestBytes,
+            contentIdentity = contentIdentity,
             registration = registration,
             resourceReferences = references,
         )
         return installCandidate(
             record = record,
-            resourcesByPath = resourcesByPath,
+            resourcesByPath = ownedResourcesByPath,
             interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
             failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
         )
@@ -1005,7 +1083,7 @@ internal data class PersistedScenePackRecordV2(
 }
 
 internal class PersistedScenePackRecordV3(
-    val manifest: ScenePackManifestV3,
+    val manifest: ScenePackMultiPlaneManifest,
     manifestBytes: ByteArray,
     override val contentIdentity: String,
     override val registration: AppOwnedThemeRegistration,
@@ -1212,6 +1290,7 @@ internal object ScenePackInstallRecordCodec {
         if (input.read() != -1 || !CONTENT_IDENTITY.matches(contentIdentity)) return null
         val manifest = when (val decoded = ScenePackManifestDecoder.decode(ByteArrayInputStream(manifestBytes))) {
             is ScenePackManifestDecodeResult.AcceptedV3 -> decoded.manifest
+            is ScenePackManifestDecodeResult.AcceptedV4 -> decoded.manifest
             else -> return null
         }
         if (manifest.assetReferences != references) return null

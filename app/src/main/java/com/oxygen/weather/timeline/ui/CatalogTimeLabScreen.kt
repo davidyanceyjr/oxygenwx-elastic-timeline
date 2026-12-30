@@ -120,8 +120,9 @@ import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalog
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeOrigin
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeValidity
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGeneration
+import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationMultiPlane
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationV3
-import com.oxygen.weather.timeline.data.scenepack.APPROVED_RELEASE_FIXTURE
+import com.oxygen.weather.timeline.data.scenepack.APPROVED_RELEASE_FIXTURES
 import com.oxygen.weather.timeline.data.scenepack.ApprovedWorldReleaseGateway
 import com.oxygen.weather.timeline.BuildConfig
 import com.oxygen.weather.timeline.R
@@ -175,6 +176,7 @@ internal fun CatalogTimeLabScreen(
     resolveInstalledScenePack: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGeneration?)? = null,
     worldPackCandidateEntry: InstalledThemeCatalogEntry? = null,
     resolveWorldPackCandidate: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGenerationV3?)? = null,
+    resolveWorldPackCandidateMultiPlane: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGenerationMultiPlane?)? = null,
     selectedInstalledThemeId: String? = null,
     onInstalledThemeSelectionChanged: ((String?) -> Unit)? = null,
     debugRun3WorldProofMode: String? = null,
@@ -199,6 +201,7 @@ internal fun CatalogTimeLabScreen(
     resolveInstalledScenePack,
     worldPackCandidateEntry,
     resolveWorldPackCandidate,
+    resolveWorldPackCandidateMultiPlane,
     selectedInstalledThemeId,
     onInstalledThemeSelectionChanged,
     hourlyMode,
@@ -231,6 +234,7 @@ private fun CatalogTimeLabScreenContent(
     resolveInstalledScenePack: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGeneration?)? = null,
     worldPackCandidateEntry: InstalledThemeCatalogEntry? = null,
     resolveWorldPackCandidate: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGenerationV3?)? = null,
+    resolveWorldPackCandidateMultiPlane: ((InstalledThemeCatalogEntry) -> ScenePackCurrentGenerationMultiPlane?)? = null,
     selectedInstalledThemeId: String? = null,
     onInstalledThemeSelectionChanged: ((String?) -> Unit)? = null,
     hourlyMode: Boolean? = null,
@@ -328,10 +332,10 @@ private fun CatalogTimeLabScreenContent(
         }
     } else {
         themeCatalogEntries.filter { entry ->
-            entry.id.value == APPROVED_RELEASE_FIXTURE.packId &&
+            APPROVED_RELEASE_FIXTURES.any { fixture -> entry.id.value == fixture.packId &&
+                entry.displayName == fixture.displayName && entry.version?.value == fixture.version } &&
                 entry.origin == InstalledThemeOrigin.APP_OWNED &&
-                entry.validity == InstalledThemeValidity.COMPATIBLE &&
-                entry.version?.value == APPROVED_RELEASE_FIXTURE.version
+                entry.validity == InstalledThemeValidity.COMPATIBLE
         }
     }
     var restoredInstalledThemeId by remember { mutableStateOf<String?>(null) }
@@ -346,8 +350,9 @@ private fun CatalogTimeLabScreenContent(
     }
     fun loadWorldPackCandidate(injectClosedOwner: Boolean) {
         val entry = worldPackCandidateEntry
-        val resolver = resolveWorldPackCandidate
-        if (!BuildConfig.DEBUG || entry == null || resolver == null) {
+        val resolverV3 = resolveWorldPackCandidate
+        val resolverMultiPlane = resolveWorldPackCandidateMultiPlane
+        if (!BuildConfig.DEBUG || entry == null || (resolverV3 == null && resolverMultiPlane == null)) {
             onWorldObservation?.invoke("run3-candidate-source-unavailable")
             settingsOpen = false
             return
@@ -358,7 +363,12 @@ private fun CatalogTimeLabScreenContent(
         lateinit var requestJob: Job
         requestJob = scope.launch {
             try {
-                when (val loaded = WorldPackCandidateLoader.load(entry, resolver)) {
+                val loaded = if (resolverMultiPlane != null) {
+                    WorldPackCandidateLoader.loadMultiPlane(entry, resolverMultiPlane)
+                } else {
+                    WorldPackCandidateLoader.load(entry, requireNotNull(resolverV3))
+                }
+                when (loaded) {
                     is WorldPackLoadResult.Failure -> {
                         worldPackHost.reject(requestId, null, loaded.reason.name)
                     }
@@ -463,20 +473,20 @@ private fun CatalogTimeLabScreenContent(
                             val generationGate = requireNotNull(approvedWorldReleaseGateway) {
                                 "Release world selection requires the approved release gateway"
                             }
-                            generationGate.withEligibleV3Transaction(action.entry) { generation ->
+                            generationGate.withEligibleMultiPlaneTransaction(action.entry) { generation ->
                                 currentCoroutineContext().ensureActive()
                                 if (!releaseRequests.isCurrent(request.requestId)) {
                                     worldPackHost.reject(ownerRequestId, null, "superseded-before-resolve")
-                                    return@withEligibleV3Transaction
+                                    return@withEligibleMultiPlaneTransaction
                                 }
                                 if (generation == null) {
                                     worldPackHost.reject(ownerRequestId, null, "approved-generation-unavailable")
                                     completedEvent = "selection-rejected:approved-generation-unavailable"
-                                    return@withEligibleV3Transaction
+                                    return@withEligibleMultiPlaneTransaction
                                 }
                                 contentIdentity = generation.contentIdentity
                                 try {
-                                    when (val loaded = WorldPackCandidateLoader.load(
+                                    when (val loaded = WorldPackCandidateLoader.loadMultiPlane(
                                         entry = action.entry,
                                         resolve = { selected -> generation.takeIf { selected.id == action.entry.id } },
                                     )) {
@@ -492,7 +502,7 @@ private fun CatalogTimeLabScreenContent(
                                             if (!releaseRequests.isCurrent(request.requestId)) {
                                                 worldPackHost.reject(ownerRequestId, candidate, "superseded-before-registration")
                                                 completedEvent = "selection-rejected:superseded-before-registration"
-                                                return@withEligibleV3Transaction
+                                                return@withEligibleMultiPlaneTransaction
                                             }
                                             when (val registered = WorldPackCompositionAdapter.register(candidate)) {
                                                 is WorldPackCompositionRegistration.Rejected -> {

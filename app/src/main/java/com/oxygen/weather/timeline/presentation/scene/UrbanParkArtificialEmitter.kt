@@ -122,6 +122,7 @@ internal data class UrbanParkResolvedEmitter(
 internal fun resolveUrbanParkEmitters(
     mode: SelectedTimeLightingMode?,
     debugDisabledEmitterIds: Set<String> = emptySet(),
+    anchorOverrides: Map<String, Pair<Float, Float>> = emptyMap(),
 ): List<UrbanParkResolvedEmitter> {
     val eligible = when (mode) {
         SelectedTimeLightingMode.NIGHT,
@@ -133,8 +134,11 @@ internal fun resolveUrbanParkEmitters(
         null -> false
     }
     return UrbanParkArtificialEmitters.instances.map { instance ->
+        val resolvedInstance = anchorOverrides[instance.id]?.let { (x, y) ->
+            instance.copy(anchorX = x, anchorY = y)
+        } ?: instance
         UrbanParkResolvedEmitter(
-            instance,
+            resolvedInstance,
             if (eligible && instance.id !in debugDisabledEmitterIds) instance.bulbStrength else 0f,
             if (eligible && instance.id !in debugDisabledEmitterIds) instance.glowStrength else 0f,
             if (eligible && instance.id !in debugDisabledEmitterIds) instance.poolStrength else 0f,

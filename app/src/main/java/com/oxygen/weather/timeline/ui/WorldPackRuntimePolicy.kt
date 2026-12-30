@@ -9,7 +9,8 @@ import com.oxygen.weather.timeline.data.scenepack.InstalledThemeValidity
 import com.oxygen.weather.timeline.data.scenepack.ScenePackAssetReference
 import com.oxygen.weather.timeline.data.scenepack.ScenePackBounds
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCanvas
-import com.oxygen.weather.timeline.data.scenepack.ScenePackManifestV3
+import com.oxygen.weather.timeline.data.scenepack.ScenePackEmitterAnchor
+import com.oxygen.weather.timeline.data.scenepack.ScenePackMultiPlaneManifest
 import com.oxygen.weather.timeline.data.scenepack.ScenePackPlaneRole
 import com.oxygen.weather.timeline.data.scenepack.ScenePackSkyProfile
 import java.util.Collections
@@ -27,6 +28,7 @@ import kotlin.coroutines.resumeWithException
 internal const val WORLD_PLANES_CAPABILITY = "world.planes.image-png"
 internal const val WORLD_RECEIVER_CAPABILITY = "world.receiver.mask-png"
 internal const val WORLD_SKY_CAPABILITY = "world.sky.fixed-tint"
+internal const val WORLD_FIXTURE_EMITTER_ANCHOR_CAPABILITY = "world.fixture.emitter-anchor"
 
 internal enum class WorldPackSkyDisposition { PRESENT, ABSENT }
 
@@ -47,11 +49,15 @@ internal class WorldPackDefinitionSnapshot internal constructor(
     val receiverBounds: ScenePackBounds,
     val skyDisposition: WorldPackSkyDisposition,
     val skyProfile: ScenePackSkyProfile?,
+    emitterAnchors: List<ScenePackEmitterAnchor> = emptyList(),
 ) {
     val resources: List<WorldPackResourceDeclaration> = immutableList(resources)
     val planesByRole: Map<ScenePackPlaneRole, String> = immutableMap(planesByRole)
     val resourcesByReferenceId: Map<String, WorldPackResourceDeclaration> =
         immutableMap(this.resources.associateBy { it.reference.refId })
+    val emitterAnchors: List<ScenePackEmitterAnchor> = immutableList(
+        emitterAnchors.map { it.copy(anchor = it.anchor.copy()) },
+    )
 }
 
 internal object WorldPackDefinitionAdmission {
@@ -67,7 +73,7 @@ internal object WorldPackDefinitionAdmission {
     fun snapshot(
         entry: InstalledThemeCatalogEntry,
         registration: AppOwnedThemeRegistration,
-        manifest: ScenePackManifestV3,
+        manifest: ScenePackMultiPlaneManifest,
         contentIdentity: String,
     ): WorldPackDefinitionSnapshot? {
         if (!eligibleCatalogEntry(entry) ||
@@ -77,8 +83,7 @@ internal object WorldPackDefinitionAdmission {
             registration.compatibility != AppOwnedThemeCompatibility.COMPATIBLE ||
             registration.availability != AppOwnedThemeAvailability.ENABLED ||
             manifest.packId != registration.packId ||
-            manifest.manifestVersion != 3 ||
-            manifest.rendererPolicyVersion != 2 ||
+            !supportsManifestTuple(manifest) ||
             manifest.engineCompatibility != 1 ||
             manifest.worldDefinitionRef != DEFINITION_REF ||
             !IDENTITY_PATTERN.toRegex().matches(contentIdentity)
@@ -86,12 +91,23 @@ internal object WorldPackDefinitionAdmission {
 
         if (manifest.requiredCapabilities.size != requiredCapabilities.size ||
             manifest.requiredCapabilities.toSet() != requiredCapabilities ||
-            manifest.optionalCapabilities.size > 1 ||
+            manifest.optionalCapabilities.size > (if (manifest.manifestVersion == 4) 2 else 1) ||
             manifest.optionalCapabilities.distinct().size != manifest.optionalCapabilities.size ||
-            manifest.optionalCapabilities.any { it != WORLD_SKY_CAPABILITY }
+            manifest.optionalCapabilities.any {
+                it != WORLD_SKY_CAPABILITY &&
+                    !(manifest.manifestVersion == 4 && it == WORLD_FIXTURE_EMITTER_ANCHOR_CAPABILITY)
+            }
         ) return null
         val hasSky = WORLD_SKY_CAPABILITY in manifest.optionalCapabilities
         if (hasSky != (manifest.skyProfile != null)) return null
+        val hasEmitterAnchors = WORLD_FIXTURE_EMITTER_ANCHOR_CAPABILITY in manifest.optionalCapabilities
+        if (hasEmitterAnchors != (manifest.emitterAnchors.size == 1) ||
+            (manifest.manifestVersion == 3 && manifest.emitterAnchors.isNotEmpty()) ||
+            manifest.emitterAnchors.any { anchor ->
+                anchor.id.isBlank() || anchor.anchor.x !in 0 until manifest.canvas.width ||
+                    anchor.anchor.y !in 0 until manifest.canvas.height
+            }
+        ) return null
 
         val canvas = manifest.canvas
         if (!validGrid(canvas.width, canvas.height) ||
@@ -146,7 +162,14 @@ internal object WorldPackDefinitionAdmission {
             receiverBounds = bounds.copy(),
             skyDisposition = if (hasSky) WorldPackSkyDisposition.PRESENT else WorldPackSkyDisposition.ABSENT,
             skyProfile = manifest.skyProfile?.copy(),
+            emitterAnchors = manifest.emitterAnchors,
         )
+    }
+
+    private fun supportsManifestTuple(manifest: ScenePackMultiPlaneManifest): Boolean = when {
+        manifest.manifestVersion == 3 -> manifest.rendererPolicyVersion == 2
+        manifest.manifestVersion == 4 -> manifest.rendererPolicyVersion == 3
+        else -> false
     }
 
     private fun validGrid(width: Int, height: Int): Boolean {

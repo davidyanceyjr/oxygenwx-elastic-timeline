@@ -34,20 +34,54 @@ data class ScenePackManifest(
     val assetReference: ScenePackAssetReference,
 )
 
+interface ScenePackMultiPlaneManifest {
+    val packId: String
+    val manifestVersion: Int
+    val worldDefinitionRef: String
+    val engineCompatibility: Int
+    val rendererPolicyVersion: Int
+    val requiredCapabilities: List<String>
+    val optionalCapabilities: List<String>
+    val assetReferences: List<ScenePackAssetReference>
+    val canvas: ScenePackCanvas
+    val planes: List<ScenePackPlaneBinding>
+    val receiver: ScenePackReceiver
+    val skyProfile: ScenePackSkyProfile?
+    val emitterAnchors: List<ScenePackEmitterAnchor>
+}
+
 data class ScenePackManifestV3(
-    val packId: String,
-    val manifestVersion: Int,
-    val worldDefinitionRef: String,
-    val engineCompatibility: Int,
-    val rendererPolicyVersion: Int,
-    val requiredCapabilities: List<String>,
-    val optionalCapabilities: List<String>,
-    val assetReferences: List<ScenePackAssetReference>,
-    val canvas: ScenePackCanvas,
-    val planes: List<ScenePackPlaneBinding>,
-    val receiver: ScenePackReceiver,
-    val skyProfile: ScenePackSkyProfile?,
-)
+    override val packId: String,
+    override val manifestVersion: Int,
+    override val worldDefinitionRef: String,
+    override val engineCompatibility: Int,
+    override val rendererPolicyVersion: Int,
+    override val requiredCapabilities: List<String>,
+    override val optionalCapabilities: List<String>,
+    override val assetReferences: List<ScenePackAssetReference>,
+    override val canvas: ScenePackCanvas,
+    override val planes: List<ScenePackPlaneBinding>,
+    override val receiver: ScenePackReceiver,
+    override val skyProfile: ScenePackSkyProfile?,
+) : ScenePackMultiPlaneManifest {
+    override val emitterAnchors: List<ScenePackEmitterAnchor> get() = emptyList()
+}
+
+data class ScenePackManifestV4(
+    override val packId: String,
+    override val manifestVersion: Int,
+    override val worldDefinitionRef: String,
+    override val engineCompatibility: Int,
+    override val rendererPolicyVersion: Int,
+    override val requiredCapabilities: List<String>,
+    override val optionalCapabilities: List<String>,
+    override val assetReferences: List<ScenePackAssetReference>,
+    override val canvas: ScenePackCanvas,
+    override val planes: List<ScenePackPlaneBinding>,
+    override val receiver: ScenePackReceiver,
+    override val skyProfile: ScenePackSkyProfile?,
+    override val emitterAnchors: List<ScenePackEmitterAnchor>,
+) : ScenePackMultiPlaneManifest
 
 data class ScenePackCanvas(val width: Int, val height: Int)
 
@@ -69,6 +103,10 @@ data class ScenePackReceiver(
 
 data class ScenePackSkyProfile(val skyTintArgb: Int, val horizonTintArgb: Int)
 
+data class ScenePackAnchorPoint(val x: Int, val y: Int)
+
+data class ScenePackEmitterAnchor(val id: String, val anchor: ScenePackAnchorPoint)
+
 enum class ScenePackManifestRejection {
     MALFORMED_JSON,
     INVALID_MANIFEST,
@@ -81,10 +119,11 @@ enum class ScenePackManifestRejection {
 sealed interface ScenePackManifestDecodeResult {
     data class Accepted(val manifest: ScenePackManifest) : ScenePackManifestDecodeResult
     data class AcceptedV3(val manifest: ScenePackManifestV3) : ScenePackManifestDecodeResult
+    data class AcceptedV4(val manifest: ScenePackManifestV4) : ScenePackManifestDecodeResult
     data class Rejected(val reason: ScenePackManifestRejection) : ScenePackManifestDecodeResult
 }
 
-/** Bounded, side-effect-free decoder for the closed scene-pack manifest v2 and v3 envelopes. */
+/** Bounded, side-effect-free decoder for the closed scene-pack manifest v2, v3, and v4 envelopes. */
 object ScenePackManifestDecoder {
     const val MAX_MANIFEST_BYTES = 16 * 1024
     private const val MAX_NESTING_DEPTH = 4
@@ -94,11 +133,14 @@ object ScenePackManifestDecoder {
     private const val V2_RENDERER_POLICY_VERSION = 1
     private const val V3_MANIFEST_VERSION = 3
     private const val V3_RENDERER_POLICY_VERSION = 2
+    private const val V4_MANIFEST_VERSION = 4
+    private const val V4_RENDERER_POLICY_VERSION = 3
     private const val ENGINE_COMPATIBILITY = 1
     private const val V3_WORLD_DEFINITION_REF = "registered-multi-plane"
     private const val V3_PLANES_CAPABILITY = "world.planes.image-png"
     private const val V3_RECEIVER_CAPABILITY = "world.receiver.mask-png"
     private const val V3_SKY_CAPABILITY = "world.sky.fixed-tint"
+    private const val V4_EMITTER_ANCHOR_CAPABILITY = "world.fixture.emitter-anchor"
     private const val V3_SKY_TINT_ARGB = 1_715_299_214
     private const val V3_HORIZON_TINT_ARGB = 1_724_023_656
     private const val V3_MAX_CANVAS_AXIS = 2_048
@@ -148,13 +190,13 @@ object ScenePackManifestDecoder {
                 val rendererPolicyVersion = dispatch.rendererPolicyVersion.integerValueOrNull()
                     ?: return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
 
-                if (manifestVersion != BigInteger.valueOf(V3_MANIFEST_VERSION.toLong()) ||
-                    rendererPolicyVersion != BigInteger.valueOf(V3_RENDERER_POLICY_VERSION.toLong())
-                ) {
-                    return rejected(ScenePackManifestRejection.UNSUPPORTED_VERSION)
+                when {
+                    manifestVersion == BigInteger.valueOf(V3_MANIFEST_VERSION.toLong()) &&
+                        rendererPolicyVersion == BigInteger.valueOf(V3_RENDERER_POLICY_VERSION.toLong()) -> decodeV3(bytes)
+                    manifestVersion == BigInteger.valueOf(V4_MANIFEST_VERSION.toLong()) &&
+                        rendererPolicyVersion == BigInteger.valueOf(V4_RENDERER_POLICY_VERSION.toLong()) -> decodeV4(bytes)
+                    else -> rejected(ScenePackManifestRejection.UNSUPPORTED_VERSION)
                 }
-
-                decodeV3(bytes)
             }
         }
     }
@@ -197,6 +239,26 @@ object ScenePackManifestDecoder {
             return rejected(ScenePackManifestRejection.MALFORMED_JSON)
         }
         return validateV3(root)
+    }
+
+    private fun decodeV4(bytes: ByteArray): ScenePackManifestDecodeResult {
+        val root = try {
+            v3JsonFactory.createParser(bytes).use { parser ->
+                val parsed = v3ObjectMapper.readTree<JsonNode>(parser)
+                    ?: return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+                if (parser.nextToken() != null) {
+                    return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+                }
+                parsed
+            }
+        } catch (_: StreamConstraintsException) {
+            return rejected(ScenePackManifestRejection.LIMIT_EXCEEDED)
+        } catch (_: JsonProcessingException) {
+            return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+        } catch (_: IOException) {
+            return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+        }
+        return validateV4(root)
     }
 
     private fun validateV2(root: JsonNode): ScenePackManifestDecodeResult {
@@ -279,7 +341,18 @@ object ScenePackManifestDecoder {
         )
     }
 
-    private fun validateV3(root: JsonNode): ScenePackManifestDecodeResult {
+    private fun validateV3(root: JsonNode): ScenePackManifestDecodeResult =
+        validateMultiPlane(root, V3_MANIFEST_VERSION, V3_RENDERER_POLICY_VERSION, supportsEmitterAnchor = false)
+
+    private fun validateV4(root: JsonNode): ScenePackManifestDecodeResult =
+        validateMultiPlane(root, V4_MANIFEST_VERSION, V4_RENDERER_POLICY_VERSION, supportsEmitterAnchor = true)
+
+    private fun validateMultiPlane(
+        root: JsonNode,
+        manifestVersion: Int,
+        rendererPolicyVersion: Int,
+        supportsEmitterAnchor: Boolean,
+    ): ScenePackManifestDecodeResult {
         if (!root.isObject) return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
 
         val requiredRootFields = setOf(
@@ -296,7 +369,8 @@ object ScenePackManifestDecoder {
             "receiver",
         )
         val rootNames = fieldNames(root)
-        if (!rootNames.containsAll(requiredRootFields) || rootNames.any { it !in requiredRootFields && it != "skyProfile" }) {
+        val optionalRootFields = if (supportsEmitterAnchor) setOf("skyProfile", "emitterAnchors") else setOf("skyProfile")
+        if (!rootNames.containsAll(requiredRootFields) || rootNames.any { it !in requiredRootFields && it !in optionalRootFields }) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         }
 
@@ -310,10 +384,10 @@ object ScenePackManifestDecoder {
         if (worldDefinitionRef != V3_WORLD_DEFINITION_REF) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         }
-        if (!root["manifestVersion"].isExactInteger(V3_MANIFEST_VERSION)) {
+        if (!root["manifestVersion"].isExactInteger(manifestVersion)) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         }
-        if (!root["rendererPolicyVersion"].isExactInteger(V3_RENDERER_POLICY_VERSION)) {
+        if (!root["rendererPolicyVersion"].isExactInteger(rendererPolicyVersion)) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         }
         val engineCompatibilityNode = root["engineCompatibility"]
@@ -337,15 +411,27 @@ object ScenePackManifestDecoder {
 
         val optionalCapabilities = root["optionalCapabilities"].stringArrayOrNull()
             ?: return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
-        if (optionalCapabilities.size > 1 || optionalCapabilities.toSet().size != optionalCapabilities.size) {
+        val supportedOptionalCapabilities = if (supportsEmitterAnchor) {
+            setOf(V3_SKY_CAPABILITY, V4_EMITTER_ANCHOR_CAPABILITY)
+        } else {
+            setOf(V3_SKY_CAPABILITY)
+        }
+        if (optionalCapabilities.size > supportedOptionalCapabilities.size ||
+            optionalCapabilities.toSet().size != optionalCapabilities.size
+        ) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         }
-        if (optionalCapabilities.any { it != V3_SKY_CAPABILITY }) {
+        if (optionalCapabilities.any { it !in supportedOptionalCapabilities }) {
             return rejected(ScenePackManifestRejection.UNSUPPORTED_CAPABILITY)
         }
         val hasSkyProfile = root.has("skyProfile")
         val hasSkyCapability = optionalCapabilities.contains(V3_SKY_CAPABILITY)
         if (hasSkyProfile != hasSkyCapability) {
+            return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+        }
+        val hasEmitterAnchors = root.has("emitterAnchors")
+        val hasEmitterAnchorCapability = optionalCapabilities.contains(V4_EMITTER_ANCHOR_CAPABILITY)
+        if (hasEmitterAnchors != hasEmitterAnchorCapability || (!supportsEmitterAnchor && hasEmitterAnchors)) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         }
 
@@ -390,6 +476,36 @@ object ScenePackManifestDecoder {
             canvasWidth.toLong() * canvasHeight.toLong() > V3_MAX_CANVAS_PIXELS
         ) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+        }
+
+        val emitterAnchors = if (hasEmitterAnchors) {
+            val anchorsNode = root["emitterAnchors"]
+            if (!anchorsNode.isArray || anchorsNode.size() != 1) {
+                return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+            }
+            val anchorNode = anchorsNode[0]
+            if (!anchorNode.isObject || !hasExactFields(anchorNode, setOf("id", "anchor"))) {
+                return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+            }
+            val id = anchorNode["id"].textValueOrNull()
+                ?: return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+            if (id.length !in 1..64 || !id.all { it.code <= 0x7f } || !v3ReferenceIdPattern.matches(id)) {
+                return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+            }
+            val pointNode = anchorNode["anchor"]
+            if (!pointNode.isObject || !hasExactFields(pointNode, setOf("x", "y"))) {
+                return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+            }
+            val x = pointNode["x"].intValueOrNull()
+                ?: return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+            val y = pointNode["y"].intValueOrNull()
+                ?: return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+            if (x !in 0 until canvasWidth || y !in 0 until canvasHeight) {
+                return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+            }
+            listOf(ScenePackEmitterAnchor(id, ScenePackAnchorPoint(x, y)))
+        } else {
+            emptyList()
         }
 
         val planesNode = root["planes"]
@@ -460,26 +576,52 @@ object ScenePackManifestDecoder {
             null
         }
 
-        return ScenePackManifestDecodeResult.AcceptedV3(
-            ScenePackManifestV3(
-                packId = packId,
-                manifestVersion = V3_MANIFEST_VERSION,
-                worldDefinitionRef = worldDefinitionRef,
-                engineCompatibility = ENGINE_COMPATIBILITY,
-                rendererPolicyVersion = V3_RENDERER_POLICY_VERSION,
-                requiredCapabilities = immutableList(requiredCapabilities),
-                optionalCapabilities = immutableList(optionalCapabilities),
-                assetReferences = immutableList(assetReferences),
-                canvas = ScenePackCanvas(canvasWidth, canvasHeight),
-                planes = immutableList(planes),
-                receiver = ScenePackReceiver(
-                    assetRef = receiverAssetRef,
-                    planeRole = receiverPlaneRole,
-                    bounds = ScenePackBounds(left, top, right, bottom),
-                ),
-                skyProfile = skyProfile,
-            ),
+        val immutableReferences = immutableList(assetReferences)
+        val canvas = ScenePackCanvas(canvasWidth, canvasHeight)
+        val immutablePlanes = immutableList(planes)
+        val receiver = ScenePackReceiver(
+            assetRef = receiverAssetRef,
+            planeRole = receiverPlaneRole,
+            bounds = ScenePackBounds(left, top, right, bottom),
         )
+        val immutableRequiredCapabilities = immutableList(requiredCapabilities)
+        val immutableOptionalCapabilities = immutableList(optionalCapabilities)
+        return if (supportsEmitterAnchor) {
+            ScenePackManifestDecodeResult.AcceptedV4(
+                ScenePackManifestV4(
+                    packId = packId,
+                    manifestVersion = manifestVersion,
+                    worldDefinitionRef = worldDefinitionRef,
+                    engineCompatibility = ENGINE_COMPATIBILITY,
+                    rendererPolicyVersion = rendererPolicyVersion,
+                    requiredCapabilities = immutableRequiredCapabilities,
+                    optionalCapabilities = immutableOptionalCapabilities,
+                    assetReferences = immutableReferences,
+                    canvas = canvas,
+                    planes = immutablePlanes,
+                    receiver = receiver,
+                    skyProfile = skyProfile,
+                    emitterAnchors = immutableList(emitterAnchors),
+                ),
+            )
+        } else {
+            ScenePackManifestDecodeResult.AcceptedV3(
+                ScenePackManifestV3(
+                    packId = packId,
+                    manifestVersion = manifestVersion,
+                    worldDefinitionRef = worldDefinitionRef,
+                    engineCompatibility = ENGINE_COMPATIBILITY,
+                    rendererPolicyVersion = rendererPolicyVersion,
+                    requiredCapabilities = immutableRequiredCapabilities,
+                    optionalCapabilities = immutableOptionalCapabilities,
+                    assetReferences = immutableReferences,
+                    canvas = canvas,
+                    planes = immutablePlanes,
+                    receiver = receiver,
+                    skyProfile = skyProfile,
+                ),
+            )
+        }
     }
 
     private fun preflight(bytes: ByteArray): PreflightResult {

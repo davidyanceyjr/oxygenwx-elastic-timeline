@@ -68,6 +68,7 @@ import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeValidity
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeVersion
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGeneration
+import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationMultiPlane
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationV3
 import com.oxygen.weather.timeline.data.scenepack.ScenePackInstallOutcome
 import com.oxygen.weather.timeline.data.scenepack.ScenePackInstaller
@@ -261,6 +262,18 @@ class CatalogPickerDelegate : ActivityVariantDelegate {
         ) return null
         val installer = synchronized(this) { worldPackProofInstaller } ?: return null
         return installer.resolveCurrentGenerationV3(entry)
+    }
+
+    override fun resolveWorldPackCandidateMultiPlane(
+        host: ActivityVariantDelegate.Host,
+        entry: InstalledThemeCatalogEntry,
+    ): ScenePackCurrentGenerationMultiPlane? {
+        if (entry.id.value != WorldPackCompositionAdapter.FIXTURE_PACK_ID ||
+            entry.origin != InstalledThemeOrigin.APP_OWNED ||
+            entry.validity != InstalledThemeValidity.COMPATIBLE
+        ) return null
+        val installer = synchronized(this) { worldPackProofInstaller } ?: return null
+        return installer.resolveCurrentGenerationMultiPlane(entry)
     }
 
     private fun worldPackProofInstallerFor(host: ActivityVariantDelegate.Host): ScenePackInstaller = synchronized(this) {

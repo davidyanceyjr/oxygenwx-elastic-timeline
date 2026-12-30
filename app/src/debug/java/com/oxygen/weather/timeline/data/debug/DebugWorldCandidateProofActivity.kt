@@ -73,10 +73,10 @@ class DebugWorldCandidateProofActivity : ComponentActivity() {
             val entry = installer.queryCatalog(InstalledThemeCatalog.BUNDLED_FREE_ROLE_METADATA)
                 .single { it.id.value == installed.packId }
             val resolver: (com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry) ->
-                com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationV3? =
-                installer::resolveCurrentGenerationV3
+                com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationMultiPlane? =
+                installer::resolveCurrentGenerationMultiPlane
 
-            val a = WorldPackCandidateLoader.load(entry, resolver) {
+            val a = WorldPackCandidateLoader.loadMultiPlane(entry, resolver) {
                 workerThreads += Thread.currentThread().name
             }.requireCandidate()
             first = a
@@ -88,7 +88,7 @@ class DebugWorldCandidateProofActivity : ComponentActivity() {
             report["admissionAfterA"] = admissionRecord(afterA.liveCandidateSlots,
                 afterA.retainedDecodedBytes, afterA.decodeInFlight)
 
-            val b = WorldPackCandidateLoader.load(entry, resolver) {
+            val b = WorldPackCandidateLoader.loadMultiPlane(entry, resolver) {
                 workerThreads += Thread.currentThread().name
             }
                 .requireCandidate()
@@ -121,7 +121,7 @@ class DebugWorldCandidateProofActivity : ComponentActivity() {
                 val attempt = async {
                     val attemptJob = currentCoroutineContext()[Job]
                         ?: error("Cancellation proof has no attempt job")
-                    WorldPackCandidateLoader.load(entry, resolver) { progress ->
+                    WorldPackCandidateLoader.loadMultiPlane(entry, resolver) { progress ->
                         workerThreads += Thread.currentThread().name
                         cancelledBorrowed += progress.bitmap
                         if (progress.index == 2) {
