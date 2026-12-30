@@ -3342,7 +3342,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 ### OX-OBJ — Environmental Objects
 
-**Workstream outcome:** One optional public object capability at a time: declaration, vegetation, water, and banner.
+**Workstream outcome:** Add bounded object capabilities when an authored scene needs them. The sconce anchor and wind debris are established; OX-OBJ.3 records that water scenery is optional, while the Park banner remains a separate planned slice.
 
 ### OX-OBJ.1 — Declare the Park wall-sconce emitter anchor — DONE
 
@@ -3398,48 +3398,30 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 45–60%.
 
-### OX-OBJ.3 — Add one optional bounded water element — PLANNED
+### OX-OBJ.3 — Resolve optional water-scene scope — DONE
 
-**Objective/scope:** Prove a neutral, registered water object or water plane region that responds visually to accepted lighting and optional supported wind. No water body is assumed present in current Park artwork; use an approved small fixture or existing suitable element.
+**Objective/scope:** Resolve whether water scenery is required and how a scene may author it. The owner clarified that water scenery beyond rain is optional: some scenes contain none. If a future scene needs water, it may be part of its Middleground or Foreground artwork or a separate element asset. No Park water fixture, public water role, or water renderer is required by this decision slice.
 
-**Implementation boundary:**
+**Depends on:** None.
 
-- Define one transparent neutral water asset/region and mask, bounded bank/edge, depth, anchor, and eligibility to accepted ambient/directional light. Use an existing lighting response where suitable. Avoid a second sky image or new reflection engine.
-- If approved, add one restrained ripple or highlight treatment confined to the water mask. Wind influences an artistic pattern only if supported; maintain calm/unknown and static behavior. No claim of wave height, stream speed, tide, water temperature or water level.
-- Keep water itself separate from wet-surface treatment. No rainfall accumulation, fluid simulation, real-time scene reflection, puddle generation, displacement of nearby scenery or novel shadow engine.
-- Ensure no water in a theme without the authored element; validate optional resource/capability with the existing pack path.
+**Exit:** The owner clarification is recorded in the slice plan and closeout; the stale mandatory fixture, manifest extension, mask, ripple, and installed water-proof requirements are removed. Scenes without authored water need no water artifact. A later scene-specific implementation receives its own bounded roadmap slice and chooses its artwork route, dependencies, contract, and visual evidence then.
 
-- One optional water role and one small fixture: public declaration, neutral resource and mask, optional bounded visual response. No assumptions about existing Park water; no physical reflection.
-- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
+**Evidence:** `.codex/plans/drafts/ox-obj3-bounded-water-element.md` records the original proposal, owner clarification, and final disposition. `.codex/history/ox-obj3-water-scope-disposition.md` records this documentation-only closeout. No cycle ID was assigned, and no app change or installed water proof is claimed.
 
-**Repo anchors:** ScenePlaneStack.kt; SceneDescription.kt; accepted OBJ.1 descriptor, world transform, PACK registry and RUN trusted composition. Locate exact owning files/ranges at Gate 1.
-
-**Depends on:** OX-OBJ.1.
-
-**Exit:** A single declared eligible water region draws registered neutral art and bounded approved response at correct scene depth; no water leaks beyond mask/bank or alters UI or adjacent plates; missing optional water produces no visible artifact. Valid installed fixture/world or accepted device proof shows contrasting light states and static/animated behavior as applicable. A deactivated or unsupported element is safe and no new fetch occurs.
-
-**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
-
-**Verification:** One actual release water fixture showing mask-confined response; inspect absent role and static/motion policy. Reuse unrelated lifecycle and lighting proof. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
-
-**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Actual art/registration and optionality contract, installed matched day/night and optional-absent state, source-valid wind example if used, focused interaction evidence if applicable.
-
-**Slice board(s):** pending `.codex/concepts/OX-OBJ.3-water-object-behavior-board/` plus `OX-OBJ.3-water-object-ui-board`.
-
-**Context target:** 45–60%. Seek owner disposition if the only feasible proof requires designing a full new world.
+**Slice board(s):** None for this documentation-only scope decision. The OBJ.1 and OBJ.2 boards remain references for existing authored-object paths, not evidence of water artwork.
 
 ### OX-OBJ.4 — Separate banner motion from live information and integrate optional objects — PLANNED
 
-**Objective/scope:** Make one existing Park banner or flag an authored, registered optional object with a bounded motion/static variant, keeping the exact selected-time wind readout intact. Consolidate the .1–.3 object capability seam without generalizing all existing objects.
+**Objective/scope:** Make one existing Park banner or flag an authored, registered optional object with a bounded motion/static variant, keeping the exact selected-time wind readout intact. Reuse the completed OBJ.1 and OBJ.2 seams where applicable without depending on water implementation or generalizing all existing objects.
 
 **Implementation boundary:**
 
 - Review OX-124/127 and actual banner/light/foreground composition; use one neutral banner with fixed attachment and restrained movement. Consume supported wind direction and speed through OX-ATM.4 or accepted static fallback.
 - Treat decorative fabric and text-bearing region as distinct roles with shared anchor. The existing wind glyph/text/units and independent missing field behavior remain authoritative; ensure display geometry is stationary/readable or uses a bounded approved transform.
-- Keep lighting/shadows eligible only within accepted masks. Reuse object declaration across vegetation/water/banner proof; verify optional absence, static mode and resource release on switch. Retire only superseded banner-specific draw helpers if proven no remaining caller.
+- Keep lighting/shadows eligible only within accepted masks. Reuse relevant OBJ.1 anchor and OBJ.2 bounded-art evidence; verify optional absence, static mode and resource release on switch. Retire only superseded banner-specific draw helpers if proven no remaining caller.
 - Do not change banner factual content, font hierarchy, mural layout, interaction mechanics, new animation engine or all-world art. If text cannot remain readable with animation, retain static text-bearing fabric and animate only approved decorative region.
 
-- One public decorative banner role, separate exact text from fabric geometry; reuse current wind binding and application gesture/readout ownership. Record earlier OBJ.2/.3 proofs by reference; this is not a full object matrix.
+- One public decorative banner role, separate exact text from fabric geometry; reuse current wind binding and application gesture/readout ownership. Record earlier relevant OBJ.1/.2 proofs by reference; this is not a full object matrix.
 - For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
 
 **Repo anchors:** UrbanParkWindBannerReading; createUrbanParkWindBannerSurface; CatalogTimeLabScreen.kt; OBJ.1 descriptor and approved existing banner draw sites. Locate exact owning files/ranges at Gate 1.
@@ -3450,7 +3432,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
 
-**Verification:** One installed banner showing readable exact wind fact and bounded decorative response; source-check missing fields and static fallback. Cite vegetation, water, switch and optional-role evidence rather than repeating it. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+**Verification:** One installed banner showing readable exact wind fact and bounded decorative response; source-check missing fields and static fallback. Cite relevant OBJ.1/.2, switch, and optional-role evidence rather than repeating it. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
 
 **Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. before/after banner/readout with source-valid weather and reverse scrub; relevant animation/static/switch observations; actual role/call-site inventory, resource bounds and limitations.
 
@@ -3686,7 +3668,7 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 **Implementation boundary:**
 
 - Plan one assembled representative release scene with exact selected-time facts and applicable visible treatments; cite earlier role evidence for alternate conditions. Do not repeat the weather/world matrix.
-- Verify exact data remains readable, anchored and current throughout accepted scene composition. Atmospheric layering, grade/shadow, water, vegetation, banner and surface treatments cannot obscure mandatory information. Preserve existing accessible text and interaction ownership; no broad RTL/TalkBack matrix without separately authorized TEST leaf.
+- Verify exact data remains readable, anchored and current throughout accepted scene composition. Atmospheric layering, grade/shadow, authored water where present, vegetation, banner and surface treatments cannot obscure mandatory information. Preserve existing accessible text and interaction ownership; no broad RTL/TalkBack matrix without separately authorized TEST leaf.
 - Verify omission of optional registered surface and safe fallback; no stale selected reading, extra source fetch, duplicate visible facts or lost source disclosure. Fix only bounded integration/anchor ownership defects; unrelated UI changes return to owner.
 - Record public authoring subset (actual supported binding IDs, anchor/geometry constraints, opt-in/fallback, validated pack capabilities), any runtime-only requirement that blocks actual theme authorability, and relevant existing evidence. No new system-wide performance or interaction matrix.
 - Provide a concise systems readiness handoff for a separate original theme design and pack implementation. If a capability essential to the later theme is not actually pack-authorable, flag the exact blocker for owner prioritization. Do not silently add a new compiler/installer or a fourth leaf.
