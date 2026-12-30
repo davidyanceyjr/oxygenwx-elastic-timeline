@@ -179,4 +179,6 @@ Visual evidence is one installed Release on one Pixel 3 XL, using one supported
 wind pair and two selected instants. It demonstrates the component order and
 selected-time movement for this fixture and viewport; it is not a broad device
 performance or graphics benchmark. Cloud redesign remains a later slice.
-No commit or publication was requested.
+The implementation was committed and pushed to `origin/main` as
+`41c401b19f503b52dde640f70b3200aefaeeb735` after the user authorized
+publication.

@@ -47,3 +47,9 @@ Installed visual evidence covers one non-debuggable Release, one Pixel 3 XL,
 one supported wind pair, and two selected instants. It does not establish a
 device matrix or a broad performance benchmark. Cloud redesign remains a later
 slice. No commit or publication was requested.
+
+## Publication
+
+After the implementation closeout, the user authorized publication. Commit
+`41c401b19f503b52dde640f70b3200aefaeeb735` was pushed to `origin/main` and
+verified against the remote branch.
