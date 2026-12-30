@@ -418,6 +418,16 @@ internal val APPROVED_RELEASE_FIXTURES = listOf(
         rendererPolicyVersion = 3,
         engineCompatibility = 1,
     ),
+    ApprovedReleaseFixture(
+        packId = "registered-park-wind-debris-v5",
+        archiveSha256 = "f3c4ab8b4634995d9019e0e39cc7d59bc0e11bd197a7f11d784199c83c956a2b",
+        contentIdentity = "sha256:31010d924d3457a83de488fd9a8c3072e2c94a0bb6d1da6db9d316e725b93203",
+        displayName = "Registered Park Wind Debris v5",
+        version = "obj2-debris-v1",
+        manifestVersion = 5,
+        rendererPolicyVersion = 4,
+        engineCompatibility = 1,
+    ),
 )
 
 private fun ByteArray.toLowerHex(): String = joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }

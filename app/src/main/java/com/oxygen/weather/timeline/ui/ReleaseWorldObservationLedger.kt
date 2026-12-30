@@ -10,6 +10,18 @@ internal data class ReleaseWorldObservation(
     val packId: String? = null,
     val contentIdentity: String? = null,
     val committedPackId: String? = null,
+    val sceneSelectedInstant: String? = null,
+    val windPairActive: Boolean? = null,
+    val windPairStart: String? = null,
+    val windPairEnd: String? = null,
+    val windSpeedKph: Double? = null,
+    val windFromDegrees: Double? = null,
+    val windDisplacementXViewportLengths: Double? = null,
+    val windDisplacementYViewportLengths: Double? = null,
+    val sceneViewportWidthPx: Int? = null,
+    val sceneViewportHeightPx: Int? = null,
+    val windSpriteAssetCount: Int? = null,
+    val windSpriteInstanceCount: Int? = null,
 )
 
 /** A ledger survives observer recreation and is replaced only when the process starts again. */

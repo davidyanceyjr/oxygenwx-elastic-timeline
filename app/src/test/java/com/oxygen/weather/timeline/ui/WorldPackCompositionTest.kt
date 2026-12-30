@@ -76,6 +76,24 @@ class WorldPackCompositionTest {
     }
 
     @Test
+    fun windDebrisUsesThreeAppOwnedDepthBandsAroundTheScenePlanes() {
+        val order = trustedWorldCompositionRoleOrder(
+            fogEligible = false,
+            sunVisible = false,
+            moonVisible = false,
+            walkwayResponseEligible = true,
+            fixtureEmitterEligible = true,
+            windDebrisEligible = true,
+        )
+        assertTrue(order.indexOf(TrustedWorldCompositionRole.WIND_DEBRIS_BEHIND_MIDDLEGROUND) < order.indexOf(TrustedWorldCompositionRole.MIDDLEGROUND))
+        assertTrue(order.indexOf(TrustedWorldCompositionRole.MIDDLEGROUND) < order.indexOf(TrustedWorldCompositionRole.WIND_DEBRIS_BETWEEN_PLANES))
+        assertTrue(order.indexOf(TrustedWorldCompositionRole.WIND_DEBRIS_BETWEEN_PLANES) < order.indexOf(TrustedWorldCompositionRole.FOREGROUND))
+        assertTrue(order.indexOf(TrustedWorldCompositionRole.FOREGROUND) < order.indexOf(TrustedWorldCompositionRole.EMITTER_AIR_GLOW))
+        assertTrue(order.indexOf(TrustedWorldCompositionRole.EMITTER_POOLS) < order.indexOf(TrustedWorldCompositionRole.WALKWAY_RESPONSE))
+        assertTrue(order.indexOf(TrustedWorldCompositionRole.WALKWAY_RESPONSE) < order.indexOf(TrustedWorldCompositionRole.WIND_DEBRIS_IN_FRONT))
+    }
+
+    @Test
     fun registrationFactsAreMappedByRoleAndRemainIndependentOfResourceArrayOrder() {
         val candidate = candidate(reverseArrays = true)
         assertNull(WorldPackCompositionAdapter.identityRejection(candidate))

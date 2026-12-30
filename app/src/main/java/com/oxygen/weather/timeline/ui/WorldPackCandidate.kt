@@ -8,6 +8,7 @@ import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationV3
 import com.oxygen.weather.timeline.data.scenepack.ScenePackEmitterAnchor
 import com.oxygen.weather.timeline.data.scenepack.ScenePackPlaneRole
 import com.oxygen.weather.timeline.data.scenepack.ScenePackSkyProfile
+import com.oxygen.weather.timeline.data.scenepack.ScenePackWindDebrisSprite
 import java.util.Collections
 import java.util.zip.CRC32
 import kotlinx.coroutines.CancellationException
@@ -22,6 +23,11 @@ internal data class WorldPackCandidateResource(
     val isReceiver: Boolean,
     val encodedBytes: Long,
     val decodedAllocationBytes: Long,
+)
+
+internal data class WorldPackCandidateWindDebrisSprite(
+    val declaration: ScenePackWindDebrisSprite,
+    val bitmap: Bitmap,
 )
 
 /** Complete, immutable v3 world resources. Borrowed Bitmaps become invalid at [close]. */
@@ -52,6 +58,7 @@ internal class WorldPackCandidate internal constructor(
     val skyDisposition: WorldPackSkyDisposition get() = definition.skyDisposition
     val skyProfile: ScenePackSkyProfile? get() = definition.skyProfile
     val emitterAnchors: List<ScenePackEmitterAnchor> get() = definition.emitterAnchors
+    val windDebrisSprites: List<ScenePackWindDebrisSprite> get() = definition.windDebrisSprites
     val resources: List<WorldPackCandidateResource> = Collections.unmodifiableList(ArrayList(resources))
     override val isOpen: Boolean get() = resourceOwner.isOpen
 
@@ -62,6 +69,15 @@ internal class WorldPackCandidate internal constructor(
     }
 
     val receiverMask: Bitmap get() = resourceOwner.get(definition.receiverReferenceId)
+
+    fun windDebrisSprite(id: String): WorldPackCandidateWindDebrisSprite {
+        val declaration = definition.windDebrisSprites.firstOrNull { it.id == id }
+            ?: throw NoSuchElementException("No registered wind-debris sprite: $id")
+        return WorldPackCandidateWindDebrisSprite(
+            declaration = declaration,
+            bitmap = resourceOwner.get(declaration.assetRef),
+        )
+    }
 
     override fun close() = resourceOwner.close()
 }
@@ -218,13 +234,15 @@ internal object WorldPackCandidateLoader {
                 }
             ) return WorldPackLoadResult.Failure(WorldPackLoadFailureReason.RESOURCE_SIZE_MISMATCH)
 
-            val dimensionsByPath = LinkedHashMap<String, Pair<Int, Int>>(WorldPackMemoryPolicy.RESOURCE_COUNT)
+            val dimensionsByPath = LinkedHashMap<String, Pair<Int, Int>>(WorldPackMemoryPolicy.MAX_RESOURCE_COUNT)
             for (resource in definition.resources) {
                 val bytes = encodedResources[resource.reference.path]
                     ?: return WorldPackLoadResult.Failure(WorldPackLoadFailureReason.RESOURCE_SET_MISMATCH)
                 val dimensions = readPngDimensions(bytes)
                     ?: return WorldPackLoadResult.Failure(WorldPackLoadFailureReason.PNG_HEADER_REJECTED)
-                if (dimensions.first != definition.canvas.width || dimensions.second != definition.canvas.height) {
+                if ((resource.expectedWidth > 0 && dimensions.first != resource.expectedWidth) ||
+                    (resource.expectedHeight > 0 && dimensions.second != resource.expectedHeight)
+                ) {
                     return WorldPackLoadResult.Failure(WorldPackLoadFailureReason.PNG_HEADER_REJECTED)
                 }
                 dimensionsByPath[resource.reference.path] = dimensions
@@ -239,16 +257,19 @@ internal object WorldPackCandidateLoader {
                 return WorldPackLoadResult.Failure(WorldPackLoadFailureReason.RESOURCE_BUDGET_EXCEEDED)
             }
 
-            val decodeOrder = ArrayList<WorldPackResourceDeclaration>(WorldPackMemoryPolicy.RESOURCE_COUNT)
+            val decodeOrder = ArrayList<WorldPackResourceDeclaration>(WorldPackMemoryPolicy.MAX_RESOURCE_COUNT)
             for (role in ScenePackPlaneRole.entries) {
                 val referenceId = definition.planesByRole[role]
                     ?: return WorldPackLoadResult.Failure(WorldPackLoadFailureReason.UNSUPPORTED_DEFINITION)
                 decodeOrder += definition.resourcesByReferenceId.getValue(referenceId)
             }
             decodeOrder += definition.resourcesByReferenceId.getValue(definition.receiverReferenceId)
-            val actualAllocations = LinkedHashMap<String, Long>(WorldPackMemoryPolicy.RESOURCE_COUNT)
+            definition.windDebrisSprites.forEach { sprite ->
+                decodeOrder += definition.resourcesByReferenceId.getValue(sprite.assetRef)
+            }
+            val actualAllocations = LinkedHashMap<String, Long>(WorldPackMemoryPolicy.MAX_RESOURCE_COUNT)
             var actualDecodedTotal = 0L
-            val decodedResources = ArrayList<WorldPackCandidateResource>(WorldPackMemoryPolicy.RESOURCE_COUNT)
+            val decodedResources = ArrayList<WorldPackCandidateResource>(WorldPackMemoryPolicy.MAX_RESOURCE_COUNT)
             for ((index, declaration) in decodeOrder.withIndex()) {
                 currentCoroutineContext().ensureActive()
                 val encoded = encodedResources[declaration.reference.path]
@@ -291,9 +312,10 @@ internal object WorldPackCandidateLoader {
                 )
                 if (!WorldPackDecodedAdmission.accepted(
                         properties,
-                        definition.canvas.width,
-                        definition.canvas.height,
+                        declaration.expectedWidth,
+                        declaration.expectedHeight,
                         declaration.isReceiver,
+                        requiresAlpha = declaration.isReceiver || declaration.windDebrisSprite != null,
                     )
                 ) return WorldPackLoadResult.Failure(WorldPackLoadFailureReason.BITMAP_PROPERTIES_REJECTED)
 

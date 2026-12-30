@@ -1,0 +1,115 @@
+{
+  "packId": "registered-park-wind-debris-v5",
+  "manifestVersion": 5,
+  "worldDefinitionRef": "registered-multi-plane",
+  "engineCompatibility": 1,
+  "rendererPolicyVersion": 4,
+  "requiredCapabilities": [
+    "world.planes.image-png",
+    "world.receiver.mask-png"
+  ],
+  "optionalCapabilities": [
+    "world.sky.fixed-tint",
+    "world.fixture.emitter-anchor",
+    "world.wind-debris.sprites-png"
+  ],
+  "assetReferences": [
+    {
+      "refId": "plane-background",
+      "path": "assets/world/background.png",
+      "mediaType": "image/png",
+      "sha256": "518a1f7d051c5d034324ff41ef4c9d9bdc9793cad77dfa6d8e1d81efcfae2f85"
+    },
+    {
+      "refId": "plane-middleground",
+      "path": "assets/world/middleground.png",
+      "mediaType": "image/png",
+      "sha256": "335b83c9f9a7e9fab5e0f6f72c2909b24bc8ce50d7d8e0f79ab672beb9bab0dd"
+    },
+    {
+      "refId": "plane-foreground",
+      "path": "assets/world/foreground.png",
+      "mediaType": "image/png",
+      "sha256": "793d571aee363a2389172d11c3d4fc3c5e14f32bffec063424f958191941e183"
+    },
+    {
+      "refId": "receiver-walkway",
+      "path": "assets/world/walkway-mask.png",
+      "mediaType": "image/png",
+      "sha256": "1f80e96a26af799194dec87f206f507434d5a6f688a513c5811de0829f3f2bed"
+    },
+    {
+      "refId": "wind-debris-leaf-single",
+      "path": "assets/world/wind-debris-leaf-single.png",
+      "mediaType": "image/png",
+      "sha256": "6bbb56b09064b053f2701878f91e4e2063673e313c816abc194a2bdf19e700e7"
+    },
+    {
+      "refId": "wind-debris-leaf-cluster",
+      "path": "assets/world/wind-debris-leaf-cluster.png",
+      "mediaType": "image/png",
+      "sha256": "2ce5dce5052148848a2c3361923b7a0d47c0d9645ee627ef4b75ee202b55b805"
+    },
+    {
+      "refId": "wind-debris-dust-wisp",
+      "path": "assets/world/wind-debris-dust-wisp.png",
+      "mediaType": "image/png",
+      "sha256": "7f4e7b26a55a2fbd03497feef64730f6c5a5dd9031d7384e4a6393f40d19a3b3"
+    }
+  ],
+  "canvas": {
+    "width": 887,
+    "height": 1774
+  },
+  "planes": [
+    {
+      "role": "Background",
+      "assetRef": "plane-background"
+    },
+    {
+      "role": "Middleground",
+      "assetRef": "plane-middleground"
+    },
+    {
+      "role": "Foreground",
+      "assetRef": "plane-foreground"
+    }
+  ],
+  "receiver": {
+    "assetRef": "receiver-walkway",
+    "planeRole": "Foreground",
+    "bounds": {
+      "left": 298,
+      "top": 1208,
+      "right": 698,
+      "bottom": 1773
+    }
+  },
+  "skyProfile": {
+    "skyTintArgb": 1715299214,
+    "horizonTintArgb": 1724023656
+  },
+  "emitterAnchors": [
+    {
+      "id": "wall-sconce-west",
+      "anchor": {
+        "x": 211,
+        "y": 870
+      }
+    }
+  ],
+  "windDebrisSprites": [
+    {
+      "id": "park-wind-leaf-single",
+      "assetRef": "wind-debris-leaf-single"
+    },
+    {
+      "id": "park-wind-leaf-cluster",
+      "assetRef": "wind-debris-leaf-cluster"
+    },
+    {
+      "id": "park-wind-dust-wisp",
+      "assetRef": "wind-debris-dust-wisp"
+    }
+  ]
+}

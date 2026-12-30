@@ -3372,33 +3372,29 @@ The owner adopted this seven-slice workstream for an Urban Park production migra
 
 **Context target:** 40–55%.
 
-### OX-OBJ.2 — Introduce bounded wind-responsive vegetation — PLANNED
+### OX-OBJ.2 — Introduce bounded wind-responsive vegetation — DONE
 
-**Objective/scope:** Author one representative vegetation element (e.g., existing tree canopy or shrubs) with a static neutral master and registered pivot/region for subtle wind response. Preserve existing Park art style and depth.
+**Objective/scope:** Add three reusable transparent debris sprites (single leaf, leaf cluster, dust wisp) to the Registered Park as independently rendered components. The user selected debris over shrub sway on 2026-12-30. The sprites use three app-owned depth bands: behind Middleground, between Middleground and Foreground, and in front of Foreground. Existing plane bytes, walkway receiver, cloud art, and cloud motion remain unchanged; cloud redesign stays a later slice.
 
 **Implementation boundary:**
 
-- Confirm actual eligible object/resource; reuse isolated neutral PNG component(s), not a whole moving background plate. Preserve rooted trunk/ground contact and keep motion in the approved flexible region.
-- Consume .1 object role and OX-ATM.4 supported wind convention/projection. Keep calibrated artistic amplitude and direction bounded; distinguish calm, unknown and supported wind. Surface-wind data is not a measured canopy motion profile.
-- Keep time-derived state deterministic or isolate optional ambient animation from weather/selection. Provide static/reduced-motion fallback according to current app support. No independent timer that changes selected time, unbounded per-frame mesh/object allocations or new wind reads.
-- Use existing OX-LS grade and accepted eligible masks. Preserve stable caster/receiver assumptions; where motion makes a shadow inconsistent, constrain the proof or return to owner. Do not expand cast-shadow scope.
+- Add the optional v5 capability `world.wind-debris.sprites-png` with exactly three registered RGBA8 sprite resources. The manifest declares each sprite identity and reference only. It cannot author depth bands, path, timing, scale, speed, alpha, blend mode, or instance count.
+- Draw exactly one sprite in each depth band, for at most three instances: the single leaf behind Middleground, the leaf cluster between Middleground and Foreground, and the dust wisp in front of Foreground. App-owned per-band policy sets a maximum width as a fraction of the actual scene viewport, preserves source aspect ratio, and clips all sprites to the viewport.
+- Reuse OX-ATM.4's supported selected-time speed/direction pairing. Integrate capped downwind displacement from earlier active pairs; unsupported gaps contribute no travel. Calm, missing wind, or reduced-motion settings produce no debris draws. Equal selected-time evidence and viewport produce equal positions.
+- Preserve the existing timeline and selected-time authority, candidate ownership and publication behavior, exact v3/v4 fixture identities, and all resource limits. The v5 wind-debris fixture has its own exact archive hash and content identity.
+- Keep the base Background, Middleground, Foreground, and walkway receiver bytes unchanged. Do not change existing cloud assets or motion in this slice.
 
-- Limit to one vegetation resource, fixed root/pivot and bounded flexible region. If the accepted role lacks motion parameters, add only reviewed finite capability parameters via the approved version/admission path.
-- For this single role, use PACK.1's accepted capability/version policy, strict decode/validation and RUN's trusted consumer path. Record exact capability ID/version, declared resource/parameter limits, build/validation results and actual independently installed release proof; preserve legacy compatibility. Do not declare runtime-only wiring as public authorability. If the necessary extension cannot fit this leaf, return to the owner for a separate narrow roadmap.
-
-**Repo anchors:** SceneReading; UrbanParkComposition.kt; accepted OBJ.1 role; ATM.4 motion convention and OX-LS receiver operations. Locate exact owning files/ranges at Gate 1.
+**Repo anchors:** `SemanticScenePlan.kt`, `WorldPackRuntimePolicy.kt`, `WorldPackCandidate.kt`, `WorldPackCompositionAdapter.kt`, `WorldPackCompositionPolicy.kt`, `WindDebrisRenderer.kt`, `AtmosphericScene.kt`, and the v5 scene-pack builder/fixture.
 
 **Depends on:** OX-OBJ.1, OX-ATM.4.
 
-**Exit:** One rooted neutral vegetation object moves within approved bounds under supported wind and holds approved fallback in calm/unknown/static states; repeated selected-time evaluation preserves semantic response and location. Layer/receiver registration, cloud clipping, protected facts and interaction remain intact. Installed supported examples and an approved motion observation route show intended behavior; finite declared resource and motion bounds.
+**Exit:** Focused schema, resource, candidate, composition, and deterministic selected-time tests pass. The exact v5 fixture passes Release validation and installation. Installed Release evidence shows reproducible positions across selected instants from a supported wind pair while preserving the source scene layers and current cloud behavior.
 
-**Timeline preservation:** Preserve the existing timeline and exact selected-time authority. Reuse valid evidence/source boundary for unchanged mechanics; any affected interaction is covered by the single approved verification sequence above, not a separate retest. `docs/SPECIFICATION.md` and `docs/OXYGEN_EXPERIENCE_SPECIFICATION.md` govern this requirement.
+**Evidence:** `.codex/test-artifacts/250-ox-obj2-bounded-wind-debris/` records sprite dimensions/alpha, resource totals, exact fixture identity, focused commands/results, raw installed captures and observation logs, selected wind inputs/instants, and limitations. `.codex/concepts/OX-OBJ.2-bounded-wind-debris/` holds editable and rendered behavior/UI boards derived from source and installed captures. Closeout: `.codex/history/250-ox-obj2-bounded-wind-debris.md`.
 
-**Verification:** One installed wind-responsive vegetation observation showing fixed root and bounded response; inspect calm/unknown/static and prior pack route by source. No separate motion matrix or benchmark. Apply `AGENTS.md` and `docs/ROADMAP_SPECIFICATION.md`; no automated tests without owner authorization.
+**Slice board(s):** `.codex/concepts/OX-OBJ.2-bounded-wind-debris/`.
 
-**Evidence:** Future `.codex/test-artifacts/<cycle-id>/` with README and raw artifacts; `.codex/history/<cycle-id>.md` and archived plan. Actual asset/mask/pivot inventory, selected-time wind source/convention, installed calm/wind and static comparison, movement capture and scoped resource/interaction results; unobservable cases disclosed.
-
-**Slice board(s):** pending `.codex/concepts/OX-OBJ.2-vegetation-wind-behavior-board/` plus `OX-OBJ.2-vegetation-wind-ui-board`.
+**Closeout:** The user selected exactly three total instances, one per depth band. v5 validation, seven-reference persistence, selected-time motion, and exact Release admission are implemented. Focused Debug and Release suites pass with the documented optional artifact skip; Release was installed and observed on Pixel 3 XL. The recorded evidence includes matched captures in one active pair, scoped traces, and rendered behavior/UI boards.
 
 **Context target:** 45–60%.
 

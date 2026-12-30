@@ -12,10 +12,12 @@ import com.oxygen.weather.timeline.data.scenepack.ScenePackAssetReference
 import com.oxygen.weather.timeline.data.scenepack.ScenePackBounds
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCanvas
 import com.oxygen.weather.timeline.data.scenepack.ScenePackManifestV3
+import com.oxygen.weather.timeline.data.scenepack.ScenePackManifestV5
 import com.oxygen.weather.timeline.data.scenepack.ScenePackPlaneBinding
 import com.oxygen.weather.timeline.data.scenepack.ScenePackPlaneRole
 import com.oxygen.weather.timeline.data.scenepack.ScenePackReceiver
 import com.oxygen.weather.timeline.data.scenepack.ScenePackSkyProfile
+import com.oxygen.weather.timeline.data.scenepack.ScenePackWindDebrisSprite
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationV3
 import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicInteger
@@ -85,6 +87,91 @@ class WorldPackCandidateTest {
     }
 
     @Test
+    fun v5SevenResourceAccountingIncludesThreeStandaloneSpriteAllocations() {
+        val paths = listOf(
+            "background.png", "middle.png", "foreground.png", "receiver.png",
+            "leaf-single.png", "leaf-cluster.png", "dust-wisp.png",
+        )
+        val dimensions = linkedMapOf(
+            paths[0] to (887 to 1774),
+            paths[1] to (887 to 1774),
+            paths[2] to (887 to 1774),
+            paths[3] to (887 to 1774),
+            paths[4] to (112 to 92),
+            paths[5] to (148 to 112),
+            paths[6] to (180 to 88),
+        )
+        val sizes = mapOf(
+            paths[0] to 1_176_132L,
+            paths[1] to 1_000_733L,
+            paths[2] to 1_726_943L,
+            paths[3] to 12_934L,
+            paths[4] to 13_456L,
+            paths[5] to 14_533L,
+            paths[6] to 20_681L,
+        )
+        val estimate = WorldPackMemoryPolicy.estimate(0L, sizes, dimensions)
+        assertNotNull(estimate)
+        assertEquals(3_965_412L, estimate!!.encodedBytesTotal)
+        assertEquals(25_347_488L, estimate.estimatedDecodedBytesTotal)
+        assertEquals(7, estimate.estimatedDecodedBytesByPath.size)
+        assertNotNull(WorldPackMemoryPolicy.actualPeak(0L, estimate.encodedBytesTotal,
+            estimate.estimatedDecodedBytesByPath))
+    }
+
+    @Test
+    fun v5DefinitionSnapshotsOnlyTheExactThreeWindDebrisBindings() {
+        val base = manifest()
+        val sprites = listOf(
+            ScenePackWindDebrisSprite("park-wind-leaf-single", "wind-debris-leaf-single"),
+            ScenePackWindDebrisSprite("park-wind-leaf-cluster", "wind-debris-leaf-cluster"),
+            ScenePackWindDebrisSprite("park-wind-dust-wisp", "wind-debris-dust-wisp"),
+        )
+        val v5Registration = registration.copy(
+            packId = "registered-park-wind-debris-v5",
+            version = InstalledThemeVersion("v5-test-v1"),
+            displayName = "Registered Park Wind Debris v5",
+        )
+        val v5 = ScenePackManifestV5(
+            packId = v5Registration.packId,
+            manifestVersion = 5,
+            worldDefinitionRef = "registered-multi-plane",
+            engineCompatibility = 1,
+            rendererPolicyVersion = 4,
+            requiredCapabilities = listOf(WORLD_PLANES_CAPABILITY, WORLD_RECEIVER_CAPABILITY),
+            optionalCapabilities = listOf(WORLD_WIND_DEBRIS_SPRITES_CAPABILITY),
+            assetReferences = base.assetReferences + listOf(
+                ScenePackAssetReference("wind-debris-leaf-single", "world/leaf-single.png", "image/png", "4".repeat(64)),
+                ScenePackAssetReference("wind-debris-leaf-cluster", "world/leaf-cluster.png", "image/png", "5".repeat(64)),
+                ScenePackAssetReference("wind-debris-dust-wisp", "world/dust-wisp.png", "image/png", "6".repeat(64)),
+            ),
+            canvas = base.canvas,
+            planes = base.planes,
+            receiver = base.receiver,
+            skyProfile = null,
+            emitterAnchors = emptyList(),
+            windDebrisSprites = sprites,
+        )
+        val v5Entry = entry.copy(
+            id = InstalledThemeId(v5Registration.packId),
+            version = v5Registration.version,
+            displayName = v5Registration.displayName,
+        )
+        val accepted = WorldPackDefinitionAdmission.snapshot(v5Entry, v5Registration, v5, identity())
+        assertNotNull(accepted)
+        assertEquals(7, accepted!!.resources.size)
+        assertEquals(sprites, accepted.windDebrisSprites)
+        assertEquals(0, accepted.resources.single { it.reference.refId == sprites.first().assetRef }.expectedWidth)
+        assertEquals(0, accepted.resources.single { it.reference.refId == sprites.first().assetRef }.expectedHeight)
+
+        assertNull(
+            WorldPackDefinitionAdmission.snapshot(
+                v5Entry, v5Registration, v5.copy(windDebrisSprites = sprites.take(2)), identity(),
+            ),
+        )
+    }
+
+    @Test
     fun resolverSizeMetadataIsReadOnlyAndDoesNotReplaceTheSingleByteCopy() {
         val encoded = references().associate { it.path to ByteArray(16) { 7 } }
         val generation = ScenePackCurrentGenerationV3(
@@ -149,7 +236,8 @@ class WorldPackCandidateTest {
             WorldPackMemoryPolicy.actualPeak(
                 oldRetainedDecodedBytes = 0L,
                 encodedBytesTotal = 400L,
-                actualDecodedBytesByPath = (paths + "fifth.png").associateWith { 100L },
+                actualDecodedBytesByPath = (paths + listOf("fifth.png", "sixth.png", "seventh.png", "eighth.png"))
+                    .associateWith { 100L },
             ),
         )
         assertNull(
@@ -211,7 +299,7 @@ class WorldPackCandidateTest {
     }
 
     @Test
-    fun permitsOpaquePlanesButRequiresAnAlphaCapableReceiverAndBoundedAllocation() {
+    fun permitsOpaquePlanesButRequiresAlphaForReceiversAndWindSprites() {
         val expected = WorldPackMemoryPolicy.decodedEstimate(887, 1774)!!
         fun properties(
             alpha: Boolean,
@@ -226,7 +314,13 @@ class WorldPackCandidateTest {
         assertTrue(WorldPackDecodedAdmission.accepted(properties(alpha = false), 887, 1774, isReceiver = false))
         assertTrue(WorldPackDecodedAdmission.accepted(properties(alpha = true), 887, 1774, isReceiver = false))
         assertTrue(WorldPackDecodedAdmission.accepted(properties(alpha = true), 887, 1774, isReceiver = true))
+        assertTrue(WorldPackDecodedAdmission.accepted(
+            properties(alpha = true), 0, 0, isReceiver = false, requiresAlpha = true,
+        ))
         assertFalse(WorldPackDecodedAdmission.accepted(properties(alpha = false), 887, 1774, isReceiver = true))
+        assertFalse(WorldPackDecodedAdmission.accepted(
+            properties(alpha = false), 0, 0, isReceiver = false, requiresAlpha = true,
+        ))
         assertFalse(
             WorldPackDecodedAdmission.accepted(
                 properties(alpha = true, premultiplied = false), 887, 1774, isReceiver = true,

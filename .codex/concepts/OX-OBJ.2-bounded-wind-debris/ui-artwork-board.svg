@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1160" viewBox="0 0 1680 1160">
+  <rect width="1680" height="1160" fill="#0b1220"/>
+  <text x="56" y="62" fill="#f5f7fb" font-family="Arial, sans-serif" font-size="34" font-weight="700">OX-OBJ.2 · Installed Release scene</text>
+  <text x="58" y="99" fill="#b5c9db" font-family="Arial, sans-serif" font-size="18">Three bounded debris instances · same supported wind pair · two selected timeline instants</text>
+  <text x="58" y="128" fill="#8ea6bc" font-family="Arial, sans-serif" font-size="14">Pixel 3 XL 8AKY0M32X · Android 12 · Release · original 1440 × 2960 captures, cropped to the Park scene</text>
+
+  <rect x="48" y="154" width="770" height="932" rx="18" fill="#121e30" stroke="#3b5671" stroke-width="2"/>
+  <rect x="862" y="154" width="770" height="932" rx="18" fill="#121e30" stroke="#3b5671" stroke-width="2"/>
+
+  <text x="80" y="196" fill="#e9f2fa" font-family="Arial, sans-serif" font-size="23" font-weight="700">Earlier · 2:14:20 PM CST</text>
+  <text x="80" y="222" fill="#9eb5c9" font-family="monospace" font-size="13">2026-12-30T20:14:20.257994Z</text>
+  <image href="assets/installed-scene-1414.png" x="162" y="242" width="542" height="834" preserveAspectRatio="xMidYMid meet"/>
+
+  <text x="894" y="196" fill="#e9f2fa" font-family="Arial, sans-serif" font-size="23" font-weight="700">Later · 2:26:25 PM CST</text>
+  <text x="894" y="222" fill="#9eb5c9" font-family="monospace" font-size="13">2026-12-30T20:26:25.055357281Z</text>
+  <image href="assets/installed-scene-1426.png" x="976" y="242" width="542" height="834" preserveAspectRatio="xMidYMid meet"/>
+
+  <rect x="56" y="1100" width="1568" height="42" rx="10" fill="#193144"/>
+  <text x="76" y="1127" fill="#dceaf4" font-family="Arial, sans-serif" font-size="15">Shared pair: [20:00Z, 21:00Z) · 8.4 km/h from 86° · 1440 × 2733 scene viewport · trace reports 3 sprite assets / 3 drawn instances</text>
+</svg>

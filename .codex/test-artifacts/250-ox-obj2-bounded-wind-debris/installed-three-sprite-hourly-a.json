@@ -1,0 +1,12 @@
+{
+  "image": ".codex/test-artifacts/250-ox-obj2-bounded-wind-debris/installed-three-sprite-hourly-a.png",
+  "requested_state": "Registered Park v5 three-instance scene at the later selected instant in the same 2 PM wind pair",
+  "state_verification": "not independently verified; image is the connected target's current screen",
+  "captured_at_utc": "2026-12-30T20:19:50+00:00",
+  "device_serial": "8AKY0M32X",
+  "device_model": "Pixel 3 XL",
+  "build_fingerprint": "google/crosshatch/crosshatch:12/SP1A.210812.016.C1/8029091:user/release-keys",
+  "image_width_px": 1440,
+  "image_height_px": 2960,
+  "capture": "adb exec-out screencap -p"
+}

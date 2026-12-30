@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import stat
@@ -31,6 +32,7 @@ CONTENT_IDENTITY_DOMAIN = b"oxygen-scene-pack-content-v1\0"
 V2_VERSION_PAIR = (2, 1)
 V3_VERSION_PAIR = (3, 2)
 V4_VERSION_PAIR = (4, 3)
+V5_VERSION_PAIR = (5, 4)
 V3_ROOT_MEMBERS = {
     "packId", "manifestVersion", "worldDefinitionRef", "engineCompatibility",
     "rendererPolicyVersion", "requiredCapabilities", "optionalCapabilities",
@@ -44,6 +46,7 @@ V3_SKY_MEMBERS = {"skyTintArgb", "horizonTintArgb"}
 V3_REQUIRED_CAPABILITIES = {"world.planes.image-png", "world.receiver.mask-png"}
 V3_SKY_CAPABILITY = "world.sky.fixed-tint"
 V4_EMITTER_ANCHOR_CAPABILITY = "world.fixture.emitter-anchor"
+V5_WIND_DEBRIS_CAPABILITY = "world.wind-debris.sprites-png"
 V3_PLANE_ROLES = {"Background", "Middleground", "Foreground"}
 V3_MAX_MANIFEST_BYTES = 16_384
 V3_MAX_JSON_DEPTH = 4
@@ -399,24 +402,30 @@ def _require_v3_integer(value: object, description: str, minimum: int, maximum: 
 def _parse_v3_manifest_shape(raw: bytes) -> tuple[dict[str, object], list[dict[str, str]], tuple[int, int]]:
     manifest = _parse_v3_manifest(raw)
     version_pair = (manifest.get("manifestVersion"), manifest.get("rendererPolicyVersion"))
-    if version_pair not in {V3_VERSION_PAIR, V4_VERSION_PAIR}:
+    if version_pair not in {V3_VERSION_PAIR, V4_VERSION_PAIR, V5_VERSION_PAIR}:
         raise BuildError("manifest.json: unsupported multi-plane manifest/policy version tuple")
-    supports_emitter_anchor = version_pair == V4_VERSION_PAIR
+    supports_emitter_anchor = version_pair in {V4_VERSION_PAIR, V5_VERSION_PAIR}
+    supports_wind_debris = version_pair == V5_VERSION_PAIR
 
     optional_value = manifest.get("optionalCapabilities")
-    max_optional = 2 if supports_emitter_anchor else 1
+    max_optional = 3 if supports_wind_debris else 2 if supports_emitter_anchor else 1
     if not isinstance(optional_value, list) or len(optional_value) > max_optional or any(not isinstance(item, str) for item in optional_value):
         raise BuildError(f"manifest.json: optionalCapabilities must be an array of zero to {max_optional} strings")
     supported_optional = {V3_SKY_CAPABILITY}
     if supports_emitter_anchor:
         supported_optional.add(V4_EMITTER_ANCHOR_CAPABILITY)
+    if supports_wind_debris:
+        supported_optional.update({V4_EMITTER_ANCHOR_CAPABILITY, V5_WIND_DEBRIS_CAPABILITY})
     if len(set(optional_value)) != len(optional_value) or any(item not in supported_optional for item in optional_value):
         raise BuildError("manifest.json: unsupported or duplicate optional capability declaration")
     has_sky = V3_SKY_CAPABILITY in optional_value
     has_emitter_anchor = V4_EMITTER_ANCHOR_CAPABILITY in optional_value
+    has_wind_debris = V5_WIND_DEBRIS_CAPABILITY in optional_value
     expected_root = V3_ROOT_MEMBERS | ({"skyProfile"} if has_sky else set())
     if has_emitter_anchor:
         expected_root.add("emitterAnchors")
+    if has_wind_debris:
+        expected_root.add("windDebrisSprites")
     manifest = _require_exact_members(manifest, expected_root, "root object")
 
     _require_ascii_string(manifest["packId"], "packId", 1, 64,
@@ -450,8 +459,9 @@ def _parse_v3_manifest_shape(raw: bytes) -> tuple[dict[str, object], list[dict[s
         _require_v3_integer(point["y"], "emitterAnchors[0].anchor.y", 0, height - 1)
 
     references_value = manifest["assetReferences"]
-    if not isinstance(references_value, list) or len(references_value) != 4:
-        raise BuildError("manifest.json: assetReferences must contain exactly four references")
+    expected_reference_count = 7 if has_wind_debris else 4
+    if not isinstance(references_value, list) or len(references_value) != expected_reference_count:
+        raise BuildError(f"manifest.json: assetReferences must contain exactly {expected_reference_count} references")
     references: list[dict[str, str]] = []
     ref_ids: set[str] = set()
     paths: set[str] = set()
@@ -513,8 +523,8 @@ def _parse_v3_manifest_shape(raw: bytes) -> tuple[dict[str, object], list[dict[s
     if not left < right or not top < bottom:
         raise BuildError("manifest.json: receiver.bounds must be non-empty and within canvas")
     used_refs.append(receiver_ref)
-    if len(used_refs) != len(set(used_refs)) or set(used_refs) != ref_ids:
-        raise BuildError("manifest.json: every asset reference must be used exactly once")
+    if len(used_refs) != len(set(used_refs)) or len(used_refs) != 4 or not set(used_refs) <= ref_ids:
+        raise BuildError("manifest.json: four base asset references must be used exactly once")
 
     if has_sky:
         sky = _require_exact_members(manifest["skyProfile"], V3_SKY_MEMBERS, "skyProfile")
@@ -522,6 +532,32 @@ def _parse_v3_manifest_shape(raw: bytes) -> tuple[dict[str, object], list[dict[s
             raise BuildError("manifest.json: skyProfile.skyTintArgb is not the registered fixed tint")
         if type(sky["horizonTintArgb"]) is not int or sky["horizonTintArgb"] != 1_724_023_656:
             raise BuildError("manifest.json: skyProfile.horizonTintArgb is not the registered fixed tint")
+
+    if has_wind_debris:
+        sprites = manifest["windDebrisSprites"]
+        if not isinstance(sprites, list) or len(sprites) != 3:
+            raise BuildError("manifest.json: windDebrisSprites must contain exactly three registered sprites")
+        expected_sprites = [
+            ("park-wind-leaf-single", "wind-debris-leaf-single"),
+            ("park-wind-leaf-cluster", "wind-debris-leaf-cluster"),
+            ("park-wind-dust-wisp", "wind-debris-dust-wisp"),
+        ]
+        sprite_ids: set[str] = set()
+        sprite_refs: set[str] = set()
+        for index, (value, expected) in enumerate(zip(sprites, expected_sprites)):
+            sprite = _require_exact_members(
+                value, {"id", "assetRef"}, f"windDebrisSprites[{index}]"
+            )
+            if (sprite["id"], sprite["assetRef"]) != expected:
+                raise BuildError(f"manifest.json: windDebrisSprites[{index}] does not match its registered ID and ref")
+            if sprite["assetRef"] not in ref_ids or sprite["id"] in sprite_ids or sprite["assetRef"] in sprite_refs:
+                raise BuildError(f"manifest.json: windDebrisSprites[{index}] is duplicate or unresolved")
+            sprite_ids.add(sprite["id"])
+            sprite_refs.add(sprite["assetRef"])
+        if set(used_refs) | sprite_refs != ref_ids:
+            raise BuildError("manifest.json: all base and wind-debris references must be used exactly once")
+    elif set(used_refs) != ref_ids:
+        raise BuildError("manifest.json: every asset reference must be used exactly once")
 
     return manifest, references, (width, height)
 
@@ -594,8 +630,8 @@ def _validate_v3_source_inventory(source_root: Path, expected_files: set[str]) -
         segments = member.split("/")[:-1]
         for index in range(1, len(segments) + 1):
             expected_directories.add("/".join(segments[:index]))
-    if len(expected_files) > 5 or len(expected_directories) > 8:
-        raise BuildError("manifest.json: declared source inventory exceeds the v3 filesystem-node budget")
+    if len(expected_files) > 8 or len(expected_directories) > 8:
+        raise BuildError("manifest.json: declared source inventory exceeds the v3/v4/v5 filesystem-node budget")
 
     visited_files: set[str] = set()
     visited_directories: set[str] = set()
@@ -627,8 +663,8 @@ def _validate_v3_source_inventory(source_root: Path, expected_files: set[str]) -
                     if entry_stat.st_mode & (stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH):
                         raise BuildError(f"{label}: executable source files are rejected")
                     visited_files.add(relative)
-                    if len(visited_files) > 5:
-                        raise BuildError(f"{label}: source file count exceeds the v3 limit of 5")
+                    if len(visited_files) > 8:
+                        raise BuildError(f"{label}: source file count exceeds the multi-plane limit of 8")
         except BuildError:
             raise
         except OSError as exc:
@@ -643,7 +679,12 @@ def _validate_v3_source_inventory(source_root: Path, expected_files: set[str]) -
         raise BuildError(f"{source_root}: missing declared source entry: {_bounded_source_label(missing[0])}")
 
 
-def _validate_png_container(raw: bytes, expected_canvas: tuple[int, int], relative_path: str) -> None:
+def _validate_png_container(
+    raw: bytes,
+    expected_canvas: tuple[int, int] | None,
+    relative_path: str,
+    require_transparent_rgba: bool = False,
+) -> None:
     label = _bounded_source_label(relative_path)
     signature = b"\x89PNG\r\n\x1a\n"
     if not raw.startswith(signature):
@@ -655,6 +696,10 @@ def _validate_png_container(raw: bytes, expected_canvas: tuple[int, int], relati
     seen_idat = False
     ended_idat = False
     seen_iend = False
+    idat_parts: list[bytes] = []
+    bit_depth = -1
+    color_type = -1
+    interlace = -1
     width = height = bit_depth = color_type = 0
     known_critical = {b"IHDR", b"PLTE", b"IDAT", b"IEND"}
 
@@ -697,7 +742,10 @@ def _validate_png_container(raw: bytes, expected_canvas: tuple[int, int], relati
                 raise BuildError(f"{label}: PNG IHDR dimensions, color type, or bit depth are invalid")
             if compression != 0 or filter_method != 0 or interlace not in {0, 1}:
                 raise BuildError(f"{label}: PNG IHDR methods are unsupported")
-            if (width, height) != expected_canvas:
+            if (width > V3_CANVAS_MAX_AXIS or height > V3_CANVAS_MAX_AXIS or
+                    width * height > V3_CANVAS_MAX_PIXELS):
+                raise BuildError(f"{label}: PNG dimensions exceed the registered resource limits")
+            if expected_canvas is not None and (width, height) != expected_canvas:
                 raise BuildError(f"{label}: PNG IHDR grid does not match the declared canvas")
             seen_ihdr = True
         elif chunk_type == b"PLTE":
@@ -715,6 +763,7 @@ def _validate_png_container(raw: bytes, expected_canvas: tuple[int, int], relati
             if color_type == 3 and not seen_plte:
                 raise BuildError(f"{label}: indexed-color PNG requires PLTE before IDAT")
             seen_idat = True
+            idat_parts.append(chunk_data)
         elif chunk_type == b"IEND":
             if length != 0 or not seen_idat:
                 raise BuildError(f"{label}: PNG IEND must be empty and follow IDAT")
@@ -737,6 +786,51 @@ def _validate_png_container(raw: bytes, expected_canvas: tuple[int, int], relati
 
     if not seen_ihdr or not seen_idat or not seen_iend:
         raise BuildError(f"{label}: PNG must contain IHDR, one or more IDAT chunks, and final IEND")
+    if require_transparent_rgba:
+        if color_type != 6 or bit_depth != 8 or interlace != 0:
+            raise BuildError(f"{label}: wind-debris sprite must be a non-interlaced 8-bit RGBA PNG")
+        try:
+            decoded = zlib.decompress(b"".join(idat_parts))
+        except zlib.error as exc:
+            raise BuildError(f"{label}: PNG image data cannot be decompressed: {exc}") from exc
+        row_bytes = width * 4
+        if len(decoded) != height * (row_bytes + 1):
+            raise BuildError(f"{label}: PNG image data size does not match its RGBA dimensions")
+        previous = bytearray(row_bytes)
+        has_transparent = False
+        cursor = 0
+        for _ in range(height):
+            filter_type = decoded[cursor]
+            cursor += 1
+            filtered = decoded[cursor:cursor + row_bytes]
+            cursor += row_bytes
+            current = bytearray(row_bytes)
+            if filter_type > 4:
+                raise BuildError(f"{label}: PNG uses an invalid scanline filter")
+            for index, value in enumerate(filtered):
+                left = current[index - 4] if index >= 4 else 0
+                up = previous[index]
+                upper_left = previous[index - 4] if index >= 4 else 0
+                if filter_type == 0:
+                    predictor = 0
+                elif filter_type == 1:
+                    predictor = left
+                elif filter_type == 2:
+                    predictor = up
+                elif filter_type == 3:
+                    predictor = (left + up) // 2
+                else:
+                    estimate = left + up - upper_left
+                    distances = (abs(estimate - left), abs(estimate - up), abs(estimate - upper_left))
+                    predictor = left if distances[0] <= distances[1] and distances[0] <= distances[2] else (
+                        up if distances[1] <= distances[2] else upper_left
+                    )
+                current[index] = (value + predictor) & 0xff
+            if any(current[index] == 0 for index in range(3, row_bytes, 4)):
+                has_transparent = True
+            previous = current
+        if not has_transparent:
+            raise BuildError(f"{label}: wind-debris sprite must contain at least one fully transparent pixel")
 
 
 def _validate_v3_source(source: Path, manifest_bytes: bytes) -> tuple[Path, bytes, dict[str, bytes], int]:
@@ -755,6 +849,9 @@ def _validate_v3_source(source: Path, manifest_bytes: bytes) -> tuple[Path, byte
     _validate_v3_source_inventory(source_root, expected_files)
 
     members: dict[str, bytes] = {"manifest.json": manifest_bytes}
+    sprites_by_reference = {
+        sprite["assetRef"]: sprite for sprite in manifest.get("windDebrisSprites", [])
+    }
     aggregate_bytes = 0
     for reference in references:
         path = reference["path"]
@@ -766,7 +863,9 @@ def _validate_v3_source(source: Path, manifest_bytes: bytes) -> tuple[Path, byte
         actual_digest = hashlib.sha256(payload).hexdigest()
         if actual_digest != reference["sha256"]:
             raise BuildError(f"{path}: SHA-256 does not match the exact asset bytes")
-        _validate_png_container(payload, canvas, path)
+        sprite = sprites_by_reference.get(reference["refId"])
+        expected_grid = canvas if sprite is None else None
+        _validate_png_container(payload, expected_grid, path, require_transparent_rgba=sprite is not None)
         members[path] = payload
     return source_root, manifest_bytes, members, manifest["manifestVersion"]
 
@@ -952,8 +1051,10 @@ def _dispatch_source(source: Path) -> tuple[Path, tuple[int | None, int | None],
         return source_root, pair, None
     if pair is not None and (pair[0] == V3_VERSION_PAIR[0] or pair[1] == V3_VERSION_PAIR[1]):
         raise BuildError(f"manifest.json: exceeds the {V3_MAX_MANIFEST_BYTES}-byte v3 limit")
-    if pair is not None and (pair[0] == V4_VERSION_PAIR[0] or pair[1] == V4_VERSION_PAIR[1]):
-        raise BuildError(f"manifest.json: exceeds the {V3_MAX_MANIFEST_BYTES}-byte v4 limit")
+    if pair is not None and (pair[0] in {V4_VERSION_PAIR[0], V5_VERSION_PAIR[0]} or
+                             pair[1] in {V4_VERSION_PAIR[1], V5_VERSION_PAIR[1]}):
+        version = "v5" if pair[0] == V5_VERSION_PAIR[0] or pair[1] == V5_VERSION_PAIR[1] else "v4"
+        raise BuildError(f"manifest.json: exceeds the {V3_MAX_MANIFEST_BYTES}-byte {version} limit")
     raise BuildError("manifest.json: unsupported or invalid manifest/policy version tuple")
 
 
@@ -987,10 +1088,10 @@ def _build_v2_archive(payload_members: dict[str, bytes], output_path: Path) -> N
                 pass
 
 
-def _build_v3_archive(payload_members: dict[str, bytes], output_path: Path) -> None:
+def _build_v3_archive(payload_members: dict[str, bytes], output_path: Path, expected_member_count: int = 5) -> None:
     names = sorted(payload_members, key=lambda name: name.encode("utf-8"))
-    if len(names) != 5 or len(names) > V3_MAX_ARCHIVE_ENTRIES:
-        raise BuildError("manifest.json: v3 archive member count must be exactly five and within the 16-entry limit")
+    if len(names) != expected_member_count or len(names) > V3_MAX_ARCHIVE_ENTRIES:
+        raise BuildError("manifest.json: multi-plane archive member count does not match its exact resource declarations")
     manifest_bytes = len(payload_members.get("manifest.json", b""))
     resource_bytes = sum(len(payload_members[name]) for name in names if name != "manifest.json")
     if manifest_bytes > V3_MAX_MANIFEST_BYTES:
@@ -1088,16 +1189,17 @@ def build_pack(source: Path, output: Path) -> tuple[Path, int, str]:
         _build_v2_archive(payload_members, output_path)
         return output_path, manifest_version, content_identity
 
-    if version_pair not in {V3_VERSION_PAIR, V4_VERSION_PAIR} or dispatched_manifest is None:
+    if version_pair not in {V3_VERSION_PAIR, V4_VERSION_PAIR, V5_VERSION_PAIR} or dispatched_manifest is None:
         raise BuildError("manifest.json: unsupported or invalid manifest/policy version tuple")
     validated_root, manifest_bytes, payload_members, manifest_version = _validate_v3_source(source_root, dispatched_manifest)
     content_identity = _canonical_content_identity(payload_members)
-    _build_v3_archive(payload_members, output_path)
+    _build_v3_archive(payload_members, output_path, expected_member_count=8 if version_pair == V5_VERSION_PAIR and
+                      len(payload_members) == 8 else 5)
     return output_path, manifest_version, content_identity
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build a local data-only ZIP scene pack from a supported v2, v3, or v4 source.")
+    parser = argparse.ArgumentParser(description="Build a local data-only ZIP scene pack from a supported v2, v3, v4, or v5 source.")
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE, help="source pack root (default: committed First City baseline example)")
     parser.add_argument("--output", type=Path, required=True, help="ZIP artifact path outside the source root")
     args = parser.parse_args(argv)

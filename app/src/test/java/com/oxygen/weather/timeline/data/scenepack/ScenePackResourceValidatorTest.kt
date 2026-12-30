@@ -95,6 +95,48 @@ class ScenePackResourceValidatorTest {
     }
 
     @Test
+    fun acceptsTheExactV5FixtureWithSevenBoundedResourcesAndTransparentSprites() {
+        val archiveFile = File("..", V5_ARCHIVE_PATH)
+        assertTrue("Required v5 fixture archive is unavailable: $archiveFile", archiveFile.isFile)
+        val accepted = acceptedV5(ScenePackResourceValidator.validate(archiveFile))
+        assertEquals("registered-park-wind-debris-v5", accepted.manifest.packId)
+        assertEquals(5, accepted.manifest.manifestVersion)
+        assertEquals(4, accepted.manifest.rendererPolicyVersion)
+        assertEquals(7, accepted.manifest.assetReferences.size)
+        assertEquals(7, accepted.assetsByPath.size)
+        assertEquals(
+            "sha256:31010d924d3457a83de488fd9a8c3072e2c94a0bb6d1da6db9d316e725b93203",
+            accepted.contentIdentity,
+        )
+        val spriteDimensions = mapOf(
+            "wind-debris-leaf-single" to (112 to 92),
+            "wind-debris-leaf-cluster" to (148 to 112),
+            "wind-debris-dust-wisp" to (180 to 88),
+        )
+        accepted.manifest.windDebrisSprites.forEach { sprite ->
+            val reference = accepted.manifest.assetReferences.single { it.refId == sprite.assetRef }
+            val bytes = accepted.assetsByPath.getValue(reference.path)
+            val (width, height) = spriteDimensions.getValue(sprite.assetRef)
+            assertEquals(width, readBe32(bytes, 16))
+            assertEquals(height, readBe32(bytes, 20))
+            assertEquals(8, bytes[24].toInt() and 0xff)
+            assertEquals(6, bytes[25].toInt() and 0xff) // RGBA, with alpha-bearing pixels checked by the validator.
+            assertEquals(0, bytes[28].toInt() and 0xff)
+        }
+        val encodedBytes = accepted.assetsByPath.values.sumOf { it.size.toLong() }
+        val decodedBytes = accepted.manifest.assetReferences.sumOf { reference ->
+            val dimensions = spriteDimensions[reference.refId]
+            val width = dimensions?.first ?: accepted.manifest.canvas.width
+            val height = dimensions?.second ?: accepted.manifest.canvas.height
+            width.toLong() * height.toLong() * 4L
+        }
+        assertEquals(3_965_412L, encodedBytes)
+        assertEquals(25_347_488L, decodedBytes)
+        assertTrue(encodedBytes <= ScenePackResourceValidator.MAX_V3_RESOURCE_BYTES_AGGREGATE)
+        assertTrue(decodedBytes <= 33_554_432L)
+    }
+
+    @Test
     fun rejectsAV3CandidateWithoutPublishingPartialResourcesWhenALaterReadFails() {
         val archiveFile = File(requireEnvironment(V3_ARCHIVE_ENV))
         assertTrue("Required v3 fixture archive is unavailable: $archiveFile", archiveFile.isFile)
@@ -647,6 +689,16 @@ class ScenePackResourceValidatorTest {
         result as? ScenePackResourceValidationResult.AcceptedV3
             ?: throw AssertionError("Expected accepted v3 result, got $result")
 
+    private fun acceptedV5(result: ScenePackResourceValidationResult): ScenePackResourceValidationResult.AcceptedV5 =
+        result as? ScenePackResourceValidationResult.AcceptedV5
+            ?: throw AssertionError("Expected accepted v5 result, got $result")
+
+    private fun readBe32(bytes: ByteArray, offset: Int): Int =
+        ((bytes[offset].toInt() and 0xff) shl 24) or
+            ((bytes[offset + 1].toInt() and 0xff) shl 16) or
+            ((bytes[offset + 2].toInt() and 0xff) shl 8) or
+            (bytes[offset + 3].toInt() and 0xff)
+
     private fun rejected(
         result: ScenePackResourceValidationResult,
         expected: ScenePackResourceRejection,
@@ -773,6 +825,8 @@ class ScenePackResourceValidatorTest {
         private const val ARTIFACT_OLIVE_ENV = "OX91_PACK_OLIVE_ARTIFACT"
         private const val EVIDENCE_DIRECTORY = ".codex/test-artifacts/163-ox91-pack-resource-validation"
         private const val V3_ARCHIVE_ENV = "OX_PACK3_ARCHIVE"
+        private const val V5_ARCHIVE_PATH =
+            ".codex/test-artifacts/250-ox-obj2-bounded-wind-debris/registered-park-wind-debris-v5.zip"
         private const val MAX_ZIP_COMMENT_BYTES = 65_535
         private val V3_RESOURCE_PATHS = listOf(
             "assets/world/background.png",

@@ -908,6 +908,7 @@ private fun CatalogTimeLabScreenContent(
                     ownerId = visibleWorldPack.ownerId,
                     proofLabel = committedWorld.label,
                     onWorldObservation = onWorldObservation,
+                    onReleaseObservation = onReleaseObservation,
                 )
             } else if (sceneReading != null && resolvedWorld == CatalogWorld.LIVING_URBAN_PARK) {
                 CatalogLivingUrbanParkScene(

@@ -21,6 +21,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 /** Display bounds are illustrative. Their endpoints are never reported weather-event times. */
@@ -73,6 +74,8 @@ data class SceneReading(
     val visibilityKm: ScenePoint<Double>? = null,
     val windSpeedKph: ScenePoint<Double>? = null,
     val windDirectionDegrees: ScenePoint<Double>? = null,
+    val activeWindPair: SelectedTimeWindPair? = null,
+    val windDisplacement: WindPathDisplacement = WindPathDisplacement.ZERO,
     val parkCloudTrackOffsets: ParkCloudTrackOffsets = ParkCloudTrackOffsets.ZERO,
     val precipitationChancePercent: ScenePoint<Double>? = null,
     val precipitationRate: ScenePoint<PrecipitationRate>? = null,
@@ -112,6 +115,106 @@ data class ParkCloudTrackOffsets(val layer1: Double, val layer2: Double, val lay
     }
 }
 
+/** One supported speed and wind-from sample paired one-to-one at selected-time source bounds. */
+data class SelectedTimeWindPair(
+    val startInclusive: Instant,
+    val endExclusive: Instant,
+    val speedKph: Double,
+    val windFromDegrees: Double,
+) {
+    init {
+        require(startInclusive < endExclusive)
+        require(speedKph.isFinite() && speedKph in 0.0..500.0)
+        require(windFromDegrees.isFinite() && windFromDegrees >= 0.0 && windFromDegrees < 360.0)
+    }
+}
+
+/** Downwind travel in viewport-diagonal lengths, integrated from the selected window's paired wind track. */
+data class WindPathDisplacement(val xViewportLengths: Double, val yViewportLengths: Double) {
+    companion object {
+        val ZERO = WindPathDisplacement(0.0, 0.0)
+    }
+}
+
+/** Shared ATM.4 one-to-one supported wind pairing used by cloud tracks and selected-time wind debris. */
+internal class SelectedTimeWindPairTrack private constructor(val pairs: List<SelectedTimeWindPair>) {
+    fun pairAt(instant: Instant): SelectedTimeWindPair? = pairs.firstOrNull {
+        instant >= it.startInclusive && instant < it.endExclusive
+    }
+
+    fun displacementAt(instant: Instant): WindPathDisplacement {
+        var x = 0.0
+        var y = 0.0
+        for (pair in pairs) {
+            if (instant <= pair.startInclusive) break
+            val activeEnd = minOf(instant, pair.endExclusive)
+            if (activeEnd <= pair.startInclusive || pair.speedKph <= 0.0) continue
+            val elapsedHours = Duration.between(pair.startInclusive, activeEnd).toNanos() / 3_600_000_000_000.0
+            val speedFraction = (pair.speedKph / 50.0).coerceIn(0.0, 1.0)
+            val towardRadians = (pair.windFromDegrees + 180.0) * PI / 180.0
+            val distance = speedFraction * elapsedHours
+            x += sin(towardRadians) * distance
+            y -= cos(towardRadians) * distance
+        }
+        return WindPathDisplacement(x, y)
+    }
+
+    companion object {
+        private const val MAX_PAIR_SEPARATION_NANOS = 3_600_000_000_000L
+
+        fun create(window: CatalogWindow, start: Instant, end: Instant): SelectedTimeWindPairTrack {
+            val speedPoints = mutableListOf<Pair<Instant, Double>>()
+            val directionPoints = mutableListOf<Pair<Instant, Double>>()
+            for (day in window.days) {
+                val support = day.expectedFieldSupport()
+                val speeds = (support[CatalogField.WIND_SPEED_KPH] as? ExpectedFieldSupport.Points)
+                    ?.instants.orEmpty()
+                val directions = (support[CatalogField.WIND_DIRECTION_DEGREES] as? ExpectedFieldSupport.Points)
+                    ?.instants.orEmpty()
+                for (slot in speeds) {
+                    if (slot < start || slot >= end) continue
+                    day.facts.firstOrNull { it.validTime == slot }?.windSpeedKph
+                        ?.takeIf { it.isFinite() && it in 0.0..500.0 }
+                        ?.let { speedPoints += slot to it }
+                }
+                for (slot in directions) {
+                    if (slot < start || slot >= end) continue
+                    day.facts.firstOrNull { it.validTime == slot }?.windDirectionDegrees
+                        ?.takeIf { it.isFinite() && it >= 0.0 && it < 360.0 }
+                        ?.let { directionPoints += slot to it }
+                }
+            }
+            val speeds = speedPoints.sortedBy { it.first }
+            val directions = directionPoints.sortedBy { it.first }
+            val starts = mutableListOf<Triple<Instant, Double, Double>>()
+            var speedIndex = 0
+            var directionIndex = 0
+            while (speedIndex < speeds.size && directionIndex < directions.size) {
+                val speed = speeds[speedIndex]
+                val direction = directions[directionIndex]
+                val separationNanos = Duration.between(speed.first, direction.first).toNanos()
+                when {
+                    kotlin.math.abs(separationNanos) > MAX_PAIR_SEPARATION_NANOS ->
+                        if (separationNanos < 0L) speedIndex++ else directionIndex++
+                    else -> {
+                        starts += Triple(maxOf(speed.first, direction.first), speed.second, direction.second)
+                        speedIndex++
+                        directionIndex++
+                    }
+                }
+            }
+            val pairs = starts.mapIndexedNotNull { index, (pairStart, speed, bearing) ->
+                if (pairStart >= end) return@mapIndexedNotNull null
+                val nextPairStart = starts.getOrNull(index + 1)?.first ?: end
+                val pairEnd = minOf(pairStart.plusSeconds(3600), nextPairStart, end)
+                if (pairStart >= pairEnd) null
+                else SelectedTimeWindPair(pairStart, pairEnd, speed, bearing)
+            }
+            return SelectedTimeWindPairTrack(pairs)
+        }
+    }
+}
+
 /** Generated local-clock light segment, clipped to the requested window. */
 data class LightInterval(val startInclusive: Instant, val endExclusive: Instant, val phase: LightPhase) {
     init { require(startInclusive < endExclusive) }
@@ -129,6 +232,7 @@ class SemanticScenePlan internal constructor(
     private val cloudCoverPercent: List<ScenePoint<Double>>,
     private val windSpeedKph: List<ScenePoint<Double>>,
     private val windDirectionDegrees: List<ScenePoint<Double>>,
+    private val selectedTimeWindPairs: SelectedTimeWindPairTrack,
     private val parkCloudMotion: ParkCloudMotionTrack,
     private val precipitationChancePercent: List<ScenePoint<Double>>,
     private val precipitationRate: List<ScenePoint<PrecipitationRate>>,
@@ -192,6 +296,8 @@ class SemanticScenePlan internal constructor(
             visibilityKm = visibilityKm.at(selectedInstant),
             windSpeedKph = windSpeedKph.at(selectedInstant),
             windDirectionDegrees = windDirectionDegrees.at(selectedInstant),
+            activeWindPair = selectedTimeWindPairs.pairAt(selectedInstant),
+            windDisplacement = selectedTimeWindPairs.displacementAt(selectedInstant),
             parkCloudTrackOffsets = parkCloudMotion.offsetsAt(selectedInstant),
             precipitationChancePercent = precipitationChancePercent.at(selectedInstant),
             precipitationRate = precipitationRate.at(selectedInstant),
@@ -213,7 +319,7 @@ class SemanticScenePlan internal constructor(
 }
 
 object SemanticSceneGenerator {
-    const val VERSION = "sg9-typed-selected-scene-v6"
+    const val VERSION = "sg9-typed-selected-scene-v7"
 
     fun generate(catalog: CanonicalCatalog, window: CatalogWindow, start: Instant, end: Instant): SemanticScenePlan {
         require(start < end && start >= window.startInclusive && end <= window.endExclusive)
@@ -229,7 +335,8 @@ object SemanticSceneGenerator {
         val cloudCoverPercent = pointTrack(window, start, end, CatalogField.CLOUD_COVER_PERCENT) { it.cloudCoverPercent }
         val windSpeedKph = pointTrack(window, start, end, CatalogField.WIND_SPEED_KPH) { it.windSpeedKph }
         val windDirectionDegrees = pointTrack(window, start, end, CatalogField.WIND_DIRECTION_DEGREES) { it.windDirectionDegrees }
-        val parkCloudMotion = ParkCloudMotionTrack.create(window, start, end)
+        val selectedTimeWindPairs = SelectedTimeWindPairTrack.create(window, start, end)
+        val parkCloudMotion = ParkCloudMotionTrack.create(start, end, selectedTimeWindPairs)
         val precipitationChancePercent = pointTrack(
             window, start, end, CatalogField.PRECIPITATION_PROBABILITY_PERCENT,
         ) { it.precipitationProbabilityPercent }
@@ -285,6 +392,7 @@ object SemanticSceneGenerator {
             cloudCoverPercent = cloudCoverPercent,
             windSpeedKph = windSpeedKph,
             windDirectionDegrees = windDirectionDegrees,
+            selectedTimeWindPairs = selectedTimeWindPairs,
             parkCloudMotion = parkCloudMotion,
             precipitationChancePercent = precipitationChancePercent,
             precipitationRate = precipitationRate,
@@ -334,56 +442,23 @@ internal class ParkCloudMotionTrack private constructor(
     companion object {
         private val fallback = doubleArrayOf(.085, -.035, .12)
 
-        fun create(window: CatalogWindow, start: Instant, end: Instant): ParkCloudMotionTrack {
-            val speedPoints = mutableListOf<Pair<Instant, Double>>()
-            val directionPoints = mutableListOf<Pair<Instant, Double>>()
-            for (day in window.days) {
-                val support = day.expectedFieldSupport()
-                val speeds = (support[CatalogField.WIND_SPEED_KPH] as? ExpectedFieldSupport.Points)
-                    ?.instants.orEmpty()
-                val directions = (support[CatalogField.WIND_DIRECTION_DEGREES] as? ExpectedFieldSupport.Points)
-                    ?.instants.orEmpty()
-                for (slot in speeds) {
-                    if (slot < start || slot >= end) continue
-                    day.facts.firstOrNull { it.validTime == slot }?.windSpeedKph?.let { speedPoints += slot to it }
-                }
-                for (slot in directions) {
-                    if (slot < start || slot >= end) continue
-                    day.facts.firstOrNull { it.validTime == slot }?.windDirectionDegrees?.let { directionPoints += slot to it }
-                }
-            }
-            val paired = mutableListOf<Triple<Instant, Double, Double>>()
-            val speeds = speedPoints.sortedBy { it.first }
-            val directions = directionPoints.sortedBy { it.first }
-            var speedIndex = 0
-            var directionIndex = 0
-            while (speedIndex < speeds.size && directionIndex < directions.size) {
-                val speed = speeds[speedIndex]
-                val direction = directions[directionIndex]
-                val separationNanos = Duration.between(speed.first, direction.first).toNanos()
-                when {
-                    kotlin.math.abs(separationNanos) > 3_600_000_000_000L ->
-                        if (separationNanos < 0L) speedIndex++ else directionIndex++
-                    else -> {
-                        paired += Triple(maxOf(speed.first, direction.first), speed.second, direction.second)
-                        speedIndex++
-                        directionIndex++
-                    }
-                }
-            }
-            // The two-pointer pairing preserves chronological order in the pair sequence.
-            val points = paired
+        fun create(
+            start: Instant,
+            end: Instant,
+            windPairs: SelectedTimeWindPairTrack,
+        ): ParkCloudMotionTrack {
+            val points = windPairs.pairs
             val intervals = mutableListOf<Pair<Instant, Pair<Instant, DoubleArray>>>()
-            if (points.firstOrNull()?.first?.let { it > start } != false) {
-                val first = points.firstOrNull()?.first ?: end
+            if (points.firstOrNull()?.startInclusive?.let { it > start } != false) {
+                val first = points.firstOrNull()?.startInclusive ?: end
                 if (start < first) intervals += start to (first to fallback)
             }
             for (index in points.indices) {
-                val (slot, speed, bearing) = points[index]
-                val next = points.getOrNull(index + 1)?.first ?: end
+                val point = points[index]
+                val slot = point.startInclusive
+                val next = points.getOrNull(index + 1)?.startInclusive ?: end
                 if (slot >= end || slot >= next) continue
-                val intervalEnd = minOf(slot.plusSeconds(3600), next, end)
-                intervals += slot to (intervalEnd to windRates(speed, bearing))
+                intervals += slot to (point.endExclusive to windRates(point.speedKph, point.windFromDegrees))
             }
             if (intervals.isEmpty() || intervals.last().first + Duration.between(intervals.last().first, intervals.last().second.first) < end) {
                 val tailStart = intervals.lastOrNull()?.second?.first ?: start

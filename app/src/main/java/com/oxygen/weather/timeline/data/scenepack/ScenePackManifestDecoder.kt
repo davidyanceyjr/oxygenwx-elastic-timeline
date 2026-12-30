@@ -48,6 +48,7 @@ interface ScenePackMultiPlaneManifest {
     val receiver: ScenePackReceiver
     val skyProfile: ScenePackSkyProfile?
     val emitterAnchors: List<ScenePackEmitterAnchor>
+    val windDebrisSprites: List<ScenePackWindDebrisSprite> get() = emptyList()
 }
 
 data class ScenePackManifestV3(
@@ -83,6 +84,23 @@ data class ScenePackManifestV4(
     override val emitterAnchors: List<ScenePackEmitterAnchor>,
 ) : ScenePackMultiPlaneManifest
 
+data class ScenePackManifestV5(
+    override val packId: String,
+    override val manifestVersion: Int,
+    override val worldDefinitionRef: String,
+    override val engineCompatibility: Int,
+    override val rendererPolicyVersion: Int,
+    override val requiredCapabilities: List<String>,
+    override val optionalCapabilities: List<String>,
+    override val assetReferences: List<ScenePackAssetReference>,
+    override val canvas: ScenePackCanvas,
+    override val planes: List<ScenePackPlaneBinding>,
+    override val receiver: ScenePackReceiver,
+    override val skyProfile: ScenePackSkyProfile?,
+    override val emitterAnchors: List<ScenePackEmitterAnchor>,
+    override val windDebrisSprites: List<ScenePackWindDebrisSprite>,
+) : ScenePackMultiPlaneManifest
+
 data class ScenePackCanvas(val width: Int, val height: Int)
 
 enum class ScenePackPlaneRole {
@@ -105,6 +123,11 @@ data class ScenePackSkyProfile(val skyTintArgb: Int, val horizonTintArgb: Int)
 
 data class ScenePackAnchorPoint(val x: Int, val y: Int)
 
+data class ScenePackWindDebrisSprite(
+    val id: String,
+    val assetRef: String,
+)
+
 data class ScenePackEmitterAnchor(val id: String, val anchor: ScenePackAnchorPoint)
 
 enum class ScenePackManifestRejection {
@@ -120,6 +143,7 @@ sealed interface ScenePackManifestDecodeResult {
     data class Accepted(val manifest: ScenePackManifest) : ScenePackManifestDecodeResult
     data class AcceptedV3(val manifest: ScenePackManifestV3) : ScenePackManifestDecodeResult
     data class AcceptedV4(val manifest: ScenePackManifestV4) : ScenePackManifestDecodeResult
+    data class AcceptedV5(val manifest: ScenePackManifestV5) : ScenePackManifestDecodeResult
     data class Rejected(val reason: ScenePackManifestRejection) : ScenePackManifestDecodeResult
 }
 
@@ -135,12 +159,18 @@ object ScenePackManifestDecoder {
     private const val V3_RENDERER_POLICY_VERSION = 2
     private const val V4_MANIFEST_VERSION = 4
     private const val V4_RENDERER_POLICY_VERSION = 3
+    private const val V5_MANIFEST_VERSION = 5
+    private const val V5_RENDERER_POLICY_VERSION = 4
     private const val ENGINE_COMPATIBILITY = 1
     private const val V3_WORLD_DEFINITION_REF = "registered-multi-plane"
     private const val V3_PLANES_CAPABILITY = "world.planes.image-png"
     private const val V3_RECEIVER_CAPABILITY = "world.receiver.mask-png"
     private const val V3_SKY_CAPABILITY = "world.sky.fixed-tint"
     private const val V4_EMITTER_ANCHOR_CAPABILITY = "world.fixture.emitter-anchor"
+    private const val V5_WIND_DEBRIS_CAPABILITY = "world.wind-debris.sprites-png"
+    private const val V5_LEAF_SINGLE_ID = "park-wind-leaf-single"
+    private const val V5_LEAF_CLUSTER_ID = "park-wind-leaf-cluster"
+    private const val V5_DUST_WISP_ID = "park-wind-dust-wisp"
     private const val V3_SKY_TINT_ARGB = 1_715_299_214
     private const val V3_HORIZON_TINT_ARGB = 1_724_023_656
     private const val V3_MAX_CANVAS_AXIS = 2_048
@@ -195,6 +225,8 @@ object ScenePackManifestDecoder {
                         rendererPolicyVersion == BigInteger.valueOf(V3_RENDERER_POLICY_VERSION.toLong()) -> decodeV3(bytes)
                     manifestVersion == BigInteger.valueOf(V4_MANIFEST_VERSION.toLong()) &&
                         rendererPolicyVersion == BigInteger.valueOf(V4_RENDERER_POLICY_VERSION.toLong()) -> decodeV4(bytes)
+                    manifestVersion == BigInteger.valueOf(V5_MANIFEST_VERSION.toLong()) &&
+                        rendererPolicyVersion == BigInteger.valueOf(V5_RENDERER_POLICY_VERSION.toLong()) -> decodeV5(bytes)
                     else -> rejected(ScenePackManifestRejection.UNSUPPORTED_VERSION)
                 }
             }
@@ -259,6 +291,24 @@ object ScenePackManifestDecoder {
             return rejected(ScenePackManifestRejection.MALFORMED_JSON)
         }
         return validateV4(root)
+    }
+
+    private fun decodeV5(bytes: ByteArray): ScenePackManifestDecodeResult {
+        val root = try {
+            v3JsonFactory.createParser(bytes).use { parser ->
+                val parsed = v3ObjectMapper.readTree<JsonNode>(parser)
+                    ?: return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+                if (parser.nextToken() != null) return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+                parsed
+            }
+        } catch (_: StreamConstraintsException) {
+            return rejected(ScenePackManifestRejection.LIMIT_EXCEEDED)
+        } catch (_: JsonProcessingException) {
+            return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+        } catch (_: IOException) {
+            return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+        }
+        return validateV5(root)
     }
 
     private fun validateV2(root: JsonNode): ScenePackManifestDecodeResult {
@@ -347,11 +397,21 @@ object ScenePackManifestDecoder {
     private fun validateV4(root: JsonNode): ScenePackManifestDecodeResult =
         validateMultiPlane(root, V4_MANIFEST_VERSION, V4_RENDERER_POLICY_VERSION, supportsEmitterAnchor = true)
 
+    private fun validateV5(root: JsonNode): ScenePackManifestDecodeResult =
+        validateMultiPlane(
+            root,
+            V5_MANIFEST_VERSION,
+            V5_RENDERER_POLICY_VERSION,
+            supportsEmitterAnchor = true,
+            supportsWindDebris = true,
+        )
+
     private fun validateMultiPlane(
         root: JsonNode,
         manifestVersion: Int,
         rendererPolicyVersion: Int,
         supportsEmitterAnchor: Boolean,
+        supportsWindDebris: Boolean = false,
     ): ScenePackManifestDecodeResult {
         if (!root.isObject) return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
 
@@ -369,7 +429,11 @@ object ScenePackManifestDecoder {
             "receiver",
         )
         val rootNames = fieldNames(root)
-        val optionalRootFields = if (supportsEmitterAnchor) setOf("skyProfile", "emitterAnchors") else setOf("skyProfile")
+        val optionalRootFields = buildSet {
+            add("skyProfile")
+            if (supportsEmitterAnchor) add("emitterAnchors")
+            if (supportsWindDebris) add("windDebrisSprites")
+        }
         if (!rootNames.containsAll(requiredRootFields) || rootNames.any { it !in requiredRootFields && it !in optionalRootFields }) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         }
@@ -411,7 +475,9 @@ object ScenePackManifestDecoder {
 
         val optionalCapabilities = root["optionalCapabilities"].stringArrayOrNull()
             ?: return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
-        val supportedOptionalCapabilities = if (supportsEmitterAnchor) {
+        val supportedOptionalCapabilities = if (supportsWindDebris) {
+            setOf(V3_SKY_CAPABILITY, V4_EMITTER_ANCHOR_CAPABILITY, V5_WIND_DEBRIS_CAPABILITY)
+        } else if (supportsEmitterAnchor) {
             setOf(V3_SKY_CAPABILITY, V4_EMITTER_ANCHOR_CAPABILITY)
         } else {
             setOf(V3_SKY_CAPABILITY)
@@ -434,9 +500,15 @@ object ScenePackManifestDecoder {
         if (hasEmitterAnchors != hasEmitterAnchorCapability || (!supportsEmitterAnchor && hasEmitterAnchors)) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         }
+        val hasWindDebrisSprites = root.has("windDebrisSprites")
+        val hasWindDebrisCapability = optionalCapabilities.contains(V5_WIND_DEBRIS_CAPABILITY)
+        if (hasWindDebrisSprites != hasWindDebrisCapability || (!supportsWindDebris && hasWindDebrisSprites)) {
+            return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+        }
 
         val assetReferencesNode = root["assetReferences"]
-        if (!assetReferencesNode.isArray || assetReferencesNode.size() != 4) {
+        val expectedAssetReferenceCount = if (hasWindDebrisCapability) 7 else 4
+        if (!assetReferencesNode.isArray || assetReferencesNode.size() != expectedAssetReferenceCount) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         }
         val assetReferences = mutableListOf<ScenePackAssetReference>()
@@ -558,8 +630,46 @@ object ScenePackManifestDecoder {
         val bottom = boundsNode["bottom"].intValueOrNull()
             ?: return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         if (left < 0 || left >= right || right > canvasWidth || top < 0 || top >= bottom || bottom > canvasHeight ||
-            usedReferences != referenceIds
+            usedReferences.size != 4 || !referenceIds.containsAll(usedReferences)
         ) {
+            return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+        }
+
+        val windDebrisSprites = if (hasWindDebrisSprites) {
+            val spritesNode = root["windDebrisSprites"]
+            if (!spritesNode.isArray || spritesNode.size() != 3) {
+                return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+            }
+            val expected = listOf(
+                V5_LEAF_SINGLE_ID to "wind-debris-leaf-single",
+                V5_LEAF_CLUSTER_ID to "wind-debris-leaf-cluster",
+                V5_DUST_WISP_ID to "wind-debris-dust-wisp",
+            )
+            val sprites = mutableListOf<ScenePackWindDebrisSprite>()
+            val spriteIds = mutableSetOf<String>()
+            val spriteReferences = mutableSetOf<String>()
+            for (index in 0..2) {
+                val node = spritesNode[index]
+                if (!node.isObject || !hasExactFields(node, setOf("id", "assetRef"))) {
+                    return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+                }
+                val id = node["id"].textValueOrNull() ?: return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+                val assetRef = node["assetRef"].textValueOrNull()
+                    ?: return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+                val target = expected[index]
+                if (id != target.first || assetRef != target.second ||
+                    !referenceIds.contains(assetRef) || !spriteIds.add(id) || !spriteReferences.add(assetRef)
+                ) return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+                sprites += ScenePackWindDebrisSprite(
+                    id,
+                    assetRef,
+                )
+            }
+            sprites
+        } else {
+            emptyList()
+        }
+        if (usedReferences + windDebrisSprites.map { it.assetRef } != referenceIds) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         }
 
@@ -586,7 +696,26 @@ object ScenePackManifestDecoder {
         )
         val immutableRequiredCapabilities = immutableList(requiredCapabilities)
         val immutableOptionalCapabilities = immutableList(optionalCapabilities)
-        return if (supportsEmitterAnchor) {
+        return if (supportsWindDebris) {
+            ScenePackManifestDecodeResult.AcceptedV5(
+                ScenePackManifestV5(
+                    packId = packId,
+                    manifestVersion = manifestVersion,
+                    worldDefinitionRef = worldDefinitionRef,
+                    engineCompatibility = ENGINE_COMPATIBILITY,
+                    rendererPolicyVersion = rendererPolicyVersion,
+                    requiredCapabilities = immutableRequiredCapabilities,
+                    optionalCapabilities = immutableOptionalCapabilities,
+                    assetReferences = immutableReferences,
+                    canvas = canvas,
+                    planes = immutablePlanes,
+                    receiver = receiver,
+                    skyProfile = skyProfile,
+                    emitterAnchors = immutableList(emitterAnchors),
+                    windDebrisSprites = immutableList(windDebrisSprites),
+                ),
+            )
+        } else if (supportsEmitterAnchor) {
             ScenePackManifestDecodeResult.AcceptedV4(
                 ScenePackManifestV4(
                     packId = packId,

@@ -34,6 +34,12 @@ data class ScenePackInstallResult(
     val supersededGenerationCleanupFailed: Boolean = false,
 )
 
+private fun ScenePackMultiPlaneManifest.expectedInstalledResourceCount(): Int? = when (manifestVersion) {
+    3, 4 -> 4
+    5 -> if ("world.wind-debris.sprites-png" in optionalCapabilities) 7 else 4
+    else -> null
+}
+
 /** One app-owned generation resolved from its current pointer and record in the live process. */
 data class ScenePackCurrentGeneration(
     val registration: AppOwnedThemeRegistration,
@@ -259,6 +265,13 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
                 interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
                 failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
             )
+            is ScenePackResourceValidationResult.AcceptedV5 -> installAcceptedV5(
+                accepted = validated,
+                displayName = displayName,
+                version = version,
+                interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+                failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
+            )
         }
     }
 
@@ -408,6 +421,23 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
     )
 
+    private fun installAcceptedV5(
+        accepted: ScenePackResourceValidationResult.AcceptedV5,
+        displayName: String,
+        version: String,
+        interruptAfterFirstResourceWrite: Boolean,
+        failBeforeCurrentPointerReplacement: Boolean,
+    ): ScenePackInstallResult = installAcceptedMultiPlane(
+        manifest = accepted.manifest,
+        manifestBytes = accepted.manifestBytes,
+        contentIdentity = accepted.contentIdentity,
+        resourcesByPath = accepted.assetsByPath,
+        displayName = displayName,
+        version = version,
+        interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+        failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
+    )
+
     private fun installAcceptedMultiPlane(
         manifest: ScenePackMultiPlaneManifest,
         manifestBytes: ByteArray,
@@ -424,8 +454,10 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
             ?: return rejected(packId, version, "app-managed display name or version is empty")
         val ownedResourcesByPath = resourcesByPath // One defensive resource-map copy for this attempt.
         val references = manifest.assetReferences
-        if (references.size != 4 || references.map { it.path }.toSet().size != 4 ||
-            ownedResourcesByPath.keys != references.map { it.path }.toSet() || ownedResourcesByPath.size != 4
+        val expectedReferenceCount = manifest.expectedInstalledResourceCount()
+            ?: return rejected(packId, version, "unsupported accepted multi-plane manifest")
+        if (references.size != expectedReferenceCount || references.map { it.path }.toSet().size != expectedReferenceCount ||
+            ownedResourcesByPath.keys != references.map { it.path }.toSet() || ownedResourcesByPath.size != expectedReferenceCount
         ) return rejected(packId, version, "accepted resource map does not match the four declared v3 paths")
         val record = PersistedScenePackRecordV3(
             manifest = manifest,
@@ -735,7 +767,8 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         record: PersistedScenePackRecordV3,
         materializeResources: Boolean,
     ): VerifiedV3Generation? {
-        if (record.resourceReferences.size != 4 || record.resourceReferences != record.manifest.assetReferences ||
+        if (record.resourceReferences.size != record.manifest.expectedInstalledResourceCount() ||
+            record.resourceReferences != record.manifest.assetReferences ||
             record.registration.packId != record.packId || record.registration.compatibility != AppOwnedThemeCompatibility.COMPATIBLE
         ) return null
         val nodeCount = generationNodeCount(directory, record.resourceReferences, recordFileName) ?: return null
@@ -1149,7 +1182,8 @@ internal object ScenePackInstallRecordCodec {
 
     private fun encodedSizeV3(record: PersistedScenePackRecordV3): Long? {
         if (record.manifestBytes.size > ScenePackManifestDecoder.MAX_MANIFEST_BYTES ||
-            record.resourceReferences.size != 4 || record.resourceReferences != record.manifest.assetReferences ||
+            record.resourceReferences.size != record.manifest.expectedInstalledResourceCount() ||
+            record.resourceReferences != record.manifest.assetReferences ||
             !CONTENT_IDENTITY.matches(record.contentIdentity) || record.registration.packId != record.packId ||
             record.registration.displayName.isEmpty() ||
             record.registration.compatibility != AppOwnedThemeCompatibility.COMPATIBLE
@@ -1278,7 +1312,7 @@ internal object ScenePackInstallRecordCodec {
         val version = input.readUTF()
         if (displayName.isEmpty() || input.readUnsignedByte() != COMPATIBLE) return null
         val referenceCount = input.readInt()
-        if (referenceCount != 4) return null
+        if (referenceCount !in setOf(4, 6, 7)) return null
         val references = List(referenceCount) {
             ScenePackAssetReference(
                 refId = input.readUTF(),
@@ -1291,6 +1325,7 @@ internal object ScenePackInstallRecordCodec {
         val manifest = when (val decoded = ScenePackManifestDecoder.decode(ByteArrayInputStream(manifestBytes))) {
             is ScenePackManifestDecodeResult.AcceptedV3 -> decoded.manifest
             is ScenePackManifestDecodeResult.AcceptedV4 -> decoded.manifest
+            is ScenePackManifestDecodeResult.AcceptedV5 -> decoded.manifest
             else -> return null
         }
         if (manifest.assetReferences != references) return null

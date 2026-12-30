@@ -1,10 +1,15 @@
 package com.oxygen.weather.timeline.presentation.scene
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.oxygen.weather.scenecore.ScenePlane
 import com.oxygen.weather.scenecore.ScenePlaneContactShadow
 import com.oxygen.weather.scenecore.ScenePlaneDirectionalShadowFootprint
@@ -79,6 +84,29 @@ internal fun DrawScope.drawRegisteredPlanePass(
         drawScenePlane(planes.stack, plane, transform)
     } else {
         drawScenePlaneWithGrade(planes.image(plane), transform, grade)
+    }
+}
+
+/** Draws an admitted transparent effect sprite at a capped viewport width. */
+internal fun DrawScope.drawRegisteredWindDebrisSprite(
+    image: ImageBitmap,
+    center: Offset,
+    maxWidthPx: Float,
+    alpha: Float,
+) {
+    if (image.width <= 0 || image.height <= 0 || maxWidthPx <= 0f || alpha <= 0f) return
+    val drawWidth = maxWidthPx
+    val drawHeight = image.height * (drawWidth / image.width)
+    clipRect {
+        drawImage(
+            image = image,
+            srcOffset = IntOffset.Zero,
+            srcSize = IntSize(image.width, image.height),
+            dstOffset = IntOffset((center.x - drawWidth / 2f).toInt(), (center.y - drawHeight / 2f).toInt()),
+            dstSize = IntSize(drawWidth.toInt().coerceAtLeast(1), drawHeight.toInt().coerceAtLeast(1)),
+            alpha = alpha.coerceIn(0f, 1f),
+            filterQuality = FilterQuality.Medium,
+        )
     }
 }
 

@@ -13,6 +13,7 @@ import com.oxygen.weather.timeline.data.scenepack.ScenePackEmitterAnchor
 import com.oxygen.weather.timeline.data.scenepack.ScenePackMultiPlaneManifest
 import com.oxygen.weather.timeline.data.scenepack.ScenePackPlaneRole
 import com.oxygen.weather.timeline.data.scenepack.ScenePackSkyProfile
+import com.oxygen.weather.timeline.data.scenepack.ScenePackWindDebrisSprite
 import java.util.Collections
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -29,6 +30,7 @@ internal const val WORLD_PLANES_CAPABILITY = "world.planes.image-png"
 internal const val WORLD_RECEIVER_CAPABILITY = "world.receiver.mask-png"
 internal const val WORLD_SKY_CAPABILITY = "world.sky.fixed-tint"
 internal const val WORLD_FIXTURE_EMITTER_ANCHOR_CAPABILITY = "world.fixture.emitter-anchor"
+internal const val WORLD_WIND_DEBRIS_SPRITES_CAPABILITY = "world.wind-debris.sprites-png"
 
 internal enum class WorldPackSkyDisposition { PRESENT, ABSENT }
 
@@ -36,6 +38,9 @@ internal data class WorldPackResourceDeclaration(
     val reference: ScenePackAssetReference,
     val planeRole: ScenePackPlaneRole?,
     val isReceiver: Boolean,
+    val expectedWidth: Int = 0,
+    val expectedHeight: Int = 0,
+    val windDebrisSprite: ScenePackWindDebrisSprite? = null,
 )
 
 /** Immutable, minimal definition retained by a complete candidate. */
@@ -50,6 +55,7 @@ internal class WorldPackDefinitionSnapshot internal constructor(
     val skyDisposition: WorldPackSkyDisposition,
     val skyProfile: ScenePackSkyProfile?,
     emitterAnchors: List<ScenePackEmitterAnchor> = emptyList(),
+    windDebrisSprites: List<ScenePackWindDebrisSprite> = emptyList(),
 ) {
     val resources: List<WorldPackResourceDeclaration> = immutableList(resources)
     val planesByRole: Map<ScenePackPlaneRole, String> = immutableMap(planesByRole)
@@ -58,6 +64,7 @@ internal class WorldPackDefinitionSnapshot internal constructor(
     val emitterAnchors: List<ScenePackEmitterAnchor> = immutableList(
         emitterAnchors.map { it.copy(anchor = it.anchor.copy()) },
     )
+    val windDebrisSprites: List<ScenePackWindDebrisSprite> = immutableList(windDebrisSprites.map { it.copy() })
 }
 
 internal object WorldPackDefinitionAdmission {
@@ -91,11 +98,12 @@ internal object WorldPackDefinitionAdmission {
 
         if (manifest.requiredCapabilities.size != requiredCapabilities.size ||
             manifest.requiredCapabilities.toSet() != requiredCapabilities ||
-            manifest.optionalCapabilities.size > (if (manifest.manifestVersion == 4) 2 else 1) ||
+            manifest.optionalCapabilities.size > when (manifest.manifestVersion) { 4 -> 2; 5 -> 3; else -> 1 } ||
             manifest.optionalCapabilities.distinct().size != manifest.optionalCapabilities.size ||
             manifest.optionalCapabilities.any {
                 it != WORLD_SKY_CAPABILITY &&
-                    !(manifest.manifestVersion == 4 && it == WORLD_FIXTURE_EMITTER_ANCHOR_CAPABILITY)
+                    !(manifest.manifestVersion in 4..5 && it == WORLD_FIXTURE_EMITTER_ANCHOR_CAPABILITY) &&
+                    !(manifest.manifestVersion == 5 && it == WORLD_WIND_DEBRIS_SPRITES_CAPABILITY)
             }
         ) return null
         val hasSky = WORLD_SKY_CAPABILITY in manifest.optionalCapabilities
@@ -108,10 +116,16 @@ internal object WorldPackDefinitionAdmission {
                     anchor.anchor.y !in 0 until manifest.canvas.height
             }
         ) return null
+        val hasWindDebris = WORLD_WIND_DEBRIS_SPRITES_CAPABILITY in manifest.optionalCapabilities
+        if ((hasWindDebris && manifest.windDebrisSprites.size != 3) ||
+            (!hasWindDebris && manifest.windDebrisSprites.isNotEmpty()) ||
+            (manifest.manifestVersion != 5 && manifest.windDebrisSprites.isNotEmpty())
+        ) return null
 
         val canvas = manifest.canvas
+        val expectedResourceCount = if (hasWindDebris) 7 else 4
         if (!validGrid(canvas.width, canvas.height) ||
-            manifest.assetReferences.size != 4 ||
+            manifest.assetReferences.size != expectedResourceCount ||
             manifest.planes.size != 3
         ) return null
 
@@ -137,19 +151,43 @@ internal object WorldPackDefinitionAdmission {
         val receiver = manifest.receiver
         if (receiver.planeRole != ScenePackPlaneRole.Foreground ||
             refsById[receiver.assetRef] == null ||
-            !usedReferenceIds.add(receiver.assetRef) ||
-            usedReferenceIds != refsById.keys
+            !usedReferenceIds.add(receiver.assetRef)
         ) return null
         val bounds = receiver.bounds
         if (bounds.left < 0 || bounds.top < 0 || bounds.left >= bounds.right ||
             bounds.top >= bounds.bottom || bounds.right > canvas.width || bounds.bottom > canvas.height
         ) return null
 
+        val spritesByReference = LinkedHashMap<String, ScenePackWindDebrisSprite>()
+        if (hasWindDebris) {
+            val expectedSprites = listOf(
+                "park-wind-leaf-single" to "wind-debris-leaf-single",
+                "park-wind-leaf-cluster" to "wind-debris-leaf-cluster",
+                "park-wind-dust-wisp" to "wind-debris-dust-wisp",
+            )
+            if (manifest.windDebrisSprites.map { it.id } != expectedSprites.map { it.first } ||
+                manifest.windDebrisSprites.map { it.assetRef } != expectedSprites.map { it.second } ||
+                manifest.windDebrisSprites.size != expectedSprites.size
+            ) return null
+            for ((index, sprite) in manifest.windDebrisSprites.withIndex()) {
+                val expected = expectedSprites[index]
+                if (refsById[sprite.assetRef] == null || !usedReferenceIds.add(sprite.assetRef) ||
+                    spritesByReference.containsKey(sprite.assetRef)
+                ) return null
+                spritesByReference[sprite.assetRef] = sprite
+            }
+        }
+        if (usedReferenceIds != refsById.keys) return null
+
         val resources = manifest.assetReferences.map { reference ->
+            val sprite = spritesByReference[reference.refId]
             WorldPackResourceDeclaration(
                 reference = reference.copy(),
                 planeRole = planesByRole.entries.firstOrNull { it.value == reference.refId }?.key,
                 isReceiver = reference.refId == receiver.assetRef,
+                expectedWidth = if (sprite == null) canvas.width else 0,
+                expectedHeight = if (sprite == null) canvas.height else 0,
+                windDebrisSprite = sprite?.copy(),
             )
         }
         return WorldPackDefinitionSnapshot(
@@ -163,12 +201,14 @@ internal object WorldPackDefinitionAdmission {
             skyDisposition = if (hasSky) WorldPackSkyDisposition.PRESENT else WorldPackSkyDisposition.ABSENT,
             skyProfile = manifest.skyProfile?.copy(),
             emitterAnchors = manifest.emitterAnchors,
+            windDebrisSprites = manifest.windDebrisSprites,
         )
     }
 
     private fun supportsManifestTuple(manifest: ScenePackMultiPlaneManifest): Boolean = when {
         manifest.manifestVersion == 3 -> manifest.rendererPolicyVersion == 2
         manifest.manifestVersion == 4 -> manifest.rendererPolicyVersion == 3
+        manifest.manifestVersion == 5 -> manifest.rendererPolicyVersion == 4
         else -> false
     }
 
@@ -192,6 +232,7 @@ internal data class WorldPackMemoryEstimate(
 
 internal object WorldPackMemoryPolicy {
     const val RESOURCE_COUNT = 4
+    const val MAX_RESOURCE_COUNT = 7
     const val MAX_AXIS = 2048
     const val MAX_PIXELS = 2_097_152L
     const val BYTES_PER_PIXEL = 4L
@@ -244,8 +285,8 @@ internal object WorldPackMemoryPolicy {
         encodedSizesByPath: Map<String, Long>,
         dimensionsByPath: Map<String, Pair<Int, Int>>,
     ): WorldPackMemoryEstimate? {
-        if (oldRetainedDecodedBytes < 0L || encodedSizesByPath.size != RESOURCE_COUNT ||
-            dimensionsByPath.size != RESOURCE_COUNT || encodedSizesByPath.keys != dimensionsByPath.keys
+        if (oldRetainedDecodedBytes < 0L || encodedSizesByPath.size !in setOf(RESOURCE_COUNT, MAX_RESOURCE_COUNT) ||
+            dimensionsByPath.size != encodedSizesByPath.size || encodedSizesByPath.keys != dimensionsByPath.keys
         ) return null
 
         val copiedEncodedSizes = LinkedHashMap<String, Long>(RESOURCE_COUNT)
@@ -293,7 +334,7 @@ internal object WorldPackMemoryPolicy {
     ): Long? {
         if (oldRetainedDecodedBytes < 0L || encodedBytesTotal < 0L ||
             encodedBytesTotal > MAX_ENCODED_TOTAL_BYTES ||
-            actualDecodedBytesByPath.size !in 1..RESOURCE_COUNT
+            actualDecodedBytesByPath.size !in 1..MAX_RESOURCE_COUNT
         ) return null
         var total = 0L
         var largest = 0L
@@ -328,11 +369,18 @@ internal data class WorldPackDecodedProperties(
 )
 
 internal object WorldPackDecodedAdmission {
-    fun accepted(properties: WorldPackDecodedProperties, width: Int, height: Int, isReceiver: Boolean): Boolean {
-        val expectedBytes = WorldPackMemoryPolicy.decodedEstimate(width, height) ?: return false
-        return properties.width == width && properties.height == height && properties.isArgb8888 &&
+    fun accepted(
+        properties: WorldPackDecodedProperties,
+        width: Int,
+        height: Int,
+        isReceiver: Boolean,
+        requiresAlpha: Boolean = isReceiver,
+    ): Boolean {
+        val expectedBytes = WorldPackMemoryPolicy.decodedEstimate(properties.width, properties.height) ?: return false
+        return (width <= 0 || properties.width == width) && (height <= 0 || properties.height == height) &&
+            properties.isArgb8888 &&
             !properties.isMutable && (!properties.hasAlpha || properties.isPremultiplied) &&
-            (!isReceiver || properties.hasAlpha) && properties.allocationBytes >= expectedBytes &&
+            (!requiresAlpha || properties.hasAlpha) && properties.allocationBytes >= expectedBytes &&
             properties.allocationBytes <= WorldPackMemoryPolicy.MAX_DECODED_RESOURCE_BYTES
     }
 }

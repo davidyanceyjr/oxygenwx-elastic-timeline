@@ -1,0 +1,43 @@
+digraph OX_OBJ_2 {
+  graph [
+    rankdir=LR,
+    bgcolor="#0b1220",
+    pad="0.35",
+    nodesep="0.32",
+    ranksep="0.55",
+    fontname="Arial",
+    fontsize=22,
+    fontcolor="#f5f7fb",
+    label="OX-OBJ.2 · bounded wind debris\nThree registered sprite components, selected-time motion, fixed scene depth",
+    labelloc=t,
+    labeljust=l
+  ];
+  node [shape=box, style="rounded,filled", color="#45627f", fillcolor="#142338", fontname="Arial", fontsize=12, fontcolor="#f4f7fb", margin="0.20,0.14"];
+  edge [color="#7bc9d8", penwidth=1.6, arrowsize=0.8, fontname="Arial", fontsize=10, fontcolor="#bdd4df"];
+
+  manifest [label="Scene-pack v5\nOptional world.wind-debris.sprites-png\nExactly 3 ID / asset-ref pairs\nNo pack-authored motion or depth"];
+  validation [label="Strict resource boundary\n4 refs without capability\n7 refs with capability\nRGBA8 + transparent pixels\nExisting byte / pixel limits"];
+  candidate [label="Registered v5 composition\n3 decoded sprite images\n25,347,488 decoded bytes\n4 base plane / receiver resource hashes unchanged", fillcolor="#19344b"];
+  pair [label="Selected-time wind pair\nSupported speed + wind-from point\n20:00–21:00Z · 8.4 km/h · 86°\nSame pair for both installed captures"];
+  track [label="WindPathDisplacement\nDownwind Canvas vector\nSpeed fraction capped at 50 km/h\nIntegrated from supported pair track\nPure selected-time evaluation"];
+  guard [label="Draw guard\nActive, non-calm supported pair\nMotion enabled\nUnknown / calm / reduced motion: 0 draws", fillcolor="#382d22", color="#94764a"];
+
+  leaf [label="BEHIND Middleground\nSingle leaf\nwidth ≤ 4.125% viewport\n0.55× depth speed · α 0.68", fillcolor="#254437", color="#5a9d78"];
+  cluster [label="BETWEEN planes\nLeaf cluster\nwidth ≤ 9.43% viewport\n1.00× depth speed · α 0.84", fillcolor="#254437", color="#5a9d78"];
+  dust [label="IN FRONT of Foreground\nDust wisp\nwidth ≤ 15% viewport\n1.45× depth speed · α 0.94", fillcolor="#254437", color="#5a9d78"];
+  bound [label="Exactly 3 drawn instances\nOne fixed sprite per band\nAspect ratio preserved\nDraws clipped to scene viewport\nNo plane cutouts", fillcolor="#173b35", color="#68b59b"];
+  evidence [label="Pixel 3 XL Release trace\nTwo selected times, one active pair\n1440 × 2733 scene viewport\n3 assets / 3 instances\nIdentical pair, speed, bearing, pack identity", fillcolor="#243250", color="#839dd5"];
+  unchanged [label="Kept intact\nBackground / Middleground / Foreground\nWalkway receiver bytes and response\nExisting cloud artwork and motion", fillcolor="#292b38", color="#7e859b"];
+
+  manifest -> validation -> candidate;
+  pair -> track -> guard;
+  candidate -> guard;
+  guard -> leaf;
+  guard -> cluster;
+  guard -> dust;
+  leaf -> bound;
+  cluster -> bound;
+  dust -> bound;
+  bound -> evidence;
+  candidate -> unchanged [style=dashed, color="#a5aabb", fontcolor="#ccd0d9", label="source boundary"];
+}

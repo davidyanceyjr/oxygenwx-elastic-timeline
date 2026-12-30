@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
@@ -414,6 +415,7 @@ internal fun CatalogTrustedWorldCompositionScene(
     ownerId: String? = null,
     proofLabel: String,
     onWorldObservation: ((String) -> Unit)? = null,
+    onReleaseObservation: ((ReleaseWorldObservation) -> Unit)? = null,
 ) {
     val lighting = firstCity.weatherDecision.environmentalLighting
     val solarAnchors = firstCity.weatherDecision.reading.solarPathAnchors
@@ -437,6 +439,7 @@ internal fun CatalogTrustedWorldCompositionScene(
         }.orEmpty(),
     )
     val sconceState = emitterStates.singleOrNull { it.instance.id == "wall-sconce-west" }
+    val windDebrisSprites = registered.windDebrisSprites
     val sconceReceiverMask = sconceState?.let { loadRequiredUrbanParkBitmap(it.instance.receiverMaskRes) }
     val sconceGlassMask = sconceState?.let { loadRequiredUrbanParkBitmap(it.instance.type.glassMaskRes) }
     val roleOrder = trustedWorldCompositionRoleOrder(
@@ -445,6 +448,7 @@ internal fun CatalogTrustedWorldCompositionScene(
         moonVisible = firstCity.moonCue.visible,
         walkwayResponseEligible = solarResponse != null || lunarResponse != null,
         fixtureEmitterEligible = sconceAnchor != null,
+        windDebrisEligible = windDebrisSprites.size == 3,
     )
     val paletteOverlay = trustedWorldSkyPaletteOverlay(
         skyPresent = registered.skyDisposition == WorldPackSkyDisposition.PRESENT,
@@ -460,6 +464,8 @@ internal fun CatalogTrustedWorldCompositionScene(
     val moonlightStrength = urbanParkMoonlightStrength(firstCity)
     val lastCanvasBounds = remember(ownerId) { mutableStateOf(IntSize.Zero) }
     val currentWorldObserver = rememberUpdatedState(onWorldObservation)
+    val currentReleaseObserver = rememberUpdatedState(onReleaseObservation)
+    val sceneReading = firstCity.weatherDecision.reading
 
     LaunchedEffect(
         ownerId,
@@ -522,6 +528,49 @@ internal fun CatalogTrustedWorldCompositionScene(
                 "cloudAttenuation=${firstCity.weatherDecision.environmentalLighting.cloudAttenuation} " +
                 "roles=${roleOrder.joinToString(">")} fog=$fogHaze solarResponse=$solarResponse " +
                 "lunarResponse=$lunarResponse emitterAnchor=$sconceAnchor",
+        )
+    }
+
+    LaunchedEffect(
+        registered.packId,
+        registered.contentIdentity,
+        windDebrisSprites.size,
+        lastCanvasBounds.value,
+        sceneReading.selectedInstant,
+        sceneReading.activeWindPair,
+        sceneReading.windDisplacement,
+    ) {
+        if (registered.packId != "registered-park-wind-debris-v5" || windDebrisSprites.size != 3) {
+            return@LaunchedEffect
+        }
+        // Coalesce an active timeline drag to its settled selected instant.
+        delay(500L)
+        val pair = sceneReading.activeWindPair
+        currentReleaseObserver.value?.invoke(
+            ReleaseWorldObservation(
+                event = "wind-debris-selected-time",
+                packId = registered.packId,
+                contentIdentity = registered.contentIdentity,
+                committedPackId = registered.packId,
+                sceneSelectedInstant = sceneReading.selectedInstant.toString(),
+                windPairActive = pair != null,
+                windPairStart = pair?.startInclusive?.toString(),
+                windPairEnd = pair?.endExclusive?.toString(),
+                windSpeedKph = pair?.speedKph,
+                windFromDegrees = pair?.windFromDegrees,
+                windDisplacementXViewportLengths = sceneReading.windDisplacement.xViewportLengths,
+                windDisplacementYViewportLengths = sceneReading.windDisplacement.yViewportLengths,
+                sceneViewportWidthPx = lastCanvasBounds.value.width,
+                sceneViewportHeightPx = lastCanvasBounds.value.height,
+                windSpriteAssetCount = windDebrisSprites.size,
+                windSpriteInstanceCount = if (
+                    pair?.speedKph?.let { it > 0.0 } == true && ValueAnimator.areAnimatorsEnabled()
+                ) {
+                    WindDebrisDepthBand.entries.size
+                } else {
+                    0
+                },
+            ),
         )
     }
 
@@ -612,6 +661,17 @@ internal fun CatalogTrustedWorldCompositionScene(
                                         strength = moonlightStrength,
                                     )
                                 }
+                                TrustedWorldCompositionRole.WIND_DEBRIS_BEHIND_MIDDLEGROUND -> {
+                                    val reading = firstCity.weatherDecision.reading
+                                    drawWindDebrisBandPass(
+                                        sprites = windDebrisSprites,
+                                        band = WindDebrisDepthBand.BEHIND_MIDDLEGROUND,
+                                        windSpeedKph = reading.activeWindPair?.speedKph,
+                                        windActive = reading.activeWindPair != null,
+                                        displacement = reading.windDisplacement,
+                                        reducedMotion = !ValueAnimator.areAnimatorsEnabled(),
+                                    )
+                                }
                                 TrustedWorldCompositionRole.MIDDLEGROUND -> drawRegisteredPlanePass(
                                     registered.planes,
                                     ScenePlane.MIDDLEGROUND,
@@ -620,6 +680,17 @@ internal fun CatalogTrustedWorldCompositionScene(
                                         urbanParkPlaneGrade(UrbanParkLayer.MIDDLEGROUND, it)
                                     },
                                 )
+                                TrustedWorldCompositionRole.WIND_DEBRIS_BETWEEN_PLANES -> {
+                                    val reading = firstCity.weatherDecision.reading
+                                    drawWindDebrisBandPass(
+                                        sprites = windDebrisSprites,
+                                        band = WindDebrisDepthBand.BETWEEN_MIDDLEGROUND_AND_FOREGROUND,
+                                        windSpeedKph = reading.activeWindPair?.speedKph,
+                                        windActive = reading.activeWindPair != null,
+                                        displacement = reading.windDisplacement,
+                                        reducedMotion = !ValueAnimator.areAnimatorsEnabled(),
+                                    )
+                                }
                                 TrustedWorldCompositionRole.FOREGROUND -> drawRegisteredPlanePass(
                                     registered.planes,
                                     ScenePlane.FOREGROUND,
@@ -688,6 +759,17 @@ internal fun CatalogTrustedWorldCompositionScene(
                                             cloudAttenuation = lighting.cloudAttenuation?.value?.toFloat(),
                                         )
                                     }
+                                }
+                                TrustedWorldCompositionRole.WIND_DEBRIS_IN_FRONT -> {
+                                    val reading = firstCity.weatherDecision.reading
+                                    drawWindDebrisBandPass(
+                                        sprites = windDebrisSprites,
+                                        band = WindDebrisDepthBand.IN_FRONT_OF_FOREGROUND,
+                                        windSpeedKph = reading.activeWindPair?.speedKph,
+                                        windActive = reading.activeWindPair != null,
+                                        displacement = reading.windDisplacement,
+                                        reducedMotion = !ValueAnimator.areAnimatorsEnabled(),
+                                    )
                                 }
                             }
                         }

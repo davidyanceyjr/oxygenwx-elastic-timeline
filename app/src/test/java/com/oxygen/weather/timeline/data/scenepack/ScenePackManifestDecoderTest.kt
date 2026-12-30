@@ -122,6 +122,69 @@ class ScenePackManifestDecoderTest {
     }
 
     @Test
+    fun decodesTheExactV5WindDebrisFixtureAndItsFourResourceOmissionShape() {
+        val manifest = acceptedV5(v5Manifest().toByteArray(StandardCharsets.UTF_8))
+        assertEquals("registered-park-wind-debris-v5", manifest.packId)
+        assertEquals(5, manifest.manifestVersion)
+        assertEquals(4, manifest.rendererPolicyVersion)
+        assertEquals(7, manifest.assetReferences.size)
+        assertEquals(
+            listOf("park-wind-leaf-single", "park-wind-leaf-cluster", "park-wind-dust-wisp"),
+            manifest.windDebrisSprites.map { it.id },
+        )
+        assertEquals(
+            listOf("wind-debris-leaf-single", "wind-debris-leaf-cluster", "wind-debris-dust-wisp"),
+            manifest.windDebrisSprites.map { it.assetRef },
+        )
+
+        val omission = validV5Root().apply {
+            set<com.fasterxml.jackson.databind.JsonNode>(
+                "optionalCapabilities",
+                mapper.createArrayNode().add("world.sky.fixed-tint").add("world.fixture.emitter-anchor"),
+            )
+            remove("windDebrisSprites")
+            set<com.fasterxml.jackson.databind.JsonNode>(
+                "assetReferences",
+                mapper.createArrayNode().add(this["assetReferences"][0]).add(this["assetReferences"][1])
+                    .add(this["assetReferences"][2]).add(this["assetReferences"][3]),
+            )
+        }
+        val omitted = acceptedV5(json(omission))
+        assertEquals(4, omitted.assetReferences.size)
+        assertTrue(omitted.windDebrisSprites.isEmpty())
+        assertFalse(omitted.optionalCapabilities.contains("world.wind-debris.sprites-png"))
+    }
+
+    @Test
+    fun rejectsV5PartialDuplicateUnknownAndInvalidWindDebrisDeclarations() {
+        val incomplete = validV5Root().apply {
+            val sprites = mapper.createArrayNode().add(this["windDebrisSprites"][0])
+            set<com.fasterxml.jackson.databind.JsonNode>("windDebrisSprites", sprites)
+        }
+        reject(json(incomplete), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val duplicateId = validV5Root().apply {
+            (this["windDebrisSprites"][1] as ObjectNode).put("id", "park-wind-leaf-single")
+        }
+        reject(json(duplicateId), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val extraField = validV5Root().apply {
+            (this["windDebrisSprites"][0] as ObjectNode).put("band", "behind-middleground")
+        }
+        reject(json(extraField), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val wrongAssetReference = validV5Root().apply {
+            (this["windDebrisSprites"][0] as ObjectNode).put("assetRef", "unregistered-sprite")
+        }
+        reject(json(wrongAssetReference), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val unpairedCapability = validV5Root().apply {
+            remove("windDebrisSprites")
+        }
+        reject(json(unpairedCapability), ScenePackManifestRejection.INVALID_MANIFEST)
+    }
+
+    @Test
     fun dispatchesVersionPairsAndKeepsV2SignatureRejections() {
         val v2ManifestVersionMismatch = validRoot().apply { put("manifestVersion", 3) }
         reject(json(v2ManifestVersionMismatch), ScenePackManifestRejection.UNSUPPORTED_VERSION)
@@ -143,7 +206,7 @@ class ScenePackManifestDecoderTest {
 
         val unsupportedPair = validV3Root().apply {
             put("manifestVersion", 4)
-            put("rendererPolicyVersion", 3)
+            put("rendererPolicyVersion", 2)
         }
         reject(json(unsupportedPair), ScenePackManifestRejection.UNSUPPORTED_VERSION)
 
@@ -454,6 +517,8 @@ class ScenePackManifestDecoderTest {
         when (val result = ScenePackManifestDecoder.decode(input)) {
             is ScenePackManifestDecodeResult.Accepted -> result.manifest
             is ScenePackManifestDecodeResult.AcceptedV3 -> error("Expected a v2 manifest, got v3")
+            is ScenePackManifestDecodeResult.AcceptedV4 -> error("Expected a v2 manifest, got v4")
+            is ScenePackManifestDecodeResult.AcceptedV5 -> error("Expected a v2 manifest, got v5")
             is ScenePackManifestDecodeResult.Rejected -> error("Expected accepted manifest, got ${result.reason}")
         }
 
@@ -461,7 +526,16 @@ class ScenePackManifestDecoderTest {
         when (val result = ScenePackManifestDecoder.decode(ByteArrayInputStream(bytes))) {
             is ScenePackManifestDecodeResult.AcceptedV3 -> result.manifest
             is ScenePackManifestDecodeResult.Accepted -> error("Expected a v3 manifest, got v2")
+            is ScenePackManifestDecodeResult.AcceptedV4 -> error("Expected a v3 manifest, got v4")
+            is ScenePackManifestDecodeResult.AcceptedV5 -> error("Expected a v3 manifest, got v5")
             is ScenePackManifestDecodeResult.Rejected -> error("Expected accepted v3 manifest, got ${result.reason}")
+        }
+
+    private fun acceptedV5(bytes: ByteArray): ScenePackManifestV5 =
+        when (val result = ScenePackManifestDecoder.decode(ByteArrayInputStream(bytes))) {
+            is ScenePackManifestDecodeResult.AcceptedV5 -> result.manifest
+            is ScenePackManifestDecodeResult.Rejected -> error("Expected accepted v5 manifest, got ${result.reason}")
+            else -> error("Expected a v5 manifest, got $result")
         }
 
     private fun reject(bytes: ByteArray, reason: ScenePackManifestRejection, message: String = "") {
@@ -474,12 +548,17 @@ class ScenePackManifestDecoderTest {
 
     private fun validV3Root(): ObjectNode = mapper.readTree(v3Manifest()) as ObjectNode
 
+    private fun validV5Root(): ObjectNode = mapper.readTree(v5Manifest()) as ObjectNode
+
     private fun ObjectNode.assetObject(): ObjectNode = this["assetReferences"][0] as ObjectNode
 
     private fun json(root: ObjectNode): ByteArray = mapper.writeValueAsBytes(root)
 
     private fun v3Manifest(): String =
         File("..", V3_FIXTURE_MANIFEST).readText(StandardCharsets.UTF_8)
+
+    private fun v5Manifest(): String =
+        File("..", V5_FIXTURE_MANIFEST).readText(StandardCharsets.UTF_8)
 
     private fun validManifest(): String =
         """
@@ -533,6 +612,7 @@ class ScenePackManifestDecoderTest {
     companion object {
         private const val ARTIFACT_ENV = "OX26_PACK_ARTIFACT"
         private const val V3_FIXTURE_MANIFEST = "docs/scene-pack-examples/multi-plane-fixture-v3/manifest.json"
+        private const val V5_FIXTURE_MANIFEST = "docs/scene-pack-examples/multi-plane-fixture-v5/manifest.json"
         private val mapper = ObjectMapper()
     }
 }

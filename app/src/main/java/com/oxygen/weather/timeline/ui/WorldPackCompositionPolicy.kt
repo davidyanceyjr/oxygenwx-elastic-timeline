@@ -10,11 +10,14 @@ internal enum class TrustedWorldCompositionRole {
     SUN,
     MOON,
     MIDDLEGROUND,
+    WIND_DEBRIS_BEHIND_MIDDLEGROUND,
+    WIND_DEBRIS_BETWEEN_PLANES,
     FOREGROUND,
     EMITTER_AIR_GLOW,
     EMITTER_BULBS,
     EMITTER_POOLS,
     WALKWAY_RESPONSE,
+    WIND_DEBRIS_IN_FRONT,
 }
 
 /** This order comes from app-owned weather eligibility, never from pack manifest array order. */
@@ -24,6 +27,7 @@ internal fun trustedWorldCompositionRoleOrder(
     moonVisible: Boolean,
     walkwayResponseEligible: Boolean,
     fixtureEmitterEligible: Boolean = false,
+    windDebrisEligible: Boolean = false,
 ): List<TrustedWorldCompositionRole> = buildList {
     add(TrustedWorldCompositionRole.BACKGROUND)
     add(TrustedWorldCompositionRole.WEATHER_SKY)
@@ -31,7 +35,9 @@ internal fun trustedWorldCompositionRoleOrder(
     add(TrustedWorldCompositionRole.STARS)
     if (sunVisible) add(TrustedWorldCompositionRole.SUN)
     if (moonVisible) add(TrustedWorldCompositionRole.MOON)
+    if (windDebrisEligible) add(TrustedWorldCompositionRole.WIND_DEBRIS_BEHIND_MIDDLEGROUND)
     add(TrustedWorldCompositionRole.MIDDLEGROUND)
+    if (windDebrisEligible) add(TrustedWorldCompositionRole.WIND_DEBRIS_BETWEEN_PLANES)
     add(TrustedWorldCompositionRole.FOREGROUND)
     if (fixtureEmitterEligible) {
         add(TrustedWorldCompositionRole.EMITTER_AIR_GLOW)
@@ -39,6 +45,7 @@ internal fun trustedWorldCompositionRoleOrder(
         add(TrustedWorldCompositionRole.EMITTER_POOLS)
     }
     if (walkwayResponseEligible) add(TrustedWorldCompositionRole.WALKWAY_RESPONSE)
+    if (windDebrisEligible) add(TrustedWorldCompositionRole.WIND_DEBRIS_IN_FRONT)
 }
 
 internal fun trustedWorldSkyPaletteOverlay(

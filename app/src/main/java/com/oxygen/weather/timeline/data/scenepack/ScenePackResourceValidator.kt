@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.Enumeration
 import java.util.zip.CRC32
+import java.util.zip.InflaterInputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
@@ -61,6 +62,19 @@ sealed interface ScenePackResourceValidationResult {
         val manifestBytes: ByteArray
             get() = storedManifestBytes.copyOf()
 
+        val assetsByPath: Map<String, ByteArray>
+            get() = storedAssetsByPath.mapValues { (_, bytes) -> bytes.copyOf() }
+    }
+
+    class AcceptedV5 internal constructor(
+        val manifest: ScenePackManifestV5,
+        manifestBytes: ByteArray,
+        assetsByPath: Map<String, ByteArray>,
+        val contentIdentity: String,
+    ) : ScenePackResourceValidationResult {
+        private val storedManifestBytes = manifestBytes.copyOf()
+        private val storedAssetsByPath = assetsByPath.mapValuesTo(LinkedHashMap()) { (_, bytes) -> bytes.copyOf() }
+        val manifestBytes: ByteArray get() = storedManifestBytes.copyOf()
         val assetsByPath: Map<String, ByteArray>
             get() = storedAssetsByPath.mapValues { (_, bytes) -> bytes.copyOf() }
     }
@@ -202,6 +216,15 @@ object ScenePackResourceValidator {
                 probe = probe,
                 memberStreamReader = memberStreamReader,
             )
+            is ScenePackManifestDecodeResult.AcceptedV5 -> validateV3Entries(
+                zipFile = zipFile,
+                archiveIndex = archiveIndex,
+                zipEntriesByName = zipEntriesByName,
+                manifestBytes = manifestBytes,
+                manifest = decoded.manifest,
+                probe = probe,
+                memberStreamReader = memberStreamReader,
+            )
             is ScenePackManifestDecodeResult.Rejected -> when (decoded.reason) {
                 ScenePackManifestRejection.LIMIT_EXCEEDED -> reject(ScenePackResourceRejection.LIMIT_EXCEEDED)
                 ScenePackManifestRejection.INPUT_READ_FAILURE -> reject(ScenePackResourceRejection.READ_FAILURE)
@@ -299,6 +322,7 @@ object ScenePackResourceValidator {
         }
 
         val resourceReferencesByPath = manifest.assetReferences.associateBy { it.path }
+        val windDebrisByReference = manifest.windDebrisSprites.associateBy { it.assetRef }
         val resourcePaths = resourceReferencesByPath.keys
         val expectedFiles = resourcePaths + ROOT_MANIFEST_NAME
         val expectedAncestors = resourcePaths.flatMapTo(LinkedHashSet(), ::canonicalDirectoryAncestors)
@@ -350,9 +374,18 @@ object ScenePackResourceValidator {
 
             val dimensions = pngDimensionsIfStructurallyValid(resourceBytes)
                 ?: reject(ScenePackResourceRejection.UNSUPPORTED_RESOURCE)
-            if (dimensions.width != manifest.canvas.width || dimensions.height != manifest.canvas.height) {
-                reject(ScenePackResourceRejection.UNSUPPORTED_RESOURCE)
-            }
+            val windSprite = windDebrisByReference[reference.refId]
+            if (windSprite == null) {
+                if (dimensions.width != manifest.canvas.width || dimensions.height != manifest.canvas.height) {
+                    reject(ScenePackResourceRejection.UNSUPPORTED_RESOURCE)
+                }
+            } else if (dimensions.width !in 1..MAX_V3_RESOURCE_AXIS ||
+                dimensions.height !in 1..MAX_V3_RESOURCE_AXIS ||
+                dimensions.width.toLong() * dimensions.height.toLong() > MAX_V3_RESOURCE_PIXELS ||
+                dimensions.colorType != PNG_COLOR_TRUECOLOR_ALPHA ||
+                dimensions.bitDepth != 8 || dimensions.interlace != 0 ||
+                !pngHasFullyTransparentPixel(dimensions)
+            ) reject(ScenePackResourceRejection.UNSUPPORTED_RESOURCE)
             if (sha256Hex(resourceBytes) != reference.sha256) {
                 reject(ScenePackResourceRejection.DIGEST_MISMATCH)
             }
@@ -368,6 +401,12 @@ object ScenePackResourceValidator {
                 contentIdentity = contentIdentity,
             )
             is ScenePackManifestV4 -> ScenePackResourceValidationResult.AcceptedV4(
+                manifest = manifest,
+                manifestBytes = manifestBytes,
+                assetsByPath = resourceBytesByPath,
+                contentIdentity = contentIdentity,
+            )
+            is ScenePackManifestV5 -> ScenePackResourceValidationResult.AcceptedV5(
                 manifest = manifest,
                 manifestBytes = manifestBytes,
                 assetsByPath = resourceBytesByPath,
@@ -653,6 +692,8 @@ object ScenePackResourceValidator {
         var bitDepth = -1
         var width = 0L
         var height = 0L
+        var interlace = -1
+        val imageData = ByteArrayOutputStream()
 
         while (cursor < bytes.size) {
             if (bytes.size - cursor < PNG_CHUNK_OVERHEAD) return null
@@ -689,7 +730,7 @@ object ScenePackResourceValidator {
                     colorType = bytes[dataOffset + 9].toInt() and 0xff
                     val compression = bytes[dataOffset + 10].toInt() and 0xff
                     val filter = bytes[dataOffset + 11].toInt() and 0xff
-                    val interlace = bytes[dataOffset + 12].toInt() and 0xff
+                    interlace = bytes[dataOffset + 12].toInt() and 0xff
                     if (width == 0L || height == 0L || width > PNG_MAX_DIMENSION || height > PNG_MAX_DIMENSION ||
                         !isValidBitDepth(colorType, bitDepth) || compression != 0 || filter != 0 || interlace !in 0..1
                     ) {
@@ -712,6 +753,7 @@ object ScenePackResourceValidator {
                     if (!sawHeader || imageDataEnded) return null
                     if (colorType == PNG_COLOR_INDEXED && !sawPalette) return null
                     sawImageData = true
+                    imageData.write(bytes, dataOffset, length.toInt())
                 }
 
                 PNG_IEND -> {
@@ -730,9 +772,80 @@ object ScenePackResourceValidator {
         }
 
         return if (sawHeader && sawImageData && sawEnd && cursor == bytes.size) {
-            PngDimensions(width.toInt(), height.toInt())
+            PngDimensions(width.toInt(), height.toInt(), colorType, bitDepth, interlace, imageData.toByteArray())
         } else {
             null
+        }
+    }
+
+    private fun pngHasFullyTransparentPixel(info: PngDimensions): Boolean {
+        if (info.colorType != PNG_COLOR_TRUECOLOR_ALPHA || info.bitDepth != 8 || info.interlace != 0 ||
+            info.width <= 0 || info.height <= 0
+        ) return false
+        val rowBytes = try {
+            Math.multiplyExact(info.width, 4)
+        } catch (_: ArithmeticException) {
+            return false
+        }
+        val filtered = ByteArray(rowBytes + 1)
+        var previous = ByteArray(rowBytes)
+        var current = ByteArray(rowBytes)
+        var transparent = false
+        return try {
+            InflaterInputStream(info.compressedImageData.inputStream()).use { input ->
+                repeat(info.height) {
+                    readFully(input, filtered)
+                    val filter = filtered[0].toInt() and 0xff
+                    if (filter !in 0..4) return false
+                    for (index in 0 until rowBytes) {
+                        val raw = filtered[index + 1].toInt() and 0xff
+                        val left = if (index >= 4) current[index - 4].toInt() and 0xff else 0
+                        val up = previous[index].toInt() and 0xff
+                        val upperLeft = if (index >= 4) previous[index - 4].toInt() and 0xff else 0
+                        val predictor = when (filter) {
+                            0 -> 0
+                            1 -> left
+                            2 -> up
+                            3 -> (left + up) / 2
+                            else -> paethPredictor(left, up, upperLeft)
+                        }
+                        current[index] = ((raw + predictor) and 0xff).toByte()
+                    }
+                    for (index in 3 until rowBytes step 4) {
+                        if ((current[index].toInt() and 0xff) == 0) transparent = true
+                    }
+                    val oldPrevious = previous
+                    previous = current
+                    current = oldPrevious
+                }
+                if (input.read() != -1) throw IOException("PNG image data expands beyond its declared dimensions")
+            }
+            transparent
+        } catch (_: IOException) {
+            false
+        } catch (_: RuntimeException) {
+            false
+        }
+    }
+
+    private fun readFully(input: InputStream, bytes: ByteArray) {
+        var cursor = 0
+        while (cursor < bytes.size) {
+            val count = input.read(bytes, cursor, bytes.size - cursor)
+            if (count <= 0) throw IOException("Truncated PNG image data")
+            cursor += count
+        }
+    }
+
+    private fun paethPredictor(left: Int, up: Int, upperLeft: Int): Int {
+        val estimate = left + up - upperLeft
+        val leftDistance = kotlin.math.abs(estimate - left)
+        val upDistance = kotlin.math.abs(estimate - up)
+        val upperLeftDistance = kotlin.math.abs(estimate - upperLeft)
+        return when {
+            leftDistance <= upDistance && leftDistance <= upperLeftDistance -> left
+            upDistance <= upperLeftDistance -> up
+            else -> upperLeft
         }
     }
 
@@ -841,7 +954,14 @@ object ScenePackResourceValidator {
         val localExtraLength: Int = 0,
     )
 
-    private data class PngDimensions(val width: Int, val height: Int)
+    private data class PngDimensions(
+        val width: Int,
+        val height: Int,
+        val colorType: Int,
+        val bitDepth: Int,
+        val interlace: Int,
+        val compressedImageData: ByteArray,
+    )
 
     private const val ROOT_MANIFEST_NAME = "manifest.json"
     private const val UINT32_MAX = 0xffff_ffffL
@@ -862,6 +982,8 @@ object ScenePackResourceValidator {
     private const val PNG_COLOR_INDEXED = 3
     private const val PNG_COLOR_GRAYSCALE_ALPHA = 4
     private const val PNG_COLOR_TRUECOLOR_ALPHA = 6
+    private const val MAX_V3_RESOURCE_AXIS = 2_048
+    private const val MAX_V3_RESOURCE_PIXELS = 2_097_152L
     private val KNOWN_CRITICAL_PNG_CHUNKS = setOf(PNG_IHDR, PNG_PLTE, PNG_IDAT, PNG_IEND)
     private const val HEX = "0123456789abcdef"
 }

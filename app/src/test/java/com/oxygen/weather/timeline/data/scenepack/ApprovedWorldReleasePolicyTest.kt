@@ -4,6 +4,7 @@ import android.net.Uri
 import java.io.File
 import java.io.FileInputStream
 import java.nio.file.Files
+import java.security.MessageDigest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -37,6 +38,38 @@ class ApprovedWorldReleasePolicyTest {
         assertNull(service.resolveEligibleV3(entry.copy(version = InstalledThemeVersion("different-version"))))
         assertNull(service.resolveEligibleV3(entry.copy(validity = InstalledThemeValidity.DISABLED)))
         assertNull(service.resolveEligibleV3(entry.copy(origin = InstalledThemeOrigin.BUNDLED_FREE)))
+    }
+
+    @Test
+    fun importsRestoresAndResolvesOnlyTheExactV5SevenResourceReleaseFixture() = runBlocking {
+        val fixture = APPROVED_RELEASE_FIXTURES.single { it.manifestVersion == 5 }
+        val archive = windDebrisFixtureArchive()
+        val archiveIdentity = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(archive.toPath()))
+            .joinToString("") { "%02x".format(it) }
+        assertEquals(fixture.archiveSha256, archiveIdentity)
+        val service = service(
+            temporaryFolder.newFolder("v5-app-files"),
+            temporaryFolder.newFolder("v5-import-tmp"),
+        )
+        assertTrue(service.importApprovedInput { FileInputStream(archive) })
+        service.awaitImportCompletion()
+        assertTrue("Import failed: ${service.state.value.importResult}", service.state.value.importResult?.accepted == true)
+
+        val entry = service.state.value.catalogEntries.single { it.id.value == fixture.packId }
+        val generation = service.resolveEligibleMultiPlane(entry)
+        assertNotNull(generation)
+        assertEquals(fixture.contentIdentity, generation?.contentIdentity)
+        assertEquals(5, generation?.manifest?.manifestVersion)
+        assertEquals(4, generation?.manifest?.rendererPolicyVersion)
+        assertEquals(7, generation?.manifest?.assetReferences?.size)
+        assertEquals(7, generation?.resourcesByPath?.size)
+        assertEquals(3, generation?.manifest?.windDebrisSprites?.size)
+
+        service.restoreEligibleCatalog().join()
+        val restoredEntry = service.state.value.catalogEntries.single { it.id.value == fixture.packId }
+        val restored = service.resolveEligibleMultiPlane(restoredEntry)
+        assertEquals(fixture.contentIdentity, restored?.contentIdentity)
+        assertEquals(7, restored?.resourcesByPath?.size)
     }
 
     @Test
@@ -123,5 +156,18 @@ class ApprovedWorldReleasePolicyTest {
             directory = directory.parentFile ?: return@repeat
         }
         throw AssertionError("PACK.5 checked-in fixture archive was not found")
+    }
+
+    private fun windDebrisFixtureArchive(): File {
+        var directory = File(System.getProperty("user.dir")).absoluteFile
+        repeat(8) {
+            val candidate = File(
+                directory,
+                ".codex/test-artifacts/250-ox-obj2-bounded-wind-debris/registered-park-wind-debris-v5.zip",
+            )
+            if (candidate.isFile) return candidate
+            directory = directory.parentFile ?: return@repeat
+        }
+        throw AssertionError("OX-OBJ.2 v5 fixture archive was not found")
     }
 }

@@ -610,6 +610,7 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
 
     private fun recordReleaseWorldObservation(observation: ReleaseWorldObservation) {
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) return
+        val isWindDebrisSceneTrace = observation.event == "wind-debris-selected-time"
         val active = if (::activationCoordinator.isInitialized) activationCoordinator.state.value.active else null
         val savedPackId = getSharedPreferences(
             SELECTED_THEME_PREFERENCES,
@@ -628,12 +629,23 @@ class MainActivity : ComponentActivity(), ActivityVariantDelegate.Host {
             .put("contentIdentity", observation.contentIdentity ?: JSONObject.NULL)
             .put("savedPackId", savedPackId ?: JSONObject.NULL)
             .put("committedPackId", observation.committedPackId ?: JSONObject.NULL)
-            .put("selectedInstant", active?.selectedInstant?.toString() ?: JSONObject.NULL)
-            .put("locationId", active?.location?.id?.value ?: JSONObject.NULL)
-            .put("catalogOrigin", active?.origin?.name ?: JSONObject.NULL)
-            .put("datasetId", active?.datasetId?.value ?: JSONObject.NULL)
-            .put("catalogRevisionId", active?.replayRecordingId ?: active?.storedPayloadSha256 ?: JSONObject.NULL)
-            .put("storedPayloadSha256", active?.storedPayloadSha256 ?: JSONObject.NULL)
+            .put("selectedInstant", observation.sceneSelectedInstant ?: active?.selectedInstant?.toString() ?: JSONObject.NULL)
+            .put("windPairActive", observation.windPairActive ?: JSONObject.NULL)
+            .put("windPairStart", observation.windPairStart ?: JSONObject.NULL)
+            .put("windPairEnd", observation.windPairEnd ?: JSONObject.NULL)
+            .put("windSpeedKph", observation.windSpeedKph ?: JSONObject.NULL)
+            .put("windFromDegrees", observation.windFromDegrees ?: JSONObject.NULL)
+            .put("windDisplacementXViewportLengths", observation.windDisplacementXViewportLengths ?: JSONObject.NULL)
+            .put("windDisplacementYViewportLengths", observation.windDisplacementYViewportLengths ?: JSONObject.NULL)
+            .put("sceneViewportWidthPx", observation.sceneViewportWidthPx ?: JSONObject.NULL)
+            .put("sceneViewportHeightPx", observation.sceneViewportHeightPx ?: JSONObject.NULL)
+            .put("windSpriteAssetCount", observation.windSpriteAssetCount ?: JSONObject.NULL)
+            .put("windSpriteInstanceCount", observation.windSpriteInstanceCount ?: JSONObject.NULL)
+            .put("locationId", if (isWindDebrisSceneTrace) JSONObject.NULL else active?.location?.id?.value ?: JSONObject.NULL)
+            .put("catalogOrigin", if (isWindDebrisSceneTrace) JSONObject.NULL else active?.origin?.name ?: JSONObject.NULL)
+            .put("datasetId", if (isWindDebrisSceneTrace) JSONObject.NULL else active?.datasetId?.value ?: JSONObject.NULL)
+            .put("catalogRevisionId", if (isWindDebrisSceneTrace) JSONObject.NULL else active?.replayRecordingId ?: active?.storedPayloadSha256 ?: JSONObject.NULL)
+            .put("storedPayloadSha256", if (isWindDebrisSceneTrace) JSONObject.NULL else active?.storedPayloadSha256 ?: JSONObject.NULL)
             .put("liveCandidateSlots", admission.liveCandidateSlots)
             .put("retainedDecodedBytes", admission.retainedDecodedBytes)
             .put("decodeInFlight", admission.decodeInFlight)
