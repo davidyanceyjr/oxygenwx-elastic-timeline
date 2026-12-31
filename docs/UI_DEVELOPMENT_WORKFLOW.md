@@ -1,44 +1,30 @@
-# UI development workflow (derived from oxygenWX)
+# UI development workflow
 
-For one bounded design or implementation slice, use the sequence below as a useful route through the work, not as a mandatory order for skill calls. Each skill has its own input/output contract and can be selected, repeated, or combined as the evidence requires. At each handoff, record the inputs, outputs, verification, open items, and next action in the existing checkpoint (or the active conversation if no cycle is open). This lets the next operation correct or narrow the work without creating another owner gate.
+Use the user's prompt and `AGENTS.md` as the active task authority. There is no required stage order: choose and combine repository skills according to the work, and keep moving through the authorized scope. At handoffs, carry only the objective, relevant inputs, outputs, verification, open items, and next action in the active conversation or an existing checkpoint.
 
-For one bounded design or implementation slice:
-
-```
-specify the scoped visual/touch objective
-  -> review owning UI and presentation code
-  -> implement one bounded change
-  -> run focused checks for the slice's values and behavior
-  -> compile the debug app when required by the plan
-  -> install and capture the affected states when visual acceptance requires it
-  -> inspect directly affected interactions and readability
-  -> inspect diff and close the plan with scoped evidence
-```
+For a UI slice, a useful set of operations may include clarifying the intended behavior, inspecting the owning code, implementing a focused change, running slice-focused checks, building or installing the app, capturing affected states, inspecting interactions and readability, and documenting the actual result. Reorder, repeat, or omit operations when the evidence and task make that appropriate. A board can explain behavior or appearance when useful; it is not a prerequisite.
 
 Design-slice checks compare supplied forecast values and categories with their intended presentation. They do not independently evaluate meteorological plausibility. Do not add RTL, TalkBack, or broad system/environment matrices to design slices. Assign cross-cutting system acceptance to a dedicated roadmap slice explicitly designated `TEST`. Product-level accessibility and compatibility requirements remain part of the product; dedicated `TEST` slices establish their broad acceptance.
 
-`python scripts/dev.py workflow` validates the project scaffold and current
-cycle pointer, roster, checkpoint, dependencies, and roadmap status. Legacy
-schema-version-1 cycles retain their board-first checks. A cycle explicitly
-using the three-gate profile validates Gate 1 plan approval before activation,
-Gate 2 approval of the implementation audit and documentation package before
-publication, and Gate 3 approval against the complete Git change set, exact
-human-readable commit message, and destination. The commit message should let
-a maintainer understand what changed and how it affects the project. Use
-`python scripts/dev.py workflow --publication-check --cycle <cycle-id>` before
-a three-gate commit/push; a failed push remains publication-pending.
-Record owner rejection feedback with the cycle tracker's `reject-plan`,
-`reject-board`, and `reject-publication` commands; use
-`reject-board --implementation-defect` when review requires implementation
-and verification again within the approved plan.
+`python scripts/dev.py workflow` checks the repository scaffold and available
+skill contracts. Historical cycle and approval records remain available for
+reference, but they do not control new work. The task prompt authorizes the
+named changes and checks; when it includes commit and push, inspect the final
+change set, publish to the named destination, and verify the result without an
+additional approval record. Keep publication failure visible in the final
+status and continue independent authorized work.
 
-The three gates preserve owner control at the consequential boundaries: agree
-on the plan before implementation, audit actual work against that plan and
-review its documentation package, then review the exact package and publication
-details. Skill execution and correction between these gates do not require
-separate owner approvals. A material scope or design change returns to Gate 1.
-`python scripts/dev.py contract` validates isolation and architecture guards.
-`python scripts/dev.py test/build/lint/run/screenshot` are Gradle/adb entry points. Run only commands authorized by the bounded slice and task. `build` and `run` accept a debug/release variant; `run` also accepts a device serial and activity. An unsigned release APK cannot be installed by `run`. `screenshot` captures the actual current device display; it requires a requested state description and output path, and can write JSON capture metadata. It does not navigate the UI to that state.
+Run focused checks for the affected slice as a normal part of the task. Add
+broader accessibility, compatibility, or environment matrices when the change
+touches those concerns or the prompt asks for them. `python scripts/dev.py
+contract` validates isolation and architecture guards. The `test`, `build`,
+`lint`, `run`, and `screenshot` commands are Gradle/adb entry points. Run the
+commands relevant to the slice, report their exact results, and repeat focused
+checks after corrections. `build` and `run` accept a debug/release variant;
+`run` also accepts a device serial and activity. An unsigned release APK cannot
+be installed by `run`. `screenshot` captures the actual current device display;
+it requires a requested state description and output path, and can write JSON
+capture metadata. It does not navigate the UI to that state.
 
 ## Available implementation review tools
 

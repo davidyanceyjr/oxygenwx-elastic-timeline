@@ -1,0 +1,49 @@
+digraph OX_OBJ_1 {
+  graph [
+    rankdir=TB,
+    bgcolor="#0b1524",
+    pad="0.30",
+    nodesep="0.35",
+    ranksep="0.38",
+    splines=ortho,
+    fontname="DejaVu Sans",
+    label="OX-OBJ.1 · registered wall-sconce anchor",
+    labelloc=t,
+    labeljust=l,
+    fontsize=25,
+    fontcolor="#f3f6fb"
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=13,
+    margin="0.20,0.14",
+    width=7.9,
+    color="#34516d",
+    fillcolor="#152a40",
+    fontcolor="#edf3fb",
+    penwidth=1.5
+  ];
+  edge [color="#8aa6c2", penwidth=1.45, arrowsize=0.75];
+
+  contracts [label="VERSIONED PACKS\nV3 · (3, 2) stays exact and anchor-free · registered-park-fixture-v3\nV4 · (4, 3) · same three planes + receiver · registered-park-sconce-anchor-v4\nV4 fixture declaration: wall-sconce-west at source point (211, 870) on 887 × 1774 canvas", fillcolor="#183248", color="#4b7895"];
+
+  schema [label="BUILDER + STRICT SCHEMA\nOnly the supported tuple and capabilities pass. Anchor capability and root field must agree.\nIf present: exactly one entry, exact fields, valid ASCII scene-local ID, integer point inside canvas.\nBoth omitted is valid; the anchor adds no resource.", fillcolor="#1c344d", color="#547b9d"];
+
+  gate [label="RELEASE ARCHIVE GATE\nThe Release gateway checks exact archive SHA-256 for the registered v3 and v4 fixtures first.\nChanged or unlisted ZIPs are rejected before installation.", fillcolor="#44331f", color="#cf9d55"];
+
+  installer [label="BOUNDED INSTALL + RESTORE\nAfter an exact match, the installer validates the four resource bytes and persists a committed generation per pack ID.\nCatalog restore discovers both registrations after process restart; selection remains explicit.", fillcolor="#1c344d", color="#547b9d"];
+
+  adapter [label="TRUSTED COMPOSITION ADAPTER\nV3 requires its exact identity and no anchor. V4 requires its exact identity and the one expected anchor.\nUnknown IDs, identity mismatches, or resource-set changes are rejected.", fillcolor="#1c344d", color="#547b9d"];
+
+  emitter [label="EXISTING APP-OWNED EMITTER\nwall-sconce-west maps to WALL_SCONCE. The pack point overrides the existing anchor only.\nThe app retains fixture type, glass/receiver masks, eligibility, and draw pass.", fillcolor="#193b4b", color="#55a8ad"];
+
+  scene [label="VISIBLE RESULT\nThe existing Background, Middleground, and Foreground remain the scene plates.\nForeground still contains the wall and sconce; current code draws its existing light.\nNo additional fixture PNG, second lamp, or pack-authored emitter behavior.", fillcolor="#213c34", color="#69a886"];
+
+  rejected [label="NEGATIVE PATH\nInvalid anchor, altered resource, or unlisted archive is rejected.\nObserved Release imports retained v4; no auto-activation.", fillcolor="#40262e", color="#bd7080", width=3.8];
+
+  contracts -> schema -> gate -> installer -> adapter -> emitter -> scene;
+  gate -> rejected [style=dashed, constraint=false];
+  {rank=same; gate; rejected;}
+}

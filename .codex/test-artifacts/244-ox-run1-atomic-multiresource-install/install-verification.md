@@ -5,7 +5,7 @@
 - OX-54 identity: `sha256:afafd444b9393f118ee60ee9505fff8ef95ccc022dbb430b53fa521f4a68f50e`
 - App-managed registration: `Registered Park fixture` / `run1-v3-test` / `COMPATIBLE`
 - Pointer bytes: 90 (existing schema 1 format)
-- Install record: `install-4a3be7e419c947c98d5790cfd6487f78.bin`, schema 2, 2367 bytes
+- Install record: `install-a5cbb633dd7941b0b81f6763abe6e7e1.bin`, schema 2, 2367 bytes
 - Exact manifest bytes: 1736
 - Resource total: 3916742 bytes
 - Expanded generation: 3919109 bytes

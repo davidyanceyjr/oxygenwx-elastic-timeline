@@ -11,8 +11,6 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
-from codex_cycle import WorkflowError, validate_workflow
-
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PACKAGE = "com.oxygen.weather.timeline"
 SKILLS = (
@@ -31,9 +29,9 @@ def gradle(*tasks: str) -> None:
     subprocess.run([str(exe), *tasks], cwd=ROOT, check=True)
 
 
-def workflow(publication_check: bool = False, cycle_id: str | None = None) -> None:
+def workflow() -> None:
     required = [
-        "AGENTS.md", "docs/SPECIFICATION.md", "docs/ROADMAP_SPECIFICATION.md", "docs/ROADMAP.md",
+        "AGENTS.md", "docs/SPECIFICATION.md", "docs/ROADMAP_SPECIFICATION.md",
         "docs/UI_DEVELOPMENT_WORKFLOW.md", ".codex/current.md",
         ".codex/README.md", "scripts/codex_cycle.py", "app/build.gradle.kts",
         "app/src/main/java/com/oxygen/weather/timeline/presentation/ElasticTimeAxis.kt",
@@ -56,37 +54,9 @@ def workflow(publication_check: bool = False, cycle_id: str | None = None) -> No
         skill_errors.append("AGENTS.md must make repository-local skills discoverable as optional capabilities")
     if skill_errors:
         raise RuntimeError("Invalid skill contracts: " + "; ".join(skill_errors))
-    try:
-        validate_workflow(ROOT)
-    except WorkflowError as exc:
-        raise RuntimeError(f"Invalid cycle workflow: {exc}") from exc
     print("Workflow scaffold: OK")
     print(f"Skill contracts: {len(SKILLS)} independent capabilities available")
-    print((ROOT / ".codex/current.md").read_text(encoding="utf-8").strip())
-    bootstrap_path = ROOT / ".codex/bootstrap/skills-workflow-compatibility.json"
-    if bootstrap_path.is_file():
-        bootstrap = json.loads(bootstrap_path.read_text(encoding="utf-8"))
-        approval_path = ROOT / ".codex/approvals/bootstrap-publication.json"
-        publication = json.loads(approval_path.read_text(encoding="utf-8")) if approval_path.is_file() else {"status": "pending"}
-        print("Bootstrap gates: " + ", ".join((
-            "Gate 1 " + bootstrap.get("gate1", {}).get("status", "missing"),
-            "Gate 2 " + bootstrap.get("gate2", {}).get("status", "missing"),
-            "Gate 3 " + publication.get("status", "pending"),
-        )))
-    approval_dir = ROOT / ".codex/approvals"
-    if approval_dir.is_dir():
-        pending = []
-        for path in sorted(approval_dir.glob("*-publication.json")):
-            record = json.loads(path.read_text(encoding="utf-8"))
-            if record.get("status") != "published":
-                pending.append(path.stem.removesuffix("-publication") + ": " + record.get("status", "invalid"))
-        if pending:
-            print("Publication pending: " + "; ".join(pending))
-    if publication_check:
-        if not cycle_id:
-            raise RuntimeError("--publication-check requires --cycle <cycle-id>")
-        subprocess.run([sys.executable, str(ROOT / "scripts/codex_cycle.py"), "publication-check", "--cycle", cycle_id],
-                       cwd=ROOT, check=True)
+    print("Cycle approval records are historical and do not gate current work.")
 
 
 def contract() -> None:
@@ -169,11 +139,9 @@ def main() -> None:
     parser.add_argument("--metadata", help="Optional JSON metadata destination for a device capture")
     parser.add_argument("--variant", choices=("debug", "release"), default="debug", help="Android build variant for run")
     parser.add_argument("--activity", default=".MainActivity", help="Installed activity to launch with run")
-    parser.add_argument("--publication-check", action="store_true", help="Also require Gate 3 approval for the current publication target")
-    parser.add_argument("--cycle", help="Cycle ID for --publication-check")
     args = parser.parse_args()
     if args.command == "workflow":
-        workflow(publication_check=args.publication_check, cycle_id=args.cycle)
+        workflow()
     elif args.command == "contract":
         contract()
     elif args.command == "build":

@@ -1,45 +1,22 @@
 # Agent workflow
 
-The owner assigns scope and makes product decisions. The agent owns orchestration; repository skills provide independent, bounded operations. Resolve the project authorities relevant to the assignment before acting. This file governs workflow only. Do not adopt a roadmap, activate work, or infer authorization from a proposal.
+The user's task prompt sets the objective, scope, constraints, and authorized actions for the current run. This file supplies the standing workflow; repository skills are independent capabilities that provide focused operations. Resolve the relevant project authorities before acting, then carry the work through without waiting at stage or approval gates.
 
-## Scope and skills
+## Continuous workflow
 
-- Work on one authorized slice and cycle at a time. Respect dependencies and stable slice IDs; do not start later work automatically.
-- Discover relevant repository-local skills under `.agents/skills/` as optional capabilities. Treat each skill as a bounded function: provide its declared required inputs plus relevant optional context, then inspect its declared outputs. Select, repeat, or combine skills according to the work; there is no required one-skill-per-stage sequence. A skill may be rerun with corrected inputs or a focused follow-up when its output exposes a gap. Skills do not select work, advance lifecycle state, publish, or approve on the owner's behalf.
-- Preserve unrelated changes and use existing records, commands, and conventions. Avoid speculative requirements and duplicate process documentation.
-- Keep each bounded task within 70% of available context and reserve 30% for corrections. Estimate before approval. If execution nears the limit, checkpoint and resume the same scope; obtain approval before splitting or changing it.
-
-### Skill handoff contract
-
-At every skill boundary, retain a small handoff in the existing cycle checkpoint or the active conversation when no cycle is open. Use this shape:
-
-```yaml
-handoff:
-  objective: <bounded outcome>
-  inputs: [<plan, source, constraints, evidence references>]
-  skill: <skill name or agent operation>
-  outputs: [<artifacts or findings, with paths when applicable>]
-  verification: [<command and result, or not-run reason>]
-  open_items: [<unresolved questions or defects>]
-  next_action: <continue, rerun, revise, or present a gate>
-```
-
-This is a handoff record, not a new approval or status. Keep it concise, update the existing checkpoint, and carry forward only relevant inputs. The orchestrator may correct, constrain, or route the next operation from the recorded output. Do not force a fixed order where the skill contracts do not require one. A material scope or design change still returns to Gate 1.
-
-## Three owner gates
-
-1. **Plan:** define and review the bounded scope, changes, exclusions, acceptance evidence, and authorized verification. Obtain explicit owner approval before implementation. A material scope change returns to this gate.
-2. **Implementation audit and documentation:** compare the actual implementation and verification evidence with the approved plan, record what changed and any deviations, then document actual behavior and applicable visible results. List every documentation file changed for this cycle and review the complete package. Obtain explicit owner approval that the work matches the plan and the package accurately represents the result. An implementation defect returns to implementation within the approved scope; an out-of-scope request returns to Gate 1.
-3. **Publication:** inspect the complete candidate and prepare its exact, human-readable commit message and destination. The message must say what changed and how that change affects the project, in terms a maintainer can confirm. Obtain explicit owner approval bound to the Git change set, message, remote, and branch before committing or pushing. Verify the resulting commit and remote branch. Rejection returns the same cycle to the relevant earlier gate. Failed publication remains pending and blocks dependent work.
-
-These are the only standing approval gates. Record owner decisions and feedback; a skill result, successful command, silence, or unrelated approval is not owner approval.
-
-At each gate, present one concise recommendation with its reason and ask only for the owner decision needed to proceed. Between gates, skill handoffs and checkpoints are operational feedback loops: use them to inspect results, fix defects, and keep work aligned without asking for approval at every step. Resolve routine implementation choices within the approved plan without adding approval stops. If execution reveals a new design decision or material scope change, pause the cycle and return to Gate 1 with the options and a recommendation. Record decisions and handoffs in the existing cycle checkpoint; do not create another gate or status document.
+- Start from the user's requested objective. Inspect the smallest relevant set of repository sources and authorities, then select, repeat, or combine repository skills under `.agents/skills/` as useful. Skills are capabilities, not mandatory stages.
+- Follow the order that best fits the work. Plan, inspect, implement, test, document, and review in whatever sequence the task needs. Use focused checks for the affected slice by default; reserve broad or cross-cutting matrices for work that changes those concerns or explicitly requests them.
+- Treat the task prompt as authorization for the actions it names, including file edits, focused tests, builds, visual captures, documentation, commit, push, and successive slices. Do not ask for the same authorization again at a handoff. Preserve unrelated changes and report actual commands, results, evidence, and limitations.
+- Use concise handoffs in the active conversation or an existing checkpoint when a task spans multiple operations. Carry forward the objective, relevant inputs, outputs, verification, open issues, and next action. Handoffs help route and correct work; they do not create approval stages.
+- Continue through the authorized scope, including later slices when the prompt asks for them. Stop and ask only when a material product choice is unresolved, required information is missing, or the next action would exceed the prompt's scope or authorization. Explain the specific decision needed and keep doing independent in-scope work.
+- When verification fails, inspect the failure, make an in-scope correction, and rerun the focused check. If the evidence reveals a material scope change or a product decision, pause that part and ask for the needed direction.
 
 ## Evidence and closeout
 
-Capture before-and-after states from the actual installed product when visible behavior is in scope and installed evidence is applicable. For logic-only work, use relevant source-derived evidence. Never substitute mockups or inferred results for required evidence. Record actual commands and pass, fail, or not-run results. Run automated tests only with explicit owner authorization.
+Capture before-and-after states from the actual installed product when visible behavior is in scope and installed evidence is applicable. For logic-only work, use relevant source-derived evidence. Never substitute mockups or inferred results for required evidence. Run slice-focused automated tests and checks as part of the requested work; report exact commands and pass, fail, or not-run results.
 
-Use existing checkpoints and history. At stage boundaries and before pausing, record the scope and cycle, stage, approved revision and gates, open issues, evidence, and next action. Resume the same work without discarding unaffected approvals. A pending owner decision is a pause.
+Record actual behavior, changes, verification, evidence, and limitations in the documentation requested by the prompt and relevant repository conventions. Boards are useful when requested or when they make behavior or visual changes easier to review; they are not prerequisites for implementation or closeout.
 
-Close work only after its verified exit, approved documentation, and required publication. Record the actual outcome and limitations. Do not mark unresolved work complete or activate dependent work early.
+If the prompt authorizes publication, inspect the final change set, write a clear commit message, commit, push to the specified destination, and verify the resulting commit and remote branch. If publication fails, report the exact state and continue with other authorized work that does not depend on publication.
+
+Preserve useful checkpoints and historical records. Do not create approval records or require owner sign-offs between stages. Finish the requested scope and report the result. Do not infer authorization for unrelated work from a completed task.
