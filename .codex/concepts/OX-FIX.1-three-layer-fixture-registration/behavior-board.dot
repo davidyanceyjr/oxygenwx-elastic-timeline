@@ -1,0 +1,76 @@
+digraph OX_FIX_1 {
+  graph [
+    rankdir=TB,
+    bgcolor="#0b1220",
+    pad="0.38",
+    nodesep="0.30",
+    ranksep="0.45",
+    fontname="DejaVu Sans",
+    fontsize=22,
+    fontcolor="#f5f7fb",
+    label="OX-FIX.1  |  Three-plane composition and scene data fixtures\nInstalled composition behavior and the documented ownership boundary",
+    labelloc=t,
+    labeljust=l
+  ];
+  node [shape=box, style="rounded,filled", color="#45627f", fillcolor="#142338", fontname="DejaVu Sans", fontsize=12, fontcolor="#f4f7fb", margin="0.20,0.13"];
+  edge [color="#7bc9d8", penwidth=1.5, arrowsize=0.75, fontname="DejaVu Sans", fontsize=10, fontcolor="#bdd4df"];
+
+  subgraph cluster_planes {
+    label="REGISTERED THREE-PLANE PATH  ·  implemented";
+    labelloc=t;
+    color="#3b6477";
+    fontcolor="#9be0e8";
+    fontsize=14;
+    style="rounded";
+    penwidth=1.4;
+
+    inputs [label="BASE INPUTS\nBackground · Middleground · Foreground\nThree positive images on one equal-sized grid", fillcolor="#19344b"];
+    register [label="REGISTER\nReject non-positive or mismatched dimensions\nOnly a complete 3-plane stack is admitted"];
+    transform [label="SHARED VIEWPORT MAP\nOne center-crop destination from the active viewport\nAll three planes use the same offset and size"];
+    order [label="BASE DRAW ORDER\nBackground → Middleground → Foreground\nSource alpha is retained", fillcolor="#193f37", color="#5da78d"];
+    passes [label="APP-OWNED PASSES\nThe composition policy may place weather/effect\npasses between or after base planes", fillcolor="#263149"];
+    receiver [label="SUPPLEMENTARY RECEIVER / MASK\nBinds to a selected plane, same image grid,\nand valid in-image bounds; not a 4th base plane", fillcolor="#263149"];
+
+    inputs -> register -> transform -> order -> passes;
+    receiver -> transform [label="uses registered plane mapping", constraint=false];
+  }
+
+  subgraph cluster_current {
+    label="CURRENT URBAN PARK DATA SURFACES  ·  implemented app paths";
+    labelloc=t;
+    color="#3f6d5d";
+    fontcolor="#a7e2c0";
+    fontsize=14;
+    style="rounded";
+    penwidth=1.4;
+    park [label="MURAL\nSelected-time date and weather reading\nWELCOME PLACARD\nLocation, optional population, precipitation chance\nWIND BANNER\nWind direction and speed\n\nApp code owns the current bindings and presentation.", fillcolor="#19372f", color="#5b9c7a"];
+  }
+
+  subgraph cluster_contract {
+    label="GENERAL SCENE DATA FIXTURE  ·  documented ownership contract; no runtime registry";
+    labelloc=t;
+    color="#927348";
+    fontcolor="#f0cd8d";
+    fontsize=14;
+    style="rounded,dashed";
+    penwidth=1.4;
+    definition [label="UNPLACED DEFINITION\nIntrinsic artwork + bounds\nNo scene or view coordinates", fillcolor="#382f22", color="#9b7b4d"];
+    composition [label="SCENE / VIEW COMPOSITION\nChooses its fixture set\nOwns placement, scale, depth, clipping, occlusion", fillcolor="#382f22", color="#9b7b4d"];
+    appmeaning [label="APPLICATION\nBinds exact facts; owns units, formatting,\nsource-valid disclosure, missingness,\nand accessible meaning", fillcolor="#19372f", color="#5b9c7a"];
+    definition -> composition [label="selects + places"];
+    composition -> appmeaning [label="renders selected data"];
+  }
+
+  order -> park [style=dashed, color="#8498aa", fontcolor="#b5c4d1", label="current Park surfaces remain app-owned"];
+  order -> definition [style=dashed, color="#b79058", fontcolor="#e6c990", label="future reusable model; not implemented here"];
+
+  compatibility [label="SEPARATE EXISTING CONTRACTS\nv2: one-resource world definition   ·   v3–v5: closed registered plane packs + Foreground receiver\nGeneric scene callbacks: caller-supplied ordered entries, no plane or data-fixture schema", fillcolor="#202b3a", color="#65778a"];
+  evidence [label="INSTALLED BASELINE EVIDENCE  ·  Pixel 3 XL, 2026-12-30\nInstalled APK plane pixels match all 3 bundled app PNGs (AE = 0); all are 887 × 1774\nDraft Midground matches; draft Background and Foreground differ. No asset change in OX-FIX.1.", fillcolor="#1b2d46", color="#6482b4"];
+  boundary [label="OX-FIX.1 records ownership and source boundaries only. Runtime omission / rejection / compatibility\nand any public fixture capability remain for OX-FIX.3 or a later reviewed capability slice.", fillcolor="#202b3a", color="#65778a"];
+
+  passes -> compatibility [style=dashed, color="#8498aa", fontcolor="#b5c4d1", label="preserved"];
+  park -> evidence [style=dashed, color="#8498aa", fontcolor="#b5c4d1", label="existing installed capture"];
+  appmeaning -> boundary [style=dashed, color="#b79058", fontcolor="#e6c990", label="design limit"];
+  compatibility -> evidence [style=invis];
+  evidence -> boundary [style=invis];
+}

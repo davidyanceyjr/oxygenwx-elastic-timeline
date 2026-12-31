@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1400" viewBox="0 0 1920 1400" role="img" aria-labelledby="title desc">
+  <title id="title">OX-FIX.1 Urban Park Visual Board</title>
+  <desc id="desc">The installed Urban Park screen beside the three equal-grid bundled plane assets and the current app-owned data surfaces.</desc>
+  <defs>
+    <pattern id="checker" width="24" height="24" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill="#19283a"/>
+      <rect width="12" height="12" fill="#22364a"/>
+      <rect x="12" y="12" width="12" height="12" fill="#22364a"/>
+    </pattern>
+    <linearGradient id="panel" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#17283b"/>
+      <stop offset="1" stop-color="#111d2c"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#050a10" flood-opacity=".32"/>
+    </filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7bc9d8"/>
+    </marker>
+    <style>
+      .sans { font-family: "DejaVu Sans", Arial, sans-serif; }
+      .title { fill: #f4f7fb; font-size: 38px; font-weight: 700; letter-spacing: .2px; }
+      .subtitle { fill: #a9bbcb; font-size: 18px; }
+      .section { fill: #f1f5fa; font-size: 22px; font-weight: 700; }
+      .body { fill: #d3dfeb; font-size: 17px; }
+      .small { fill: #9fb0c1; font-size: 14px; }
+      .label { fill: #e7eef6; font-size: 18px; font-weight: 700; }
+      .accent { fill: #9be0e8; }
+      .green { fill: #a7e2c0; }
+      .amber { fill: #f0cd8d; }
+      .rule { stroke: #36516a; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect width="1920" height="1400" fill="#0b1220"/>
+  <rect x="0" y="0" width="1920" height="136" fill="#0f1b2b"/>
+  <text class="sans title" x="56" y="62">OX-FIX.1  ·  Urban Park Visual Board</text>
+  <text class="sans subtitle" x="58" y="98">Installed scene baseline, registered plane art, and the current data-surface boundary</text>
+  <rect x="1500" y="38" width="350" height="48" rx="24" fill="#19372f" stroke="#5b9c7a"/>
+  <circle cx="1530" cy="62" r="7" fill="#a7e2c0"/>
+  <text class="sans" x="1550" y="69" fill="#c8f2d8" font-size="15" font-weight="700" letter-spacing=".7">INSTALLED BASELINE · 30 DEC 2026</text>
+  <line x1="54" y1="136" x2="1866" y2="136" class="rule"/>
+
+  <!-- Original capture is embedded without crop or edits. -->
+  <rect x="52" y="160" width="468" height="1190" rx="22" fill="url(#panel)" stroke="#334a60" filter="url(#shadow)"/>
+  <text class="sans section" x="78" y="202">Installed screen</text>
+  <text class="sans small" x="78" y="226">Pixel 3 XL · existing Urban Park composition</text>
+  <rect x="74" y="248" width="424" height="872" rx="8" fill="#07111c" stroke="#53677a"/>
+  <image x="76" y="250" width="420" height="868" preserveAspectRatio="xMidYMid meet" xlink:href="../../../docs/evidence/urban-park-current-screen-2026-12-30/urban-park-current-screen.png"/>
+  <line x1="78" y1="1147" x2="494" y2="1147" class="rule"/>
+  <text class="sans label" x="78" y="1182">Readouts stay app-owned</text>
+  <text class="sans body" x="78" y="1213">Mural · selected-time date and weather</text>
+  <text class="sans body" x="78" y="1242">Welcome placard · location and precip chance</text>
+  <text class="sans body" x="78" y="1271">Wind banner · direction and speed</text>
+  <text class="sans small" x="78" y="1312">Capture source · existing screen baseline · 1440 × 2960</text>
+
+  <text class="sans section" x="558" y="185">Three registered base planes</text>
+  <text class="sans subtitle" x="559" y="216">Current bundled PNGs · shared 887 × 1774 source grid · transparency shown on checkerboard</text>
+
+  <!-- Each image is the exact checked-in resource, shown as an asset sample, not a new UI capture. -->
+  <g filter="url(#shadow)">
+    <rect x="558" y="242" width="414" height="610" rx="18" fill="url(#panel)" stroke="#3c566d"/>
+    <rect x="995" y="242" width="414" height="610" rx="18" fill="url(#panel)" stroke="#3c566d"/>
+    <rect x="1432" y="242" width="414" height="610" rx="18" fill="url(#panel)" stroke="#3c566d"/>
+  </g>
+  <text class="sans label" x="582" y="280">01  BACKGROUND</text>
+  <text class="sans label" x="1019" y="280">02  MIDDLEGROUND</text>
+  <text class="sans label" x="1456" y="280">03  FOREGROUND</text>
+  <rect x="643" y="298" width="244" height="488" rx="6" fill="url(#checker)" stroke="#53677a"/>
+  <rect x="1080" y="298" width="244" height="488" rx="6" fill="url(#checker)" stroke="#53677a"/>
+  <rect x="1517" y="298" width="244" height="488" rx="6" fill="url(#checker)" stroke="#53677a"/>
+  <image x="643" y="298" width="244" height="488" preserveAspectRatio="none" xlink:href="../../../app/src/main/res/drawable-nodpi/urban_park_background.png"/>
+  <image x="1080" y="298" width="244" height="488" preserveAspectRatio="none" xlink:href="../../../app/src/main/res/drawable-nodpi/urban_park_middleground.png"/>
+  <image x="1517" y="298" width="244" height="488" preserveAspectRatio="none" xlink:href="../../../app/src/main/res/drawable-nodpi/urban_park_foreground_matte.png"/>
+  <text class="sans small" x="582" y="818">urban_park_background.png</text>
+  <text class="sans small" x="1019" y="818">urban_park_middleground.png</text>
+  <text class="sans small" x="1456" y="818">urban_park_foreground_matte.png</text>
+
+  <rect x="558" y="875" width="1288" height="74" rx="16" fill="#142b3a" stroke="#4b8790"/>
+  <circle cx="590" cy="912" r="8" fill="#9be0e8"/>
+  <text class="sans label" x="614" y="908">One center-crop transform</text>
+  <text class="sans body" x="614" y="932">The registered stack maps all three aligned images through the same viewport destination.</text>
+  <path d="M 1316 912 H 1796" fill="none" stroke="#7bc9d8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="558" y="973" width="628" height="294" rx="18" fill="#14251f" stroke="#4a8065"/>
+  <rect x="558" y="973" width="8" height="294" rx="4" fill="#70bd91"/>
+  <text class="sans section green" x="584" y="1015">Implemented Park surfaces</text>
+  <text class="sans body" x="584" y="1052">Mural</text>
+  <text class="sans small" x="720" y="1052">selected-time date and weather reading</text>
+  <text class="sans body" x="584" y="1091">Placard</text>
+  <text class="sans small" x="720" y="1091">location, population, precipitation chance</text>
+  <text class="sans body" x="584" y="1130">Wind banner</text>
+  <text class="sans small" x="720" y="1130">wind direction and speed</text>
+  <line x1="584" y1="1150" x2="1158" y2="1150" stroke="#355843"/>
+  <text class="sans small" x="584" y="1181">Existing Park-specific rendering and bindings; no reusable</text>
+  <text class="sans small" x="584" y="1205">unplaced data-fixture registry is implemented.</text>
+
+  <rect x="1206" y="973" width="640" height="294" rx="18" fill="#2a241a" stroke="#98774a" stroke-dasharray="8 6"/>
+  <rect x="1206" y="973" width="8" height="294" rx="4" fill="#d1aa69"/>
+  <text class="sans section amber" x="1232" y="1015">General data fixture · documented contract</text>
+  <text class="sans body" x="1232" y="1052">Definition</text>
+  <text class="sans small" x="1374" y="1052">intrinsic artwork and bounds, without scene coordinates</text>
+  <text class="sans body" x="1232" y="1091">Composition</text>
+  <text class="sans small" x="1374" y="1091">chooses fixtures; owns placement, scale, depth, clip, occlusion</text>
+  <text class="sans body" x="1232" y="1130">Application</text>
+  <text class="sans small" x="1374" y="1130">owns facts, units, formatting, disclosure and accessibility</text>
+  <line x1="1232" y1="1150" x2="1820" y2="1150" stroke="#665236"/>
+  <text class="sans small amber" x="1232" y="1181">Design ownership only · not a runtime capability or registry</text>
+  <text class="sans small" x="1232" y="1205">Runtime policy and public authorability remain future work.</text>
+
+  <rect x="558" y="1290" width="1288" height="62" rx="14" fill="#17263a" stroke="#3d5673"/>
+  <text class="sans" x="582" y="1328" fill="#cbd9e8" font-size="15">Installed APK ↔ bundled planes: AE 0 for all three. Design draft Midground matches; draft Background and Foreground differ.</text>
+  <text class="sans small" x="1602" y="1362">Identity details: cycle 251 evidence</text>
+</svg>
