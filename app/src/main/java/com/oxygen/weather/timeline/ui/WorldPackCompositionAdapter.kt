@@ -1,7 +1,6 @@
 package com.oxygen.weather.timeline.ui
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntRect
 import com.oxygen.weather.scenecore.ScenePlane
@@ -31,12 +30,7 @@ internal data class WorldPackRegisteredComposition(
     val skyDisposition: WorldPackSkyDisposition,
     val skyPalette: SelectedTimeSkyPalette?,
     val emitterAnchors: List<ScenePackEmitterAnchor> = emptyList(),
-    val windDebrisSprites: List<WorldPackRegisteredWindDebrisSprite> = emptyList(),
-)
-
-internal data class WorldPackRegisteredWindDebrisSprite(
-    val id: String,
-    val image: ImageBitmap,
+    val windDebrisSprites: List<WindDebrisSprite> = emptyList(),
 )
 
 internal enum class WorldPackCompositionRejection {
@@ -236,11 +230,11 @@ internal object WorldPackCompositionAdapter {
     private fun registeredWindDebrisSprite(
         candidate: WorldPackCandidate,
         id: String,
-    ): WorldPackRegisteredWindDebrisSprite {
+    ): WindDebrisSprite {
         val selected = candidate.windDebrisSprite(id)
         val sprite = selected.declaration
         check(!selected.bitmap.isRecycled)
-        return WorldPackRegisteredWindDebrisSprite(
+        return WindDebrisSprite(
             id = sprite.id,
             image = selected.bitmap.asImageBitmap(),
         )

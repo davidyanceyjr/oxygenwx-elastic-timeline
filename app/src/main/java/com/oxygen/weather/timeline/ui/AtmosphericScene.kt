@@ -466,7 +466,6 @@ internal fun CatalogTrustedWorldCompositionScene(
     val currentWorldObserver = rememberUpdatedState(onWorldObservation)
     val currentReleaseObserver = rememberUpdatedState(onReleaseObservation)
     val sceneReading = firstCity.weatherDecision.reading
-
     LaunchedEffect(
         ownerId,
         selectedLocationName,
@@ -537,15 +536,15 @@ internal fun CatalogTrustedWorldCompositionScene(
         windDebrisSprites.size,
         lastCanvasBounds.value,
         sceneReading.selectedInstant,
-        sceneReading.activeWindPair,
-        sceneReading.windDisplacement,
+        sceneReading.windFixturePair,
+        sceneReading.windFixtureDisplacement,
     ) {
         if (registered.packId != "registered-park-wind-debris-v5" || windDebrisSprites.size != 3) {
             return@LaunchedEffect
         }
         // Coalesce an active timeline drag to its settled selected instant.
         delay(500L)
-        val pair = sceneReading.activeWindPair
+        val pair = sceneReading.windFixturePair
         currentReleaseObserver.value?.invoke(
             ReleaseWorldObservation(
                 event = "wind-debris-selected-time",
@@ -558,15 +557,15 @@ internal fun CatalogTrustedWorldCompositionScene(
                 windPairEnd = pair?.endExclusive?.toString(),
                 windSpeedKph = pair?.speedKph,
                 windFromDegrees = pair?.windFromDegrees,
-                windDisplacementXViewportLengths = sceneReading.windDisplacement.xViewportLengths,
-                windDisplacementYViewportLengths = sceneReading.windDisplacement.yViewportLengths,
+                windDisplacementXViewportLengths = sceneReading.windFixtureDisplacement.xViewportLengths,
+                windDisplacementYViewportLengths = sceneReading.windFixtureDisplacement.yViewportLengths,
                 sceneViewportWidthPx = lastCanvasBounds.value.width,
                 sceneViewportHeightPx = lastCanvasBounds.value.height,
                 windSpriteAssetCount = windDebrisSprites.size,
                 windSpriteInstanceCount = if (
-                    pair?.speedKph?.let { it > 0.0 } == true && ValueAnimator.areAnimatorsEnabled()
+                    windDebrisEventActive(pair?.speedKph) && ValueAnimator.areAnimatorsEnabled()
                 ) {
-                    WindDebrisDepthBand.entries.size
+                    windDebrisTotalParticleCount()
                 } else {
                     0
                 },
@@ -666,9 +665,10 @@ internal fun CatalogTrustedWorldCompositionScene(
                                     drawWindDebrisBandPass(
                                         sprites = windDebrisSprites,
                                         band = WindDebrisDepthBand.BEHIND_MIDDLEGROUND,
-                                        windSpeedKph = reading.activeWindPair?.speedKph,
-                                        windActive = reading.activeWindPair != null,
-                                        displacement = reading.windDisplacement,
+                                        windSpeedKph = reading.windFixturePair?.speedKph,
+                                        windFromDegrees = reading.windFixturePair?.windFromDegrees,
+                                        windActive = reading.windFixturePair != null,
+                                        displacement = reading.windFixtureDisplacement,
                                         reducedMotion = !ValueAnimator.areAnimatorsEnabled(),
                                     )
                                 }
@@ -685,9 +685,10 @@ internal fun CatalogTrustedWorldCompositionScene(
                                     drawWindDebrisBandPass(
                                         sprites = windDebrisSprites,
                                         band = WindDebrisDepthBand.BETWEEN_MIDDLEGROUND_AND_FOREGROUND,
-                                        windSpeedKph = reading.activeWindPair?.speedKph,
-                                        windActive = reading.activeWindPair != null,
-                                        displacement = reading.windDisplacement,
+                                        windSpeedKph = reading.windFixturePair?.speedKph,
+                                        windFromDegrees = reading.windFixturePair?.windFromDegrees,
+                                        windActive = reading.windFixturePair != null,
+                                        displacement = reading.windFixtureDisplacement,
                                         reducedMotion = !ValueAnimator.areAnimatorsEnabled(),
                                     )
                                 }
@@ -765,9 +766,10 @@ internal fun CatalogTrustedWorldCompositionScene(
                                     drawWindDebrisBandPass(
                                         sprites = windDebrisSprites,
                                         band = WindDebrisDepthBand.IN_FRONT_OF_FOREGROUND,
-                                        windSpeedKph = reading.activeWindPair?.speedKph,
-                                        windActive = reading.activeWindPair != null,
-                                        displacement = reading.windDisplacement,
+                                        windSpeedKph = reading.windFixturePair?.speedKph,
+                                        windFromDegrees = reading.windFixturePair?.windFromDegrees,
+                                        windActive = reading.windFixturePair != null,
+                                        displacement = reading.windFixtureDisplacement,
                                         reducedMotion = !ValueAnimator.areAnimatorsEnabled(),
                                     )
                                 }
@@ -1430,6 +1432,20 @@ internal fun CatalogUrbanParkScene(
         urbanParkMaster = true,
     )
     val lunarGlow = ImageBitmap.imageResource(R.drawable.moon_glow)
+    val windDebrisSprites = listOf(
+        WindDebrisSprite(
+            id = "park-wind-leaf-single",
+            image = ImageBitmap.imageResource(R.drawable.urban_park_wind_debris_leaf_single),
+        ),
+        WindDebrisSprite(
+            id = "park-wind-leaf-cluster",
+            image = ImageBitmap.imageResource(R.drawable.urban_park_wind_debris_leaf_cluster),
+        ),
+        WindDebrisSprite(
+            id = "park-wind-dust-wisp",
+            image = ImageBitmap.imageResource(R.drawable.urban_park_wind_debris_dust_wisp),
+        ),
+    )
     val focusedInstant = composition.selectedInstant
     val dateSign = remember(focusedInstant, locationTimeZone) {
         UrbanParkDateSign(focusedInstant, locationTimeZone)
@@ -1515,6 +1531,7 @@ internal fun CatalogUrbanParkScene(
                 }
                 .testTag("catalogWindBanner"),
         ) {
+            val windDebrisReducedMotion = !ValueAnimator.areAnimatorsEnabled()
             check(composition.wallReader.selectedInstant == composition.selectedInstant)
             val planeTransform = planes.centerCropTransform(size)
             val sceneDescription = SceneDescription(
@@ -1617,6 +1634,13 @@ internal fun CatalogUrbanParkScene(
                                     firstCity.weatherDecision.environmentalLighting.ambientIntensity?.value?.toFloat(),
                                     firstCity.weatherDecision.reading.parkCloudTrackOffsets.layer3,
                                 )
+                                UrbanParkLayer.WIND_DEBRIS_BEHIND_MIDDLEGROUND ->
+                                    drawParkWindDebrisBand(
+                                        windDebrisSprites,
+                                        WindDebrisDepthBand.BEHIND_MIDDLEGROUND,
+                                        firstCity.weatherDecision.reading,
+                                        windDebrisReducedMotion,
+                                    )
                                 UrbanParkLayer.MIDDLEGROUND -> {
                                     drawRegisteredPlanePass(
                                         planes = registeredPlanes,
@@ -1627,6 +1651,13 @@ internal fun CatalogUrbanParkScene(
                                         },
                                     )
                                 }
+                                UrbanParkLayer.WIND_DEBRIS_BETWEEN_PLANES ->
+                                    drawParkWindDebrisBand(
+                                        windDebrisSprites,
+                                        WindDebrisDepthBand.BETWEEN_MIDDLEGROUND_AND_FOREGROUND,
+                                        firstCity.weatherDecision.reading,
+                                        windDebrisReducedMotion,
+                                    )
                                 UrbanParkLayer.LOCATION_INSCRIPTION -> {
                                     drawScenePaintedDataSurface(planes, planeTransform, locationValueSurface)
                                     drawScenePaintedDataSurface(planes, planeTransform, welcomeSurface)
@@ -1774,6 +1805,13 @@ internal fun CatalogUrbanParkScene(
                                         )
                                     }
                                 }
+                                UrbanParkLayer.WIND_DEBRIS_IN_FRONT ->
+                                    drawParkWindDebrisBand(
+                                        windDebrisSprites,
+                                        WindDebrisDepthBand.IN_FRONT_OF_FOREGROUND,
+                                        firstCity.weatherDecision.reading,
+                                        windDebrisReducedMotion,
+                                    )
                                 UrbanParkLayer.PRECIPITATION_FAR,
                                 UrbanParkLayer.PRECIPITATION_NEAR -> {
                                     val near = layer == UrbanParkLayer.PRECIPITATION_NEAR
@@ -1855,6 +1893,24 @@ internal fun CatalogUrbanParkScene(
             )
         }
     }
+}
+
+private fun DrawScope.drawParkWindDebrisBand(
+    sprites: List<WindDebrisSprite>,
+    band: WindDebrisDepthBand,
+    reading: SceneReading,
+    reducedMotion: Boolean,
+) {
+    val pair = reading.windFixturePair
+    drawWindDebrisBandPass(
+        sprites = sprites,
+        band = band,
+        windSpeedKph = pair?.speedKph,
+        windFromDegrees = pair?.windFromDegrees,
+        windActive = pair != null,
+        displacement = reading.windFixtureDisplacement,
+        reducedMotion = reducedMotion,
+    )
 }
 
 private fun urbanParkPlacardTextStyle(

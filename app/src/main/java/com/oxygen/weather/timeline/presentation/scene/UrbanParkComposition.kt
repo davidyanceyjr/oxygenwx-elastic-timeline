@@ -42,13 +42,16 @@ internal enum class UrbanParkLayer(val backToFrontPosition: Int) {
     CLOUD_LAYER_1(30),
     CLOUD_LAYER_2(34),
     CLOUD_LAYER_3(38),
+    WIND_DEBRIS_BEHIND_MIDDLEGROUND(42),
     PRECIPITATION_FAR(50),
     MIDDLEGROUND(100),
+    WIND_DEBRIS_BETWEEN_PLANES(150),
     FOREGROUND(200),
     CONTACT_SHADOWS(210),
     ARTIFICIAL_EMITTER_AIR_GLOW(214),
     ARTIFICIAL_EMITTER_BULBS(218),
     ARTIFICIAL_EMITTER_POOLS(222),
+    WIND_DEBRIS_IN_FRONT(240),
     PRECIPITATION_NEAR(250),
     DATE_SIGN(300),
     LOCATION_INSCRIPTION(302),
@@ -151,12 +154,15 @@ internal data class UrbanParkComposition(
         if (firstCity.sunCue.visible) add(UrbanParkLayer.SUN)
         if (firstCity.moonCue.visible) add(UrbanParkLayer.MOON)
         cloudLayers.forEach { add(it.sceneLayer) }
+        add(UrbanParkLayer.WIND_DEBRIS_BEHIND_MIDDLEGROUND)
         add(UrbanParkLayer.MIDDLEGROUND)
+        add(UrbanParkLayer.WIND_DEBRIS_BETWEEN_PLANES)
         add(UrbanParkLayer.FOREGROUND)
         add(UrbanParkLayer.CONTACT_SHADOWS)
         add(UrbanParkLayer.ARTIFICIAL_EMITTER_AIR_GLOW)
         add(UrbanParkLayer.ARTIFICIAL_EMITTER_BULBS)
         add(UrbanParkLayer.ARTIFICIAL_EMITTER_POOLS)
+        add(UrbanParkLayer.WIND_DEBRIS_IN_FRONT)
         if (FirstCityLayer.PRECIPITATION in firstCity.layerOrder) {
             add(UrbanParkLayer.PRECIPITATION_FAR)
             add(UrbanParkLayer.PRECIPITATION_NEAR)

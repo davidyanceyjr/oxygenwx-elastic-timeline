@@ -90,6 +90,10 @@ data class SceneReading(
     val lunarDay: LunarDayFacts? = null,
     val lunarEvents: List<LunarEvent> = emptyList(),
     val calculatedLunarState: LunarAstronomicalState? = null,
+    /** Wind fixture values resolved over the shared display support cell for Park debris. */
+    val windFixturePair: SelectedTimeWindPair? = null,
+    /** Selected-time travel integrated from the wind values shown by the fixture. */
+    val windFixtureDisplacement: WindPathDisplacement = WindPathDisplacement.ZERO,
 ) {
     /** Compatibility constructor for existing theme-only callers that supply no weather tracks. */
     @Deprecated("Catalog weather values are carried by the typed SceneReading fields")
@@ -215,6 +219,63 @@ internal class SelectedTimeWindPairTrack private constructor(val pairs: List<Sel
     }
 }
 
+/** Wind values paired over the support cells that resolve the fixture displayed at selected time. */
+internal class SelectedTimeDisplayedWindTrack private constructor(
+    private val pairs: List<SelectedTimeWindPair>,
+) {
+    fun pairAt(instant: Instant): SelectedTimeWindPair? = pairs.firstOrNull {
+        instant >= it.startInclusive && instant < it.endExclusive
+    }
+
+    fun displacementAt(instant: Instant): WindPathDisplacement {
+        var x = 0.0
+        var y = 0.0
+        for (pair in pairs) {
+            if (instant <= pair.startInclusive) break
+            val activeEnd = minOf(instant, pair.endExclusive)
+            if (activeEnd <= pair.startInclusive || pair.speedKph <= 0.0) continue
+            val elapsedHours = Duration.between(pair.startInclusive, activeEnd).toNanos() / 3_600_000_000_000.0
+            val speedFraction = (pair.speedKph / 50.0).coerceIn(0.0, 1.0)
+            val towardRadians = (pair.windFromDegrees + 180.0) * PI / 180.0
+            val distance = speedFraction * elapsedHours
+            x += sin(towardRadians) * distance
+            y -= cos(towardRadians) * distance
+        }
+        return WindPathDisplacement(x, y)
+    }
+
+    companion object {
+        fun create(
+            speedPoints: List<ScenePoint<Double>>,
+            directionPoints: List<ScenePoint<Double>>,
+        ): SelectedTimeDisplayedWindTrack {
+            val speeds = speedPoints.mapNotNull { point ->
+                val value = point.value
+                val cell = point.representativeCell
+                if (point.evidence != SceneEvidence.SUPPLIED || point.sourceValidTime == null ||
+                    value == null || !value.isFinite() || value !in 0.0..500.0 || cell == null
+                ) null else cell to value
+            }
+            val directions = directionPoints.mapNotNull { point ->
+                val value = point.value
+                val cell = point.representativeCell
+                if (point.evidence != SceneEvidence.SUPPLIED || point.sourceValidTime == null ||
+                    value == null || !value.isFinite() || value < 0.0 || value >= 360.0 || cell == null
+                ) null else cell to value
+            }
+            val pairs = speeds.flatMap { (speedCell, speedKph) ->
+                directions.mapNotNull { (directionCell, windFromDegrees) ->
+                    val start = maxOf(speedCell.startInclusive, directionCell.startInclusive)
+                    val end = minOf(speedCell.endExclusive, directionCell.endExclusive)
+                    if (start >= end) null
+                    else SelectedTimeWindPair(start, end, speedKph, windFromDegrees)
+                }
+            }.sortedBy { it.startInclusive }
+            return SelectedTimeDisplayedWindTrack(pairs)
+        }
+    }
+}
+
 /** Generated local-clock light segment, clipped to the requested window. */
 data class LightInterval(val startInclusive: Instant, val endExclusive: Instant, val phase: LightPhase) {
     init { require(startInclusive < endExclusive) }
@@ -233,6 +294,7 @@ class SemanticScenePlan internal constructor(
     private val windSpeedKph: List<ScenePoint<Double>>,
     private val windDirectionDegrees: List<ScenePoint<Double>>,
     private val selectedTimeWindPairs: SelectedTimeWindPairTrack,
+    private val selectedTimeDisplayedWind: SelectedTimeDisplayedWindTrack,
     private val parkCloudMotion: ParkCloudMotionTrack,
     private val precipitationChancePercent: List<ScenePoint<Double>>,
     private val precipitationRate: List<ScenePoint<PrecipitationRate>>,
@@ -272,6 +334,16 @@ class SemanticScenePlan internal constructor(
                 )
             }
         } else null
+        val exactWindPair = selectedTimeWindPairs.pairAt(selectedInstant)
+        val selectedWindSpeed = windSpeedKph.at(selectedInstant)
+        val selectedWindDirection = windDirectionDegrees.at(selectedInstant)
+        val displayedWindPair = selectedTimeDisplayedWind.pairAt(selectedInstant)
+        val exactFixturePair = exactWindPair?.takeIf { pair ->
+            selectedWindSpeed?.evidence == SceneEvidence.SUPPLIED &&
+                selectedWindDirection?.evidence == SceneEvidence.SUPPLIED &&
+                selectedWindSpeed.value == pair.speedKph &&
+                selectedWindDirection.value == pair.windFromDegrees
+        }
         return SceneReading(
             selectedInstant = selectedInstant,
             conditions = conditions.at(selectedInstant),
@@ -294,9 +366,9 @@ class SemanticScenePlan internal constructor(
                 },
             cloudCoverPercent = cloudCoverPercent.at(selectedInstant),
             visibilityKm = visibilityKm.at(selectedInstant),
-            windSpeedKph = windSpeedKph.at(selectedInstant),
-            windDirectionDegrees = windDirectionDegrees.at(selectedInstant),
-            activeWindPair = selectedTimeWindPairs.pairAt(selectedInstant),
+            windSpeedKph = selectedWindSpeed,
+            windDirectionDegrees = selectedWindDirection,
+            activeWindPair = exactWindPair,
             windDisplacement = selectedTimeWindPairs.displacementAt(selectedInstant),
             parkCloudTrackOffsets = parkCloudMotion.offsetsAt(selectedInstant),
             precipitationChancePercent = precipitationChancePercent.at(selectedInstant),
@@ -314,12 +386,18 @@ class SemanticScenePlan internal constructor(
             lunarDay = lunarDaysByDate[localDate],
             lunarEvents = lunarEvents,
             calculatedLunarState = AstronomyEngineLunarModel.calculate(coordinates, selectedInstant),
+            windFixturePair = displayedWindPair ?: exactFixturePair,
+            windFixtureDisplacement = when {
+                displayedWindPair != null -> selectedTimeDisplayedWind.displacementAt(selectedInstant)
+                exactFixturePair != null -> selectedTimeWindPairs.displacementAt(selectedInstant)
+                else -> WindPathDisplacement.ZERO
+            },
         )
     }
 }
 
 object SemanticSceneGenerator {
-    const val VERSION = "sg9-typed-selected-scene-v7"
+    const val VERSION = "sg9-typed-selected-scene-v8"
 
     fun generate(catalog: CanonicalCatalog, window: CatalogWindow, start: Instant, end: Instant): SemanticScenePlan {
         require(start < end && start >= window.startInclusive && end <= window.endExclusive)
@@ -336,6 +414,7 @@ object SemanticSceneGenerator {
         val windSpeedKph = pointTrack(window, start, end, CatalogField.WIND_SPEED_KPH) { it.windSpeedKph }
         val windDirectionDegrees = pointTrack(window, start, end, CatalogField.WIND_DIRECTION_DEGREES) { it.windDirectionDegrees }
         val selectedTimeWindPairs = SelectedTimeWindPairTrack.create(window, start, end)
+        val selectedTimeDisplayedWind = SelectedTimeDisplayedWindTrack.create(windSpeedKph, windDirectionDegrees)
         val parkCloudMotion = ParkCloudMotionTrack.create(start, end, selectedTimeWindPairs)
         val precipitationChancePercent = pointTrack(
             window, start, end, CatalogField.PRECIPITATION_PROBABILITY_PERCENT,
@@ -393,6 +472,7 @@ object SemanticSceneGenerator {
             windSpeedKph = windSpeedKph,
             windDirectionDegrees = windDirectionDegrees,
             selectedTimeWindPairs = selectedTimeWindPairs,
+            selectedTimeDisplayedWind = selectedTimeDisplayedWind,
             parkCloudMotion = parkCloudMotion,
             precipitationChancePercent = precipitationChancePercent,
             precipitationRate = precipitationRate,

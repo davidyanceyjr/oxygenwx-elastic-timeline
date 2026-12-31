@@ -77,6 +77,27 @@ class UrbanParkAtmosphereIntegrationTest {
     }
 
     @Test
+    fun `bundled wind debris passes surround the Park scene planes`() {
+        val selected = Instant.parse("2026-10-28T14:00:00Z")
+        val park = composition(reading(selected), WeatherSymbolId.SUNNY)
+
+        val behind = park.layerOrder.indexOf(UrbanParkLayer.WIND_DEBRIS_BEHIND_MIDDLEGROUND)
+        val middleground = park.layerOrder.indexOf(UrbanParkLayer.MIDDLEGROUND)
+        val between = park.layerOrder.indexOf(UrbanParkLayer.WIND_DEBRIS_BETWEEN_PLANES)
+        val foreground = park.layerOrder.indexOf(UrbanParkLayer.FOREGROUND)
+        val inFront = park.layerOrder.indexOf(UrbanParkLayer.WIND_DEBRIS_IN_FRONT)
+
+        assertTrue(behind >= 0)
+        assertTrue(behind < middleground)
+        assertTrue(middleground < between)
+        assertTrue(between < foreground)
+        assertTrue(foreground < inFront)
+        assertEquals(1, park.layerOrder.count { it == UrbanParkLayer.WIND_DEBRIS_BEHIND_MIDDLEGROUND })
+        assertEquals(1, park.layerOrder.count { it == UrbanParkLayer.WIND_DEBRIS_BETWEEN_PLANES })
+        assertEquals(1, park.layerOrder.count { it == UrbanParkLayer.WIND_DEBRIS_IN_FRONT })
+    }
+
+    @Test
     fun `all Park composition inputs use the selected instant`() {
         val selected = Instant.parse("2026-10-28T21:00:00Z")
         val park = composition(reading(selected), WeatherSymbolId.SUNNY)

@@ -115,6 +115,32 @@ class SemanticScenePlanWindPairTest {
     }
 
     @Test
+    fun parkDebrisUsesTheWindFixtureSampleAcrossItsDisplayedSupportCell() {
+        val secondSlot = firstSlot.plusSeconds(3600)
+        val plan = plan(
+            points = listOf(
+                CanonicalWeatherFacts(validTime = firstSlot, windSpeedKph = 25.0, windDirectionDegrees = 90.0),
+                CanonicalWeatherFacts(validTime = secondSlot, windSpeedKph = 25.0, windDirectionDegrees = 90.0),
+            ),
+            speedSlots = setOf(firstSlot, secondSlot),
+            directionSlots = setOf(firstSlot, secondSlot),
+        )
+
+        val beforeSourceTime = plan.evaluate(firstSlot.minusSeconds(20 * 60L))
+        assertNull(beforeSourceTime.activeWindPair)
+        assertEquals(25.0, beforeSourceTime.windSpeedKph?.value!!, 0.0)
+        assertEquals(90.0, beforeSourceTime.windDirectionDegrees?.value!!, 0.0)
+        assertEquals(firstSlot.minusSeconds(1800), beforeSourceTime.windFixturePair?.startInclusive)
+        assertEquals(firstSlot.plusSeconds(1800), beforeSourceTime.windFixturePair?.endExclusive)
+        assertEquals(25.0, beforeSourceTime.windFixturePair?.speedKph!!, 0.0)
+        assertDisplacement(-1.0 / 12.0, 0.0, beforeSourceTime.windFixtureDisplacement)
+
+        val afterSourceTime = plan.evaluate(firstSlot.plusSeconds(15 * 60L))
+        assertDisplacement(-0.375, 0.0, afterSourceTime.windFixtureDisplacement)
+        assertDisplacement(-0.125, 0.0, afterSourceTime.windDisplacement)
+    }
+
+    @Test
     fun calmMissingAndUnpairedWindProduceNoPathTravel() {
         val calm = plan(
             points = listOf(CanonicalWeatherFacts(validTime = firstSlot, windSpeedKph = 0.0, windDirectionDegrees = 90.0)),

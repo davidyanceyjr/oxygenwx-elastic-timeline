@@ -367,7 +367,10 @@ class DebugCatalogActivity : ComponentActivity() {
                     saved = result.values
                     loadError = if (result.values.isEmpty())
                         "No saved locations. Add Chicago and Miami with the existing location selector." else null
-                    result.values.firstOrNull(::isChicago)?.let { prepareChicagoReplay(it.location) }
+                    result.values.firstOrNull(::isChicago)?.let {
+                        prepareChicagoReplay(it.location)
+                        prepareParkWindDebrisReplay(it.location)
+                    }
                     result.values.firstOrNull()?.let {
                         prepareSg4GapReplay(it.location)
                         prepareSg11SkyReplay(it.location)
@@ -385,6 +388,63 @@ class DebugCatalogActivity : ComponentActivity() {
                     "A saved location is invalid. Repair it in the location selector."
             }
         }
+    }
+
+    private suspend fun prepareParkWindDebrisReplay(location: CatalogLocation) {
+        val metadata = DebugAuthoredCatalogMetadataStore(
+            getSharedPreferences("debug_authored_catalogs", MODE_PRIVATE),
+        )
+        val repository = DebugAuthoredCatalogRepository(storage, metadata)
+        val simulated = storage.load(
+            location,
+            CatalogStorageNamespace.SIMULATED,
+            DebugParkWindDebrisThresholdFixture.simulatedDatasetId,
+        )
+        when (simulated) {
+            StoredCatalogResult.Missing -> repository.save(DebugParkWindDebrisThresholdFixture.definition(location))
+            is StoredCatalogResult.Found -> check(DebugParkWindDebrisThresholdFixture.matches(
+                simulated.recording,
+                location,
+                DebugParkWindDebrisThresholdFixture.simulatedDatasetId,
+            ) && repository.reopen(location, DebugParkWindDebrisThresholdFixture.simulatedDatasetId) != null) {
+                "The fixed Park wind SIMULATED fixture identity is already used by different data"
+            }
+            else -> error("The fixed Park wind SIMULATED fixture could not be read")
+        }
+
+        val replay = storage.load(
+            location,
+            CatalogStorageNamespace.REPLAY,
+            DebugParkWindDebrisThresholdFixture.replayDatasetId,
+        )
+        when (replay) {
+            StoredCatalogResult.Missing -> repository.captureReplay(
+                location,
+                DebugParkWindDebrisThresholdFixture.simulatedDatasetId,
+                DebugParkWindDebrisThresholdFixture.replayDatasetId,
+            )
+            is StoredCatalogResult.Found -> check(DebugParkWindDebrisThresholdFixture.matches(
+                replay.recording,
+                location,
+                DebugParkWindDebrisThresholdFixture.replayDatasetId,
+            ) && repository.reopenReplay(location, DebugParkWindDebrisThresholdFixture.replayDatasetId) != null) {
+                "The fixed Park wind REPLAY identity is already used by different data"
+            }
+            else -> error("The fixed Park wind REPLAY fixture could not be read")
+        }
+
+        val stored = storage.load(
+            location,
+            CatalogStorageNamespace.REPLAY,
+            DebugParkWindDebrisThresholdFixture.replayDatasetId,
+        )
+        check(stored is StoredCatalogResult.Found && DebugParkWindDebrisThresholdFixture.matches(
+            stored.recording,
+            location,
+            DebugParkWindDebrisThresholdFixture.replayDatasetId,
+        )) { "The captured Park wind REPLAY failed validation after storage" }
+        replayIds = storage.history(location.id, CatalogStorageNamespace.REPLAY)
+            .map { it.datasetId }.distinct().sorted()
     }
 
     private fun isChicago(value: SavedLocation): Boolean = value.candidate.name.equals("Chicago", true) &&
