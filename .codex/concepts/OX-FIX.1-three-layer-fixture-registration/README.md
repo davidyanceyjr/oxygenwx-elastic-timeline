@@ -45,7 +45,7 @@ the proposed general data-fixture type.
 - [`WorldPackCompositionPolicy.kt`](../../../app/src/main/java/com/oxygen/weather/timeline/ui/WorldPackCompositionPolicy.kt) — app-owned pass ordering around the three base planes.
 - [`ScenePackManifestDecoder.kt`](../../../app/src/main/java/com/oxygen/weather/timeline/data/scenepack/ScenePackManifestDecoder.kt) — closed versioned pack contracts.
 - [`SceneDescription.kt`](../../../scene-core/src/main/java/com/oxygen/weather/scenecore/SceneDescription.kt) — generic theme-owned callbacks in supplied order.
-- [`SCENE_DATA_FIXTURE_ROADMAP.md`](../../../docs/SCENE_DATA_FIXTURE_ROADMAP.md) — data-fixture definition/placement ownership and source/limit table.
+- [cycle 251 history](../../history/251-ox-fix1-three-layer-fixture-registration.md) and this board — the completed definition/placement ownership and source/limit record. The former `docs/SCENE_DATA_FIXTURE_ROADMAP.md` was removed in the roadmap restart; the current follow-up slices are in the [root roadmap](../../../ROADMAP.md).
 - [`park-plane-identity.md`](../../test-artifacts/251-ox-fix1-three-layer-fixture-registration/park-plane-identity.md) — connected APK identity, AAPT2 resource mapping, ZIP extraction, hashes, and pixel comparisons.
 
 ## Render commands

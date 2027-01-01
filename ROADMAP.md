@@ -1,6 +1,6 @@
 # Oxygen Visuals and Scene Data Fixtures Roadmap
 
-**Status:** Current roadmap for the listed work. `OX-FIX.2` is `COMPLETE`; `OX-FIX.3` is `NEXT`; all other listed slices are `PLANNED`.
+**Status:** Current roadmap for the listed work. `OX-FIX.2` and `OX-FIX.3-1` are `COMPLETE`; OX-FIX.3 capability/runtime integration is `NEXT`; all other listed slices are `PLANNED`.
 **Initial source baseline:** `main` at `30e92a4f670044f188b411523e06eec7ffa95b1c` (2026-12-31 UTC).
 **Scope:** Finish source-backed weather visuals and scene data fixtures, starting with the Urban Park scene.
 
@@ -8,7 +8,7 @@ This root file replaces the deleted `docs/ROADMAP.md` as the current list of pla
 
 ## Product and source boundaries
 
-The weather scene and future data fixtures use the same selected catalog and `Instant`. Current scene point, interval, event, wind-pair, and forecast projection paths have distinct selection rules; OX-FIX.2 records them and OX-FIX.3 defines the fixture binding contract. Visual interpolation may make transitions readable, but it does not create a new reported value or event time.
+The weather scene and data fixtures use the same selected catalog and `Instant`. OX-FIX.3-1 establishes one support-based binding contract for all hourly fixture fields; OX-FIX.3 exposes the optional capability through that resolver. Typed events and daily values retain their separate event-hour and local-date support. Visual interpolation may make transitions readable, but it does not create a new reported value or event time.
 
 Keep these terms distinct:
 
@@ -56,16 +56,26 @@ The IDs below identify bounded outcomes. Use the current workflow in [`AGENTS.md
 
 - **Status:** COMPLETE
 - **Dependencies:** None
-- **Outcome:** Document current Open-Meteo-to-canonical mapping and the distinct scene point, accumulation, event, wind-pair, and forecast projection selection paths. Record units, support, source-valid time, provenance, missingness, unmapped events, and unsupported provider detail. Define the binding requirements OX-FIX.3 must use without claiming a fixture resolver exists today.
+- **Outcome:** Document current Open-Meteo-to-canonical mapping and the distinct scene point, accumulation, event, wind-pair, and forecast projection selection paths. Record units, support, source-valid time, provenance, missingness, unmapped events, and unsupported provider detail. The matrix records the subsequent OX-FIX.3-1 shared resolver behavior for OX-FIX.3.
 - **Exit and evidence:** A reviewed source matrix agrees with the mapper and current consumers. Include clear/overcast, rain/freezing precipitation, snow, fog, storm/hail, wind, missing measurements, and an exact accumulation boundary. Identify canonical fields absent from `SceneReading` and distinguish selected instant from source-valid time and interval bounds.
 
 ### OX-FIX.3 — Validated optional fixture capability and runtime behavior
 
-- **Status:** NEXT
+- **Status:** NEXT; follows OX-FIX.3-1.
+- **Dependencies:** OX-FIX.2, OX-FIX.3-1
+- **Required planning input:** The completed [OX-FIX.2 source-binding matrix](.codex/concepts/OX-FIX.2-exact-selected-time-source-binding/source-binding-matrix.md).
+- **Plan:** [OX-FIX.3 draft plan](.codex/plans/drafts/ox-fix3-validated-optional-fixture-capability.md).
+- **Outcome:** Add the validated optional data-fixture capability and expose its app-owned runtime binding contract. The capability uses OX-FIX.3-1's shared support-based resolver; it does not define a separate selector. Make interval bounds available to later fixture formatting. Keep semantic identity app-owned; a scene pack cannot invent source facts, formatting, placement, or missing behavior.
+- **Exit and evidence:** Focused contract evidence covers accepted, omitted, malformed, and unsupported capability states; precipitation probability and rain amount resolved through the shared contract; parity with their scene and forecast paths; exact interval-boundary behavior; and preserved v2–v5 pack behavior and identities.
+
+### OX-FIX.3-1 — Shared hourly fixture source binding
+
+- **Status:** COMPLETE; first part of OX-FIX.3.
 - **Dependencies:** OX-FIX.2
 - **Required planning input:** The completed [OX-FIX.2 source-binding matrix](.codex/concepts/OX-FIX.2-exact-selected-time-source-binding/source-binding-matrix.md).
-- **Outcome:** Add the validated optional data-fixture capability and its app-owned runtime binding contract. For each field the capability exposes, define how the same catalog and selected `Instant` resolve a source value, support, source-valid time, and missing state, then compare that policy with the documented scene and forecast paths. Preserve the scene's current `[start, end)` accumulation selection unless a separate reviewed runtime change explicitly revises it. Make interval bounds available to later fixture formatting. Keep semantic identity app-owned; a scene pack cannot invent source facts, formatting, placement, or missing behavior.
-- **Exit and evidence:** Focused contract evidence covers accepted, omitted, malformed, and unsupported capability states; precipitation probability as a point example and rain amount as an accumulation example resolved through the new field-specific contract; parity or documented differences against current consumers; exact interval-boundary behavior; and preserved v2–v5 pack behavior and identities. Identify fields deferred to OX-FIX.5 or later rather than claiming general fixture coverage. No scene or forecast resolver is assumed shared merely because it consumes the same selected `Instant`.
+- **Plan:** [OX-FIX.3-1 draft plan](.codex/plans/drafts/ox-fix3-1-shared-hourly-fixture-binding.md).
+- **Outcome:** Establish one app-owned source-selection contract for every current and later hourly fixture field. Expected point fields use the expected slot containing the selected instant, including conditions and phenomena; no nearest fact, representative-cell lookup, or condition carry-forward supplies a fixture value. Expected accumulation fields use the exact containing half-open interval and its matching end-row fact. Daily and typed event fields keep their date- and event-hour support rules.
+- **Exit and evidence:** Forecast and scene fixture inputs agree for all shared hourly fields on selected support, source-valid time, value, and missing state. Forecast output retains field-specific support when values resolve from different facts. Tests cover the former nearest-fact and representative-cell disagreements, missing point slots, accumulation boundaries, and removal of condition carry-forward for fixture-bound points. The [implementation record](.codex/test-artifacts/ox-fix3-1-shared-hourly-fixture-binding/README.md) records exact verification; OX-FIX.2 records the implemented post-slice behavior.
 
 ### OX-FIX.4 — Daily-board source binding
 

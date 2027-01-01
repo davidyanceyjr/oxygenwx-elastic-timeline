@@ -128,8 +128,8 @@ class SemanticScenePlanWindPairTest {
 
         val beforeSourceTime = plan.evaluate(firstSlot.minusSeconds(20 * 60L))
         assertNull(beforeSourceTime.activeWindPair)
-        assertEquals(25.0, beforeSourceTime.windSpeedKph?.value!!, 0.0)
-        assertEquals(90.0, beforeSourceTime.windDirectionDegrees?.value!!, 0.0)
+        assertNull(beforeSourceTime.windSpeedKph)
+        assertNull(beforeSourceTime.windDirectionDegrees)
         assertEquals(firstSlot.minusSeconds(1800), beforeSourceTime.windFixturePair?.startInclusive)
         assertEquals(firstSlot.plusSeconds(1800), beforeSourceTime.windFixturePair?.endExclusive)
         assertEquals(25.0, beforeSourceTime.windFixturePair?.speedKph!!, 0.0)

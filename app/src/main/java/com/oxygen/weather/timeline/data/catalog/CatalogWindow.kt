@@ -86,6 +86,14 @@ class CatalogWindow private constructor(
 ) {
     val days: List<CatalogDay> = Collections.unmodifiableList(days.toList())
 
+    /** True only when every declared hourly and daily field has values for all declared support. */
+    val hasCompleteCoverage: Boolean
+        get() = days.any { it.fieldCoverage.isNotEmpty() || it.dailyCoverage.isNotEmpty() } &&
+            days.all { day ->
+                day.fieldCoverage.values.all { it == CoverageStatus.COMPLETE } &&
+                    day.dailyCoverage.values.all { it == CoverageStatus.COMPLETE }
+            }
+
     /** Exact supplied hour cell for typed events; a gap never borrows another hour. */
     fun typedEventFactAt(selected: Instant): CanonicalWeatherFacts? {
         val day = days.firstOrNull { selected >= it.localStart && selected < it.localEnd } ?: return null

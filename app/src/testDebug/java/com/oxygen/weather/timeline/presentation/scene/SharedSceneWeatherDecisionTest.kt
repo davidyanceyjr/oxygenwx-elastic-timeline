@@ -90,7 +90,7 @@ class SharedSceneWeatherDecisionTest {
         assertEquals(source.expectedSlot, source.sourceValidTime)
     }
 
-    @Test fun `cloud-cover slot leaves missing cover unavailable despite carried rain and chance`() = runBlocking {
+    @Test fun `missing point slot leaves condition and cover unavailable`() = runBlocking {
         val selected = DebugOx18ReviewScenario.selectedInstant.plusSeconds(3600)
         val decision = SceneWeatherDecision.resolve(sg4Reading(selected), zone)
         val slot = CloudCoverInputSlot.from(decision)
@@ -101,8 +101,8 @@ class SharedSceneWeatherDecisionTest {
         assertNull(slot.source?.value)
         assertNull(slot.source?.sourceValidTime)
         assertEquals(SceneEvidence.EXPECTED_MISSING, decision.reading.conditions?.evidence)
-        assertEquals(DebugOx18ReviewScenario.selectedInstant.minusSeconds(1800), decision.reading.conditions?.sourceValidTime)
-        assertEquals(ScenePrecipitation.RAIN, decision.precipitation)
+        assertNull(decision.reading.conditions?.sourceValidTime)
+        assertEquals(ScenePrecipitation.NONE, decision.precipitation)
     }
 
     @Test fun `supplied rain decisions share one reading and retain independent probability`() = runBlocking {
@@ -124,7 +124,7 @@ class SharedSceneWeatherDecisionTest {
         assertEquals(reading.precipitationRate, decision.reading.precipitationRate)
     }
 
-    @Test fun `eligible carried rain keeps source time and shows clouds without inferring cloud cover`() = runBlocking {
+    @Test fun `missing expected condition slot does not carry rain or show precipitation clouds`() = runBlocking {
         val selected = DebugOx18ReviewScenario.selectedInstant.plusSeconds(3600)
         val reading = sg4Reading(selected)
         val decision = SceneWeatherDecision.resolve(reading, zone)
@@ -132,16 +132,16 @@ class SharedSceneWeatherDecisionTest {
         val landscape = MinimalOpenLandscapeTheme.compose(decision)
 
         assertSharedDecision(decision, city, landscape, selected)
-        assertEquals(setOf(WeatherCondition.RAIN), reading.conditions?.value)
+        assertNull(reading.conditions?.value)
         assertEquals(SceneEvidence.EXPECTED_MISSING, reading.conditions?.evidence)
-        assertEquals(DebugOx18ReviewScenario.selectedInstant.minusSeconds(1800), reading.conditions?.sourceValidTime)
-        assertEquals(ScenePrecipitation.RAIN, city.precipitation)
-        assertEquals(ScenePrecipitation.RAIN, landscape.precipitation)
+        assertNull(reading.conditions?.sourceValidTime)
+        assertEquals(ScenePrecipitation.NONE, city.precipitation)
+        assertEquals(ScenePrecipitation.NONE, landscape.precipitation)
         assertNull(reading.cloudCoverPercent?.value)
         assertNull(city.clouds.coverFraction)
-        assertTrue(city.clouds.visible)
-        assertTrue(landscape.clouds.visible)
-        assertTrue(LivingUrbanParkTheme.compose(decision).weatherDecision.clouds.visible)
+        assertFalse(city.clouds.visible)
+        assertFalse(landscape.clouds.visible)
+        assertFalse(LivingUrbanParkTheme.compose(decision).weatherDecision.clouds.visible)
     }
 
     @Test fun `rain and snow always show clouds with absent or zero cover across scene compositions`() {

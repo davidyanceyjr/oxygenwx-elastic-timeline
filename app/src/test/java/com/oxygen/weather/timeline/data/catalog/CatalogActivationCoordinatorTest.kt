@@ -701,6 +701,29 @@ class CatalogActivationCoordinatorTest : CatalogCoordinatorTestSupport() {
         assertEquals(previous, coordinator.state.value.active)
     }
 
+    @Test fun incompleteForecastIsReportedAsAnApplicationError() = runBlocking {
+        val live = FakeSource(CatalogOrigin.LIVE) { request ->
+            val complete = result(request, CatalogOrigin.LIVE) as CatalogLoadResult.Success
+            val support = complete.expectedSupport.toMutableMap()
+            val (date, fields) = support.entries.first { it.value[CatalogField.TEMPERATURE_C] is ExpectedFieldSupport.Points }
+            val changed = fields.toMutableMap()
+            val points = changed.getValue(CatalogField.TEMPERATURE_C) as ExpectedFieldSupport.Points
+            changed[CatalogField.TEMPERATURE_C] = ExpectedFieldSupport.Points(
+                points.instants + points.instants.first().plusSeconds(1800),
+            )
+            support[date] = changed
+            CatalogLoadResult.Partial(complete.catalog, support)
+        }
+        val h = harness(live = live)
+        val coordinator = h.coordinator(this)
+        coordinator.committedLocationSelection(a)
+
+        awaitState { !coordinator.state.value.loading && coordinator.state.value.lastError != null }
+        assertEquals(CatalogRefreshStatus.INCOMPLETE_DATA, coordinator.state.value.refreshStatus)
+        assertEquals("Forecast data is incomplete.", coordinator.state.value.lastError)
+        assertNull(coordinator.state.value.active)
+    }
+
     @Test fun startupRestorationRunsWithoutSelectorAndUsesCacheAfterRecreation() = runBlocking {
         val dao = MemoryDao()
         val saved = FakeRestorer(SavedLocationResult.Selected(null))

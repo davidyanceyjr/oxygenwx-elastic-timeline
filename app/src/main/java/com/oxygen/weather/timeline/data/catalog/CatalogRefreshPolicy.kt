@@ -28,7 +28,7 @@ data class CatalogRefreshPolicy(
 
 enum class CatalogFreshness { FRESH, STALE }
 enum class CatalogDelivery { LIVE, CACHE, NONE }
-enum class CatalogRefreshStatus { SKIPPED, SUCCESS, PARTIAL, NO_DATA, INVALID_REQUEST, TRANSPORT_FAILURE }
+enum class CatalogRefreshStatus { SKIPPED, SUCCESS, PARTIAL, NO_DATA, INVALID_REQUEST, TRANSPORT_FAILURE, INCOMPLETE_DATA }
 enum class CatalogPersistenceStatus { NOT_ATTEMPTED, PERSISTED, SUPERSEDED, WRITE_FAILURE }
 
 data class CatalogRepositoryResult(
@@ -59,13 +59,16 @@ class LiveCatalogRepository(
     ): CatalogRepositoryResult {
         val operationInstant = clock.instant()
         val cachedResult = storage.load(location, CatalogStorageNamespace.LIVE, datasetId)
-        val cached = (cachedResult as? StoredCatalogResult.Found)
-        val invalidity = when (cachedResult) {
-            is StoredCatalogResult.Invalid -> cachedResult.reasons
-            is StoredCatalogResult.Found -> cachedResult.invalidCandidates
-            StoredCatalogResult.Missing -> emptyList()
+        val stored = cachedResult as? StoredCatalogResult.Found
+        val storedComplete = stored?.recording?.let(::hasCompleteCoverage) == true
+        val cached = stored?.takeIf { storedComplete }
+        val invalidity = when {
+            stored != null && !storedComplete -> stored.invalidCandidates + "cached forecast has incomplete declared coverage"
+            cachedResult is StoredCatalogResult.Invalid -> cachedResult.reasons
+            else -> emptyList()
         }
         val cachedRecording = cached?.recording
+        val cachedIncomplete = stored != null && !storedComplete
         val shouldRefresh = policy.shouldRefresh(cached?.storedAt, cachedRecording?.catalog?.asOf, location.timeZone, operationInstant, forceRefresh)
         if (!shouldRefresh) {
             val cachedSnapshot = requireNotNull(cached)
@@ -84,14 +87,15 @@ class LiveCatalogRepository(
         val sourceOutcome = sources.load(CatalogOrigin.LIVE, request)
         val usable = when (sourceOutcome) {
             is CatalogLoadResult.Success -> sourceOutcome.catalog to sourceOutcome.expectedSupport
-            is CatalogLoadResult.Partial -> sourceOutcome.catalog to sourceOutcome.expectedSupport
+            is CatalogLoadResult.Partial -> null
             else -> null
         }
         if (usable == null) {
             return if (cachedRecording != null) CatalogRepositoryResult(cachedRecording, CatalogDelivery.CACHE,
                 CatalogFreshness.STALE, statusOf(sourceOutcome), CatalogPersistenceStatus.NOT_ATTEMPTED,
                 sourceOutcome, invalidity, requireNotNull(cached).storedAt)
-            else CatalogRepositoryResult(null, CatalogDelivery.NONE, null, statusOf(sourceOutcome),
+            else CatalogRepositoryResult(null, CatalogDelivery.NONE, null,
+                if (cachedIncomplete) CatalogRefreshStatus.INCOMPLETE_DATA else statusOf(sourceOutcome),
                 CatalogPersistenceStatus.NOT_ATTEMPTED, sourceOutcome, invalidity)
         }
 
@@ -115,11 +119,23 @@ class LiveCatalogRepository(
             statusOf(sourceOutcome), persistence, sourceOutcome, invalidity, retrievedAt)
     }
 
+    private fun hasCompleteCoverage(recording: CatalogRecording): Boolean {
+        val result = CatalogWindow.create(
+            recording.catalog,
+            recording.expectedSupport,
+            dailyExpectedSupport = recording.dailyExpectedSupport,
+        )
+        return (result as? CatalogWindowResult.Success)?.window?.hasCompleteCoverage == true
+    }
+
     private fun statusOf(result: CatalogLoadResult): CatalogRefreshStatus = when (result) {
         is CatalogLoadResult.Success -> CatalogRefreshStatus.SUCCESS
         is CatalogLoadResult.Partial -> CatalogRefreshStatus.PARTIAL
         is CatalogLoadResult.NoData -> CatalogRefreshStatus.NO_DATA
         is CatalogLoadResult.InvalidRequest -> CatalogRefreshStatus.INVALID_REQUEST
-        is CatalogLoadResult.TransportFailure -> CatalogRefreshStatus.TRANSPORT_FAILURE
+        is CatalogLoadResult.TransportFailure -> when (result.reason) {
+            TransportFailureReason.INCOMPLETE_DATA -> CatalogRefreshStatus.INCOMPLETE_DATA
+            else -> CatalogRefreshStatus.TRANSPORT_FAILURE
+        }
     }
 }

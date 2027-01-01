@@ -1,6 +1,6 @@
 # OX-FIX.2 — Open-Meteo selected-time source-binding matrix
 
-**Status:** Reviewed source audit for OX-FIX.2. Runtime selection is unchanged.
+**Status:** OX-FIX.2 source audit, updated with implemented OX-FIX.3-1 binding behavior.
 **Scope:** Current Open-Meteo hourly/daily inputs, canonical facts, scene reading, and forecast projection.
 **Related review:** [review-notes.md](review-notes.md)
 
@@ -50,21 +50,42 @@ The table below describes facts from `OpenMeteoTransport.HOURLY` / `DAILY` and `
 
 | Path | How selected | Source-time/support retained | Evidence and limits |
 |---|---|---|---|
-| Scene point tracks | `SemanticSceneGenerator.pointTrack` builds a track per field from that field's `ExpectedFieldSupport.Points` and exact row facts. `at(selectedInstant)` prefers an exact expected slot, then resolves representative cells (including an adjacent-cell boundary tie), then a containing cell. | `expectedSlot` is the requested source slot. Direct values have `sourceValidTime=slot`. Only `CONDITIONS` can carry a single eligible condition through an interior missing slot, and only when supplied eligible conditions exist on both sides without a support gap; it keeps the earlier source time. | No general nearest-point interpolation. Supplied null field on an existing fact is `SUPPLIED_EMPTY`; absent expected fact is `EXPECTED_MISSING`. Probability present is `PROBABILITY_ONLY`. Representative-cell rendering does not create a measurement or event time. |
-| Scene accumulation tracks | `intervalTrack` binds each expected `[start,end)` interval to the fact whose `validTime == end`, and accepts a field value only if its own interval equals those exact bounds. `at(t)` selects `start <= t < end`. | Both interval bounds and the matching fact `validTime` (the end) are preserved. | Missing interval remains missing; no prior interval fallback. At selected instant `20:00`, choose `[20:00,21:00)` with source-valid time `21:00`; do not select completed `[19:00,20:00)`. |
+| Scene point tracks | `SemanticSceneGenerator.pointTrack` now supplies representative cells for visual geometry. The reported `SceneReading` point fields use the OX-FIX.3-1 `HourlyFixtureBindingResolver`: choose the expected slot whose `[slot,slot+1h)` contains the selected instant and read only that row. | The result keeps its expected slot and, when supplied, that row's `validTime`. | No neighboring-slot fallback or condition carry-forward. A missing expected fact remains missing. Representative cells do not select the fact reported by a fixture. |
+| Scene accumulation tracks | `HourlyFixtureBindingResolver` chooses the exact expected `[start,end)` containing the selected instant, reads only the fact whose `validTime == end`, and accepts the value only when its own interval equals those exact bounds. | The result keeps both expected interval bounds and, when supplied, the end-row `validTime`. | Missing or mismatched intervals remain missing; no prior-interval fallback. At selected instant `20:00`, choose `[20:00,21:00)` with source-valid time `21:00`; do not select completed `[19:00,20:00)`. |
 | Scene weather events | `CatalogWindow.typedEventFactAt` and scene evaluation look for an event-bearing fact where `validTime <= selected < validTime+1h`, within selected local day. This is an event-hour path, not point-track selection. | Event source time is the fact's `validTime`; evidence carries the provider/code fields in `WeatherEventFact`. | No event fact means no selected event. Condition carry-forward does not carry events. |
-| Forecast hourly fact sample | `CanonicalForecastProjection.project` filters whole facts to the selected local date, then chooses the nearest `validTime`; ties choose earlier time. | Keeps the chosen fact's own `validTime`. Selection does not use scene representative cells or accumulation interval lookup. | Forecast `selectedInstant` and `factSample.validTime` can differ. Its selected event is provided separately as `SelectedEventEvidence` and is not inferred by the nearest-fact algorithm in `project`. |
+| Forecast hourly fact sample | `CanonicalForecastProjection.project` retains its nearest whole-fact sample for existing presentation uses; ties choose earlier time. Fixture-facing hourly values use `hourlyBindings`, resolved by `HourlyFixtureBindingResolver` independently for every field. | The legacy `factSample` keeps its chosen fact time. Each fixture binding retains its own expected support and supplied source-valid time. | `selectedInstant`, `factSample.validTime`, and individual fixture source times can differ. The selected event remains separate `SelectedEventEvidence` and is not inferred by nearest-fact selection. |
 | Exact scene wind pair | `SelectedTimeWindPairTrack` pairs independently supported supplied speed and direction points one-to-one when their time separation is at most one hour. Pair support starts at the later source time and ends at the earliest of one hour later, next pair start, or requested window end. Selection uses `[start,end)`. | Pair stores bounds, speed, and wind-from direction; it does not contain gust. | This supports exact wind motion / `activeWindPair`. A pair is unavailable if either source measurement is absent. |
 | Displayed-support-cell wind pair | `SelectedTimeDisplayedWindTrack` pairs speed and direction values from their resolved point representative cells when the cells overlap; pairing follows the intersection of the support cells. | Stores the paired display support and the original speed/direction values; it does not contain gust. | This path can cover a visual support cell and is not interchangeable with exact hourly pair support. `windFixturePair` is an existing scene-reading output name, not an independent fixture API/resolver. |
 
-The only condition carry rule is narrower than the canonical condition model: for a missing expected slot, a single `CLEAR`, `PARTLY_CLOUDY`, `CLOUDY`, `RAIN`, or `SNOW` condition may be carried when eligible facts exist before and after with no support gap. `STORM` and other multi-condition sets are not carried. The missing slot remains in the point track with the carried value, earlier `sourceValidTime`, and current expected slot.
+OX-FIX.3-1 removes the former condition carry-forward exception from fixture-bound point selection. The condition at an expected slot comes only from the fact at that slot; an absent fact remains missing even when eligible conditions exist on either side. Typed event-hour selection remains separate.
+
+### OX-FIX.3-1 typed hourly field binding
+
+`HourlyFixtureFields` is the closed app-owned descriptor set for every `CatalogField`. Each descriptor fixes the canonical value type, unit, and point or accumulation support kind. `HourlyFixtureBindingResolver` takes the location-scoped catalog, its matching `CatalogWindow`, and the selected `Instant`; `HourlyFixtureBindings` is shared by forecast and scene fixture-facing output.
+
+| Fields | Typed value and canonical unit | Support rule |
+|---|---|---|
+| `CONDITIONS`, `PHENOMENA` | `Set<WeatherCondition>`, `Set<WeatherPhenomenon>`; categorical | Expected point slot |
+| `TEMPERATURE_C`, `APPARENT_TEMPERATURE_C` | `Double`, °C | Expected point slot |
+| `PRECIPITATION_PROBABILITY_PERCENT`, `THUNDERSTORM_PROBABILITY_PERCENT`, `RELATIVE_HUMIDITY_PERCENT`, `CLOUD_COVER_PERCENT` | `Double`, % | Expected point slot |
+| `WIND_SPEED_KPH`, `WIND_GUST_KPH` | `Double`, km/h | Expected point slot |
+| `WIND_DIRECTION_DEGREES` | `Double`, degrees | Expected point slot |
+| `RAIN_AMOUNT_MILLIMETERS`, `TOTAL_PRECIPITATION_MILLIMETERS` | `AccumulatedMillimeters`, mm | Expected half-open interval; exact end row and bounds |
+| `PRECIPITATION_RATE` | `PrecipitationRate`, mm/h | Expected point slot |
+| `SNOWFALL_CENTIMETERS` | `AccumulatedSnowfallCentimeters`, cm | Expected half-open interval; exact end row and bounds |
+| `SNOW_DEPTH_CENTIMETERS` | `Double`, cm | Expected point slot |
+| `SURFACE_PRESSURE_HPA`, `MEAN_SEA_LEVEL_PRESSURE_HPA` | `Double`, hPa | Expected point slot |
+| `VISIBILITY_KM` | `Double`, km | Expected point slot |
+
+No declared support produces an explicit unsupported result. With declared support, an uncovered selected instant, absent expected fact, null field, and mismatched accumulation bounds remain distinct missing states. Zero remains supplied. Point values select `[slot,slot+1h)` with the new slot owning its exact boundary; accumulation values select `[start,end)` and source the fact at `end`.
 
 ### Concrete examples
 
-- **Point cell:** expected cloud-cover values at 19:00 and 20:00 produce representative cells split at 19:30. A selected instant of 19:42 resolves the 20:00 expected point through its representative cell; reported source-valid time remains 20:00. Exact 20:00 selects the exact 20:00 point slot.
-- **Carried condition:** when a 20:00 conditions fact is absent but eligible one-condition rows exist at 19:00 and 21:00, selection at 20:00 has `expectedSlot=20:00`, `sourceValidTime=19:00`, and the 19:00 condition value. This exception does not apply to other point fields or event facts.
+- **Point binding:** selected 19:42 uses the 19:00 fact through 19:59:59; exactly 20:00 uses the 20:00 fact. Representative-cell edges do not change the reported source.
+- **Missing condition:** when the 20:00 conditions fact is absent but eligible conditions exist at 19:00 and 21:00, selection at 20:00 retains the 20:00 expected slot as missing and has no source-valid time or value.
 - **Event hour:** an event-bearing 19:00 fact can supply the event at 19:42 because it lies in `[19:00,20:00)`. At 20:00 it no longer qualifies; a 20:00 event-bearing fact would be required.
 - **Forecast nearest fact:** if selected time is 19:42 and the same local date contains facts at 19:00 and 20:00, nearest selection returns the 20:00 whole fact; a tie between equidistant samples selects the earlier fact. Its measurements retain that fact time.
+- **Forecast fixture fields:** for the same 19:42 selection, point fixture fields bind to 19:00 while the legacy presentation-only `factSample` can remain 20:00. A selected accumulation `[19:00,20:00)` binds to the 20:00 end row independently.
 - **Wind policies:** exact hourly speed at 19:00 and direction at 20:00 may pair from 20:00 onward because their separation is one hour. Displayed support-cell pairing instead intersects the representative cells; it can start/end at cell edges and is not the exact pair's support.
 - **Accumulation boundary:** selected `20:00` belongs to `[20:00,21:00)`, sourced from the 21:00 row. A null amount there yields an expected-missing selected interval even if `[19:00,20:00)` has a value.
 
@@ -79,4 +100,4 @@ The only condition carry rule is narrower than the canonical condition model: fo
 
 ## OX-FIX.3 binding requirement
 
-OX-FIX.3 must use the same catalog and selected `Instant` as the scene and define an app-owned, field-specific resolver contract for each optional fixture field it exposes. Each resolved fixture must retain its source value, support, source-valid time, and missing state. Amount fixtures must expose selected interval bounds for later disclosure. OX-FIX.3 must state parity or differences against the distinct current scene and forecast paths above; it must not assume a shared resolver or general field registry exists. OX-FIX.3 owns runtime API and parity decisions. Later fixture-definition and placement slices own formatting and layout.
+OX-FIX.3 must use the shared `HourlyFixtureBindingResolver` with the same location-scoped catalog, `CatalogWindow`, and selected `Instant` as the scene. It must not add a separate selector or let a pack supply source facts, field identity, units, formatting, placement, or missing-value policy. Each resolved fixture retains its app-owned typed field, canonical unit, expected support, source-valid time when supplied, and supplied/missing/unsupported state; amount fixtures retain exact interval bounds. Forecast `factSample` remains presentation-only and is not a fixture source. Later fixture-definition and placement slices own formatting and layout.

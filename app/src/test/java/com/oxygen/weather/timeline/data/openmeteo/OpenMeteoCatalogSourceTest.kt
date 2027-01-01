@@ -29,11 +29,12 @@ class OpenMeteoCatalogSourceTest {
         Instant.parse("2026-10-28T14:57:55.714828Z"),
     )
 
-    @Test fun `captured response is published as partial catalog`() = runBlocking {
+    @Test fun `captured response with incomplete forecast coverage fails as invalid source data`() = runBlocking {
         val bytes = javaClass.getResourceAsStream("/openmeteo/provider-response-public-chicago.json")!!.use { it.readBytes() }
         val result = loadWith(MockResponse().setBody(bytes.decodeToString()))
-        assertTrue(result is CatalogLoadResult.Partial)
-        assertEquals(1_056, (result as CatalogLoadResult.Partial).catalog.facts.size)
+        val failure = result as CatalogLoadResult.TransportFailure
+        assertEquals(TransportFailureReason.INCOMPLETE_DATA, failure.reason)
+        assertEquals("open_meteo:incomplete_forecast_coverage", failure.metadata.detail)
     }
 
     @Test fun `null only hourly values map to no data`() = runBlocking {

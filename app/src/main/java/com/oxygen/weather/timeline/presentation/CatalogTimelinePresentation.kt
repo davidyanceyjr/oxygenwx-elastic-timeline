@@ -442,6 +442,7 @@ class CatalogTimelinePresenter(val selection: ActiveCatalogSelection) {
                 com.oxygen.weather.timeline.data.catalog.CatalogRefreshStatus.NO_DATA,
                 com.oxygen.weather.timeline.data.catalog.CatalogRefreshStatus.INVALID_REQUEST,
                 com.oxygen.weather.timeline.data.catalog.CatalogRefreshStatus.TRANSPORT_FAILURE,
+                com.oxygen.weather.timeline.data.catalog.CatalogRefreshStatus.INCOMPLETE_DATA,
             ) }?.let { append(" · refresh ${it.name.lowercase(Locale.US).replace('_', ' ')}") }
         }
         val conditionSourceDisclosure = carried?.let {

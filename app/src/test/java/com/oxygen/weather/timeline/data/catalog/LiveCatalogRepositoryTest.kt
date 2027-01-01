@@ -165,7 +165,7 @@ class LiveCatalogRepositoryTest {
         assertEquals(CatalogFreshness.STALE, result.freshness)
     }
 
-    @Test fun partialSourceOutcomeIsUsableAndStoredWithItsRetrievalInstant() = runBlocking {
+    @Test fun partialLiveSourceOutcomeIsRejectedAndNotStored() = runBlocking {
         val now = Instant.parse("2026-03-08T19:00:00Z")
         val clock = MutableClock(now)
         val dao = MemoryDao()
@@ -180,11 +180,36 @@ class LiveCatalogRepositoryTest {
             CatalogLoadResult.Partial(recording.catalog, support)
         } }
         val result = repository(clock, dao, source).load(location, dataset)
-        assertEquals(CatalogDelivery.LIVE, result.delivery)
-        assertEquals(CatalogRefreshStatus.PARTIAL, result.refresh)
-        assertEquals(CatalogPersistenceStatus.PERSISTED, result.persistence)
-        val stored = CatalogDatasetStorage(dao).load(location, CatalogStorageNamespace.LIVE, dataset) as StoredCatalogResult.Found
-        assertEquals(now, stored.storedAt)
-        assertTrue(result.sourceOutcome is CatalogLoadResult.Partial)
+        assertEquals(CatalogDelivery.NONE, result.delivery)
+        assertEquals(CatalogRefreshStatus.INCOMPLETE_DATA, result.refresh)
+        assertEquals(CatalogPersistenceStatus.NOT_ATTEMPTED, result.persistence)
+        assertTrue(result.sourceOutcome is CatalogLoadResult.TransportFailure)
+        assertEquals("catalog:incomplete_forecast_coverage", result.sourceOutcome?.metadata?.detail)
+        assertTrue(dao.rows.isEmpty())
+    }
+
+    @Test fun incompleteCachedCatalogIsNotServedAsAValidForecast() = runBlocking {
+        val now = Instant.parse("2026-03-08T19:30:00Z")
+        val clock = MutableClock(now)
+        val dao = MemoryDao()
+        val source = FakeSource { CatalogLoadResult.TransportFailure(TransportFailureReason.UNAVAILABLE) }
+        val complete = sourceRecording(CatalogLoadRequest(location, dataset, now))
+        val incompleteCatalog = CanonicalCatalog(
+            complete.catalog.location,
+            complete.catalog.datasetId,
+            complete.catalog.provenance,
+            complete.catalog.asOf,
+            complete.catalog.facts.drop(1),
+            complete.catalog.productSegments,
+            complete.catalog.dailySummaries,
+        )
+        val missingFact = complete.copy(catalog = incompleteCatalog)
+        CatalogDatasetStorage(dao).save(CatalogStorageNamespace.LIVE, missingFact, now)
+
+        val result = repository(clock, dao, source).load(location, dataset)
+        assertEquals(CatalogDelivery.NONE, result.delivery)
+        assertEquals(CatalogRefreshStatus.INCOMPLETE_DATA, result.refresh)
+        assertNull(result.recording)
+        assertTrue(result.cacheInvalidity.any { it.contains("incomplete declared coverage") })
     }
 }

@@ -1,5 +1,7 @@
 # Roadmap Specification
 
+**Historical workflow reference.** The active slice list is now the root [roadmap](../ROADMAP.md), and new work follows [`AGENTS.md`](../AGENTS.md). The cycle-tracker gates, board prerequisites, and status transitions below describe preserved earlier workflows; they do not gate new slices.
+
 This document defines how roadmaps order and close work in Oxygen Time Lab. The cycle tracker supports the legacy board-first profile for existing workflows and an explicit three-gate profile for workstreams that adopt it. Existing schema-version-1 records retain their original checks; the three-gate profile applies only when selected in a schema-version-2 cycle manifest.
 
 ## Purpose and relationship to cycle records

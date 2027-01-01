@@ -24,13 +24,15 @@ class OpenMeteoCatalogSource(
                     if (window !is CatalogWindowResult.Success) {
                         CatalogLoadResult.TransportFailure(TransportFailureReason.INVALID_RESPONSE, CatalogLoadMetadata(detail = "open_meteo:invalid_window"))
                     } else {
-                        val complete = window.window.days.all { day ->
-                            day.fieldCoverage.values.all { it == CoverageStatus.COMPLETE } &&
-                                day.dailyCoverage.values.all { it == CoverageStatus.COMPLETE }
-                        }
                         val metadata = CatalogLoadMetadata(rawCapture = response.capture)
-                        if (complete) CatalogLoadResult.Success(value.catalog, value.expectedSupport, metadata, value.dailyExpectedSupport)
-                        else CatalogLoadResult.Partial(value.catalog, value.expectedSupport, metadata, value.dailyExpectedSupport)
+                        if (window.window.hasCompleteCoverage) {
+                            CatalogLoadResult.Success(value.catalog, value.expectedSupport, metadata, value.dailyExpectedSupport)
+                        } else {
+                            CatalogLoadResult.TransportFailure(
+                                TransportFailureReason.INCOMPLETE_DATA,
+                                metadata.copy(detail = "open_meteo:incomplete_forecast_coverage"),
+                            )
+                        }
                     }
                 }
                 OpenMeteoMappingResult.NoData -> CatalogLoadResult.NoData(NoDataReason.EMPTY_SOURCE)

@@ -97,6 +97,8 @@ data class CanonicalForecastPresentation(
     val displayUnits: ForecastDisplayUnits,
     val scene: DecorativeSceneTransition?,
     val selectedEvent: PresentedWeatherEvent? = null,
+    /** Shared support-based results for hourly fixture consumers; factSample remains presentation-only. */
+    val hourlyBindings: HourlyFixtureBindings,
 )
 
 /** Pure canonical-to-presentation projection. The caller pairs a window with its source catalog. */
@@ -116,6 +118,7 @@ object CanonicalForecastProjection {
         val eligibleFacts = day?.let { selectedDay ->
             selectedDay.facts.filter { it.validTime >= selectedDay.localStart && it.validTime < selectedDay.localEnd }
         }.orEmpty()
+        val hourlyBindings = HourlyFixtureBindingResolver(catalog, window).resolveAll(selectedInstant)
         val nearest = eligibleFacts.minWithOrNull(
             compareBy<CanonicalWeatherFacts> { Duration.between(it.validTime, selectedInstant).abs() }
                 .thenBy { it.validTime },
@@ -156,6 +159,7 @@ object CanonicalForecastProjection {
                         evidence.carried, selected?.sourceCode ?: source.sourceWeatherCode)
                 }
             },
+            hourlyBindings = hourlyBindings,
         )
     }
 

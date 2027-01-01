@@ -478,13 +478,16 @@ class CatalogActivationCoordinator(
                             CatalogRefreshStatus.NO_DATA,
                             CatalogRefreshStatus.INVALID_REQUEST,
                             CatalogRefreshStatus.TRANSPORT_FAILURE,
+                            CatalogRefreshStatus.INCOMPLETE_DATA,
                         )
                         if (request.origin == CatalogOrigin.LIVE && request.forceLiveRefresh &&
                             failedRefresh && previous?.location == request.location) {
                             mutableState.value = mutableState.value.copy(
                                 loading = false,
                                 refreshStatus = staged.refreshStatus,
-                                lastError = "Refresh failed; showing the last active catalog.",
+                                lastError = if (staged.refreshStatus == CatalogRefreshStatus.INCOMPLETE_DATA) {
+                                    "Forecast data is incomplete; showing the last active catalog."
+                                } else "Refresh failed; showing the last active catalog.",
                             )
                             activationTerminal = true
                             completion.complete(DebugActivationResult.Failure("Refresh failed"))
@@ -600,7 +603,10 @@ class CatalogActivationCoordinator(
                     onStaleCache,
                 )
                 val recording = result.recording ?: throw LiveCatalogUnavailableException(
-                    result.refresh, "No valid LIVE catalog is available (${result.refresh.name.lowercase()})",
+                    result.refresh,
+                    if (result.refresh == CatalogRefreshStatus.INCOMPLETE_DATA) {
+                        "Forecast data is incomplete."
+                    } else "No valid LIVE catalog is available (${result.refresh.name.lowercase()})",
                 )
                 require(recording.catalog.location == request.location &&
                     recording.catalog.datasetId == request.datasetId &&

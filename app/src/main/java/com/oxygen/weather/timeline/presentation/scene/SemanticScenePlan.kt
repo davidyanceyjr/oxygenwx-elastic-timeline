@@ -14,6 +14,12 @@ import com.oxygen.weather.timeline.data.catalog.PrecipitationRate
 import com.oxygen.weather.timeline.data.catalog.WeatherCondition
 import com.oxygen.weather.timeline.data.catalog.WeatherEventFact
 import com.oxygen.weather.timeline.data.catalog.WeatherPhenomenon
+import com.oxygen.weather.timeline.presentation.HourlyBindingMissingReason
+import com.oxygen.weather.timeline.presentation.HourlyExpectedSupport
+import com.oxygen.weather.timeline.presentation.HourlyFixtureBinding
+import com.oxygen.weather.timeline.presentation.HourlyFixtureBindingResolver
+import com.oxygen.weather.timeline.presentation.HourlyFixtureBindings
+import com.oxygen.weather.timeline.presentation.HourlyFixtureResolution
 import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
@@ -65,6 +71,8 @@ data class SceneInterval<T>(
 /** One selected time's typed canonical values and their independent support records. */
 data class SceneReading(
     val selectedInstant: Instant,
+    /** Full typed OX-FIX hourly contract for data-fixture consumers. */
+    val hourlyBindings: HourlyFixtureBindings? = null,
     val conditions: ScenePoint<Set<WeatherCondition>>? = null,
     val phenomena: ScenePoint<Set<WeatherPhenomenon>>? = null,
     /** Exact selected-hour event identities; absent without an event-bearing source hour. */
@@ -306,6 +314,7 @@ class SemanticScenePlan internal constructor(
     private val solarEventsByDate: Map<LocalDate, SolarDayEvents>,
     private val lunarDaysByDate: Map<LocalDate, LunarDayFacts>,
     private val lunarEvents: List<LunarEvent>,
+    private val hourlyBindingResolver: HourlyFixtureBindingResolver,
 ) {
     /** Generate the costly twilight boundaries only when a date is first selected. */
     private val lightIntervalsByDate = ConcurrentHashMap<LocalDate, List<LightInterval>>()
@@ -334,9 +343,14 @@ class SemanticScenePlan internal constructor(
                 )
             }
         } else null
+        val hourlyBindings = hourlyBindingResolver.resolveAll(selectedInstant)
         val exactWindPair = selectedTimeWindPairs.pairAt(selectedInstant)
-        val selectedWindSpeed = windSpeedKph.at(selectedInstant)
-        val selectedWindDirection = windDirectionDegrees.at(selectedInstant)
+        val selectedWindSpeed = hourlyBindings.windSpeedKph.toScenePoint(
+            hourlyBindings.windSpeedKph.representativeCellFrom(windSpeedKph),
+        )
+        val selectedWindDirection = hourlyBindings.windDirectionDegrees.toScenePoint(
+            hourlyBindings.windDirectionDegrees.representativeCellFrom(windDirectionDegrees),
+        )
         val displayedWindPair = selectedTimeDisplayedWind.pairAt(selectedInstant)
         val exactFixturePair = exactWindPair?.takeIf { pair ->
             selectedWindSpeed?.evidence == SceneEvidence.SUPPLIED &&
@@ -346,8 +360,9 @@ class SemanticScenePlan internal constructor(
         }
         return SceneReading(
             selectedInstant = selectedInstant,
-            conditions = conditions.at(selectedInstant),
-            phenomena = phenomena.at(selectedInstant),
+            hourlyBindings = hourlyBindings,
+            conditions = hourlyBindings.conditions.toScenePoint(hourlyBindings.conditions.representativeCellFrom(conditions)),
+            phenomena = hourlyBindings.phenomena.toScenePoint(hourlyBindings.phenomena.representativeCellFrom(phenomena)),
             weatherEvents = days.asSequence()
                 .filter { selectedInstant >= it.localStart && selectedInstant < it.localEnd }
                 .flatMap { it.facts.asSequence() }
@@ -364,18 +379,26 @@ class SemanticScenePlan internal constructor(
                         representativeCell = null,
                     )
                 },
-            cloudCoverPercent = cloudCoverPercent.at(selectedInstant),
-            visibilityKm = visibilityKm.at(selectedInstant),
+            cloudCoverPercent = hourlyBindings.cloudCoverPercent.toScenePoint(
+                hourlyBindings.cloudCoverPercent.representativeCellFrom(cloudCoverPercent),
+            ),
+            visibilityKm = hourlyBindings.visibilityKm.toScenePoint(
+                hourlyBindings.visibilityKm.representativeCellFrom(visibilityKm),
+            ),
             windSpeedKph = selectedWindSpeed,
             windDirectionDegrees = selectedWindDirection,
             activeWindPair = exactWindPair,
             windDisplacement = selectedTimeWindPairs.displacementAt(selectedInstant),
             parkCloudTrackOffsets = parkCloudMotion.offsetsAt(selectedInstant),
-            precipitationChancePercent = precipitationChancePercent.at(selectedInstant),
-            precipitationRate = precipitationRate.at(selectedInstant),
-            rainAmount = rainAmount.at(selectedInstant),
-            totalPrecipitation = totalPrecipitation.at(selectedInstant),
-            snowfall = snowfall.at(selectedInstant),
+            precipitationChancePercent = hourlyBindings.precipitationProbabilityPercent.toScenePoint(
+                hourlyBindings.precipitationProbabilityPercent.representativeCellFrom(precipitationChancePercent),
+            ),
+            precipitationRate = hourlyBindings.precipitationRate.toScenePoint(
+                hourlyBindings.precipitationRate.representativeCellFrom(precipitationRate),
+            ),
+            rainAmount = hourlyBindings.rainAmountMillimeters.toSceneInterval(),
+            totalPrecipitation = hourlyBindings.totalPrecipitationMillimeters.toSceneInterval(),
+            snowfall = hourlyBindings.snowfallCentimeters.toSceneInterval(),
             lightInterval = requireNotNull(lights.firstOrNull {
                 selectedInstant >= it.startInclusive && selectedInstant < it.endExclusive
             }),
@@ -397,15 +420,14 @@ class SemanticScenePlan internal constructor(
 }
 
 object SemanticSceneGenerator {
-    const val VERSION = "sg9-typed-selected-scene-v8"
+    const val VERSION = "sg9-typed-selected-scene-v9"
 
     fun generate(catalog: CanonicalCatalog, window: CatalogWindow, start: Instant, end: Instant): SemanticScenePlan {
         require(start < end && start >= window.startInclusive && end <= window.endExclusive)
         require(catalog.location.timeZone == window.zoneId)
-        val conditions = pointTrack(
-            window, start, end, CatalogField.CONDITIONS,
-            carryForward = { value -> value.size == 1 && value.single() in CARRIED_CONDITIONS },
-        ) { facts -> facts.conditions.takeIf { it.isNotEmpty() } }
+        val conditions = pointTrack(window, start, end, CatalogField.CONDITIONS) { facts ->
+            facts.conditions.takeIf { it.isNotEmpty() }
+        }
         val phenomena = pointTrack(window, start, end, CatalogField.PHENOMENA) { facts ->
             facts.phenomena.takeIf { it.isNotEmpty() }
         }
@@ -440,6 +462,17 @@ object SemanticSceneGenerator {
             summary.moonsetInstant?.let { LunarEvent(summary.date, LunarEventKind.SET, it) },
         ) }.sortedBy { it.instant }
         val coordinates = catalog.location.coordinates
+        val expectedSupportIdentity = window.days.joinToString(";") { day ->
+            val fields = day.expectedFieldSupport().toSortedMap(compareBy { it.name })
+            fields.entries.joinToString(",") { (field, support) ->
+                val detail = when (support) {
+                    is ExpectedFieldSupport.Points -> support.instants.sorted().joinToString("/")
+                    is ExpectedFieldSupport.Intervals -> support.intervals.sortedBy { it.start }
+                        .joinToString("/") { "${it.start}-${it.end}" }
+                }
+                "${field.name}=$detail"
+            }.let { "${day.date}:$it" }
+        }
         val canonical = buildString {
             append(VERSION).append('|').append(catalog.datasetId.value).append('|')
             append(catalog.location).append('|').append(catalog.provenance).append('|').append(catalog.asOf)
@@ -457,6 +490,7 @@ object SemanticSceneGenerator {
                 .append('|').append(lunarDaysByDate).append('|').append(lunarEvents)
             // Non-scene catalog changes still identify a new snapshot.
             append('|').append(catalog.facts.map { it.toString() }).append('|').append(catalog.dailySummaries)
+            append('|').append(expectedSupportIdentity)
         }
         val digest = MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
@@ -484,17 +518,66 @@ object SemanticSceneGenerator {
             solarEventsByDate = solarEventsByDate,
             lunarDaysByDate = lunarDaysByDate,
             lunarEvents = lunarEvents,
+            hourlyBindingResolver = HourlyFixtureBindingResolver(catalog, window),
         )
     }
 }
 
-private val CARRIED_CONDITIONS = setOf(
-    WeatherCondition.CLEAR,
-    WeatherCondition.PARTLY_CLOUDY,
-    WeatherCondition.CLOUDY,
-    WeatherCondition.RAIN,
-    WeatherCondition.SNOW,
-)
+/** Adapts shared source bindings to scene values without using display cells to choose facts. */
+internal fun <T> HourlyFixtureBinding<T>.toScenePoint(
+    representativeCell: RepresentativeCell?,
+): ScenePoint<T>? {
+    return when (val result = resolution) {
+        is HourlyFixtureResolution.Supplied -> {
+            val point = result.expectedSupport as? HourlyExpectedSupport.Point ?: return null
+            ScenePoint(
+                point.slotStart,
+                result.sourceValidTime,
+                result.value,
+                if (field.id == CatalogField.PRECIPITATION_PROBABILITY_PERCENT) SceneEvidence.PROBABILITY_ONLY
+                else SceneEvidence.SUPPLIED,
+                representativeCell,
+            )
+        }
+        is HourlyFixtureResolution.Missing -> {
+            val point = result.expectedSupport as? HourlyExpectedSupport.Point ?: return null
+            ScenePoint(
+                point.slotStart,
+                null,
+                null,
+                if (result.reason == HourlyBindingMissingReason.FIELD_VALUE_MISSING) SceneEvidence.SUPPLIED_EMPTY
+                else SceneEvidence.EXPECTED_MISSING,
+                representativeCell,
+            )
+        }
+        is HourlyFixtureResolution.Unsupported -> null
+    }
+}
+
+internal fun <T> HourlyFixtureBinding<T>.representativeCellFrom(
+    track: List<ScenePoint<T>>,
+): RepresentativeCell? {
+    val support = when (val result = resolution) {
+        is HourlyFixtureResolution.Supplied -> result.expectedSupport
+        is HourlyFixtureResolution.Missing -> result.expectedSupport
+        is HourlyFixtureResolution.Unsupported -> null
+    } as? HourlyExpectedSupport.Point ?: return null
+    return track.firstOrNull { it.expectedSlot == support.slotStart }?.representativeCell
+}
+
+internal fun <T> HourlyFixtureBinding<T>.toSceneInterval(): SceneInterval<T>? {
+    return when (val result = resolution) {
+        is HourlyFixtureResolution.Supplied -> {
+            val interval = result.expectedSupport as? HourlyExpectedSupport.Interval ?: return null
+            SceneInterval(interval.bounds, result.sourceValidTime, result.value, SceneEvidence.SUPPLIED)
+        }
+        is HourlyFixtureResolution.Missing -> {
+            val interval = result.expectedSupport as? HourlyExpectedSupport.Interval ?: return null
+            SceneInterval(interval.bounds, null, null, SceneEvidence.EXPECTED_MISSING)
+        }
+        is HourlyFixtureResolution.Unsupported -> null
+    }
+}
 
 /** Finite anchored integration of the catalog's paired Park wind points. */
 internal class ParkCloudMotionTrack private constructor(
@@ -618,7 +701,6 @@ private fun <T> pointTrack(
     start: Instant,
     end: Instant,
     field: CatalogField,
-    carryForward: ((T) -> Boolean)? = null,
     valueOf: (CanonicalWeatherFacts) -> T?,
 ): List<ScenePoint<T>> = window.days.flatMap { day ->
     val support = day.expectedFieldSupport()[field] as? ExpectedFieldSupport.Points
@@ -626,38 +708,17 @@ private fun <T> pointTrack(
     val expected = support.instants.sorted()
     expected.mapIndexed { index, slot ->
         val fact = day.facts.firstOrNull { it.validTime == slot }
-        val carried = if (field == CatalogField.CONDITIONS && fact == null && carryForward != null) {
-            val previousIndex = (index - 1 downTo 0).takeWhile { offset ->
-                expected[offset + 1].epochSecond - expected[offset].epochSecond == 3600L
-            }.firstOrNull { offset -> day.facts.any { it.validTime == expected[offset] } }
-            val nextIndex = (index + 1..expected.lastIndex).takeWhile { offset ->
-                expected[offset].epochSecond - expected[offset - 1].epochSecond == 3600L
-            }.firstOrNull { offset -> day.facts.any { it.validTime == expected[offset] } }
-            val previousValue = previousIndex?.let { offset ->
-                val previousSlot = expected[offset]
-                val previousValue = day.facts.firstOrNull { it.validTime == previousSlot }?.let(valueOf)
-                previousValue?.takeIf(carryForward)
-            }
-            val nextValue = nextIndex?.let { offset ->
-                val nextSlot = expected[offset]
-                day.facts.firstOrNull { it.validTime == nextSlot }?.let(valueOf)?.takeIf(carryForward)
-            }
-            if (previousValue != null && nextValue != null) {
-                expected[requireNotNull(previousIndex)] to previousValue
-            } else null
-        } else null
-        val value = fact?.let(valueOf) ?: carried?.second
         val directlySupplied = fact?.let(valueOf)
         val cell = representativeCellForExpectedPoint(
             day, expected, index, start, end, directlySupplied != null,
         )
         ScenePoint(
             expectedSlot = slot,
-            sourceValidTime = carried?.first ?: slot.takeIf { directlySupplied != null },
-            value = value,
+            sourceValidTime = slot.takeIf { directlySupplied != null },
+            value = directlySupplied,
             evidence = when {
                 fact == null -> SceneEvidence.EXPECTED_MISSING
-                value == null -> SceneEvidence.SUPPLIED_EMPTY
+                directlySupplied == null -> SceneEvidence.SUPPLIED_EMPTY
                 field == CatalogField.PRECIPITATION_PROBABILITY_PERCENT -> SceneEvidence.PROBABILITY_ONLY
                 else -> SceneEvidence.SUPPLIED
             },

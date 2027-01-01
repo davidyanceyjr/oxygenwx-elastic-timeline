@@ -104,8 +104,9 @@ class CanonicalForecastProjectionTest {
         assertNull(missingBinding.sourceValidTime)
         assertNull(missing.timeline.temperature)
         assertEquals(SceneEvidence.EXPECTED_MISSING, missing.reading.conditions!!.evidence)
-        assertEquals(ten, missing.reading.conditions.sourceValidTime)
-        assertTrue(missing.timeline.conditionSourceDisclosure!!.contains("10:00 AM"))
+        assertEquals(eleven, missing.reading.conditions.expectedSlot)
+        assertNull(missing.reading.conditions.sourceValidTime)
+        assertNull(missing.timeline.conditionSourceDisclosure)
     }
 
     @Test

@@ -30,9 +30,9 @@ Every gesture and visual effect must preserve readable forecast facts, predictab
 
 This is the experience specification for the **successor OxygenWX app** in this repository. Completed WX cycles added live catalog loading, manual location selection, location-scoped storage and refresh, and separate synthetic development routes. The deprecated oxygenWX application and its production files are outside this repository's change boundary; its four-page navigation is not the successor app's navigation contract.
 
-- The new project's `AGENTS.md`, `docs/SPECIFICATION.md`, `docs/ROADMAP.md`, `docs/UI_DEVELOPMENT_WORKFLOW.md`, and `.codex/` lifecycle remain binding during review.
+- The new project's `AGENTS.md`, `docs/SPECIFICATION.md`, root `ROADMAP.md`, and `docs/UI_DEVELOPMENT_WORKFLOW.md` guide current review. Earlier `.codex/` cycle records remain historical evidence.
 - This document supplies **adopted experience-level acceptance criteria** and future product direction. The adoption and baseline reconciliation are recorded in `.codex/history/022-experience-spec-adoption.md`.
-- The WX roadmap authorizes future successor capabilities only through their bounded plans; this specification alone does not authorize implementation.
+- Current tasks authorize bounded successor work under `AGENTS.md`; this specification alone does not authorize unrelated implementation.
 - No WX work authorizes modifying the deprecated application's navigation, weather services, or data cache.
 - Read actual code and the latest local working tree before implementation: the GitHub snapshot may lag active local Codex work.
 
@@ -288,7 +288,7 @@ The TalkBack, broad layout/font, RTL, and reduced-motion scenario rows below are
 
 ## 10. Historical context and planning authority
 
-The UX.0–UX.5 sequence in the 2026-10-24 proposal was a candidate development sequence, not the active roadmap. `docs/ROADMAP.md` and the current bounded cycle govern work order and scope. The successor repository boundary is settled in `docs/SPECIFICATION.md`; the deprecated application is outside this workstream. Candidate event markers and weather-colored tape still require separate approval and supported input semantics.
+The UX.0–UX.5 sequence in the 2026-10-24 proposal was a candidate development sequence, not the active roadmap. The root `ROADMAP.md` and the current task govern work order and scope under `AGENTS.md`. The successor repository boundary is settled in `docs/SPECIFICATION.md`; the deprecated application is outside this workstream. Candidate event markers and weather-colored tape require their own bounded scope and supported input semantics.
 
 The `718f271` public-branch inspection recorded a synthetic eight-day prototype, a uniform hourly tape, fixed-fixture ±24-hour main swipes, and Pixel 3 XL evidence in cycles 002–006. It is dated baseline evidence, not a claim about the current tree or current acceptance. Consult later `.codex/history/` records and installed evidence for subsequent implementation status.
 

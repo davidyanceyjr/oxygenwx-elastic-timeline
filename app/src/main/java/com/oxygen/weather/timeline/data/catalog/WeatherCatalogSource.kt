@@ -59,7 +59,7 @@ sealed interface CatalogLoadResult {
 
 enum class NoDataReason { EMPTY_SOURCE, OUTSIDE_AVAILABLE_HORIZON }
 enum class InvalidRequestReason { UNSUPPORTED_LOCATION, UNSUPPORTED_DATASET }
-enum class TransportFailureReason { UNAVAILABLE, TIMEOUT, INVALID_RESPONSE }
+enum class TransportFailureReason { UNAVAILABLE, TIMEOUT, INVALID_RESPONSE, INCOMPLETE_DATA }
 
 interface WeatherCatalogSource {
     val origin: CatalogOrigin
@@ -105,13 +105,15 @@ class CatalogSourceRegistry(
             val dailySupport = when (result) {
                 is CatalogLoadResult.Success -> result.dailyExpectedSupport
                 is CatalogLoadResult.Partial -> result.dailyExpectedSupport
-                else -> error("Unreachable")
             }
             val window = CatalogWindow.create(catalog, support, dailyExpectedSupport = dailySupport)
             require(window is CatalogWindowResult.Success) { "Source result has invalid expected support or facts" }
-            val complete = window.window.days.all { day ->
-                day.fieldCoverage.values.all { it == CoverageStatus.COMPLETE } &&
-                    day.dailyCoverage.values.all { it == CoverageStatus.COMPLETE }
+            val complete = window.window.hasCompleteCoverage
+            if (source.origin == CatalogOrigin.LIVE && !complete) {
+                return CatalogLoadResult.TransportFailure(
+                    TransportFailureReason.INCOMPLETE_DATA,
+                    result.metadata.copy(detail = result.metadata.detail ?: "catalog:incomplete_forecast_coverage"),
+                )
             }
             require((result is CatalogLoadResult.Success) == complete) {
                 "Success must have complete declared support; incomplete support requires Partial"
@@ -129,7 +131,10 @@ suspend fun CatalogSourceRegistry.loadTransientLive(request: CatalogLoadRequest)
         is CatalogLoadResult.Partial -> CatalogRecording(result.catalog, result.expectedSupport, result.dailyExpectedSupport, result.metadata.rawCapture)
         is CatalogLoadResult.NoData -> error("No LIVE data is available (${result.reason})")
         is CatalogLoadResult.InvalidRequest -> error("LIVE request is invalid (${result.reason})")
-        is CatalogLoadResult.TransportFailure -> error("LIVE request failed (${result.reason})")
+        is CatalogLoadResult.TransportFailure -> error(
+            if (result.reason == TransportFailureReason.INCOMPLETE_DATA) "Forecast data is incomplete."
+            else "LIVE request failed (${result.reason})",
+        )
     }
     return recording to if (result is CatalogLoadResult.Success) CatalogRefreshStatus.SUCCESS else CatalogRefreshStatus.PARTIAL
 }

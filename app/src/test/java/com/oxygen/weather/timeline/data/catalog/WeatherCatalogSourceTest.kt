@@ -54,11 +54,13 @@ class WeatherCatalogSourceTest {
         assertEquals(now, CatalogLoadRequest.atNow(location, datasetId, Clock.fixed(now, ZoneId.of("Asia/Tokyo"))).asOf)
     }
 
-    @Test fun partialUsesDeclaredSupportAndPreservesMissingVersusUnsupported() = runBlocking {
+    @Test fun partialLiveCatalogFailsButReplayKeepsDeclaredMissingCoverage() = runBlocking {
         val partial = catalog(CatalogOrigin.LIVE, listOf(CanonicalWeatherFacts(first, temperatureC = 0.0)))
         val result = CatalogLoadResult.Partial(partial, support, CatalogLoadMetadata(CatalogCacheState.CACHED))
         val registry = CatalogSourceRegistry(listOf(FakeSource(CatalogOrigin.LIVE) { result }))
-        assertSame(result, registry.load(CatalogOrigin.LIVE, request))
+        val failure = registry.load(CatalogOrigin.LIVE, request) as CatalogLoadResult.TransportFailure
+        assertEquals(TransportFailureReason.INCOMPLETE_DATA, failure.reason)
+        assertEquals("catalog:incomplete_forecast_coverage", failure.metadata.detail)
         val window = (CatalogWindow.create(partial, support) as CatalogWindowResult.Success).window
         val coverage = window.days.first { it.date == day }.fieldCoverage
         assertEquals(CoverageStatus.PARTIAL, coverage[CatalogField.TEMPERATURE_C])
@@ -66,6 +68,11 @@ class WeatherCatalogSourceTest {
         assertEquals(CatalogOrigin.LIVE, partial.provenance.origin)
         assertEquals(CatalogCacheState.CACHED, result.metadata.cacheState)
         assertSame(partial, acceptedCatalog(null, result))
+
+        val replay = catalog(CatalogOrigin.REPLAY, listOf(CanonicalWeatherFacts(first, temperatureC = 0.0)))
+        val replayResult = CatalogLoadResult.Partial(replay, support)
+        val replayRegistry = CatalogSourceRegistry(listOf(FakeSource(CatalogOrigin.REPLAY) { replayResult }))
+        assertSame(replayResult, replayRegistry.load(CatalogOrigin.REPLAY, request))
     }
 
     @Test fun failedAndNoDataOutcomesCannotReplaceCurrentCatalog() = runBlocking {
@@ -102,6 +109,7 @@ class WeatherCatalogSourceTest {
         val incomplete = CatalogSourceRegistry(listOf(FakeSource(CatalogOrigin.LIVE) {
             CatalogLoadResult.Success(catalog(CatalogOrigin.LIVE, listOf(CanonicalWeatherFacts(first, temperatureC = 1.0))), support)
         }))
-        try { incomplete.load(CatalogOrigin.LIVE, request); fail("incomplete success") } catch (_: IllegalArgumentException) { }
+        assertEquals(TransportFailureReason.INCOMPLETE_DATA,
+            (incomplete.load(CatalogOrigin.LIVE, request) as CatalogLoadResult.TransportFailure).reason)
     }
 }
