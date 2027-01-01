@@ -2,6 +2,8 @@ package com.oxygen.weather.timeline.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.oxygen.weather.timeline.data.catalog.CanonicalCatalog
+import com.oxygen.weather.timeline.data.catalog.CatalogWindow
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationMultiPlane
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCurrentGenerationV3
@@ -9,6 +11,9 @@ import com.oxygen.weather.timeline.data.scenepack.ScenePackEmitterAnchor
 import com.oxygen.weather.timeline.data.scenepack.ScenePackPlaneRole
 import com.oxygen.weather.timeline.data.scenepack.ScenePackSkyProfile
 import com.oxygen.weather.timeline.data.scenepack.ScenePackWindDebrisSprite
+import com.oxygen.weather.timeline.presentation.ScenePackHourlyFixtureRuntime
+import com.oxygen.weather.timeline.presentation.ScenePackHourlyFixtureView
+import java.time.Instant
 import java.util.Collections
 import java.util.zip.CRC32
 import kotlinx.coroutines.CancellationException
@@ -30,7 +35,7 @@ internal data class WorldPackCandidateWindDebrisSprite(
     val bitmap: Bitmap,
 )
 
-/** Complete, immutable v3 world resources. Borrowed Bitmaps become invalid at [close]. */
+/** Complete, immutable multi-plane world resources. Borrowed Bitmaps become invalid at [close]. */
 internal class WorldPackCandidate internal constructor(
     private val definition: WorldPackDefinitionSnapshot,
     resources: List<WorldPackCandidateResource>,
@@ -59,6 +64,20 @@ internal class WorldPackCandidate internal constructor(
     val skyProfile: ScenePackSkyProfile? get() = definition.skyProfile
     val emitterAnchors: List<ScenePackEmitterAnchor> get() = definition.emitterAnchors
     val windDebrisSprites: List<ScenePackWindDebrisSprite> get() = definition.windDebrisSprites
+    /** App-owned, validated field subset declared by the optional hourly data-fixture capability. */
+    val dataFixtureFields get() = definition.dataFixtureFields
+
+    /** Resolve only this pack's validated field subset against the currently selected catalog and time. */
+    fun hourlyFixtureView(
+        catalog: CanonicalCatalog,
+        window: CatalogWindow,
+        selectedInstant: Instant,
+    ): ScenePackHourlyFixtureView? = ScenePackHourlyFixtureRuntime.resolve(
+        declaredFields = dataFixtureFields,
+        catalog = catalog,
+        window = window,
+        selectedInstant = selectedInstant,
+    )
     val resources: List<WorldPackCandidateResource> = Collections.unmodifiableList(ArrayList(resources))
     override val isOpen: Boolean get() = resourceOwner.isOpen
 

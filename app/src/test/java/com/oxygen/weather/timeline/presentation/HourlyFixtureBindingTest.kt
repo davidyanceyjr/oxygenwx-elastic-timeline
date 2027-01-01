@@ -19,6 +19,7 @@ import com.oxygen.weather.timeline.data.catalog.LocationId
 import com.oxygen.weather.timeline.data.catalog.PrecipitationRate
 import com.oxygen.weather.timeline.data.catalog.WeatherCondition
 import com.oxygen.weather.timeline.data.catalog.WeatherPhenomenon
+import com.oxygen.weather.timeline.data.scenepack.ScenePackDataFixtureField
 import com.oxygen.weather.timeline.presentation.scene.SemanticSceneGenerator
 import java.time.Instant
 import java.time.LocalDate
@@ -200,6 +201,154 @@ class HourlyFixtureBindingTest {
             (HourlyFixtureBindingResolver(emptyCatalog, emptyWindow)
                 .resolve(HourlyFixtureFields.RAIN_AMOUNT_MILLIMETERS, slot19)
                 .resolution as HourlyFixtureResolution.Missing).reason)
+    }
+
+    @Test
+    fun optionalScenePackRuntimeExposesOnlyItsDeclaredFieldsAtTheSelectedInstant() {
+        val support = mapOf(date to mapOf(
+            CatalogField.PRECIPITATION_PROBABILITY_PERCENT to
+                ExpectedFieldSupport.Points(setOf(slot19, slot20, slot21)),
+            CatalogField.RAIN_AMOUNT_MILLIMETERS to
+                ExpectedFieldSupport.Intervals(setOf(interval(slot19), interval(slot20))),
+            CatalogField.TEMPERATURE_C to ExpectedFieldSupport.Points(setOf(slot19, slot20, slot21)),
+        ))
+        val (catalog, window) = snapshot(
+            listOf(
+                completeFact(slot19, pointValue = 19.0, amountStart = slot19.minusSeconds(3600)),
+                completeFact(slot20, pointValue = 20.0, amountStart = slot19),
+                completeFact(slot21, pointValue = 21.0, amountStart = slot20),
+            ),
+            support,
+        )
+        val selected = slot19.plusSeconds(30 * 60L)
+
+        assertEquals(
+            null,
+            ScenePackHourlyFixtureRuntime.resolve(emptyList(), catalog, window, selected),
+        )
+        val rainOnly = requireNotNull(
+            ScenePackHourlyFixtureRuntime.resolve(
+                listOf(ScenePackDataFixtureField.RAIN_AMOUNT), catalog, window, selected,
+            ),
+        )
+        assertEquals(selected, rainOnly.selectedInstant)
+        assertEquals(listOf(ScenePackDataFixtureField.RAIN_AMOUNT), rainOnly.declaredFields)
+        assertEquals(1, rainOnly.results.size)
+        val rain = rainOnly.results.single() as ScenePackHourlyFixtureResult.RainAmount
+        assertEquals(CatalogField.RAIN_AMOUNT_MILLIMETERS, rain.binding.field.id)
+        assertEquals(HourlyCanonicalUnit.MILLIMETERS, rain.binding.field.canonicalUnit)
+        val suppliedRain = rain.binding.resolution as HourlyFixtureResolution.Supplied
+        assertEquals(HourlyExpectedSupport.Interval(interval(slot19)), suppliedRain.expectedSupport)
+        assertEquals(slot20, suppliedRain.sourceValidTime)
+        assertEquals(0.0, suppliedRain.value.valueMillimeters, 0.0)
+
+        val both = requireNotNull(
+            ScenePackHourlyFixtureRuntime.resolve(
+                listOf(
+                    ScenePackDataFixtureField.RAIN_AMOUNT,
+                    ScenePackDataFixtureField.PRECIPITATION_PROBABILITY,
+                ),
+                catalog,
+                window,
+                selected,
+            ),
+        )
+        assertEquals(
+            listOf(
+                ScenePackDataFixtureField.RAIN_AMOUNT,
+                ScenePackDataFixtureField.PRECIPITATION_PROBABILITY,
+            ),
+            both.results.map { it.field },
+        )
+        val probability = both.results[1] as ScenePackHourlyFixtureResult.PrecipitationProbability
+        assertEquals(CatalogField.PRECIPITATION_PROBABILITY_PERCENT, probability.binding.field.id)
+        assertEquals(HourlyCanonicalUnit.PERCENT, probability.binding.field.canonicalUnit)
+        val suppliedProbability = probability.binding.resolution as HourlyFixtureResolution.Supplied
+        assertEquals(HourlyExpectedSupport.Point(slot19, slot20), suppliedProbability.expectedSupport)
+        assertEquals(slot19, suppliedProbability.sourceValidTime)
+        assertEquals(0.0, suppliedProbability.value, 0.0)
+    }
+
+    @Test
+    fun optionalScenePackRuntimePreservesEachFieldSpecificMissingReason() {
+        fun resolveProbability(
+            facts: List<CanonicalWeatherFacts>,
+            support: ExpectedFieldSupport?,
+            selectedInstant: Instant,
+        ): HourlyFixtureResolution<Double> {
+            val (catalog, window) = snapshot(
+                facts,
+                support?.let { mapOf(date to mapOf(CatalogField.PRECIPITATION_PROBABILITY_PERCENT to it)) } ?: emptyMap(),
+            )
+            val view = requireNotNull(
+                ScenePackHourlyFixtureRuntime.resolve(
+                    listOf(ScenePackDataFixtureField.PRECIPITATION_PROBABILITY), catalog, window, selectedInstant,
+                ),
+            )
+            return (view.results.single() as ScenePackHourlyFixtureResult.PrecipitationProbability).binding.resolution
+        }
+
+        fun resolveRain(
+            facts: List<CanonicalWeatherFacts>,
+            support: ExpectedFieldSupport?,
+            selectedInstant: Instant,
+        ): HourlyFixtureResolution<AccumulatedMillimeters> {
+            val (catalog, window) = snapshot(
+                facts,
+                support?.let { mapOf(date to mapOf(CatalogField.RAIN_AMOUNT_MILLIMETERS to it)) } ?: emptyMap(),
+            )
+            val view = requireNotNull(
+                ScenePackHourlyFixtureRuntime.resolve(
+                    listOf(ScenePackDataFixtureField.RAIN_AMOUNT), catalog, window, selectedInstant,
+                ),
+            )
+            return (view.results.single() as ScenePackHourlyFixtureResult.RainAmount).binding.resolution
+        }
+
+        val pointSupport = ExpectedFieldSupport.Points(setOf(slot19, slot20))
+        val intervalSupport = ExpectedFieldSupport.Intervals(setOf(interval(slot19)))
+        val absentPointSupport = resolveProbability(emptyList(), ExpectedFieldSupport.Points(setOf(slot20)), slot19)
+            as HourlyFixtureResolution.Missing
+        assertEquals(null, absentPointSupport.expectedSupport)
+        assertEquals(HourlyBindingMissingReason.NO_EXPECTED_SUPPORT_AT_SELECTED_INSTANT, absentPointSupport.reason)
+        assertEquals(
+            HourlyBindingMissingReason.NO_FACT_AT_EXPECTED_SUPPORT,
+            (resolveProbability(listOf(CanonicalWeatherFacts(slot20, precipitationProbabilityPercent = 40.0)),
+                pointSupport, slot19) as HourlyFixtureResolution.Missing).reason,
+        )
+        assertEquals(
+            HourlyBindingMissingReason.FIELD_VALUE_MISSING,
+            (resolveProbability(listOf(CanonicalWeatherFacts(slot19)), pointSupport, slot19)
+                as HourlyFixtureResolution.Missing).reason,
+        )
+
+        val absentRainSupport = resolveRain(emptyList(), intervalSupport, slot20)
+            as HourlyFixtureResolution.Missing
+        assertEquals(null, absentRainSupport.expectedSupport)
+        assertEquals(HourlyBindingMissingReason.NO_EXPECTED_SUPPORT_AT_SELECTED_INSTANT, absentRainSupport.reason)
+        assertEquals(
+            HourlyBindingMissingReason.NO_FACT_AT_EXPECTED_SUPPORT,
+            (resolveRain(emptyList(), intervalSupport, slot19) as HourlyFixtureResolution.Missing).reason,
+        )
+        assertEquals(
+            HourlyBindingMissingReason.FIELD_VALUE_MISSING,
+            (resolveRain(listOf(CanonicalWeatherFacts(slot20)), intervalSupport, slot19)
+                as HourlyFixtureResolution.Missing).reason,
+        )
+        assertEquals(
+            HourlyBindingMissingReason.INTERVAL_BOUNDS_MISMATCH,
+            (resolveRain(
+                listOf(CanonicalWeatherFacts(
+                    slot20,
+                    rainAmountMillimeters = AccumulatedMillimeters(
+                        3.0,
+                        AccumulationInterval(slot19.minusSeconds(3600), slot20),
+                    ),
+                )),
+                intervalSupport,
+                slot19,
+            ) as HourlyFixtureResolution.Missing).reason,
+        )
     }
 
     private fun completeFact(time: Instant, pointValue: Double, amountStart: Instant) = CanonicalWeatherFacts(

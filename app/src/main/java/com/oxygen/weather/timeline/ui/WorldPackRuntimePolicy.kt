@@ -7,6 +7,7 @@ import com.oxygen.weather.timeline.data.scenepack.InstalledThemeCatalogEntry
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeOrigin
 import com.oxygen.weather.timeline.data.scenepack.InstalledThemeValidity
 import com.oxygen.weather.timeline.data.scenepack.ScenePackAssetReference
+import com.oxygen.weather.timeline.data.scenepack.ScenePackDataFixtureField
 import com.oxygen.weather.timeline.data.scenepack.ScenePackBounds
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCanvas
 import com.oxygen.weather.timeline.data.scenepack.ScenePackEmitterAnchor
@@ -31,6 +32,7 @@ internal const val WORLD_RECEIVER_CAPABILITY = "world.receiver.mask-png"
 internal const val WORLD_SKY_CAPABILITY = "world.sky.fixed-tint"
 internal const val WORLD_FIXTURE_EMITTER_ANCHOR_CAPABILITY = "world.fixture.emitter-anchor"
 internal const val WORLD_WIND_DEBRIS_SPRITES_CAPABILITY = "world.wind-debris.sprites-png"
+internal const val WORLD_DATA_FIXTURES_HOURLY_CAPABILITY = "world.data-fixtures.hourly"
 
 internal enum class WorldPackSkyDisposition { PRESENT, ABSENT }
 
@@ -56,6 +58,7 @@ internal class WorldPackDefinitionSnapshot internal constructor(
     val skyProfile: ScenePackSkyProfile?,
     emitterAnchors: List<ScenePackEmitterAnchor> = emptyList(),
     windDebrisSprites: List<ScenePackWindDebrisSprite> = emptyList(),
+    dataFixtureFields: List<ScenePackDataFixtureField> = emptyList(),
 ) {
     val resources: List<WorldPackResourceDeclaration> = immutableList(resources)
     val planesByRole: Map<ScenePackPlaneRole, String> = immutableMap(planesByRole)
@@ -65,6 +68,7 @@ internal class WorldPackDefinitionSnapshot internal constructor(
         emitterAnchors.map { it.copy(anchor = it.anchor.copy()) },
     )
     val windDebrisSprites: List<ScenePackWindDebrisSprite> = immutableList(windDebrisSprites.map { it.copy() })
+    val dataFixtureFields: List<ScenePackDataFixtureField> = immutableList(dataFixtureFields.toList())
 }
 
 internal object WorldPackDefinitionAdmission {
@@ -98,13 +102,20 @@ internal object WorldPackDefinitionAdmission {
 
         if (manifest.requiredCapabilities.size != requiredCapabilities.size ||
             manifest.requiredCapabilities.toSet() != requiredCapabilities ||
-            manifest.optionalCapabilities.size > when (manifest.manifestVersion) { 4 -> 2; 5 -> 3; else -> 1 } ||
+            manifest.optionalCapabilities.size > when (manifest.manifestVersion) { 4 -> 2; 5 -> 3; 6 -> 4; else -> 1 } ||
             manifest.optionalCapabilities.distinct().size != manifest.optionalCapabilities.size ||
             manifest.optionalCapabilities.any {
                 it != WORLD_SKY_CAPABILITY &&
-                    !(manifest.manifestVersion in 4..5 && it == WORLD_FIXTURE_EMITTER_ANCHOR_CAPABILITY) &&
-                    !(manifest.manifestVersion == 5 && it == WORLD_WIND_DEBRIS_SPRITES_CAPABILITY)
+                    !(manifest.manifestVersion in 4..6 && it == WORLD_FIXTURE_EMITTER_ANCHOR_CAPABILITY) &&
+                    !(manifest.manifestVersion in 5..6 && it == WORLD_WIND_DEBRIS_SPRITES_CAPABILITY) &&
+                    !(manifest.manifestVersion == 6 && it == WORLD_DATA_FIXTURES_HOURLY_CAPABILITY)
             }
+        ) return null
+        val hasDataFixtures = WORLD_DATA_FIXTURES_HOURLY_CAPABILITY in manifest.optionalCapabilities
+        if (hasDataFixtures != manifest.dataFixtureFields.isNotEmpty() ||
+            manifest.dataFixtureFields.size > ScenePackDataFixtureField.entries.size ||
+            manifest.dataFixtureFields.distinct().size != manifest.dataFixtureFields.size ||
+            manifest.dataFixtureFields.any { it !in ScenePackDataFixtureField.entries }
         ) return null
         val hasSky = WORLD_SKY_CAPABILITY in manifest.optionalCapabilities
         if (hasSky != (manifest.skyProfile != null)) return null
@@ -119,7 +130,7 @@ internal object WorldPackDefinitionAdmission {
         val hasWindDebris = WORLD_WIND_DEBRIS_SPRITES_CAPABILITY in manifest.optionalCapabilities
         if ((hasWindDebris && manifest.windDebrisSprites.size != 3) ||
             (!hasWindDebris && manifest.windDebrisSprites.isNotEmpty()) ||
-            (manifest.manifestVersion != 5 && manifest.windDebrisSprites.isNotEmpty())
+            (manifest.manifestVersion !in 5..6 && manifest.windDebrisSprites.isNotEmpty())
         ) return null
 
         val canvas = manifest.canvas
@@ -202,6 +213,7 @@ internal object WorldPackDefinitionAdmission {
             skyProfile = manifest.skyProfile?.copy(),
             emitterAnchors = manifest.emitterAnchors,
             windDebrisSprites = manifest.windDebrisSprites,
+            dataFixtureFields = manifest.dataFixtureFields,
         )
     }
 
@@ -209,6 +221,7 @@ internal object WorldPackDefinitionAdmission {
         manifest.manifestVersion == 3 -> manifest.rendererPolicyVersion == 2
         manifest.manifestVersion == 4 -> manifest.rendererPolicyVersion == 3
         manifest.manifestVersion == 5 -> manifest.rendererPolicyVersion == 4
+        manifest.manifestVersion == 6 -> manifest.rendererPolicyVersion == 5
         else -> false
     }
 

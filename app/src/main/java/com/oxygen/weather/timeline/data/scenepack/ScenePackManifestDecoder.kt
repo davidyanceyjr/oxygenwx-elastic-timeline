@@ -49,6 +49,7 @@ interface ScenePackMultiPlaneManifest {
     val skyProfile: ScenePackSkyProfile?
     val emitterAnchors: List<ScenePackEmitterAnchor>
     val windDebrisSprites: List<ScenePackWindDebrisSprite> get() = emptyList()
+    val dataFixtureFields: List<ScenePackDataFixtureField> get() = emptyList()
 }
 
 data class ScenePackManifestV3(
@@ -101,6 +102,34 @@ data class ScenePackManifestV5(
     override val windDebrisSprites: List<ScenePackWindDebrisSprite>,
 ) : ScenePackMultiPlaneManifest
 
+enum class ScenePackDataFixtureField(val wireId: String) {
+    PRECIPITATION_PROBABILITY("weather.precipitation-probability"),
+    RAIN_AMOUNT("weather.rain-amount"),
+    ;
+
+    companion object {
+        fun fromWireId(value: String): ScenePackDataFixtureField? = entries.firstOrNull { it.wireId == value }
+    }
+}
+
+data class ScenePackManifestV6(
+    override val packId: String,
+    override val manifestVersion: Int,
+    override val worldDefinitionRef: String,
+    override val engineCompatibility: Int,
+    override val rendererPolicyVersion: Int,
+    override val requiredCapabilities: List<String>,
+    override val optionalCapabilities: List<String>,
+    override val assetReferences: List<ScenePackAssetReference>,
+    override val canvas: ScenePackCanvas,
+    override val planes: List<ScenePackPlaneBinding>,
+    override val receiver: ScenePackReceiver,
+    override val skyProfile: ScenePackSkyProfile?,
+    override val emitterAnchors: List<ScenePackEmitterAnchor>,
+    override val windDebrisSprites: List<ScenePackWindDebrisSprite>,
+    override val dataFixtureFields: List<ScenePackDataFixtureField>,
+) : ScenePackMultiPlaneManifest
+
 data class ScenePackCanvas(val width: Int, val height: Int)
 
 enum class ScenePackPlaneRole {
@@ -144,6 +173,7 @@ sealed interface ScenePackManifestDecodeResult {
     data class AcceptedV3(val manifest: ScenePackManifestV3) : ScenePackManifestDecodeResult
     data class AcceptedV4(val manifest: ScenePackManifestV4) : ScenePackManifestDecodeResult
     data class AcceptedV5(val manifest: ScenePackManifestV5) : ScenePackManifestDecodeResult
+    data class AcceptedV6(val manifest: ScenePackManifestV6) : ScenePackManifestDecodeResult
     data class Rejected(val reason: ScenePackManifestRejection) : ScenePackManifestDecodeResult
 }
 
@@ -161,6 +191,8 @@ object ScenePackManifestDecoder {
     private const val V4_RENDERER_POLICY_VERSION = 3
     private const val V5_MANIFEST_VERSION = 5
     private const val V5_RENDERER_POLICY_VERSION = 4
+    private const val V6_MANIFEST_VERSION = 6
+    private const val V6_RENDERER_POLICY_VERSION = 5
     private const val ENGINE_COMPATIBILITY = 1
     private const val V3_WORLD_DEFINITION_REF = "registered-multi-plane"
     private const val V3_PLANES_CAPABILITY = "world.planes.image-png"
@@ -168,6 +200,7 @@ object ScenePackManifestDecoder {
     private const val V3_SKY_CAPABILITY = "world.sky.fixed-tint"
     private const val V4_EMITTER_ANCHOR_CAPABILITY = "world.fixture.emitter-anchor"
     private const val V5_WIND_DEBRIS_CAPABILITY = "world.wind-debris.sprites-png"
+    private const val V6_DATA_FIXTURE_CAPABILITY = "world.data-fixtures.hourly"
     private const val V5_LEAF_SINGLE_ID = "park-wind-leaf-single"
     private const val V5_LEAF_CLUSTER_ID = "park-wind-leaf-cluster"
     private const val V5_DUST_WISP_ID = "park-wind-dust-wisp"
@@ -227,6 +260,8 @@ object ScenePackManifestDecoder {
                         rendererPolicyVersion == BigInteger.valueOf(V4_RENDERER_POLICY_VERSION.toLong()) -> decodeV4(bytes)
                     manifestVersion == BigInteger.valueOf(V5_MANIFEST_VERSION.toLong()) &&
                         rendererPolicyVersion == BigInteger.valueOf(V5_RENDERER_POLICY_VERSION.toLong()) -> decodeV5(bytes)
+                    manifestVersion == BigInteger.valueOf(V6_MANIFEST_VERSION.toLong()) &&
+                        rendererPolicyVersion == BigInteger.valueOf(V6_RENDERER_POLICY_VERSION.toLong()) -> decodeV6(bytes)
                     else -> rejected(ScenePackManifestRejection.UNSUPPORTED_VERSION)
                 }
             }
@@ -309,6 +344,24 @@ object ScenePackManifestDecoder {
             return rejected(ScenePackManifestRejection.MALFORMED_JSON)
         }
         return validateV5(root)
+    }
+
+    private fun decodeV6(bytes: ByteArray): ScenePackManifestDecodeResult {
+        val root = try {
+            v3JsonFactory.createParser(bytes).use { parser ->
+                val parsed = v3ObjectMapper.readTree<JsonNode>(parser)
+                    ?: return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+                if (parser.nextToken() != null) return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+                parsed
+            }
+        } catch (_: StreamConstraintsException) {
+            return rejected(ScenePackManifestRejection.LIMIT_EXCEEDED)
+        } catch (_: JsonProcessingException) {
+            return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+        } catch (_: IOException) {
+            return rejected(ScenePackManifestRejection.MALFORMED_JSON)
+        }
+        return validateV6(root)
     }
 
     private fun validateV2(root: JsonNode): ScenePackManifestDecodeResult {
@@ -406,12 +459,23 @@ object ScenePackManifestDecoder {
             supportsWindDebris = true,
         )
 
+    private fun validateV6(root: JsonNode): ScenePackManifestDecodeResult =
+        validateMultiPlane(
+            root,
+            V6_MANIFEST_VERSION,
+            V6_RENDERER_POLICY_VERSION,
+            supportsEmitterAnchor = true,
+            supportsWindDebris = true,
+            supportsDataFixtures = true,
+        )
+
     private fun validateMultiPlane(
         root: JsonNode,
         manifestVersion: Int,
         rendererPolicyVersion: Int,
         supportsEmitterAnchor: Boolean,
         supportsWindDebris: Boolean = false,
+        supportsDataFixtures: Boolean = false,
     ): ScenePackManifestDecodeResult {
         if (!root.isObject) return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
 
@@ -433,6 +497,7 @@ object ScenePackManifestDecoder {
             add("skyProfile")
             if (supportsEmitterAnchor) add("emitterAnchors")
             if (supportsWindDebris) add("windDebrisSprites")
+            if (supportsDataFixtures) add("dataFixtureFields")
         }
         if (!rootNames.containsAll(requiredRootFields) || rootNames.any { it !in requiredRootFields && it !in optionalRootFields }) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
@@ -476,7 +541,12 @@ object ScenePackManifestDecoder {
         val optionalCapabilities = root["optionalCapabilities"].stringArrayOrNull()
             ?: return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
         val supportedOptionalCapabilities = if (supportsWindDebris) {
-            setOf(V3_SKY_CAPABILITY, V4_EMITTER_ANCHOR_CAPABILITY, V5_WIND_DEBRIS_CAPABILITY)
+            buildSet {
+                add(V3_SKY_CAPABILITY)
+                add(V4_EMITTER_ANCHOR_CAPABILITY)
+                add(V5_WIND_DEBRIS_CAPABILITY)
+                if (supportsDataFixtures) add(V6_DATA_FIXTURE_CAPABILITY)
+            }
         } else if (supportsEmitterAnchor) {
             setOf(V3_SKY_CAPABILITY, V4_EMITTER_ANCHOR_CAPABILITY)
         } else {
@@ -504,6 +574,25 @@ object ScenePackManifestDecoder {
         val hasWindDebrisCapability = optionalCapabilities.contains(V5_WIND_DEBRIS_CAPABILITY)
         if (hasWindDebrisSprites != hasWindDebrisCapability || (!supportsWindDebris && hasWindDebrisSprites)) {
             return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+        }
+        val hasDataFixtureCapability = V6_DATA_FIXTURE_CAPABILITY in optionalCapabilities
+        val hasDataFixtureFields = root.has("dataFixtureFields")
+        if (hasDataFixtureFields != hasDataFixtureCapability || (!supportsDataFixtures && hasDataFixtureFields)) {
+            return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+        }
+        val dataFixtureFields = if (hasDataFixtureFields) {
+            val fieldIds = root["dataFixtureFields"].stringArrayOrNull()
+                ?: return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+            if (fieldIds.isEmpty() || fieldIds.size > ScenePackDataFixtureField.entries.size ||
+                fieldIds.toSet().size != fieldIds.size
+            ) return rejected(ScenePackManifestRejection.INVALID_MANIFEST)
+            val parsedFields = fieldIds.map { fieldId ->
+                ScenePackDataFixtureField.fromWireId(fieldId)
+                    ?: return rejected(ScenePackManifestRejection.UNSUPPORTED_CAPABILITY)
+            }
+            parsedFields
+        } else {
+            emptyList()
         }
 
         val assetReferencesNode = root["assetReferences"]
@@ -696,7 +785,27 @@ object ScenePackManifestDecoder {
         )
         val immutableRequiredCapabilities = immutableList(requiredCapabilities)
         val immutableOptionalCapabilities = immutableList(optionalCapabilities)
-        return if (supportsWindDebris) {
+        return if (supportsDataFixtures) {
+            ScenePackManifestDecodeResult.AcceptedV6(
+                ScenePackManifestV6(
+                    packId = packId,
+                    manifestVersion = manifestVersion,
+                    worldDefinitionRef = worldDefinitionRef,
+                    engineCompatibility = ENGINE_COMPATIBILITY,
+                    rendererPolicyVersion = rendererPolicyVersion,
+                    requiredCapabilities = immutableRequiredCapabilities,
+                    optionalCapabilities = immutableOptionalCapabilities,
+                    assetReferences = immutableReferences,
+                    canvas = canvas,
+                    planes = immutablePlanes,
+                    receiver = receiver,
+                    skyProfile = skyProfile,
+                    emitterAnchors = immutableList(emitterAnchors),
+                    windDebrisSprites = immutableList(windDebrisSprites),
+                    dataFixtureFields = immutableList(dataFixtureFields),
+                ),
+            )
+        } else if (supportsWindDebris) {
             ScenePackManifestDecodeResult.AcceptedV5(
                 ScenePackManifestV5(
                     packId = packId,

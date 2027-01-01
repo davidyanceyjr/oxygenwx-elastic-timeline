@@ -36,7 +36,7 @@ data class ScenePackInstallResult(
 
 private fun ScenePackMultiPlaneManifest.expectedInstalledResourceCount(): Int? = when (manifestVersion) {
     3, 4 -> 4
-    5 -> if ("world.wind-debris.sprites-png" in optionalCapabilities) 7 else 4
+    5, 6 -> if ("world.wind-debris.sprites-png" in optionalCapabilities) 7 else 4
     else -> null
 }
 
@@ -74,7 +74,7 @@ class ScenePackCurrentGenerationV3 internal constructor(
         get() = storedResourceByteCountsByPath
 }
 
-/** One complete persisted v3/v4 multi-plane generation for the shared bounded candidate loader. */
+/** One complete persisted multi-plane generation for the shared bounded candidate loader. */
 class ScenePackCurrentGenerationMultiPlane internal constructor(
     val registration: AppOwnedThemeRegistration,
     val manifest: ScenePackMultiPlaneManifest,
@@ -272,6 +272,13 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
                 interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
                 failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
             )
+            is ScenePackResourceValidationResult.AcceptedV6 -> installAcceptedV6(
+                accepted = validated,
+                displayName = displayName,
+                version = version,
+                interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+                failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
+            )
         }
     }
 
@@ -336,7 +343,7 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
             )
         }
 
-    /** Resolve a complete persisted v3 or v4 generation for the shared RUN.2 loader. */
+    /** Resolve a complete persisted v3-v6 generation for the shared world candidate loader. */
     fun resolveCurrentGenerationMultiPlane(entry: InstalledThemeCatalogEntry): ScenePackCurrentGenerationMultiPlane? =
         synchronized(installLock) {
             val selected = selectedForEntry(entry) ?: return@synchronized null
@@ -438,6 +445,23 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
     )
 
+    private fun installAcceptedV6(
+        accepted: ScenePackResourceValidationResult.AcceptedV6,
+        displayName: String,
+        version: String,
+        interruptAfterFirstResourceWrite: Boolean,
+        failBeforeCurrentPointerReplacement: Boolean,
+    ): ScenePackInstallResult = installAcceptedMultiPlane(
+        manifest = accepted.manifest,
+        manifestBytes = accepted.manifestBytes,
+        contentIdentity = accepted.contentIdentity,
+        resourcesByPath = accepted.assetsByPath,
+        displayName = displayName,
+        version = version,
+        interruptAfterFirstResourceWrite = interruptAfterFirstResourceWrite,
+        failBeforeCurrentPointerReplacement = failBeforeCurrentPointerReplacement,
+    )
+
     private fun installAcceptedMultiPlane(
         manifest: ScenePackMultiPlaneManifest,
         manifestBytes: ByteArray,
@@ -458,7 +482,7 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
             ?: return rejected(packId, version, "unsupported accepted multi-plane manifest")
         if (references.size != expectedReferenceCount || references.map { it.path }.toSet().size != expectedReferenceCount ||
             ownedResourcesByPath.keys != references.map { it.path }.toSet() || ownedResourcesByPath.size != expectedReferenceCount
-        ) return rejected(packId, version, "accepted resource map does not match the four declared v3 paths")
+        ) return rejected(packId, version, "accepted resource map does not match the declared multi-plane paths")
         val record = PersistedScenePackRecordV3(
             manifest = manifest,
             manifestBytes = manifestBytes,
@@ -814,7 +838,7 @@ class ScenePackInstaller(private val appFilesDirectory: File) {
         }
         is PersistedScenePackRecordV3 -> {
             if (verifyV3Generation(directory, recordFileName, record, false) == null) {
-                throw IOException("Current v3 generation is incomplete or corrupt")
+                throw IOException("Current multi-plane generation is incomplete or corrupt")
             }
             val totalResources = record.resourceReferences.fold(0L) { total, reference ->
                 val file = resolveStoredResource(directory, reference.path)
@@ -1326,6 +1350,7 @@ internal object ScenePackInstallRecordCodec {
             is ScenePackManifestDecodeResult.AcceptedV3 -> decoded.manifest
             is ScenePackManifestDecodeResult.AcceptedV4 -> decoded.manifest
             is ScenePackManifestDecodeResult.AcceptedV5 -> decoded.manifest
+            is ScenePackManifestDecodeResult.AcceptedV6 -> decoded.manifest
             else -> return null
         }
         if (manifest.assetReferences != references) return null

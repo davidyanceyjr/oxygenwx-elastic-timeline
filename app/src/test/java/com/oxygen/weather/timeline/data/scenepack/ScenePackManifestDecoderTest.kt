@@ -156,6 +156,113 @@ class ScenePackManifestDecoderTest {
     }
 
     @Test
+    fun decodesV6FixtureFieldSubsetsWithoutChangingTheFourOrSevenResourceContract() {
+        val manifest = acceptedV6(json(validV6Root()))
+        assertEquals(6, manifest.manifestVersion)
+        assertEquals(5, manifest.rendererPolicyVersion)
+        assertEquals(7, manifest.assetReferences.size)
+        assertEquals(
+            listOf(
+                ScenePackDataFixtureField.PRECIPITATION_PROBABILITY,
+                ScenePackDataFixtureField.RAIN_AMOUNT,
+            ),
+            manifest.dataFixtureFields,
+        )
+
+        val probabilityOnly = validV6Root().apply {
+            set<com.fasterxml.jackson.databind.JsonNode>(
+                "dataFixtureFields",
+                mapper.createArrayNode().add(ScenePackDataFixtureField.PRECIPITATION_PROBABILITY.wireId),
+            )
+        }
+        assertEquals(
+            listOf(ScenePackDataFixtureField.PRECIPITATION_PROBABILITY),
+            acceptedV6(json(probabilityOnly)).dataFixtureFields,
+        )
+
+        val rainOnly = validV6Root().apply {
+            set<com.fasterxml.jackson.databind.JsonNode>(
+                "dataFixtureFields",
+                mapper.createArrayNode().add(ScenePackDataFixtureField.RAIN_AMOUNT.wireId),
+            )
+        }
+        assertEquals(
+            listOf(ScenePackDataFixtureField.RAIN_AMOUNT),
+            acceptedV6(json(rainOnly)).dataFixtureFields,
+        )
+
+        val noCapability = validV6Root().apply {
+            set<com.fasterxml.jackson.databind.JsonNode>("optionalCapabilities", mapper.createArrayNode())
+            remove("dataFixtureFields")
+            remove("skyProfile")
+            remove("emitterAnchors")
+            remove("windDebrisSprites")
+            set<com.fasterxml.jackson.databind.JsonNode>(
+                "assetReferences",
+                mapper.createArrayNode().add(this["assetReferences"][0]).add(this["assetReferences"][1])
+                    .add(this["assetReferences"][2]).add(this["assetReferences"][3]),
+            )
+        }
+        assertTrue(acceptedV6(json(noCapability)).dataFixtureFields.isEmpty())
+    }
+
+    @Test
+    fun rejectsIncompleteMalformedDuplicateAndUnknownV6FixtureDeclarations() {
+        val omittedOptionalCapabilities = validV6Root().apply { remove("optionalCapabilities") }
+        reject(json(omittedOptionalCapabilities), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val malformedOptionalCapabilities = validV6Root().apply { put("optionalCapabilities", "world.data-fixtures.hourly") }
+        reject(json(malformedOptionalCapabilities), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val emptyFields = validV6Root().apply { set<com.fasterxml.jackson.databind.JsonNode>("dataFixtureFields", mapper.createArrayNode()) }
+        reject(json(emptyFields), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val duplicateFields = validV6Root().apply {
+            set<com.fasterxml.jackson.databind.JsonNode>(
+                "dataFixtureFields",
+                mapper.createArrayNode().add(ScenePackDataFixtureField.RAIN_AMOUNT.wireId)
+                    .add(ScenePackDataFixtureField.RAIN_AMOUNT.wireId),
+            )
+        }
+        reject(json(duplicateFields), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val unknownField = validV6Root().apply {
+            set<com.fasterxml.jackson.databind.JsonNode>("dataFixtureFields", mapper.createArrayNode().add("weather.temperature"))
+        }
+        reject(json(unknownField), ScenePackManifestRejection.UNSUPPORTED_CAPABILITY)
+
+        val malformedFields = validV6Root().apply { set<com.fasterxml.jackson.databind.JsonNode>("dataFixtureFields", mapper.createArrayNode().add(4)) }
+        reject(json(malformedFields), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val wrongFieldsType = validV6Root().apply { put("dataFixtureFields", "weather.rain-amount") }
+        reject(json(wrongFieldsType), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val capabilityWithoutFields = validV6Root().apply { remove("dataFixtureFields") }
+        reject(json(capabilityWithoutFields), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val fieldsWithoutCapability = validV6Root().apply {
+            set<com.fasterxml.jackson.databind.JsonNode>("optionalCapabilities", mapper.createArrayNode())
+            remove("skyProfile")
+            remove("emitterAnchors")
+            remove("windDebrisSprites")
+            set<com.fasterxml.jackson.databind.JsonNode>(
+                "assetReferences",
+                mapper.createArrayNode().add(this["assetReferences"][0]).add(this["assetReferences"][1])
+                    .add(this["assetReferences"][2]).add(this["assetReferences"][3]),
+            )
+        }
+        reject(json(fieldsWithoutCapability), ScenePackManifestRejection.INVALID_MANIFEST)
+
+        val unsupportedCapability = validV6Root().apply {
+            set<com.fasterxml.jackson.databind.JsonNode>(
+                "optionalCapabilities",
+                mapper.createArrayNode().add("world.unknown"),
+            )
+        }
+        reject(json(unsupportedCapability), ScenePackManifestRejection.UNSUPPORTED_CAPABILITY)
+    }
+
+    @Test
     fun rejectsV5PartialDuplicateUnknownAndInvalidWindDebrisDeclarations() {
         val incomplete = validV5Root().apply {
             val sprites = mapper.createArrayNode().add(this["windDebrisSprites"][0])
@@ -519,6 +626,7 @@ class ScenePackManifestDecoderTest {
             is ScenePackManifestDecodeResult.AcceptedV3 -> error("Expected a v2 manifest, got v3")
             is ScenePackManifestDecodeResult.AcceptedV4 -> error("Expected a v2 manifest, got v4")
             is ScenePackManifestDecodeResult.AcceptedV5 -> error("Expected a v2 manifest, got v5")
+            is ScenePackManifestDecodeResult.AcceptedV6 -> error("Expected a v2 manifest, got v6")
             is ScenePackManifestDecodeResult.Rejected -> error("Expected accepted manifest, got ${result.reason}")
         }
 
@@ -528,6 +636,7 @@ class ScenePackManifestDecoderTest {
             is ScenePackManifestDecodeResult.Accepted -> error("Expected a v3 manifest, got v2")
             is ScenePackManifestDecodeResult.AcceptedV4 -> error("Expected a v3 manifest, got v4")
             is ScenePackManifestDecodeResult.AcceptedV5 -> error("Expected a v3 manifest, got v5")
+            is ScenePackManifestDecodeResult.AcceptedV6 -> error("Expected a v3 manifest, got v6")
             is ScenePackManifestDecodeResult.Rejected -> error("Expected accepted v3 manifest, got ${result.reason}")
         }
 
@@ -536,6 +645,13 @@ class ScenePackManifestDecoderTest {
             is ScenePackManifestDecodeResult.AcceptedV5 -> result.manifest
             is ScenePackManifestDecodeResult.Rejected -> error("Expected accepted v5 manifest, got ${result.reason}")
             else -> error("Expected a v5 manifest, got $result")
+        }
+
+    private fun acceptedV6(bytes: ByteArray): ScenePackManifestV6 =
+        when (val result = ScenePackManifestDecoder.decode(ByteArrayInputStream(bytes))) {
+            is ScenePackManifestDecodeResult.AcceptedV6 -> result.manifest
+            is ScenePackManifestDecodeResult.Rejected -> error("Expected accepted v6 manifest, got ${result.reason}")
+            else -> error("Expected a v6 manifest, got $result")
         }
 
     private fun reject(bytes: ByteArray, reason: ScenePackManifestRejection, message: String = "") {
@@ -549,6 +665,22 @@ class ScenePackManifestDecoderTest {
     private fun validV3Root(): ObjectNode = mapper.readTree(v3Manifest()) as ObjectNode
 
     private fun validV5Root(): ObjectNode = mapper.readTree(v5Manifest()) as ObjectNode
+
+    private fun validV6Root(): ObjectNode = (mapper.readTree(v5Manifest()) as ObjectNode).apply {
+        put("packId", "registered-park-data-fixture-v6")
+        put("manifestVersion", 6)
+        put("rendererPolicyVersion", 5)
+        set<com.fasterxml.jackson.databind.JsonNode>(
+            "optionalCapabilities",
+            mapper.createArrayNode().add("world.sky.fixed-tint").add("world.fixture.emitter-anchor")
+                .add("world.wind-debris.sprites-png").add("world.data-fixtures.hourly"),
+        )
+        set<com.fasterxml.jackson.databind.JsonNode>(
+            "dataFixtureFields",
+            mapper.createArrayNode().add(ScenePackDataFixtureField.PRECIPITATION_PROBABILITY.wireId)
+                .add(ScenePackDataFixtureField.RAIN_AMOUNT.wireId),
+        )
+    }
 
     private fun ObjectNode.assetObject(): ObjectNode = this["assetReferences"][0] as ObjectNode
 

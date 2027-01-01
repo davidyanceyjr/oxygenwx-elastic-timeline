@@ -11,6 +11,9 @@ import java.util.zip.CRC32
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.node.ArrayNode
+import com.fasterxml.jackson.databind.node.ObjectNode
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -405,6 +408,22 @@ class ScenePackResourceValidatorTest {
     }
 
     @Test
+    fun v6FixtureCapabilityDoesNotChangeFourOrSevenResourceShapes() {
+        for (withWindDebris in listOf(false, true)) {
+            for (withDataFixtures in listOf(false, true)) {
+                val accepted = acceptedV6(validate(v6FixtureEntries(withWindDebris, withDataFixtures)))
+                assertEquals(if (withWindDebris) 7 else 4, accepted.manifest.assetReferences.size)
+                assertEquals(accepted.manifest.assetReferences.map { it.path }.toSet(), accepted.assetsByPath.keys)
+                assertEquals(
+                    if (withDataFixtures) listOf(ScenePackDataFixtureField.RAIN_AMOUNT)
+                    else emptyList(),
+                    accepted.manifest.dataFixtureFields,
+                )
+            }
+        }
+    }
+
+    @Test
     fun acceptsAncillaryPngChunksWhenTheirFramingAndCrcAreValid() {
         val png = pngWithChunks(
             "IHDR" to ihdrData(),
@@ -693,6 +712,53 @@ class ScenePackResourceValidatorTest {
         result as? ScenePackResourceValidationResult.AcceptedV5
             ?: throw AssertionError("Expected accepted v5 result, got $result")
 
+    private fun acceptedV6(result: ScenePackResourceValidationResult): ScenePackResourceValidationResult.AcceptedV6 =
+        result as? ScenePackResourceValidationResult.AcceptedV6
+            ?: throw AssertionError("Expected accepted v6 result, got $result")
+
+    private fun v6FixtureEntries(withWindDebris: Boolean, withDataFixtures: Boolean): List<FixtureEntry> {
+        val archive = File("..", V5_ARCHIVE_PATH)
+        require(archive.isFile) { "Required v5 fixture archive is unavailable: $archive" }
+        val (sourceManifest, sourceResources) = ZipFile(archive).use { zipFile ->
+            val manifest = MAPPER.readTree(zipFile.getInputStream(zipFile.getEntry(ROOT_MANIFEST))) as ObjectNode
+            val resources = manifest["assetReferences"].map { it["path"].asText() }.associateWith { path ->
+                zipFile.getInputStream(zipFile.getEntry(path)).use { it.readBytes() }
+            }
+            manifest to resources
+        }
+        sourceManifest.put("manifestVersion", 6)
+        sourceManifest.put("rendererPolicyVersion", 5)
+        val optional = sourceManifest["optionalCapabilities"] as ArrayNode
+        val retainedCapabilities = optional.map { it.asText() }
+            .filterNot { it == "world.wind-debris.sprites-png" }
+            .toMutableList()
+        if (withWindDebris) retainedCapabilities += "world.wind-debris.sprites-png"
+        if (withDataFixtures) retainedCapabilities += "world.data-fixtures.hourly"
+        val replacementCapabilities = MAPPER.createArrayNode()
+        retainedCapabilities.forEach(replacementCapabilities::add)
+        sourceManifest.set<ArrayNode>("optionalCapabilities", replacementCapabilities)
+        if (withWindDebris) {
+            sourceManifest.set<ArrayNode>("windDebrisSprites", sourceManifest["windDebrisSprites"] as ArrayNode)
+        } else {
+            sourceManifest.remove("windDebrisSprites")
+        }
+        if (withDataFixtures) {
+            sourceManifest.set<ArrayNode>(
+                "dataFixtureFields",
+                MAPPER.createArrayNode().add(ScenePackDataFixtureField.RAIN_AMOUNT.wireId),
+            )
+        } else {
+            sourceManifest.remove("dataFixtureFields")
+        }
+        if (!withWindDebris) {
+            val references = sourceManifest["assetReferences"] as ArrayNode
+            while (references.size() > 4) references.remove(references.size() - 1)
+        }
+        val paths = sourceManifest["assetReferences"].map { it["path"].asText() }
+        return listOf(FixtureEntry(ROOT_MANIFEST, MAPPER.writeValueAsBytes(sourceManifest))) +
+            paths.map { path -> FixtureEntry(path, sourceResources.getValue(path)) }
+    }
+
     private fun readBe32(bytes: ByteArray, offset: Int): Int =
         ((bytes[offset].toInt() and 0xff) shl 24) or
             ((bytes[offset + 1].toInt() and 0xff) shl 16) or
@@ -827,6 +893,7 @@ class ScenePackResourceValidatorTest {
         private const val V3_ARCHIVE_ENV = "OX_PACK3_ARCHIVE"
         private const val V5_ARCHIVE_PATH =
             ".codex/test-artifacts/250-ox-obj2-bounded-wind-debris/registered-park-wind-debris-v5.zip"
+        private val MAPPER = ObjectMapper()
         private const val MAX_ZIP_COMMENT_BYTES = 65_535
         private val V3_RESOURCE_PATHS = listOf(
             "assets/world/background.png",

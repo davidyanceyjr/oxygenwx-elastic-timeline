@@ -9,6 +9,10 @@ import java.security.MessageDigest
 import java.util.zip.CRC32
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.ZipFile
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.node.ArrayNode
+import com.fasterxml.jackson.databind.node.ObjectNode
+import com.oxygen.weather.timeline.ui.WorldPackDefinitionAdmission
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -216,6 +220,54 @@ class ScenePackInstallerTest {
                 The selected JUnit test installed the four declared files and one record under one generation, resolved the same typed set with a fresh installer, and verified defensive copies. Resource and identity digests were checked from the installed files. This evidence comes from the test's temporary app-private filesystem; it is not device evidence and does not claim a decoded bitmap or scene activation.
             """.trimIndent() + "\n",
         )
+    }
+
+    @Test
+    fun installsAndRestoresExactV6FixtureFieldSubsetAfterGenerationReload() {
+        val archive = v6FixtureArchive()
+        val appFiles = temporaryFolder.newFolder("v6-app-files")
+        val installer = ScenePackInstaller(appFiles)
+        val installed = installer.install(archive, "Registered Park data fixture", "fix3-v6-test")
+
+        assertEquals("$installed", ScenePackInstallOutcome.INSTALLED, installed.outcome)
+        assertEquals("registered-park-data-fixture-v6", installed.packId)
+        val recordFile = File(appFiles, "installed-scene-packs/${installed.packId}/generations")
+            .walkTopDown().single { it.isFile && it.name.startsWith("install-") }
+        val persisted = ScenePackInstallRecordCodec.decode(Files.readAllBytes(recordFile.toPath()))
+            as? PersistedScenePackRecordV3
+            ?: throw AssertionError("Expected a schema 2 v6 multi-plane install record")
+        val typedPersistedManifest = persisted.manifest as? ScenePackManifestV6
+            ?: throw AssertionError("Persisted generation decoder did not retain the v6 manifest")
+        assertEquals(
+            listOf(ScenePackDataFixtureField.PRECIPITATION_PROBABILITY, ScenePackDataFixtureField.RAIN_AMOUNT),
+            typedPersistedManifest.dataFixtureFields,
+        )
+
+        val freshInstaller = ScenePackInstaller(appFiles)
+        val entry = freshInstaller.restoreCatalog(testBundledMetadata())
+            .single { it.id == InstalledThemeId(requireNotNull(installed.packId)) }
+        val resolved = freshInstaller.resolveCurrentGenerationMultiPlane(entry)
+            ?: throw AssertionError("Fresh installer did not resolve the complete v6 generation")
+        val restored = resolved.manifest as? ScenePackManifestV6
+            ?: throw AssertionError("Generation reload dropped the v6 manifest")
+        assertEquals(6, restored.manifestVersion)
+        assertEquals(5, restored.rendererPolicyVersion)
+        assertEquals(7, restored.assetReferences.size)
+        assertEquals(typedPersistedManifest.dataFixtureFields, restored.dataFixtureFields)
+        assertEquals(installed.contentIdentity, resolved.contentIdentity)
+        val runtimeDefinition = WorldPackDefinitionAdmission.snapshot(
+            entry = entry,
+            registration = resolved.registration,
+            manifest = resolved.manifest,
+            contentIdentity = resolved.contentIdentity,
+        )
+        assertNotNull(runtimeDefinition)
+        assertEquals(typedPersistedManifest.dataFixtureFields, runtimeDefinition!!.dataFixtureFields)
+        ZipFile(archive).use { zip ->
+            val originalManifest = zip.getInputStream(zip.getEntry("manifest.json")).use { it.readBytes() }
+            assertArrayEquals(originalManifest, persisted.manifestBytes)
+            assertArrayEquals(originalManifest, resolved.manifestBytes)
+        }
     }
 
     @Test
@@ -523,6 +575,38 @@ class ScenePackInstallerTest {
         return File(path).also { assertTrue("Required v3 fixture archive is unavailable: $it", it.isFile) }
     }
 
+    private fun v6FixtureArchive(): File {
+        val fixtureArchive = File(
+            "..",
+            ".codex/test-artifacts/250-ox-obj2-bounded-wind-debris/registered-park-wind-debris-v5.zip",
+        )
+        assertTrue("Required v5 fixture archive is unavailable: $fixtureArchive", fixtureArchive.isFile)
+        val (manifest, resources) = ZipFile(fixtureArchive).use { zip ->
+            val root = JSON.readTree(zip.getInputStream(zip.getEntry("manifest.json"))) as ObjectNode
+            val entries = root["assetReferences"].map { it["path"].asText() }.associateWith { path ->
+                zip.getInputStream(zip.getEntry(path)).use { it.readBytes() }
+            }
+            root to entries
+        }
+        manifest.put("packId", "registered-park-data-fixture-v6")
+        manifest.put("manifestVersion", 6)
+        manifest.put("rendererPolicyVersion", 5)
+        val capabilities = manifest["optionalCapabilities"] as ArrayNode
+        capabilities.add("world.data-fixtures.hourly")
+        manifest.set<ArrayNode>(
+            "dataFixtureFields",
+            JSON.createArrayNode().add("weather.precipitation-probability").add("weather.rain-amount"),
+        )
+        val archive = temporaryFolder.newFile("registered-park-data-fixture-v6.ox30pack")
+        val entries = listOf(ZipFixtureEntry("manifest.json", JSON.writeValueAsBytes(manifest))) +
+            manifest["assetReferences"].map { reference ->
+                val path = reference["path"].asText()
+                ZipFixtureEntry(path, resources.getValue(path))
+            }
+        Files.write(archive.toPath(), writeStoredUnixZip(entries))
+        return archive
+    }
+
     private fun testBundledMetadata() = BundledFreeThemeMetadata(
         displayName = "Debug bundled-free fixture",
         version = InstalledThemeVersion("ox57-debug-fixture-v1"),
@@ -593,6 +677,7 @@ class ScenePackInstallerTest {
     private data class ZipFixtureEntry(val name: String, val bytes: ByteArray)
 
     companion object {
+        private val JSON = ObjectMapper()
         private val PNG_SIGNATURE = byteArrayOf(
             0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
         )

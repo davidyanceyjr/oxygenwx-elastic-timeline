@@ -79,6 +79,19 @@ sealed interface ScenePackResourceValidationResult {
             get() = storedAssetsByPath.mapValues { (_, bytes) -> bytes.copyOf() }
     }
 
+    class AcceptedV6 internal constructor(
+        val manifest: ScenePackManifestV6,
+        manifestBytes: ByteArray,
+        assetsByPath: Map<String, ByteArray>,
+        val contentIdentity: String,
+    ) : ScenePackResourceValidationResult {
+        private val storedManifestBytes = manifestBytes.copyOf()
+        private val storedAssetsByPath = assetsByPath.mapValuesTo(LinkedHashMap()) { (_, bytes) -> bytes.copyOf() }
+        val manifestBytes: ByteArray get() = storedManifestBytes.copyOf()
+        val assetsByPath: Map<String, ByteArray>
+            get() = storedAssetsByPath.mapValues { (_, bytes) -> bytes.copyOf() }
+    }
+
     data class Rejected(val reason: ScenePackResourceRejection) : ScenePackResourceValidationResult
 }
 
@@ -217,6 +230,15 @@ object ScenePackResourceValidator {
                 memberStreamReader = memberStreamReader,
             )
             is ScenePackManifestDecodeResult.AcceptedV5 -> validateV3Entries(
+                zipFile = zipFile,
+                archiveIndex = archiveIndex,
+                zipEntriesByName = zipEntriesByName,
+                manifestBytes = manifestBytes,
+                manifest = decoded.manifest,
+                probe = probe,
+                memberStreamReader = memberStreamReader,
+            )
+            is ScenePackManifestDecodeResult.AcceptedV6 -> validateV3Entries(
                 zipFile = zipFile,
                 archiveIndex = archiveIndex,
                 zipEntriesByName = zipEntriesByName,
@@ -407,6 +429,12 @@ object ScenePackResourceValidator {
                 contentIdentity = contentIdentity,
             )
             is ScenePackManifestV5 -> ScenePackResourceValidationResult.AcceptedV5(
+                manifest = manifest,
+                manifestBytes = manifestBytes,
+                assetsByPath = resourceBytesByPath,
+                contentIdentity = contentIdentity,
+            )
+            is ScenePackManifestV6 -> ScenePackResourceValidationResult.AcceptedV6(
                 manifest = manifest,
                 manifestBytes = manifestBytes,
                 assetsByPath = resourceBytesByPath,

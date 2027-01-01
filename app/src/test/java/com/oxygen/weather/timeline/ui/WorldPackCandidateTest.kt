@@ -11,8 +11,10 @@ import com.oxygen.weather.timeline.data.scenepack.InstalledThemeVersion
 import com.oxygen.weather.timeline.data.scenepack.ScenePackAssetReference
 import com.oxygen.weather.timeline.data.scenepack.ScenePackBounds
 import com.oxygen.weather.timeline.data.scenepack.ScenePackCanvas
+import com.oxygen.weather.timeline.data.scenepack.ScenePackDataFixtureField
 import com.oxygen.weather.timeline.data.scenepack.ScenePackManifestV3
 import com.oxygen.weather.timeline.data.scenepack.ScenePackManifestV5
+import com.oxygen.weather.timeline.data.scenepack.ScenePackManifestV6
 import com.oxygen.weather.timeline.data.scenepack.ScenePackPlaneBinding
 import com.oxygen.weather.timeline.data.scenepack.ScenePackPlaneRole
 import com.oxygen.weather.timeline.data.scenepack.ScenePackReceiver
@@ -167,6 +169,98 @@ class WorldPackCandidateTest {
         assertNull(
             WorldPackDefinitionAdmission.snapshot(
                 v5Entry, v5Registration, v5.copy(windDebrisSprites = sprites.take(2)), identity(),
+            ),
+        )
+    }
+
+    @Test
+    fun v6DefinitionSnapshotsTheValidatedFixtureSubsetAndKeepsBaseResourceShape() {
+        val base = manifest()
+        val fields = mutableListOf(ScenePackDataFixtureField.RAIN_AMOUNT)
+        val v6Registration = registration.copy(
+            packId = "registered-park-data-fixture-v6",
+            version = InstalledThemeVersion("v6-test-v1"),
+            displayName = "Registered Park data fixture v6",
+        )
+        val v6 = ScenePackManifestV6(
+            packId = v6Registration.packId,
+            manifestVersion = 6,
+            worldDefinitionRef = "registered-multi-plane",
+            engineCompatibility = 1,
+            rendererPolicyVersion = 5,
+            requiredCapabilities = listOf(WORLD_PLANES_CAPABILITY, WORLD_RECEIVER_CAPABILITY),
+            optionalCapabilities = listOf(WORLD_DATA_FIXTURES_HOURLY_CAPABILITY),
+            assetReferences = base.assetReferences,
+            canvas = base.canvas,
+            planes = base.planes,
+            receiver = base.receiver,
+            skyProfile = null,
+            emitterAnchors = emptyList(),
+            windDebrisSprites = emptyList(),
+            dataFixtureFields = fields,
+        )
+        val v6Entry = entry.copy(
+            id = InstalledThemeId(v6Registration.packId),
+            version = v6Registration.version,
+            displayName = v6Registration.displayName,
+        )
+        val admitted = WorldPackDefinitionAdmission.snapshot(v6Entry, v6Registration, v6, identity())
+        assertNotNull(admitted)
+        assertEquals(4, admitted!!.resources.size)
+        assertEquals(listOf(ScenePackDataFixtureField.RAIN_AMOUNT), admitted.dataFixtureFields)
+        fields.clear()
+        assertEquals(listOf(ScenePackDataFixtureField.RAIN_AMOUNT), admitted.dataFixtureFields)
+
+        val windSprites = listOf(
+            ScenePackWindDebrisSprite("park-wind-leaf-single", "wind-debris-leaf-single"),
+            ScenePackWindDebrisSprite("park-wind-leaf-cluster", "wind-debris-leaf-cluster"),
+            ScenePackWindDebrisSprite("park-wind-dust-wisp", "wind-debris-dust-wisp"),
+        )
+        val withWind = v6.copy(
+            optionalCapabilities = listOf(
+                WORLD_WIND_DEBRIS_SPRITES_CAPABILITY,
+                WORLD_DATA_FIXTURES_HOURLY_CAPABILITY,
+            ),
+            assetReferences = base.assetReferences + listOf(
+                ScenePackAssetReference("wind-debris-leaf-single", "world/leaf-single.png", "image/png", "4".repeat(64)),
+                ScenePackAssetReference("wind-debris-leaf-cluster", "world/leaf-cluster.png", "image/png", "5".repeat(64)),
+                ScenePackAssetReference("wind-debris-dust-wisp", "world/dust-wisp.png", "image/png", "6".repeat(64)),
+            ),
+            windDebrisSprites = windSprites,
+            dataFixtureFields = listOf(ScenePackDataFixtureField.PRECIPITATION_PROBABILITY),
+        )
+        val admittedWithWind = WorldPackDefinitionAdmission.snapshot(v6Entry, v6Registration, withWind, identity())
+        assertNotNull(admittedWithWind)
+        assertEquals(7, admittedWithWind!!.resources.size)
+        assertEquals(windSprites, admittedWithWind.windDebrisSprites)
+        assertEquals(listOf(ScenePackDataFixtureField.PRECIPITATION_PROBABILITY), admittedWithWind.dataFixtureFields)
+
+        val noDataCapability = WorldPackDefinitionAdmission.snapshot(
+            v6Entry,
+            v6Registration,
+            v6.copy(optionalCapabilities = emptyList(), dataFixtureFields = emptyList()),
+            identity(),
+        )
+        assertNotNull(noDataCapability)
+        assertTrue(noDataCapability!!.dataFixtureFields.isEmpty())
+
+        assertNull(
+            WorldPackDefinitionAdmission.snapshot(
+                v6Entry,
+                v6Registration,
+                v6.copy(dataFixtureFields = emptyList()),
+                identity(),
+            ),
+        )
+        assertNull(
+            WorldPackDefinitionAdmission.snapshot(
+                v6Entry,
+                v6Registration,
+                v6.copy(
+                    optionalCapabilities = emptyList(),
+                    dataFixtureFields = listOf(ScenePackDataFixtureField.RAIN_AMOUNT),
+                ),
+                identity(),
             ),
         )
     }
