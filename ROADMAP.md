@@ -1,0 +1,354 @@
+# Oxygen Visuals and Scene Data Fixtures Roadmap
+
+**Status:** Current roadmap for the listed work. `OX-FIX.2` is `COMPLETE`; `OX-FIX.3` is `NEXT`; all other listed slices are `PLANNED`.
+**Initial source baseline:** `main` at `30e92a4f670044f188b411523e06eec7ffa95b1c` (2026-12-31 UTC).
+**Scope:** Finish source-backed weather visuals and scene data fixtures, starting with the Urban Park scene.
+
+This root file replaces the deleted `docs/ROADMAP.md` as the current list of planned slices. The old path is a pointer here for existing references. Completed earlier work and its verification limits remain in `.codex/history/` and the relevant concept boards; this roadmap does not reopen it or claim new visual acceptance. Preserve those records and reconcile any ID collision before starting a slice.
+
+## Product and source boundaries
+
+The weather scene and future data fixtures use the same selected catalog and `Instant`. Current scene point, interval, event, wind-pair, and forecast projection paths have distinct selection rules; OX-FIX.2 records them and OX-FIX.3 defines the fixture binding contract. Visual interpolation may make transitions readable, but it does not create a new reported value or event time.
+
+Keep these terms distinct:
+
+- A **weather element** is scene artwork or an atmospheric effect such as a cloud, rain field, snow field, fog veil, or wind debris.
+- A **scene data fixture** is a value-bearing representation of weather data. Its definition binds to a source fact; a scene or view chooses and places it.
+- A **test/replay fixture** or **scene-pack fixture** is input or an installed archive used for development and acceptance. It is not a scene data fixture.
+
+Scene data fixture definitions carry a semantic ID, exact source binding, unit, precision/formatting rule, valid-time or interval meaning, available provenance and its limits, missing-value behavior, and accessible meaning. Definitions have no scene coordinate and need no new artwork. Scene/view composition owns selection, placement, scale, depth, clipping, and occlusion.
+
+Preserve source distinctions:
+
+- Probability is not amount or certainty. Rain and total precipitation are interval amounts in millimeters; snowfall is an interval amount in centimeters; snow depth is a separate point measurement.
+- Wind speed, gust, and wind-from direction are separate source values. The existing 16 km/h debris threshold is an app policy, not a provider event.
+- Missing is not zero. Record source-valid time separately from the selected timeline instant when they differ.
+- Artwork may use supplied facts to choose a visual state, but it must not imply unsupported measurement detail.
+- The Urban Park sun and moon are the working composition and motion references. Preserve their behavior while replacing or adding other visuals. Moon state is derived astronomical state, not an Open-Meteo weather measurement.
+
+## Current source and scene baseline
+
+| Scene input | Current source mapping | Roadmap boundary |
+|---|---|---|
+| Sky and cloud cover | Open-Meteo WMO `0–3` plus hourly `cloud_cover`; canonical cover is percent | Sky category and cloud-cover percentage remain distinct inputs. Missing cloud cover does not assert a clear sky. |
+| Rain and freezing precipitation | WMO `51/53/55`, `56/57`, `61/63/65`, `66/67`, `80/81/82`; rain and total precipitation in mm; precipitation probability in percent | Keep code category, probability, and interval amount distinct. |
+| Snow | WMO `71/73/75/77`, `85/86`; snowfall in cm; snow depth as a separate canonical field | Do not infer accumulation from falling-snow artwork or vice versa. |
+| Fog and visibility | WMO `45/48`; visibility is converted to canonical km | The current WMO mapper does not supply a haze/smoke code. Do not infer haze from low visibility alone. |
+| Thunderstorm and hail | WMO `95/97` thunderstorm; `96/99` thunderstorm with hail | Generic thunderstorm must not imply hail. The code does not provide a lightning flash time. |
+| Wind and debris | Wind speed, gust, and direction | Directional debris uses supplied selected-time wind facts and existing app-owned motion policy. |
+| Value fixtures | Temperature/apparent temperature, humidity, cloud cover, probability, precipitation amounts, wind, pressure, visibility, snow depth, daily high/low, sunrise/sunset | Preserve units, sample time, interval semantics, location timezone, and missingness. |
+
+The canonical facts are in [`CanonicalWeatherFacts.kt`](app/src/main/java/com/oxygen/weather/timeline/data/catalog/CanonicalWeatherFacts.kt), provider mapping is in [`OpenMeteoCatalogMapper.kt`](app/src/main/java/com/oxygen/weather/timeline/data/openmeteo/OpenMeteoCatalogMapper.kt), and shared scene decisions are in [`SceneWeatherDecision.kt`](app/src/main/java/com/oxygen/weather/timeline/presentation/scene/SceneWeatherDecision.kt). Existing Park surfaces include the wall reader, precipitation-chance placard, and wind banner. The [Dec 30 installed screen record](docs/evidence/urban-park-current-screen-2026-12-30/README.md) is the visual baseline.
+
+`WeatherEventId` includes a broader taxonomy than the present Open-Meteo WMO mapping. Ice pellets, graupel, tornado/cyclone, waterspout, dust/sand/ash, and other unmapped events stay out of this wave until a source mapping is added and verified. Do not present an enum entry as provider coverage by itself.
+
+## Slice status and ordering
+
+Keep exactly one current slice as `NEXT`; leave later slices `PLANNED` until their dependencies and evidence are addressed under the continuous workflow in [`AGENTS.md`](AGENTS.md). Complete the source/fixture foundation first. Cloud artwork precedes rain and snow because their fields must connect to a defined cloud-base region. Wind debris can follow the source map independently. Data-fixture family slices need the fixture foundation, not new weather artwork.
+
+Cycle 251's history records OX-FIX.1's documentation outcome as complete. Its archived draft retains its earlier status as historical context; do not rerun OX-FIX.1.
+
+The IDs below identify bounded outcomes. Use the current workflow in [`AGENTS.md`](AGENTS.md), with focused evidence and a closeout record for each outcome. The older [roadmap specification](docs/ROADMAP_SPECIFICATION.md) describes retired cycle-tracker practices and remains historical context.
+
+## Scene-data fixture foundation
+
+### OX-FIX.2 — Exact selected-time source binding
+
+- **Status:** COMPLETE
+- **Dependencies:** None
+- **Outcome:** Document current Open-Meteo-to-canonical mapping and the distinct scene point, accumulation, event, wind-pair, and forecast projection selection paths. Record units, support, source-valid time, provenance, missingness, unmapped events, and unsupported provider detail. Define the binding requirements OX-FIX.3 must use without claiming a fixture resolver exists today.
+- **Exit and evidence:** A reviewed source matrix agrees with the mapper and current consumers. Include clear/overcast, rain/freezing precipitation, snow, fog, storm/hail, wind, missing measurements, and an exact accumulation boundary. Identify canonical fields absent from `SceneReading` and distinguish selected instant from source-valid time and interval bounds.
+
+### OX-FIX.3 — Validated optional fixture capability and runtime behavior
+
+- **Status:** NEXT
+- **Dependencies:** OX-FIX.2
+- **Required planning input:** The completed [OX-FIX.2 source-binding matrix](.codex/concepts/OX-FIX.2-exact-selected-time-source-binding/source-binding-matrix.md).
+- **Outcome:** Add the validated optional data-fixture capability and its app-owned runtime binding contract. For each field the capability exposes, define how the same catalog and selected `Instant` resolve a source value, support, source-valid time, and missing state, then compare that policy with the documented scene and forecast paths. Preserve the scene's current `[start, end)` accumulation selection unless a separate reviewed runtime change explicitly revises it. Make interval bounds available to later fixture formatting. Keep semantic identity app-owned; a scene pack cannot invent source facts, formatting, placement, or missing behavior.
+- **Exit and evidence:** Focused contract evidence covers accepted, omitted, malformed, and unsupported capability states; precipitation probability as a point example and rain amount as an accumulation example resolved through the new field-specific contract; parity or documented differences against current consumers; exact interval-boundary behavior; and preserved v2–v5 pack behavior and identities. Identify fields deferred to OX-FIX.5 or later rather than claiming general fixture coverage. No scene or forecast resolver is assumed shared merely because it consumes the same selected `Instant`.
+
+### OX-FIX.4 — Daily-board source binding
+
+- **Status:** PLANNED
+- **Dependencies:** OX-FIX.3
+- **Outcome:** Bind daily-board values to canonical selected-time facts, including the supported daily range and sunrise/sunset values chosen for presentation. Preserve source date, location timezone, valid instant, units, and missingness.
+- **Exit and evidence:** A source matrix and focused binding evidence show that daily values resolve from the same location-scoped catalog and selected date. No new illustration is required.
+
+### OX-FIX.5 — Unplaced scene data fixture definitions
+
+- **Status:** PLANNED
+- **Dependencies:** OX-FIX.3, OX-FIX.4
+- **Outcome:** Define reusable data fixtures with semantic ID, exact source binding, unit, precision/formatting, valid-time or interval meaning, available provenance and its limits, missing-value behavior, and accessible meaning. Definitions have no scene coordinate and do not require custom artwork.
+- **Exit and evidence:** Contract evidence shows a fixture can be defined and resolved without losing the exact source value, source-valid time, unit, or missing state.
+
+### OX-FIX.6 — Urban Park fixture placement
+
+- **Status:** PLANNED
+- **Dependencies:** OX-FIX.5
+- **Outcome:** Add scene-owned selection and placement for the first Park data fixtures. Preserve normalized geometry, plane/depth, clipping, occlusion, and reserved regions in the Park composition.
+- **Exit and evidence:** A composition review demonstrates that fixture definitions remain unplaced, placement belongs to the Park, and value surfaces remain readable with the timeline and weather elements.
+
+### OX-FIX.7 — Installed fixture acceptance
+
+- **Status:** PLANNED
+- **Dependencies:** OX-FIX.6
+- **Outcome:** Accept exact selected-time source binding and the first installed Park fixture surfaces.
+- **Exit and evidence:** Actual app captures and accessible output match the selected catalog values, source-valid times, units, location timezone, available catalog/event provenance, and missing-value behavior; no per-measurement provenance is claimed without a later model change.
+
+## Weather visuals
+
+Each visual family has four slices: source-state contract, artwork review, renderer replacement/integration, and installed acceptance. Existing renderer/mechanics work is reusable, but does not count as acceptance of the current placeholder artwork.
+
+### Clouds — four slices
+
+#### OX-VIS.1 — Cloud source-state contract
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.2
+- **Outcome:** Define how supplied cloud-cover percent and sky category choose visual states, including clear, partial, extensive, overcast, and missing input. Define the cloud-base region used by rain and snow.
+- **Exit and evidence:** Source-to-state table identifies all supported inputs, missing-data behavior, and cases where the renderer may interpolate appearance without inventing a reported value.
+
+#### OX-VIS.2 — Urban Park cloud artwork
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.1
+- **Outcome:** Create and review replacement cloud artwork for the three Park cloud layers. Establish readable shape, scale, color, and overlap across daylight, twilight, and night.
+- **Exit and evidence:** Artwork board shows the approved layer set at actual scene scale with the current sun/moon ordering preserved.
+
+#### OX-VIS.3 — Replace provisional cloud rendering
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.2
+- **Outcome:** Replace the mechanics-first cloud appearance with the reviewed art, keeping selected-time behavior, depth ordering, lighting inputs, and reduced-motion behavior.
+- **Exit and evidence:** Focused tests/checks and an installed Park capture show that the new layers use the same mapped cloud state and remain behind/around celestial elements according to the approved order.
+
+#### OX-VIS.4 — Cloud state acceptance
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.3
+- **Outcome:** Review clear, partly cloudy, overcast, night, and precipitation states at the installed viewport.
+- **Exit and evidence:** Matched before/after captures, source values, selected instant, device/viewport, and readability notes are recorded under the slice cycle. No mock render substitutes for the installed capture.
+
+### Rain and freezing precipitation — four slices
+
+#### OX-VIS.5 — Rain visual state contract
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.1
+- **Outcome:** Map drizzle/rain/showers/freezing drizzle/freezing rain categories and supported amounts to visual treatments. Define how each field connects to the cloud base and the explicit cloudless fallback.
+- **Exit and evidence:** The state table covers the mapped codes `51/53/55`, `56/57`, `61/63/65`, `66/67`, and `80/81/82`; probability, category, and interval amount remain separate.
+
+#### OX-VIS.6 — Rain artwork review
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.5
+- **Outcome:** Create and review drop/streak/spray treatments for drizzle, rain, heavy rain, showers, and freezing precipitation at Park scale.
+- **Exit and evidence:** Artwork board shows near and far treatments over the three-plane Park scene without obscuring data fixtures or the timeline.
+
+#### OX-VIS.7 — Replace provisional rain rendering
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.6
+- **Outcome:** Replace current placeholder marks while retaining the shared scene decision, source semantics, deterministic selected-time behavior, depth and reduced-motion bounds.
+- **Exit and evidence:** Focused checks confirm the intended rain state and source region in both fields; recorded captures cover the cloud-base and cloudless fallback paths.
+
+#### OX-VIS.8 — Rain installed acceptance
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.7
+- **Outcome:** Accept drizzle, rain, heavy rain, shower, freezing, dry, and missing-data presentation.
+- **Exit and evidence:** Matched installed captures include source code/values, exact selected instant, viewport, and artwork review notes. A visual transition is not documented as an observed onset/clearing time.
+
+### Snow — four slices
+
+#### OX-VIS.9 — Snow visual state contract
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.1, OX-VIS.5
+- **Outcome:** Define source-backed falling-snow states for snow, heavy snow, snow grains, and snow showers. Keep snowfall accumulation and snow depth separate; allow mixed precipitation only when source facts support it.
+- **Exit and evidence:** State table covers mapped codes `71/73/75/77` and `85/86`, snowfall interval semantics, snow depth, and missing input.
+
+#### OX-VIS.10 — Snow artwork review
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.9
+- **Outcome:** Create and review distinguishable flake/grain/shower treatments at Park scale and against the reviewed cloud artwork.
+- **Exit and evidence:** Artwork board demonstrates near/far read, particle scale, plane occlusion, and readability alongside the snow-depth and timeline UI.
+
+#### OX-VIS.11 — Replace provisional snow rendering
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.10
+- **Outcome:** Integrate reviewed snow art with the shared selected-time decision and bounded depth fields. Preserve explicit fallback and reduced-motion behavior.
+- **Exit and evidence:** Focused checks show source state selects the intended snow treatment without treating accumulated snowfall as particle density by default.
+
+#### OX-VIS.12 — Snow installed acceptance
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.11
+- **Outcome:** Accept light/heavy snow, grains, snow showers, supported mixed precipitation, and no-source cases.
+- **Exit and evidence:** Installed captures record source values and selection. Falling snow and snow depth are visibly and textually independent.
+
+### Wind and debris — four slices
+
+#### OX-VIS.13 — Wind visual source contract
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.2
+- **Outcome:** Specify which supplied speed/direction/gust values drive wind visuals, how unsupported/calm values behave, and retain the current 16 km/h debris threshold as app-owned policy unless separately changed.
+- **Exit and evidence:** Contract covers wind-from direction, speed/gust separation, pairing/valid-time rules, and no-motion behavior for unsupported or calm input.
+
+#### OX-VIS.14 — Wind-debris artwork review
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.13
+- **Outcome:** Review replacement/refined leaf and dust-wisp sprites against the Park scene. Preserve distinct depth identities and transparent edges.
+- **Exit and evidence:** Artwork board verifies at-size leaf readability and that the dust wisp stays light rather than reading as a solid bar. Record dimensions/alpha/encoded sizes for registered assets.
+
+#### OX-VIS.15 — Integrate accepted wind-debris art
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.14
+- **Outcome:** Replace or refine current sprite art while preserving deterministic selected-time displacement and scene-owned depth placement. Update the registered Park pack fixture/content identity when asset bytes change.
+- **Exit and evidence:** Pack validation and focused renderer checks pass without changing prior pack compatibility contracts or app-owned motion bounds.
+
+#### OX-VIS.16 — Wind installed acceptance
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.15
+- **Outcome:** Accept calm, just-below/at/above threshold, stronger wind, cardinal directions, and unavailable direction/speed.
+- **Exit and evidence:** Matched installed captures record the supplied wind pair, selected instant, viewport, reduced-motion state, and rendered depth placement.
+
+### Fog and visibility — four slices
+
+#### OX-VIS.17 — Fog/visibility state contract
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.2
+- **Outcome:** Define source-supported fog/freezing-fog visual state and the role of visibility. Keep haze/smoke disabled unless an explicit source event maps to it.
+- **Exit and evidence:** Contract covers WMO `45/48`, visibility in canonical km, event identity, missing visibility, and the no-haze-inference rule.
+
+#### OX-VIS.18 — Fog artwork review
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.17
+- **Outcome:** Review a bounded skyline/scene veil that preserves scene geometry and fixture readability.
+- **Exit and evidence:** Artwork board shows visibility changes as a capped artistic treatment, not a claim of physical extinction or a new numeric value.
+
+#### OX-VIS.19 — Integrate accepted fog treatment
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.18
+- **Outcome:** Integrate the approved treatment with source event identity and selected-time visibility.
+- **Exit and evidence:** Focused checks cover fog, freezing fog, no fog event, and missing visibility without converting missing values into clear conditions.
+
+#### OX-VIS.20 — Fog installed acceptance
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.19
+- **Outcome:** Accept the installed fog treatment at representative visibility states.
+- **Exit and evidence:** Actual app captures record event code, visibility value/evidence, selected instant, and scene viewport.
+
+### Thunderstorm and hail — four slices
+
+#### OX-VIS.21 — Storm/hail source contract
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.8, OX-VIS.12
+- **Outcome:** Define storm and hail treatments from WMO `95/97` and `96/99`. Do not render hail for generic storm codes or assign lightning timing absent a source fact.
+- **Exit and evidence:** State table distinguishes thunderstorm, thunderstorm with hail, and unsupported/missing cases.
+
+#### OX-VIS.22 — Storm/hail artwork review
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.21
+- **Outcome:** Review storm-sky/cloud and hail-mark treatments as separate visual decisions.
+- **Exit and evidence:** Artwork board shows distinct storm and hail states, including a generic storm without hail.
+
+#### OX-VIS.23 — Integrate storm/hail rendering
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.22
+- **Outcome:** Add source-backed storm/hail composition while preserving rain/snow decisions, scene depth, selected-time determinism, and reduced-motion behavior.
+- **Exit and evidence:** Focused checks verify only hail codes select hail marks and generic storm remains storm-only.
+
+#### OX-VIS.24 — Storm/hail installed acceptance
+
+- **Status:** PLANNED; **Dependencies:** OX-VIS.23
+- **Outcome:** Accept generic storm and hail-coded states in the installed Park scene.
+- **Exit and evidence:** Matched captures record provider code, selected instant, viewport, and accessible scene summary. No timed lightning claim is made.
+
+## Scene data fixture families
+
+Each fixture family has three slices: source-bound definition, scene/view placement, and installed acceptance. Definitions and text presentation do not wait for custom artwork.
+
+### Current condition and temperature
+
+#### OX-FIX.8 — Condition and temperature bindings
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.7
+- **Outcome:** Bind supplied condition/event text, `temperature_2m`, and `apparent_temperature` to distinct fixture IDs and exact selected-reading data.
+- **Exit and evidence:** Binding record includes provider code/description, source-valid time, canonical units, and unavailable cases.
+
+#### OX-FIX.9 — Place condition and temperature fixtures
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.8
+- **Outcome:** Migrate or adapt the Urban Park wall reader to consume fixture definitions while retaining its scene-owned surface placement.
+- **Exit and evidence:** Scene capture and accessibility output identify condition, current temperature, feels-like value, units, and unavailable values accurately.
+
+#### OX-FIX.10 — Condition and temperature acceptance
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.9
+- **Outcome:** Verify selected-time changes, unit formatting, missing values, and live/recorded source provenance.
+- **Exit and evidence:** Recorded source input matches the actual installed reading and accessible description.
+
+### Precipitation probability and amounts
+
+#### OX-FIX.11 — Precipitation fixture bindings
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.7
+- **Outcome:** Bind precipitation probability, rain/total precipitation, snowfall, and snow depth as separate data fixtures with their correct units and point/interval semantics.
+- **Exit and evidence:** Binding table distinguishes percent, mm accumulation intervals, cm snowfall intervals, and cm snow depth.
+
+#### OX-FIX.12 — Place precipitation fixtures
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.11
+- **Outcome:** Adapt the existing Park chance display and reserve readable placement for any amount/depth values selected for a scene or detail view.
+- **Exit and evidence:** Scene/view declaration identifies each chosen fixture and does not imply that probability is amount or that falling snow is measured depth.
+
+#### OX-FIX.13 — Precipitation fixture acceptance
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.12
+- **Outcome:** Verify probability, positive/zero/missing amounts, accumulation intervals, and snow depth independently.
+- **Exit and evidence:** Recorded source facts, visible strings, units, selected instant, and accessibility output agree.
+
+### Wind values
+
+#### OX-FIX.14 — Wind fixture bindings
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.7
+- **Outcome:** Bind speed, gust, and direction as separate fixtures with provider/canonical units and source-valid time.
+- **Exit and evidence:** Exact field mapping and unavailable behavior are recorded for each value.
+
+#### OX-FIX.15 — Place wind fixtures
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.14
+- **Outcome:** Adapt the Park wind banner to consume fixture definitions while keeping the wind visual element separate from numeric readout.
+- **Exit and evidence:** Placement and accessibility review demonstrates that direction, speed, and gust remain distinguishable.
+
+#### OX-FIX.16 — Wind fixture acceptance
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.15
+- **Outcome:** Verify compass conversion, unit display, calm values, missing direction, and gust availability.
+- **Exit and evidence:** Actual UI values match the source record, with the source wind direction correctly labeled as wind-from.
+
+### Secondary atmospheric measurements
+
+#### OX-FIX.17 — Secondary measurement bindings
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.7
+- **Outcome:** Bind humidity, pressure, visibility, and cloud-cover percentage to explicit fixture definitions and units.
+- **Exit and evidence:** Source map distinguishes mean-sea-level/surface pressure, percent, km visibility, and percent cloud cover.
+
+#### OX-FIX.18 — Place secondary measurement fixtures
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.17
+- **Outcome:** Choose scene or detail-view placement for selected measurements; do not crowd the current immersive scene by default.
+- **Exit and evidence:** Each selected fixture has a declared surface/region, reading time, accessible label, and missing-value treatment.
+
+#### OX-FIX.19 — Secondary measurement acceptance
+
+- **Status:** PLANNED; **Dependencies:** OX-FIX.18
+- **Outcome:** Verify source values, units, formatting, and missingness for each selected measurement.
+- **Exit and evidence:** Installed or explicitly applicable view evidence matches the selected catalog record and keeps the timeline readable.
+
+## Cross-slice completion evidence
+
+For visible changes, capture the actual installed application before and after at a matched device, viewport, location, and selected time. Record the source catalog/fixture identity, provider values, canonical units, evidence/missingness, selected instant, device, and viewport with each capture. Use artwork boards to review art; do not use a mockup as proof of installed behavior.
+
+Run checks focused on the affected slice. Use source-derived tests for mapping/logic changes and installed screenshots for visible outcomes. Add broader accessibility or device matrices only in a slice that explicitly owns those concerns. Record exact commands, results, limitations, and evidence in `.codex/test-artifacts/<cycle-id>/` and update the relevant slice outcome at closeout.
+
+## Out of scope for this roadmap wave
+
+- New weather providers, climate datasets, official alerts, or inferred event classifications.
+- Unmapped `WeatherEventId` values presented as Open-Meteo facts.
+- New forecast algorithms or minute-level event timing inferred from artwork transitions.
+- Replacing the Urban Park base planes or changing prior scene-pack compatibility contracts as a side effect of artwork replacement.
+- Broad scene or navigation redesign unrelated to weather-element visuals or source-bound fixture placement.
