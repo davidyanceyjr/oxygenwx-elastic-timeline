@@ -8,7 +8,9 @@ This root file replaces the deleted `docs/ROADMAP.md` as the current list of pla
 
 ## Product and source boundaries
 
-The weather scene and data fixtures use the same selected catalog and `Instant`. OX-FIX.3-1 establishes one support-based binding contract for all hourly fixture fields; OX-FIX.3 exposes the optional capability through that resolver. Typed events and daily values retain their separate event-hour and local-date support. Visual interpolation may make transitions readable, but it does not create a new reported value or event time.
+The weather scene and data fixtures use the same selected catalog and `Instant`. OX-FIX.3-1 establishes one support-based binding contract for all hourly fixture fields; OX-FIX.3 exposes the optional capability through that resolver. For fixture-backed weather readings, the `weather.*` definition and resolver are the app-owned source-selection contract; the catalog remains the underlying source of facts. Typed events and daily values retain their separate event-hour and local-date support.
+
+A selected instant inside an hourly point's support slot resolves the same source fact for the whole slot. For example, selections at 09:13 and 09:52 both resolve a 09:00 fact supported over `[09:00, 10:00)`. Scene elements may still respond to the selected instant throughout that support interval, including time-driven motion and visual interpolation based on the supported fact. That visual response does not change the fixture value or invent a new source event time. Event activation and any bounded duration follow the event's declared support; a timestamp alone does not imply an hour-long event.
 
 The OX-FIX.2 source matrix inventories raw provider measurement fields independently of fixture UI coverage. Assign every canonically mapped field a planned fixture-family owner, separately from its binding/UI implementation state. The family binding slice owns the source path; new fixture UI belongs to its placement slice. Raw fields without a canonical destination are marked `UNMAPPED` and need follow-up inclusion planning before they can be assigned or implemented.
 
@@ -104,8 +106,8 @@ The IDs below identify bounded outcomes. Use the current workflow in [`AGENTS.md
 
 - **Status:** NEXT
 - **Dependencies:** OX-FIX.6
-- **Outcome:** Accept exact selected-time source binding and the first installed Park fixture surfaces.
-- **Exit and evidence:** Actual app captures and accessible output match the selected catalog values, source-valid times, units, location timezone, available catalog/event provenance, and missing-value behavior; no per-measurement provenance is claimed without a later model change.
+- **Outcome:** Accept support-correct source binding and the first installed Park fixture surfaces. Where a surface has a fixture definition, its definition/resolver is the source of truth for the displayed fact. Align the current Park temperature display with `weather.temperature`, resolving the 09:42 representative-cell mismatch recorded by OX-FIX.6. Keep fixture-value time separate from selected scene time: hourly values remain stable within their support slot while implemented Sun, Moon, and weather scene elements can respond to the selected instant. Wind is one example of this general rule, not its only application.
+- **Exit and evidence:** At two selections within one hourly support slot (for example, 09:13 and 09:52), actual installed captures and accessible output show the same fixture value and 09:00 source-valid time, while the scene reflects each selected instant through applicable existing visual behavior. Also verify source values, units, location timezone, available catalog/event provenance, and missing-value behavior against the selected catalog. No per-measurement provenance is claimed without a later model change.
 
 ## Weather visuals
 
@@ -282,8 +284,8 @@ Each fixture family has three slices: source-bound definition, scene/view placem
 #### OX-FIX.9 — Place condition and temperature fixtures
 
 - **Status:** PLANNED; **Dependencies:** OX-FIX.8
-- **Outcome:** Migrate or adapt the Urban Park wall reader to consume fixture definitions while retaining its scene-owned surface placement.
-- **Exit and evidence:** Scene capture and accessibility output identify condition, current temperature, feels-like value, units, and unavailable values accurately.
+- **Outcome:** Migrate or adapt the Urban Park wall reader to consume the OX-FIX.8 condition and temperature fixture definitions while retaining its scene-owned surface placement and OX-FIX.7's accepted support rule for `weather.temperature`. Do not add a competing representative-cell selection path.
+- **Exit and evidence:** Scene capture and accessibility output identify condition, current temperature, feels-like value, units, and unavailable values accurately. Hourly values and their source-valid times remain stable throughout each declared support slot.
 
 #### OX-FIX.10 — Condition and temperature acceptance
 
@@ -316,20 +318,20 @@ Each fixture family has three slices: source-bound definition, scene/view placem
 #### OX-FIX.14 — Wind fixture bindings
 
 - **Status:** PLANNED; **Dependencies:** OX-FIX.7
-- **Outcome:** Bind speed, gust, and direction as separate fixtures with provider/canonical units and source-valid time.
-- **Exit and evidence:** Exact field mapping and unavailable behavior are recorded for each value.
+- **Outcome:** Bind speed, gust, and direction as separate fixtures with provider/canonical units, exact hourly point support, and source-valid time. Keep these facts separate from the selected-time motion of wind scene elements.
+- **Exit and evidence:** Exact field mapping and unavailable behavior are recorded for each value. Every selection inside the same hourly support slot resolves the same supplied wind facts.
 
 #### OX-FIX.15 — Place wind fixtures
 
 - **Status:** PLANNED; **Dependencies:** OX-FIX.14
-- **Outcome:** Adapt the Park wind banner to consume fixture definitions while keeping the wind visual element separate from numeric readout.
-- **Exit and evidence:** Placement and accessibility review demonstrates that direction, speed, and gust remain distinguishable.
+- **Outcome:** Adapt the Park wind banner to consume fixture definitions while keeping the wind visual element separate from numeric readout. Wind visuals may respond to selected time across the supported hour using the stable supplied wind facts.
+- **Exit and evidence:** Placement and accessibility review demonstrates that direction, speed, and gust remain distinguishable and that visual motion does not imply a changed measurement or an unsupported provider event time.
 
 #### OX-FIX.16 — Wind fixture acceptance
 
 - **Status:** PLANNED; **Dependencies:** OX-FIX.15
 - **Outcome:** Verify compass conversion, unit display, calm values, missing direction, and gust availability.
-- **Exit and evidence:** Actual UI values match the source record, with the source wind direction correctly labeled as wind-from.
+- **Exit and evidence:** Actual UI values match the source record, with the source wind direction correctly labeled as wind-from. A matched within-slot check (for example, 09:13 and 09:52) shows stable wind fixture values/source time while applicable wind scene elements respond to selected time.
 
 ### Secondary atmospheric measurements
 
