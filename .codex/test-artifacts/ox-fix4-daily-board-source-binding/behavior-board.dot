@@ -1,0 +1,57 @@
+digraph OX_FIX_4 {
+  graph [
+    label="OX-FIX.4 | Daily source binding\nImplemented behavior and focused evidence",
+    labelloc=t, fontsize=22, fontname="DejaVu Sans", bgcolor="#edf3f6",
+    pad=0.30, nodesep=0.42, ranksep=0.58, splines=polyline
+  ];
+  node [shape=box, style="rounded,filled", color="#384960", penwidth=1.2,
+    fontname="DejaVu Sans", fontsize=11, margin="0.16,0.11", fillcolor="#ffffff"];
+  edge [color="#52647a", penwidth=1.2, arrowsize=0.75,
+    fontname="DejaVu Sans", fontsize=9];
+
+  catalog [fillcolor="#e5f0ff", label="Active location-scoped catalog\ncanonical daily summaries + hourly facts"];
+  window [fillcolor="#e5f0ff", label="Matching CatalogWindow\nlocal dates · daily coverage · expected hourly support"];
+  instant [fillcolor="#fff4d6", label="Selected Instant\nlocation IANA timezone is authoritative"];
+  resolve [fillcolor="#eaf4f8", label="DailyFixtureBindingResolver\nresolveSelected(instant) or resolveDate(date)"];
+  date [fillcolor="#eaf4f8", label="Exact source LocalDate\nselected instant → catalog timezone\nno adjacent-day selection"];
+  bindings [fillcolor="#dcebf4", label="Complete typed daily binding set\nsource date + timezone + field support/state"];
+
+  catalog -> resolve;
+  window -> resolve;
+  instant -> resolve;
+  resolve -> date -> bindings;
+
+  subgraph cluster_temperature {
+    label="Daily high / low";
+    color="#9db5c5"; style="rounded";
+    provider [fillcolor="#e7f5ea", label="Provider daily extreme exists\nretain °C · local-day support\norigin PROVIDER_SUPPLIED"];
+    derive [fillcolor="#fff4d6", label="Provider extreme absent\ncomplete hourly temperature support?\nderive max/min only when complete"];
+    derived [fillcolor="#e7f5ea", label="Hourly-derived extreme\norigin DERIVED\nkeep hourly derivation support separate"];
+    unavailable [fillcolor="#ffe5e1", label="No complete derivation\nmissing / unsupported stays explicit\nno value is replaced with zero"];
+    derive -> derived [label="yes"];
+    derive -> unavailable [label="no"];
+  }
+  bindings -> provider;
+  provider -> derive [label="provider field absent"];
+
+  subgraph cluster_astronomy {
+    label="Existing date-associated solar / lunar inputs";
+    color="#9db5c5"; style="rounded";
+    events [fillcolor="#f0eef8", label="Sunrise · sunset · moonrise · moonset\nexact absolute Instant + source date\nno hourly rounding or interpolation"];
+    phase [fillcolor="#f0eef8", label="Moon phase\ndate-associated fraction in [0,1]\nzero remains supplied"];
+    fieldmissing [fillcolor="#ffe5e1", label="Absent supported field → Missing\nno declared support → Unsupported\nindependent per field"];
+  }
+  bindings -> events;
+  bindings -> phase;
+  bindings -> fieldmissing [style=dashed, label="absent / unsupported"];
+
+  projection [fillcolor="#e5f0ff", label="CanonicalForecastProjection\nhigh/low → display-unit conversion\nlegacy selected-event fallback uses same bindings"];
+  scene [fillcolor="#e5f0ff", label="SemanticScenePlan\nsolar/lunar maps use the same date resolver\nselected SceneReading exposes daily bindings"];
+  bindings -> projection;
+  bindings -> scene;
+  ui [fillcolor="#d6efdc", label="Existing UI surfaces\ndaily rail shows HI; daily browser details include HI + LO\nno new displayed sun/moon fields"];
+  projection -> ui;
+
+  evidence [shape=note, fillcolor="#eef1f6", label="Focused evidence: 54 tests · 0 failures · 0 errors · 1 existing live-capture skip\nLA local-midnight date switch · provider/derived origin · exact event Instants · missing states\nChicago archive is partial: six current request fields absent; exact bytes/checksum preserved\nMapper tests use constructed responses for those six fields"];
+  ui -> evidence [style=dashed, label="verification and limits"];
+}

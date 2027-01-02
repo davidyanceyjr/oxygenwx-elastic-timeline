@@ -350,6 +350,11 @@ class CanonicalForecastProjectionTest {
 
         val output = CanonicalForecastProjection.project(catalog, window, hours.first(), ForecastDisplayUnits.IMPERIAL)
 
+        assertEquals(date, output.dailyBindings.sourceDate)
+        assertEquals(DailyValueOrigin.PROVIDER_SUPPLIED,
+            (output.dailyBindings.temperatureMaxC.resolution as DailyFixtureResolution.Supplied).origin)
+        assertEquals(12.0, output.dailyBindings.temperatureMaxC.suppliedValueOrNull()!!, 0.0)
+        assertEquals(2.0, output.dailyBindings.temperatureMinC.suppliedValueOrNull()!!, 0.0)
         assertEquals(12.0, output.dailyHigh.canonicalCelsius!!, 0.0)
         assertEquals(DailyValueOrigin.PROVIDER_SUPPLIED, output.dailyHigh.origin)
         assertEquals(2.0, output.dailyLow.canonicalCelsius!!, 0.0)

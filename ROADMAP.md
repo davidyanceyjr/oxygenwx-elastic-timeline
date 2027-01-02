@@ -1,6 +1,6 @@
 # Oxygen Visuals and Scene Data Fixtures Roadmap
 
-**Status:** Current roadmap for the listed work. `OX-FIX.2` and `OX-FIX.3-1` are `COMPLETE`; OX-FIX.3 capability/runtime integration is `NEXT`; all other listed slices are `PLANNED`.
+**Status:** Current roadmap for the listed work. `OX-FIX.2`, `OX-FIX.3-1`, `OX-FIX.3`, and OX-FIX.4 are `COMPLETE`; OX-FIX.5 is `NEXT`; all later slices remain `PLANNED`.
 **Initial source baseline:** `main` at `30e92a4f670044f188b411523e06eec7ffa95b1c` (2026-12-31 UTC).
 **Scope:** Finish source-backed weather visuals and scene data fixtures, starting with the Urban Park scene.
 
@@ -9,6 +9,8 @@ This root file replaces the deleted `docs/ROADMAP.md` as the current list of pla
 ## Product and source boundaries
 
 The weather scene and data fixtures use the same selected catalog and `Instant`. OX-FIX.3-1 establishes one support-based binding contract for all hourly fixture fields; OX-FIX.3 exposes the optional capability through that resolver. Typed events and daily values retain their separate event-hour and local-date support. Visual interpolation may make transitions readable, but it does not create a new reported value or event time.
+
+The OX-FIX.2 source matrix inventories raw provider measurement fields independently of fixture UI coverage. Assign every canonically mapped field a planned fixture-family owner, separately from its binding/UI implementation state. The family binding slice owns the source path; new fixture UI belongs to its placement slice. Raw fields without a canonical destination are marked `UNMAPPED` and need follow-up inclusion planning before they can be assigned or implemented.
 
 Keep these terms distinct:
 
@@ -36,7 +38,7 @@ Preserve source distinctions:
 | Fog and visibility | WMO `45/48`; visibility is converted to canonical km | The current WMO mapper does not supply a haze/smoke code. Do not infer haze from low visibility alone. |
 | Thunderstorm and hail | WMO `95/97` thunderstorm; `96/99` thunderstorm with hail | Generic thunderstorm must not imply hail. The code does not provide a lightning flash time. |
 | Wind and debris | Wind speed, gust, and direction | Directional debris uses supplied selected-time wind facts and existing app-owned motion policy. |
-| Value fixtures | Temperature/apparent temperature, humidity, cloud cover, probability, precipitation amounts, wind, pressure, visibility, snow depth, daily high/low, sunrise/sunset | Preserve units, sample time, interval semantics, location timezone, and missingness. |
+| Value fixtures | Temperature/apparent temperature, humidity, cloud cover, probability, precipitation amounts, wind, pressure, visibility, snow depth, daily high/low, sunrise/sunset, moonrise/moonset/moon phase | Preserve units, sample time, interval semantics, location timezone, and missingness. Sun and moon values are date-associated astronomical inputs, not weather measurements. |
 
 The canonical facts are in [`CanonicalWeatherFacts.kt`](app/src/main/java/com/oxygen/weather/timeline/data/catalog/CanonicalWeatherFacts.kt), provider mapping is in [`OpenMeteoCatalogMapper.kt`](app/src/main/java/com/oxygen/weather/timeline/data/openmeteo/OpenMeteoCatalogMapper.kt), and shared scene decisions are in [`SceneWeatherDecision.kt`](app/src/main/java/com/oxygen/weather/timeline/presentation/scene/SceneWeatherDecision.kt). Existing Park surfaces include the wall reader, precipitation-chance placard, and wind banner. The [Dec 30 installed screen record](docs/evidence/urban-park-current-screen-2026-12-30/README.md) is the visual baseline.
 
@@ -56,12 +58,12 @@ The IDs below identify bounded outcomes. Use the current workflow in [`AGENTS.md
 
 - **Status:** COMPLETE
 - **Dependencies:** None
-- **Outcome:** Document current Open-Meteo-to-canonical mapping and the distinct scene point, accumulation, event, wind-pair, and forecast projection selection paths. Record units, support, source-valid time, provenance, missingness, unmapped events, and unsupported provider detail. The matrix records the subsequent OX-FIX.3-1 shared resolver behavior for OX-FIX.3.
+- **Outcome:** Document current Open-Meteo measurement fields and their canonical mapping, plus the distinct scene point, accumulation, event, wind-pair, and forecast projection selection paths. Record units, support, source-valid time, provenance, missingness, unmapped events, and unsupported provider detail. A raw field with no canonical destination is recorded as `UNMAPPED`; its inclusion requires follow-up planning. Keep planned fixture ownership distinct from implemented bindings and UI. The matrix records the subsequent OX-FIX.3-1 shared resolver behavior for OX-FIX.3.
 - **Exit and evidence:** A reviewed source matrix agrees with the mapper and current consumers. Include clear/overcast, rain/freezing precipitation, snow, fog, storm/hail, wind, missing measurements, and an exact accumulation boundary. Identify canonical fields absent from `SceneReading` and distinguish selected instant from source-valid time and interval bounds.
 
 ### OX-FIX.3 — Validated optional fixture capability and runtime behavior
 
-- **Status:** NEXT; follows OX-FIX.3-1.
+- **Status:** COMPLETE; follows OX-FIX.3-1.
 - **Dependencies:** OX-FIX.2, OX-FIX.3-1
 - **Required planning input:** The completed [OX-FIX.2 source-binding matrix](.codex/concepts/OX-FIX.2-exact-selected-time-source-binding/source-binding-matrix.md).
 - **Plan:** [OX-FIX.3 draft plan](.codex/plans/drafts/ox-fix3-validated-optional-fixture-capability.md).
@@ -79,14 +81,14 @@ The IDs below identify bounded outcomes. Use the current workflow in [`AGENTS.md
 
 ### OX-FIX.4 — Daily-board source binding
 
-- **Status:** PLANNED
+- **Status:** COMPLETE
 - **Dependencies:** OX-FIX.3
-- **Outcome:** Bind daily-board values to canonical selected-time facts, including the supported daily range and sunrise/sunset values chosen for presentation. Preserve source date, location timezone, valid instant, units, and missingness.
-- **Exit and evidence:** A source matrix and focused binding evidence show that daily values resolve from the same location-scoped catalog and selected date. No new illustration is required.
+- **Outcome:** Bind daily-board high/low values and the already implemented date-associated sun/moon inputs to the canonical selected-time catalog. Preserve the source date, location timezone, daily support, event instants, moon phase, units, and missingness. Reconcile the raw daily inventory and record mapping, planned fixture owner, and implementation state, including `UNMAPPED` raw fields that need inclusion planning.
+- **Exit and evidence:** Focused binding evidence shows daily high/low and existing sunrise, sunset, moonrise, moonset, and moon-phase consumers resolve from the location-scoped catalog with their date/event semantics preserved. Every mapped daily field has an owner: OX-FIX.4 owns high/low and sun/moon, OX-FIX.8 owns daily condition/phenomenon, and OX-FIX.11 owns daily precipitation probability and amounts. The matrix records current binding/UI state separately; no new illustration is required. See the [daily source-binding implementation record](.codex/test-artifacts/ox-fix4-daily-board-source-binding/README.md).
 
 ### OX-FIX.5 — Unplaced scene data fixture definitions
 
-- **Status:** PLANNED
+- **Status:** NEXT
 - **Dependencies:** OX-FIX.3, OX-FIX.4
 - **Outcome:** Define reusable data fixtures with semantic ID, exact source binding, unit, precision/formatting, valid-time or interval meaning, available provenance and its limits, missing-value behavior, and accessible meaning. Definitions have no scene coordinate and do not require custom artwork.
 - **Exit and evidence:** Contract evidence shows a fixture can be defined and resolved without losing the exact source value, source-valid time, unit, or missing state.
@@ -274,8 +276,8 @@ Each fixture family has three slices: source-bound definition, scene/view placem
 #### OX-FIX.8 — Condition and temperature bindings
 
 - **Status:** PLANNED; **Dependencies:** OX-FIX.7
-- **Outcome:** Bind supplied condition/event text, `temperature_2m`, and `apparent_temperature` to distinct fixture IDs and exact selected-reading data.
-- **Exit and evidence:** Binding record includes provider code/description, source-valid time, canonical units, and unavailable cases.
+- **Outcome:** Bind hourly condition/event facts, daily `weather_code` condition/phenomenon facts, `temperature_2m`, and `apparent_temperature` to distinct fixture IDs with their exact hourly or local-date support. Daily high/low remain in OX-FIX.4.
+- **Exit and evidence:** Binding record distinguishes hourly point support from daily date support and includes provider code/description, source-valid time or source date, canonical units, and unavailable cases.
 
 #### OX-FIX.9 — Place condition and temperature fixtures
 
@@ -294,20 +296,20 @@ Each fixture family has three slices: source-bound definition, scene/view placem
 #### OX-FIX.11 — Precipitation fixture bindings
 
 - **Status:** PLANNED; **Dependencies:** OX-FIX.7
-- **Outcome:** Bind precipitation probability, rain/total precipitation, snowfall, and snow depth as separate data fixtures with their correct units and point/interval semantics.
-- **Exit and evidence:** Binding table distinguishes percent, mm accumulation intervals, cm snowfall intervals, and cm snow depth.
+- **Outcome:** Bind hourly precipitation probability, rain/total precipitation, snowfall, and snow depth, plus daily maximum precipitation probability and daily rain/total precipitation/snowfall amounts, as separate data fixtures with their correct point, interval, or local-date support.
+- **Exit and evidence:** Binding table distinguishes hourly probability points, daily maximum probability, mm hourly intervals and daily totals, cm snowfall intervals/totals, and cm snow depth.
 
 #### OX-FIX.12 — Place precipitation fixtures
 
 - **Status:** PLANNED; **Dependencies:** OX-FIX.11
-- **Outcome:** Adapt the existing Park chance display and reserve readable placement for any amount/depth values selected for a scene or detail view.
+- **Outcome:** Adapt the existing Park chance display and reserve readable placement for selected hourly or daily amount/depth values in a scene or detail view.
 - **Exit and evidence:** Scene/view declaration identifies each chosen fixture and does not imply that probability is amount or that falling snow is measured depth.
 
 #### OX-FIX.13 — Precipitation fixture acceptance
 
 - **Status:** PLANNED; **Dependencies:** OX-FIX.12
-- **Outcome:** Verify probability, positive/zero/missing amounts, accumulation intervals, and snow depth independently.
-- **Exit and evidence:** Recorded source facts, visible strings, units, selected instant, and accessibility output agree.
+- **Outcome:** Verify hourly and daily probability, positive/zero/missing amounts, hourly intervals, local-day totals, and snow depth independently.
+- **Exit and evidence:** Recorded source facts, visible strings, units, selected instant or source date, support, and accessibility output agree.
 
 ### Wind values
 

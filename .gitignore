@@ -8,6 +8,16 @@ local.properties
 .DS_Store
 .codex/test-artifacts/*
 !.codex/test-artifacts/.gitkeep
+!.codex/test-artifacts/ox-fix4-daily-board-source-binding/
+.codex/test-artifacts/ox-fix4-daily-board-source-binding/*
+!.codex/test-artifacts/ox-fix4-daily-board-source-binding/README.md
+!.codex/test-artifacts/ox-fix4-daily-board-source-binding/behavior-board.md
+!.codex/test-artifacts/ox-fix4-daily-board-source-binding/behavior-board.dot
+!.codex/test-artifacts/ox-fix4-daily-board-source-binding/behavior-board.svg
+!.codex/test-artifacts/ox-fix4-daily-board-source-binding/behavior-board.png
+!.codex/test-artifacts/ox-fix4-daily-board-source-binding/ui-artwork-board.md
+!.codex/test-artifacts/ox-fix4-daily-board-source-binding/ui-artwork-board.svg
+!.codex/test-artifacts/ox-fix4-daily-board-source-binding/ui-artwork-board.png
 # Keep the OX-PACK.5 acceptance record and editable/rendered behavior board reviewable.
 !.codex/test-artifacts/243-ox-pack5-definition-acceptance/
 !.codex/test-artifacts/243-ox-pack5-definition-acceptance/README.md

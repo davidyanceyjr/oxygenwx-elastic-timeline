@@ -84,6 +84,7 @@ data class PresentedWeatherEvent(
 data class CanonicalForecastPresentation(
     val selectedInstant: Instant,
     val selectedDate: LocalDate,
+    val dailyBindings: DailyFixtureBindings,
     val factSample: CanonicalHourlyPresentation?,
     val dailyHigh: PresentedDailyTemperature,
     val dailyLow: PresentedDailyTemperature,
@@ -113,7 +114,8 @@ object CanonicalForecastProjection {
         require(window.zoneId == catalog.location.timeZone) {
             "Catalog and window timezones must match"
         }
-        val selectedDate = selectedInstant.atZone(catalog.location.timeZone).toLocalDate()
+        val dailyBindings = DailyFixtureBindingResolver(catalog, window).resolveSelected(selectedInstant)
+        val selectedDate = dailyBindings.sourceDate
         val day = window.days.firstOrNull { it.date == selectedDate }
         val eligibleFacts = day?.let { selectedDay ->
             selectedDay.facts.filter { it.validTime >= selectedDay.localStart && it.validTime < selectedDay.localEnd }
@@ -123,9 +125,8 @@ object CanonicalForecastProjection {
             compareBy<CanonicalWeatherFacts> { Duration.between(it.validTime, selectedInstant).abs() }
                 .thenBy { it.validTime },
         )
-        val summary = day?.dailySummary
-        val high = dailyTemperature(day, summary?.temperatureMaxC, true, displayUnits)
-        val low = dailyTemperature(day, summary?.temperatureMinC, false, displayUnits)
+        val high = dailyTemperature(dailyBindings.temperatureMaxC, displayUnits)
+        val low = dailyTemperature(dailyBindings.temperatureMinC, displayUnits)
         val amounts = DailyAmountField.entries.mapNotNull { field ->
             val value = day?.let { dayAmount(it, field) } ?: return@mapNotNull null
             field to value.origin
@@ -137,6 +138,7 @@ object CanonicalForecastProjection {
         return CanonicalForecastPresentation(
             selectedInstant = selectedInstant,
             selectedDate = selectedDate,
+            dailyBindings = dailyBindings,
             factSample = nearest?.toPresentation(displayUnits),
             dailyHigh = high,
             dailyLow = low,
@@ -152,7 +154,7 @@ object CanonicalForecastProjection {
             selectedEvent = eventEvidence?.let { evidence ->
                 val source = evidence.sourceFact ?: return@let null
                 val selected = WeatherEventPriority.select(source.events, source.primaryEventIndex)
-                val id = selected?.id ?: legacyEventId(source, day, selectedInstant)
+                val id = selected?.id ?: legacyEventId(source, dailyBindings, selectedInstant)
                 id?.let { stableId ->
                     val symbol = WeatherSymbolId.valueOf(stableId.name)
                     PresentedWeatherEvent(symbol, stableId, symbol.label, requireNotNull(evidence.sourceTime),
@@ -163,14 +165,18 @@ object CanonicalForecastProjection {
         )
     }
 
-    private fun legacyEventId(source: CanonicalWeatherFacts, day: CatalogDay?, selectedInstant: Instant): WeatherEventId? {
+    private fun legacyEventId(
+        source: CanonicalWeatherFacts,
+        dailyBindings: DailyFixtureBindings,
+        selectedInstant: Instant,
+    ): WeatherEventId? {
         // A supplied but unsupported numeric code must never be inferred from broad scene input.
         if (source.sourceWeatherCode != null) return null
         return when {
             WeatherCondition.CLOUDY in source.conditions -> WeatherEventId.CLOUDY_OVERCAST
             WeatherCondition.CLEAR in source.conditions || WeatherCondition.PARTLY_CLOUDY in source.conditions -> {
-                val sunrise = day?.dailySummary?.sunriseInstant ?: return null
-                val sunset = day.dailySummary.sunsetInstant ?: return null
+                val sunrise = dailyBindings.sunrise.suppliedValueOrNull() ?: return null
+                val sunset = dailyBindings.sunset.suppliedValueOrNull() ?: return null
                 val daylight = selectedInstant >= sunrise.minusSeconds(3600) && selectedInstant < sunset.minusSeconds(3600)
                 if (WeatherCondition.CLEAR in source.conditions) {
                     if (daylight) WeatherEventId.SUNNY else WeatherEventId.CLEAR_NIGHT
@@ -181,26 +187,15 @@ object CanonicalForecastProjection {
     }
 
     private fun dailyTemperature(
-        day: CatalogDay?,
-        suppliedC: Double?,
-        high: Boolean,
+        binding: DailyFixtureBinding<Double>,
         units: ForecastDisplayUnits,
     ): PresentedDailyTemperature {
-        val derived = if (suppliedC == null && day?.fieldCoverage?.get(CatalogField.TEMPERATURE_C) == CoverageStatus.COMPLETE) {
-            day.facts.asSequence()
-                .filter { it.validTime >= day.localStart && it.validTime < day.localEnd }
-                .mapNotNull { it.temperatureC }
-                .let { values -> if (high) values.maxOrNull() else values.minOrNull() }
-        } else null
-        val celsius = suppliedC ?: derived
+        val supplied = binding.resolution as? DailyFixtureResolution.Supplied<Double>
+        val celsius = supplied?.value
         return PresentedDailyTemperature(
             canonicalCelsius = celsius,
             displayTemperature = celsius?.let { temperature(it, units) },
-            origin = when {
-                suppliedC != null -> DailyValueOrigin.PROVIDER_SUPPLIED
-                derived != null -> DailyValueOrigin.DERIVED
-                else -> null
-            },
+            origin = supplied?.origin,
         )
     }
 

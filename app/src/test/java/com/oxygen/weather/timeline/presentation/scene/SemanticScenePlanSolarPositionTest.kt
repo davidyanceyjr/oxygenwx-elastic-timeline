@@ -13,6 +13,7 @@ import com.oxygen.weather.timeline.data.catalog.DailyCatalogField
 import com.oxygen.weather.timeline.data.catalog.GeoCoordinates
 import com.oxygen.weather.timeline.data.catalog.LocationId
 import com.oxygen.weather.timeline.data.catalog.ProviderDailySummary
+import com.oxygen.weather.timeline.presentation.DailyFixtureResolution
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -47,6 +48,12 @@ class SemanticScenePlanSolarPositionTest {
         assertEquals(coordinates, second.coordinates)
         assertNotNull(second.solarPosition)
         assertEquals(SolarDayEvents(date, sunrise, sunset), second.solarEvents)
+        assertEquals(date, second.dailyBindings?.sourceDate)
+        assertEquals(zone, second.dailyBindings?.locationTimeZone)
+        assertEquals(
+            sunrise,
+            (second.dailyBindings?.sunrise?.resolution as DailyFixtureResolution.Supplied).validInstant,
+        )
         assertEquals(NrelSolarPositionModel.calculate(coordinates, sunrise), second.solarPathAnchors?.sunrise)
         assertEquals(NrelSolarPositionModel.calculate(coordinates, sunset), second.solarPathAnchors?.sunset)
         assertEquals(LightPhase.NIGHT, second.lightPhase)

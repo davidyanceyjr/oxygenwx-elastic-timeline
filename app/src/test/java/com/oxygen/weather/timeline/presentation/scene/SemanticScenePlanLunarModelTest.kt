@@ -13,6 +13,7 @@ import com.oxygen.weather.timeline.data.catalog.DailyCatalogField
 import com.oxygen.weather.timeline.data.catalog.GeoCoordinates
 import com.oxygen.weather.timeline.data.catalog.LocationId
 import com.oxygen.weather.timeline.data.catalog.ProviderDailySummary
+import com.oxygen.weather.timeline.presentation.DailyFixtureResolution
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -40,6 +41,10 @@ class SemanticScenePlanLunarModelTest {
         assertEquals(LunarDayFacts(date, providerPhase, rise, set), first.lunarDay)
         assertEquals(listOf(LunarEvent(date, LunarEventKind.RISE, rise), LunarEvent(date, LunarEventKind.SET, set)),
             first.lunarEvents)
+        val dailyBindings = requireNotNull(first.dailyBindings)
+        assertEquals(date, dailyBindings.sourceDate)
+        assertEquals(providerPhase, (dailyBindings.moonPhase.resolution as DailyFixtureResolution.Supplied).value, 0.0)
+        assertEquals(rise, (dailyBindings.moonrise.resolution as DailyFixtureResolution.Supplied).validInstant)
         assertNotNull(first.calculatedLunarState)
         assertEquals(AstronomyEngineLunarModel.calculate(coordinates, firstInstant), first.calculatedLunarState)
         assertEquals(first.calculatedLunarState, again.calculatedLunarState)

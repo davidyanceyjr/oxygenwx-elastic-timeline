@@ -20,6 +20,9 @@ import com.oxygen.weather.timeline.presentation.HourlyFixtureBinding
 import com.oxygen.weather.timeline.presentation.HourlyFixtureBindingResolver
 import com.oxygen.weather.timeline.presentation.HourlyFixtureBindings
 import com.oxygen.weather.timeline.presentation.HourlyFixtureResolution
+import com.oxygen.weather.timeline.presentation.DailyFixtureBindingResolver
+import com.oxygen.weather.timeline.presentation.DailyFixtureBindings
+import com.oxygen.weather.timeline.presentation.suppliedValueOrNull
 import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
@@ -73,6 +76,8 @@ data class SceneReading(
     val selectedInstant: Instant,
     /** Full typed OX-FIX hourly contract for data-fixture consumers. */
     val hourlyBindings: HourlyFixtureBindings? = null,
+    /** Date-keyed OX-FIX.4 values used by the existing solar and lunar scene consumers. */
+    val dailyBindings: DailyFixtureBindings? = null,
     val conditions: ScenePoint<Set<WeatherCondition>>? = null,
     val phenomena: ScenePoint<Set<WeatherPhenomenon>>? = null,
     /** Exact selected-hour event identities; absent without an event-bearing source hour. */
@@ -311,6 +316,7 @@ class SemanticScenePlan internal constructor(
     private val snowfall: List<SceneInterval<AccumulatedSnowfallCentimeters>>,
     private val days: List<CatalogDay>,
     private val coordinates: GeoCoordinates,
+    private val dailyBindingsByDate: Map<LocalDate, DailyFixtureBindings>,
     private val solarEventsByDate: Map<LocalDate, SolarDayEvents>,
     private val lunarDaysByDate: Map<LocalDate, LunarDayFacts>,
     private val lunarEvents: List<LunarEvent>,
@@ -324,6 +330,7 @@ class SemanticScenePlan internal constructor(
     fun evaluate(selectedInstant: Instant): SceneReading {
         require(selectedInstant >= windowStart && selectedInstant < windowEnd)
         val localDate = selectedInstant.atZone(zoneId).toLocalDate()
+        val dailyBindings = dailyBindingsByDate.getValue(localDate)
         val lights = lightIntervalsByDate.computeIfAbsent(localDate) { date ->
             lightIntervals(
                 windowStart,
@@ -361,6 +368,7 @@ class SemanticScenePlan internal constructor(
         return SceneReading(
             selectedInstant = selectedInstant,
             hourlyBindings = hourlyBindings,
+            dailyBindings = dailyBindings,
             conditions = hourlyBindings.conditions.toScenePoint(hourlyBindings.conditions.representativeCellFrom(conditions)),
             phenomena = hourlyBindings.phenomena.toScenePoint(hourlyBindings.phenomena.representativeCellFrom(phenomena)),
             weatherEvents = days.asSequence()
@@ -451,16 +459,31 @@ object SemanticSceneGenerator {
         val snowfall = intervalTrack(window, start, end, CatalogField.SNOWFALL_CENTIMETERS) { facts, bounds ->
             facts.snowfallCentimeters?.takeIf { it.interval == bounds }
         }
-        val solarEventsByDate = catalog.dailySummaries.associate { summary ->
-            summary.date to SolarDayEvents(summary.date, summary.sunriseInstant, summary.sunsetInstant)
+        val dailyBindingResolver = DailyFixtureBindingResolver(catalog, window)
+        val dailyBindingsByDate = window.days.associate { day ->
+            day.date to dailyBindingResolver.resolveDate(day.date)
         }
-        val lunarDaysByDate = catalog.dailySummaries.associate { summary ->
-            summary.date to LunarDayFacts(summary.date, summary.moonPhase, summary.moonriseInstant, summary.moonsetInstant)
+        val summaryDates = window.days.filter { it.dailySummary != null }.map { it.date }
+        val solarEventsByDate = summaryDates.associateWith { date ->
+            val binding = dailyBindingsByDate.getValue(date)
+            SolarDayEvents(date, binding.sunrise.suppliedValueOrNull(), binding.sunset.suppliedValueOrNull())
         }
-        val lunarEvents = catalog.dailySummaries.flatMap { summary -> listOfNotNull(
-            summary.moonriseInstant?.let { LunarEvent(summary.date, LunarEventKind.RISE, it) },
-            summary.moonsetInstant?.let { LunarEvent(summary.date, LunarEventKind.SET, it) },
-        ) }.sortedBy { it.instant }
+        val lunarDaysByDate = summaryDates.associateWith { date ->
+            val binding = dailyBindingsByDate.getValue(date)
+            LunarDayFacts(
+                date,
+                binding.moonPhase.suppliedValueOrNull(),
+                binding.moonrise.suppliedValueOrNull(),
+                binding.moonset.suppliedValueOrNull(),
+            )
+        }
+        val lunarEvents = summaryDates.flatMap { date ->
+            val binding = dailyBindingsByDate.getValue(date)
+            listOfNotNull(
+                binding.moonrise.suppliedValueOrNull()?.let { LunarEvent(date, LunarEventKind.RISE, it) },
+                binding.moonset.suppliedValueOrNull()?.let { LunarEvent(date, LunarEventKind.SET, it) },
+            )
+        }.sortedBy { it.instant }
         val coordinates = catalog.location.coordinates
         val expectedSupportIdentity = window.days.joinToString(";") { day ->
             val fields = day.expectedFieldSupport().toSortedMap(compareBy { it.name })
@@ -472,6 +495,9 @@ object SemanticSceneGenerator {
                 }
                 "${field.name}=$detail"
             }.let { "${day.date}:$it" }
+        }
+        val dailySupportIdentity = window.days.joinToString(";") { day ->
+            "${day.date}:${day.dailyCoverage.toSortedMap(compareBy { it.name })}"
         }
         val canonical = buildString {
             append(VERSION).append('|').append(catalog.datasetId.value).append('|')
@@ -490,7 +516,7 @@ object SemanticSceneGenerator {
                 .append('|').append(lunarDaysByDate).append('|').append(lunarEvents)
             // Non-scene catalog changes still identify a new snapshot.
             append('|').append(catalog.facts.map { it.toString() }).append('|').append(catalog.dailySummaries)
-            append('|').append(expectedSupportIdentity)
+            append('|').append(expectedSupportIdentity).append('|').append(dailySupportIdentity)
         }
         val digest = MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
@@ -515,6 +541,7 @@ object SemanticSceneGenerator {
             snowfall = snowfall,
             days = window.days,
             coordinates = coordinates,
+            dailyBindingsByDate = dailyBindingsByDate,
             solarEventsByDate = solarEventsByDate,
             lunarDaysByDate = lunarDaysByDate,
             lunarEvents = lunarEvents,
