@@ -18,6 +18,15 @@ local.properties
 !.codex/test-artifacts/ox-fix4-daily-board-source-binding/ui-artwork-board.md
 !.codex/test-artifacts/ox-fix4-daily-board-source-binding/ui-artwork-board.svg
 !.codex/test-artifacts/ox-fix4-daily-board-source-binding/ui-artwork-board.png
+!.codex/test-artifacts/ox-fix5-unplaced-scene-data-fixture-definitions/
+!.codex/test-artifacts/ox-fix5-unplaced-scene-data-fixture-definitions/behavior-board.md
+!.codex/test-artifacts/ox-fix5-unplaced-scene-data-fixture-definitions/behavior-board.dot
+!.codex/test-artifacts/ox-fix5-unplaced-scene-data-fixture-definitions/behavior-board.svg
+!.codex/test-artifacts/ox-fix5-unplaced-scene-data-fixture-definitions/behavior-board.png
+!.codex/test-artifacts/ox-fix5-unplaced-scene-data-fixture-definitions/ui-artwork-board.md
+!.codex/test-artifacts/ox-fix5-unplaced-scene-data-fixture-definitions/ui-artwork-board.svg
+!.codex/test-artifacts/ox-fix5-unplaced-scene-data-fixture-definitions/ui-artwork-board.png
+!.codex/test-artifacts/ox-fix5-unplaced-scene-data-fixture-definitions/README.md
 # Keep the OX-PACK.5 acceptance record and editable/rendered behavior board reviewable.
 !.codex/test-artifacts/243-ox-pack5-definition-acceptance/
 !.codex/test-artifacts/243-ox-pack5-definition-acceptance/README.md

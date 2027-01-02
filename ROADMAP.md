@@ -1,6 +1,6 @@
 # Oxygen Visuals and Scene Data Fixtures Roadmap
 
-**Status:** Current roadmap for the listed work. `OX-FIX.2`, `OX-FIX.3-1`, `OX-FIX.3`, and OX-FIX.4 are `COMPLETE`; OX-FIX.5 is `NEXT`; all later slices remain `PLANNED`.
+**Status:** Current roadmap for the listed work. `OX-FIX.2`, `OX-FIX.3-1`, `OX-FIX.3`, OX-FIX.4, and OX-FIX.5 are `COMPLETE`; OX-FIX.6 is `NEXT`; all later slices remain `PLANNED`.
 **Initial source baseline:** `main` at `30e92a4f670044f188b411523e06eec7ffa95b1c` (2026-12-31 UTC).
 **Scope:** Finish source-backed weather visuals and scene data fixtures, starting with the Urban Park scene.
 
@@ -88,10 +88,10 @@ The IDs below identify bounded outcomes. Use the current workflow in [`AGENTS.md
 
 ### OX-FIX.5 — Unplaced scene data fixture definitions
 
-- **Status:** NEXT
+- **Status:** COMPLETE
 - **Dependencies:** OX-FIX.3, OX-FIX.4
 - **Outcome:** Define reusable data fixtures with semantic ID, exact source binding, unit, precision/formatting, valid-time or interval meaning, available provenance and its limits, missing-value behavior, and accessible meaning. Definitions have no scene coordinate and do not require custom artwork.
-- **Exit and evidence:** Contract evidence shows a fixture can be defined and resolved without losing the exact source value, source-valid time, unit, or missing state.
+- **Exit and evidence:** [OX-FIX.5 implementation record](.codex/test-artifacts/ox-fix5-unplaced-scene-data-fixture-definitions/README.md) records representative hourly point/interval and daily high/event/phase outcomes. Definitions delegate to existing typed resolvers and retain supplied, missing, and unsupported states. Full family binding and placement/UI remain with their later slices.
 
 ### OX-FIX.6 — Urban Park fixture placement
 

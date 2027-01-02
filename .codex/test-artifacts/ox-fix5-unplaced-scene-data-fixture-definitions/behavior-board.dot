@@ -1,0 +1,68 @@
+digraph OX_FIX_5 {
+  graph [
+    label="OX-FIX.5 | Unplaced scene data fixture definitions\nImplemented source contract and focused test evidence",
+    labelloc=t, fontsize=22, fontname="DejaVu Sans", bgcolor="#edf3f6",
+    pad=0.30, nodesep=0.35, ranksep=0.55, splines=polyline, compound=true
+  ];
+  node [shape=box, style="rounded,filled", color="#526b7b", penwidth=1.2,
+    fontname="DejaVu Sans", fontsize=10, margin="0.15,0.10", fillcolor="#ffffff"];
+  edge [color="#52647a", penwidth=1.15, arrowsize=0.75, fontname="DejaVu Sans", fontsize=9];
+
+  inputs [fillcolor="#e5f0ff", label="Active CanonicalCatalog\nmatching CatalogWindow\nselected Instant"];
+  resolver [fillcolor="#fff4d6", label="SceneDataFixtureDefinitionResolver\nuses one app-owned typed source reference\nno second field selector"];
+  inputs -> resolver;
+
+  subgraph cluster_definition {
+    label="App-owned definition contract";
+    color="#9aabc0"; style="rounded";
+    definition [fillcolor="#eaf4f8", label="SceneDataFixtureDefinition<T>\nsemantic ID · typed source · canonical unit\nprecision · time meaning · provenance limits\nmissing / unsupported text · accessible meaning"];
+    entries [fillcolor="#f4effa", label="Representative entries\nweather.temperature · weather.rain-amount\nweather.daily-high · sun.sunrise · moon.phase"];
+    definition -> entries [dir=none, style=dashed];
+  }
+  resolver -> definition [label="definition"];
+
+  subgraph cluster_hourly {
+    label="Hourly source branch"; color="#79a4b8"; style="rounded";
+    hourly [fillcolor="#eaf4f8", label="HourlyFixtureBindingResolver.resolve(field, selectedInstant)"];
+    hourly_supplied [fillcolor="#e7f5ea", label="Supplied<T>\nexact Point or Interval support\nsourceValidTime + canonical value"];
+    hourly_missing [fillcolor="#fff5e9", label="Missing\nexpected support when known\nexisting hourly reason; no value"];
+    hourly_unsupported [fillcolor="#ffe9e5", label="Unsupported\nexisting hourly reason; no value"];
+    hourly -> hourly_supplied [label="supplied"];
+    hourly -> hourly_missing [label="missing"];
+    hourly -> hourly_unsupported [label="unsupported"];
+  }
+
+  subgraph cluster_daily {
+    label="Daily source branch"; color="#79a4b8"; style="rounded";
+    daily [fillcolor="#eaf4f8", label="DailyFixtureBindingResolver.resolveSelected(selectedInstant)\nthen binding(field)"];
+    daily_supplied [fillcolor="#e7f5ea", label="Supplied<T>\nsource LocalDate + timezone\nlocal-day interval OR exact event instant\norigin + derivation support when modeled"];
+    daily_missing [fillcolor="#fff5e9", label="Missing\nsource date retained\nexisting daily reason; no value"];
+    daily_unsupported [fillcolor="#ffe9e5", label="Unsupported\nsource date retained\nexisting daily reason; no value"];
+    daily -> daily_supplied [label="supplied"];
+    daily -> daily_missing [label="missing"];
+    daily -> daily_unsupported [label="unsupported"];
+  }
+
+  resolver -> hourly [label="Hourly<T>"];
+  resolver -> daily [label="Daily<T>"];
+
+  retained [fillcolor="#dff0e4", label="ResolvedSceneDataFixture<T>\nkeeps the original typed binding intact\nCatalogProvenance stays catalog-level"];
+  hourly_supplied -> retained;
+  hourly_missing -> retained;
+  hourly_unsupported -> retained;
+  daily_supplied -> retained;
+  daily_missing -> retained;
+  daily_unsupported -> retained;
+
+  present_supplied [fillcolor="#e5f0ff", label="Supplied presentation\nformat canonical value + unit\naccessible meaning describes same semantic value"];
+  present_unavailable [fillcolor="#fff5e9", label="Unavailable presentation\nseparate missing / unsupported copy\nvalue is null; binding reason remains available"];
+  retained -> present_supplied [label="supplied"];
+  retained -> present_unavailable [label="missing / unsupported"];
+
+  boundaries [shape=note, fillcolor="#f2f4f7", label="Definition scope ends at unplaced data + presentation text.\nNo coordinates, scene selection, geometry, artwork, pack display authority,\nper-measurement provider identity, or provenance inference."];
+  present_supplied -> boundaries [style=dashed, arrowhead=none];
+  present_unavailable -> boundaries [style=dashed, arrowhead=none];
+
+  evidence [shape=note, fillcolor="#e7f5ea", label="Focused test: SceneDataFixtureDefinitionTest\nHourly point and interval; daily high, sunrise, phase; zero supplied;\nmissing and unsupported remain distinct. Existing hourly/daily binding tests also pass."];
+  entries -> evidence [style=dashed, label="source-derived evidence"];
+}

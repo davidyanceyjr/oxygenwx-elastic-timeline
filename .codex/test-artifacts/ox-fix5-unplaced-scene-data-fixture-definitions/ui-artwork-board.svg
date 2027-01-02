@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1220" viewBox="0 0 1560 1220">
+  <defs>
+    <style>
+      text { font-family: sans-serif; fill: #183344; }
+      .panel { fill: #f8fbfd; stroke: #bdcfd9; stroke-width: 2; }
+      .meta { fill: #e9f2f6; stroke: #a9c0ce; stroke-width: 1.5; }
+      .value { font-size: 34px; font-weight: 700; }
+      .id { font-size: 15px; font-weight: 700; fill: #486274; }
+      .detail { font-size: 15px; }
+      .access { fill: #eef6ee; stroke: #a6c2a8; stroke-width: 1.3; }
+      .state { fill: #fff5e9; stroke: #d4b284; stroke-width: 1.5; }
+      .subtle { fill: #566f7f; }
+    </style>
+  </defs>
+  <rect width="1560" height="1220" fill="#edf3f6"/>
+  <text x="42" y="58" font-size="34" font-weight="700">OX-FIX.5 · Unplaced fixture text and accessible meaning</text>
+  <text x="42" y="92" font-size="17" class="subtle">Source-derived contract illustration · test inputs · no app surface consumes or places these cards</text>
+
+  <g transform="translate(42 132)">
+    <rect class="panel" width="470" height="306" rx="16"/>
+    <rect class="meta" x="18" y="18" width="434" height="34" rx="8"/>
+    <text class="id" x="32" y="41">weather.temperature · HOURLY POINT</text>
+    <text class="value" x="28" y="112">0 °C</text>
+    <text class="detail" x="28" y="153">Canonical field: TEMPERATURE_C</text>
+    <text class="detail" x="28" y="180">Expected slot: [19:00, 20:00) local</text>
+    <text class="detail" x="28" y="207">Source valid time: 19:00 local</text>
+    <rect class="access" x="18" y="232" width="434" height="58" rx="8"/>
+    <text class="detail" x="32" y="257">Accessible: “Temperature 0 degrees Celsius</text>
+    <text class="detail" x="32" y="278">for the source hour”</text>
+  </g>
+
+  <g transform="translate(545 132)">
+    <rect class="panel" width="470" height="306" rx="16"/>
+    <rect class="meta" x="18" y="18" width="434" height="34" rx="8"/>
+    <text class="id" x="32" y="41">weather.rain-amount · HOURLY INTERVAL</text>
+    <text class="value" x="28" y="112">0.0 mm</text>
+    <text class="detail" x="28" y="153">Canonical field: RAIN_AMOUNT_MILLIMETERS</text>
+    <text class="detail" x="28" y="180">Exact support: [19:00, 20:00) local</text>
+    <text class="detail" x="28" y="207">Source valid time: interval end at 20:00</text>
+    <rect class="access" x="18" y="232" width="434" height="58" rx="8"/>
+    <text class="detail" x="32" y="257">Accessible: “Rain amount 0.0 millimeters</text>
+    <text class="detail" x="32" y="278">over its source interval”</text>
+  </g>
+
+  <g transform="translate(1048 132)">
+    <rect class="panel" width="470" height="306" rx="16"/>
+    <rect class="meta" x="18" y="18" width="434" height="34" rx="8"/>
+    <text class="id" x="32" y="41">weather.daily-high · DAILY LOCAL DAY</text>
+    <text class="value" x="28" y="112">0 °C</text>
+    <text class="detail" x="28" y="153">Source date: 2026-10-28</text>
+    <text class="detail" x="28" y="180">Local-day support: Chicago midnight → midnight</text>
+    <text class="detail" x="28" y="207">Origin: PROVIDER_SUPPLIED</text>
+    <rect class="access" x="18" y="232" width="434" height="58" rx="8"/>
+    <text class="detail" x="32" y="257">Accessible: “Daily high 0 degrees Celsius”</text>
+    <text class="detail subtle" x="32" y="278">Origin/support remain in the source binding</text>
+  </g>
+
+  <g transform="translate(42 466)">
+    <rect class="panel" width="721" height="306" rx="16"/>
+    <rect class="meta" x="18" y="18" width="685" height="34" rx="8"/>
+    <text class="id" x="32" y="41">sun.sunrise · DATE-ASSOCIATED EVENT</text>
+    <text class="value" x="28" y="112">2026-10-28T12:13:14Z</text>
+    <text class="detail" x="28" y="153">Source date: 2026-10-28 · no local-day interval</text>
+    <text class="detail" x="28" y="180">Exact event instant is retained by the daily binding</text>
+    <rect class="access" x="18" y="213" width="685" height="74" rx="8"/>
+    <text class="detail" x="32" y="243">Accessible: “Sunrise at 2026-10-28T12:13:14Z”</text>
+    <text class="detail subtle" x="32" y="267">A display may localize this instant; this slice exposes the canonical instant.</text>
+  </g>
+
+  <g transform="translate(796 466)">
+    <rect class="panel" width="722" height="306" rx="16"/>
+    <rect class="meta" x="18" y="18" width="686" height="34" rx="8"/>
+    <text class="id" x="32" y="41">moon.phase · DATE-ASSOCIATED FRACTION</text>
+    <text class="value" x="28" y="112">0.00 fraction</text>
+    <text class="detail" x="28" y="153">Source date: 2026-10-28</text>
+    <text class="detail" x="28" y="180">No event instant and no local-day interval</text>
+    <rect class="access" x="18" y="213" width="686" height="74" rx="8"/>
+    <text class="detail" x="32" y="243">Accessible: “Moon phase fraction 0.0 for the source date”</text>
+    <text class="detail subtle" x="32" y="267">The binding preserves the canonical 0.0 value and source date.</text>
+  </g>
+
+  <g transform="translate(42 808)">
+    <rect class="state" width="721" height="168" rx="16"/>
+    <text x="24" y="42" font-size="20" font-weight="700">Missing · no numeric fallback</text>
+    <text x="24" y="82" font-size="23" font-weight="700">Temperature unavailable</text>
+    <text class="detail" x="24" y="116">Presentation value is null; hourly missing reason and expected slot stay</text>
+    <text class="detail" x="24" y="140">on the typed binding for consumers that need them.</text>
+  </g>
+  <g transform="translate(796 808)">
+    <rect class="state" width="722" height="168" rx="16"/>
+    <text x="24" y="42" font-size="20" font-weight="700">Unsupported · distinct from missing</text>
+    <text x="24" y="82" font-size="23" font-weight="700">Thunderstorm probability unsupported</text>
+    <text class="detail" x="24" y="116">No declared support; presentation value is null and the resolver's</text>
+    <text class="detail" x="24" y="140">unsupported reason remains on the hourly binding.</text>
+  </g>
+
+  <text x="42" y="1032" font-size="18" font-weight="700">UI creation boundary</text>
+  <text x="42" y="1064" font-size="16">These cards illustrate the app-owned visual text and accessible strings returned by the definition layer.</text>
+  <text x="42" y="1090" font-size="16">They are not installed screenshots, a Park composition, or an implemented fixture surface; OX-FIX.6 owns selection and placement.</text>
+  <text x="42" y="1150" font-size="14" class="subtle">Evidence values mirror SceneDataFixtureDefinitionTest synthetic catalog inputs · rendered from source contract only.</text>
+</svg>
