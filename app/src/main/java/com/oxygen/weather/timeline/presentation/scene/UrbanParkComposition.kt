@@ -126,6 +126,8 @@ internal data class UrbanParkComposition(
     val wallReader: UrbanParkWallReader,
     /** Debug preview only; normal production compositions leave declared emitters enabled. */
     val debugDisabledEmitterIds: Set<String> = emptySet(),
+    /** Park-owned source map; absent on proof routes that reuse this composition type. */
+    val fixturePlacement: UrbanParkFixturePlacementDeclaration? = null,
 ) {
     val selectedInstant: Instant get() = firstCity.selectedInstant
 

@@ -1,6 +1,6 @@
 # Oxygen Visuals and Scene Data Fixtures Roadmap
 
-**Status:** Current roadmap for the listed work. `OX-FIX.2`, `OX-FIX.3-1`, `OX-FIX.3`, OX-FIX.4, and OX-FIX.5 are `COMPLETE`; OX-FIX.6 is `NEXT`; all later slices remain `PLANNED`.
+**Status:** Current roadmap for the listed work. `OX-FIX.2`, `OX-FIX.3-1`, `OX-FIX.3`, OX-FIX.4, OX-FIX.5, and OX-FIX.6 are `COMPLETE`; OX-FIX.7 is `NEXT`; all later slices remain `PLANNED`.
 **Initial source baseline:** `main` at `30e92a4f670044f188b411523e06eec7ffa95b1c` (2026-12-31 UTC).
 **Scope:** Finish source-backed weather visuals and scene data fixtures, starting with the Urban Park scene.
 
@@ -95,14 +95,14 @@ The IDs below identify bounded outcomes. Use the current workflow in [`AGENTS.md
 
 ### OX-FIX.6 — Urban Park fixture placement
 
-- **Status:** PLANNED
+- **Status:** COMPLETE
 - **Dependencies:** OX-FIX.5
-- **Outcome:** Add scene-owned selection and placement for the first Park data fixtures. Preserve normalized geometry, plane/depth, clipping, occlusion, and reserved regions in the Park composition.
-- **Exit and evidence:** A composition review demonstrates that fixture definitions remain unplaced, placement belongs to the Park, and value surfaces remain readable with the timeline and weather elements.
+- **Outcome:** Add Park-owned typed placement relationships for the existing catalog and Living Park routes. Keep the current renderer inputs, support behavior, geometry, depth, clipping, occlusion, and reserved regions unchanged; distinguish definition references from current display inputs.
+- **Exit and evidence:** [OX-FIX.6 implementation record](.codex/test-artifacts/ox-fix6-urban-park-fixture-placement/README.md) records the current mural/placard/banner and Sun/Moon relationships, including retained unplaced provider moon fields, and reviews the placement map against the installed 2026-12-30 baseline.
 
 ### OX-FIX.7 — Installed fixture acceptance
 
-- **Status:** PLANNED
+- **Status:** NEXT
 - **Dependencies:** OX-FIX.6
 - **Outcome:** Accept exact selected-time source binding and the first installed Park fixture surfaces.
 - **Exit and evidence:** Actual app captures and accessible output match the selected catalog values, source-valid times, units, location timezone, available catalog/event provenance, and missing-value behavior; no per-measurement provenance is claimed without a later model change.

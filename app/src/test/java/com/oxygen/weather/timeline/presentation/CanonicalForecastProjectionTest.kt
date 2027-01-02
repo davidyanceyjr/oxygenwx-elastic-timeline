@@ -110,6 +110,48 @@ class CanonicalForecastProjectionTest {
     }
 
     @Test
+    fun parkMuralDisplayCellAndTemperatureDefinitionKeepTheirSeparateSupports() {
+        val date = LocalDate.parse("2026-10-28")
+        val nine = date.atTime(9, 0).atZone(zone).toInstant()
+        val ten = nine.plusSeconds(3600)
+        val selected = nine.plusSeconds(42 * 60L)
+        val support = mapOf(date to mapOf(
+            CatalogField.TEMPERATURE_C to ExpectedFieldSupport.Points(setOf(nine, ten)),
+        ))
+        val (catalog, window) = snapshot(date, listOf(
+            CanonicalWeatherFacts(nine, temperatureC = 10.0),
+            CanonicalWeatherFacts(ten, temperatureC = 20.0),
+        ), support)
+        val active = ActiveCatalogSelection(
+            location = catalog.location,
+            recording = CatalogRecording(catalog, support),
+            origin = CatalogOrigin.LIVE,
+            datasetId = catalog.datasetId,
+            replayRecordingId = null,
+            delivery = CatalogActivationDelivery.SOURCE,
+            freshness = CatalogFreshness.FRESH,
+            storedAt = null,
+            selectedInstant = selected,
+            viewGeneration = 1L,
+        )
+
+        val currentParkInput = CatalogTimelinePresenter(active).scenePresentation(
+            CatalogActivationState(active = active),
+        ).timeline
+        val currentTemperature = requireNotNull(currentParkInput.selectedTemperatureBinding)
+        val definition = SceneDataFixtureDefinitionResolver(catalog, window)
+            .resolve(SceneDataFixtureDefinitions.HOURLY_TEMPERATURE_C, selected)
+        val exactBinding = (definition.binding as SceneDataFixtureBinding.Hourly).binding
+        val exactValue = exactBinding.resolution as HourlyFixtureResolution.Supplied
+
+        assertEquals("68°", currentParkInput.temperature)
+        assertEquals(ten, currentTemperature.sourceValidTime)
+        assertEquals(nine, exactValue.sourceValidTime)
+        assertEquals(10.0, exactValue.value, 0.0)
+        assertEquals("10 °C", definition.presentation.text)
+    }
+
+    @Test
     fun keepsSelectedInstantSeparateFromNearestExactFactAndSceneBlend() {
         val date = LocalDate.parse("2026-10-28")
         val nine = date.atTime(9, 0).atZone(zone).toInstant()

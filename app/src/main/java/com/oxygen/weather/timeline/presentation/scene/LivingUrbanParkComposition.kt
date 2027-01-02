@@ -304,6 +304,9 @@ class LivingUrbanParkComposition internal constructor(
     val weatherDecision: SceneWeatherDecision,
     internal val elements: List<LivingUrbanParkElementDeclaration>,
 ) {
+    /** Alternate Park route placement; it does not alter the selected-temperature renderer input. */
+    internal val fixturePlacement: UrbanParkFixturePlacementDeclaration get() = UrbanParkFixturePlacements.living
+
     val selectedInstant: Instant get() = weatherDecision.selectedInstant
 }
 

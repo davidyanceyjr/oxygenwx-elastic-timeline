@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1040" viewBox="0 0 960 1040">
+  <defs>
+    <style>
+      text { font-family: "DejaVu Sans", sans-serif; fill: #f4f1e8; }
+      .panel { fill: #1b2934; stroke: #60798b; stroke-width: 1.5; }
+      .route { fill: #1d302e; stroke: #68a48f; stroke-width: 1.5; }
+      .proof { fill: #29251f; stroke: #aa8961; stroke-width: 1.5; }
+      .reference { fill: #24313a; stroke: #81a6b7; stroke-width: 1.5; }
+      .support { fill: #30291e; stroke: #d1a35f; stroke-width: 1.5; }
+      .title { font-size: 27px; font-weight: 700; }
+      .subtitle { font-size: 14px; fill: #bbccd2; }
+      .heading { font-size: 18px; font-weight: 700; fill: #b7ddce; }
+      .cardtitle { font-size: 15px; font-weight: 700; fill: #e2edf0; }
+      .body { font-size: 12px; }
+      .small { font-size: 11px; fill: #d0dce0; }
+      .accent { fill: #ffe6b7; }
+      .line { stroke: #7f9ba8; stroke-width: 1.2; }
+    </style>
+  </defs>
+  <rect width="960" height="1040" fill="#101820"/>
+  <text x="28" y="38" class="title">OX-FIX.6 · Park placement behavior</text>
+  <text x="30" y="62" class="subtitle">Current renderer paths and typed references remain separate; the placement map adds no selector or presentation logic.</text>
+
+  <text x="30" y="93" class="heading">Route ownership</text>
+  <rect x="30" y="106" width="286" height="94" rx="12" class="route"/>
+  <text x="46" y="130" class="cardtitle">Catalog Urban Park</text>
+  <text x="46" y="151" class="body">Active route attaches the Catalog</text>
+  <text x="46" y="168" class="body">placement declaration to its composition.</text>
+  <text x="46" y="188" class="small">Existing render inputs continue unchanged.</text>
+
+  <rect x="337" y="106" width="286" height="94" rx="12" class="route"/>
+  <text x="353" y="130" class="cardtitle">Living Urban Park</text>
+  <text x="353" y="151" class="body">Separate mural declaration records its</text>
+  <text x="353" y="168" class="body">SelectedTemperatureBinding path.</text>
+  <text x="353" y="188" class="small">Current value and VALID time stay intact.</text>
+
+  <rect x="644" y="106" width="286" height="94" rx="12" class="proof"/>
+  <text x="660" y="130" class="cardtitle">World3 proof route</text>
+  <text x="660" y="151" class="body">Reuses the composition type, but leaves</text>
+  <text x="660" y="168" class="body">the Park placement declaration null.</text>
+  <text x="660" y="188" class="small">Proof surfaces are not Park placement.</text>
+
+  <rect x="30" y="220" width="900" height="342" rx="14" class="panel"/>
+  <text x="50" y="249" class="heading">Hourly weather · two support contracts</text>
+  <rect x="48" y="267" width="405" height="215" rx="10" fill="#202e38" stroke="#4d7182"/>
+  <text x="65" y="292" class="cardtitle">Current Park renderer input</text>
+  <text x="65" y="318" class="body">CatalogTimelineView supplies mural temperature,</text>
+  <text x="65" y="337" class="body">feels-like, condition/symbol, and banner wind.</text>
+  <text x="65" y="363" class="body">Temperature, apparent temperature, and wind</text>
+  <text x="65" y="382" class="body">use their displayed representative cells.</text>
+  <text x="65" y="408" class="body">Kiosk chance keeps the selected hourly point.</text>
+  <text x="65" y="434" class="body">Clock/date use selected time + location zone;</text>
+  <text x="65" y="453" class="body">location/population and Welcome retain their</text>
+  <text x="65" y="472" class="body">existing context and static-copy sources.</text>
+
+  <rect x="471" y="267" width="441" height="215" rx="10" class="reference"/>
+  <text x="488" y="292" class="cardtitle">Matching definition / exact field binding</text>
+  <text x="488" y="318" class="body">OX-FIX.5 weather.temperature →</text>
+  <text x="488" y="337" class="body">HourlyFixtureFields.TEMPERATURE_C.</text>
+  <text x="488" y="363" class="body">HourlyFixtureBindingResolver uses the point</text>
+  <text x="488" y="382" class="body">slot containing the selected instant.</text>
+  <text x="488" y="408" class="body">Apparent temp and wind keep typed field refs;</text>
+  <text x="488" y="427" class="body">their exact binding support is also the point slot.</text>
+  <text x="488" y="453" class="small">Definition/field references document contracts;</text>
+  <text x="488" y="470" class="small">they do not feed the existing renderer.</text>
+
+  <rect x="48" y="496" width="864" height="48" rx="9" class="support"/>
+  <text x="64" y="517" class="body accent">09:42 example: current Park view uses the 10:00 row (20 °C → 68°); the temperature definition</text>
+  <text x="64" y="535" class="body accent">resolves the 09:00 slot (10 °C). Both references are retained; neither behavior is substituted.</text>
+
+  <rect x="30" y="582" width="900" height="234" rx="14" class="panel"/>
+  <text x="50" y="611" class="heading">Celestial scene inputs</text>
+  <rect x="48" y="629" width="414" height="165" rx="10" fill="#202e38" stroke="#4d7182"/>
+  <text x="65" y="654" class="cardtitle">Sun · event pair and calculated position</text>
+  <text x="65" y="680" class="body">Sunrise definition + existing sunset field retain</text>
+  <text x="65" y="699" class="body">the selected local date and exact event instants.</text>
+  <text x="65" y="725" class="body">Calculated solar position uses selected instant</text>
+  <text x="65" y="744" class="body">and catalog coordinates; it stays a separate input</text>
+  <text x="65" y="763" class="body">to the Sun cue and Park lighting response.</text>
+  <text x="65" y="784" class="small">Daily binding owner: OX-FIX.4.</text>
+
+  <rect x="478" y="629" width="434" height="165" rx="10" fill="#202e38" stroke="#4d7182"/>
+  <text x="495" y="654" class="cardtitle">Moon · calculated visual, provider data unplaced</text>
+  <text x="495" y="680" class="body">Moon path/bitmap uses calculated lunar state at</text>
+  <text x="495" y="699" class="body">selected instant + catalog coordinates.</text>
+  <text x="495" y="725" class="body">Provider MOONRISE, MOONSET, and MOON_PHASE</text>
+  <text x="495" y="744" class="body">remain retained daily fields with no visual surface.</text>
+  <text x="495" y="770" class="small">Calculated Moon is not implied by provider events.</text>
+
+  <rect x="30" y="836" width="900" height="176" rx="14" fill="#16232b" stroke="#7594a8" stroke-width="1.5"/>
+  <text x="50" y="865" class="heading">Behavior boundary and evidence</text>
+  <text x="50" y="892" class="body">The placement declaration contains stable role/surface/source identities and current support notes.</text>
+  <text x="50" y="913" class="body">It does not select, format, render, or change missing/unavailable values; geometry and accessibility stay as implemented.</text>
+  <line x1="50" y1="932" x2="910" y2="932" class="line"/>
+  <text x="50" y="956" class="small">Source evidence: UrbanParkFixturePlacementTest; CanonicalForecastProjectionTest (09:42 support split); existing</text>
+  <text x="50" y="975" class="small">solar/lunar, placard, banner, and fixture-definition tests. Installed baseline is documented separately.</text>
+  <text x="50" y="997" class="small">Current Park behavior is unchanged by OX-FIX.6; this board documents code and focused test evidence.</text>
+</svg>

@@ -52,6 +52,7 @@ import com.oxygen.weather.timeline.presentation.scene.SolarDayEvents
 import com.oxygen.weather.timeline.presentation.scene.LunarAstronomicalState
 import com.oxygen.weather.timeline.presentation.scene.SceneReading
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkComposition
+import com.oxygen.weather.timeline.presentation.scene.UrbanParkFixturePlacements
 import com.oxygen.weather.timeline.presentation.scene.UrbanParkWallReader
 import com.oxygen.weather.timeline.ui.CatalogAtmosphericScene
 import com.oxygen.weather.timeline.ui.CatalogUrbanParkScene
@@ -260,6 +261,7 @@ private fun LunarProductionScenePreview(
                             feelsLikeTemperature = null,
                         ),
                         debugDisabledEmitterIds = disabledEmitterIds,
+                        fixturePlacement = UrbanParkFixturePlacements.catalog,
                     ),
                     selectedLocationName = "Chicago",
                     selectedLocationDisplayLabel = "Chicago, IL",

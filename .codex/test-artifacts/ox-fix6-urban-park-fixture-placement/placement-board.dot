@@ -1,0 +1,70 @@
+digraph OX_FIX6_ParkPlacement {
+  graph [
+    rankdir=LR,
+    bgcolor="#101820",
+    pad="0.28",
+    nodesep="0.32",
+    ranksep="0.55",
+    fontname="DejaVu Sans",
+    fontsize=20,
+    fontcolor="#F4F1E8",
+    label="OX-FIX.6 · Urban Park fixture placement\nCurrent inputs, typed references, and derived celestial state",
+    labelloc=t
+  ];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, color="#60798B", fillcolor="#1B2934", fontcolor="#F4F1E8", margin="0.12,0.08"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#9EB1BA", fontcolor="#D7E1E2", arrowsize=0.7];
+
+  subgraph cluster_catalog {
+    label="Catalog Urban Park · installed route (World3 proof has no placement map)";
+    color="#487E75"; fontcolor="#B7DDCE"; style="rounded";
+    view [label="CatalogTimelineView\nexisting renderer inputs"];
+    mural [label="Mural reader\ncondition · temperature · feels like\nclock · date"];
+    kiosk [label="Kiosk placard\nWelcome · location · population\nprecipitation chance"];
+    banner [label="Wind banner\nwind-from direction · speed"];
+    view -> mural [label="existing strings / symbol"];
+    view -> kiosk [label="existing text values"];
+    view -> banner [label="existing display values"];
+
+    condition [label="Typed condition / event sources\nHourlyFixtureFields.CONDITIONS\nSceneReading.weatherEvents"];
+    tempdef [label="OX-FIX.5 weather.temperature\nHourlyFixtureFields.TEMPERATURE_C\nexact selected point slot"];
+    apparent [label="HourlyFixtureFields.APPARENT_TEMPERATURE_C\nexact selected point slot"];
+    precip [label="HourlyFixtureFields.PRECIPITATION_PROBABILITY_PERCENT\nexact selected point slot"];
+    wind [label="HourlyFixtureFields.WIND_SPEED_KPH +\nWIND_DIRECTION_DEGREES\nexact selected point slots"];
+    condition -> mural [style=dashed, label="current source"];
+    tempdef -> mural [style=dashed, label="matched contract; not render input"];
+    apparent -> mural [style=dashed, label="field reference"];
+    precip -> kiosk [style=dashed, label="field reference"];
+    wind -> banner [style=dashed, label="field references"];
+    support [shape=note, color="#D1A35F", fillcolor="#30291E", fontcolor="#FFE6B7", label="Current temperature / apparent / wind display uses\nrepresentative cells. The temperature definition uses\nthe exact selected hourly slot. Both are recorded."];
+    view -> support [style=dotted, arrowhead=none];
+    tempdef -> support [style=dotted, arrowhead=none];
+
+    sunrise [label="OX-FIX.5 sun.sunrise\nDailyFixtureFields.SUNRISE"];
+    sunset [label="DailyFixtureFields.SUNSET"];
+    solarevents [label="DailyFixtureBindings\nsource date + exact event instants"];
+    sunpath [label="Sun path anchors + lighting phase"];
+    solarpos [label="Calculated solar position\nselected instant + catalog coordinates"];
+    sunvisual [label="Sun cue + Park solar response"];
+    sunrise -> solarevents -> sunpath;
+    sunset -> solarevents;
+    solarevents -> sunvisual;
+    solarpos -> sunvisual;
+
+    lunar [label="Calculated lunar state\nselected instant + catalog coordinates"];
+    moonvisual [label="Moon path + phase bitmap"];
+    lunar -> moonvisual;
+    moonrise [label="Daily MOONRISE / MOONSET / MOON_PHASE\nretained daily data; no visual placement", color="#9A735A", fillcolor="#2A211D"];
+  }
+
+  subgraph cluster_living {
+    label="Living Urban Park · alternate route";
+    color="#697B9B"; fontcolor="#C3D1ED"; style="rounded";
+    livinginput [label="SelectedTemperatureBinding\nexisting value + source-valid time"];
+    livingmural [label="MURAL_WALL / MURAL data surface\nTEMP · value · VALID"];
+    livingdef [label="OX-FIX.5 weather.temperature\nmatched definition + exact-slot contract"];
+    livinginput -> livingmural [label="current input"];
+    livingdef -> livingmural [style=dashed, label="reference only"];
+  }
+
+  legend [shape=note, color="#7594A8", fillcolor="#16232B", fontcolor="#C8D9DF", label="Dashed edges identify typed source/definition relationships.\nNo fixture definition contains Park geometry or drives display text in OX-FIX.6."];
+}
